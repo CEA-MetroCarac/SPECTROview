@@ -10,6 +10,7 @@ build/
 dist/
 release_artifacts/
 scripts/
+!skills/*/scripts/
 __pycache__/
 *.egg*
 app/.DS_Store

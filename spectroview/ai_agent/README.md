@@ -130,7 +130,8 @@ server via `create_desktop_mcp_server`, exposing all 71 tools, 10 resources via
 tools running on FastMCP's worker thread never deadlock
 `QtMainThreadDispatcher`. When `VMChat` has `application_api` attached,
 `VMChatContext` delegates reads and commands live to
-`SpectroviewApplicationAPI` (with `MAX_APP_AGENT_TURNS = 20`); standalone unit
+`SpectroviewApplicationAPI` (with `MAX_APP_AGENT_TURNS = 200`, configurable
+from `50` to `1000` via `MSettings.get_ai_max_agent_turns()`); standalone unit
 tests keep `MAX_AGENT_TURNS = 5` and queued `RecordingContext`.
 
 Connecting another server is a YAML block — `in-process`, `stdio`, or `http`:

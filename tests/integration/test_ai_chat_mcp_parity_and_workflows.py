@@ -542,3 +542,26 @@ class TestIntegratedAIChatWorkflows:
         assert np.isclose(float(chat_row[x0_key]), float(ext_row[x0_key]), atol=1e-9)
         assert np.isclose(float(chat_row[fwhm_key]), float(ext_row[fwhm_key]), atol=1e-9)
         assert np.isclose(float(chat_row["R2"]), float(ext_row["R2"]), atol=1e-9)
+
+    def test_effective_max_agent_turns_reads_settings_and_override(self, live_chat_env):
+        from spectroview.model.m_settings import MSettings
+
+        _, vm, _, _, _, _, _ = live_chat_env
+        assert vm.effective_max_agent_turns == 200
+
+        settings = MSettings()
+        settings.set_ai_max_agent_turns(420)
+        vm.sync_settings()
+        assert vm.effective_max_agent_turns == 420
+
+        vm.set_max_agent_turns(15)
+        assert vm.effective_max_agent_turns == 15
+
+        vm.set_max_agent_turns(None)
+        assert vm.effective_max_agent_turns == 420
+
+        standalone = VMChat()
+        try:
+            assert standalone.effective_max_agent_turns == 5
+        finally:
+            standalone.shutdown()

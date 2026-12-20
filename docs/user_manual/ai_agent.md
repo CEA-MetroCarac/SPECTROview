@@ -235,6 +235,7 @@ Chat history is preserved when loading new files or switching datasets — it on
 - **State the material or spectral window when known** — this helps the agent target the right `detect_peaks(xmin=..., xmax=...)` window immediately, avoiding interference from intense substrate peaks or spikes.
 - **Use exact column names and Graph IDs** — the agent sees your live schema, and using exact names/IDs eliminates ambiguity.
 - **Using a smaller local Ollama model?** — keep requests to one or two actions per prompt, prefer models documented for tool/function calling, and ensure sufficient context (`num_ctx`) for the full tool catalog.
+- **Adjust the agent loop limit for large workflows** — Integrated AI Chat defaults to **200** tool-calling turns per request and can be tuned from **50** to **1000** under **Settings → AI Settings → AI Agent Behavior**.
 - **Keep SPECTROview open for external MCP clients** — external harnesses connect to the live desktop session rather than launching a headless copy.
 
 #### **Troubleshooting: Integrated AI Chat ("Connection error.")**

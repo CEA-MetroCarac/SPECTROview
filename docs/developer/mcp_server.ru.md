@@ -268,7 +268,8 @@ HTTP/ASGI-поток никогда не обращается к состоян�
 делегирует все 71 инструмент, 10 ресурсов (через `get_context`) и 3 промпта
 в `SpectroviewApplicationAPI`. `MCPHub._submit()` вызывает
 `QCoreApplication.processEvents()` в главном потоке Qt, исключая взаимную
-блокировку с `QtMainThreadDispatcher`, а `MAX_APP_AGENT_TURNS = 20` поддерживает
+блокировку с `QtMainThreadDispatcher`, а `MAX_APP_AGENT_TURNS = 200`
+(настраивается от `50` до `1000` через `MSettings.get_ai_max_agent_turns()`) поддерживает
 многошаговые сценарии. Компактная фабрика
 `create_mcp_server(..., include_application_tools=False)` сохранена для
 изолированных модульных тестов DataFrame.

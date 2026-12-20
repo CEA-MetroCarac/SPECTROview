@@ -272,7 +272,8 @@ Les clients MCP externes (`LocalMCPRuntime`) et le chat IA intégré (`VMChat` +
 `get_context`) et 3 invites à `SpectroviewApplicationAPI`. `MCPHub._submit()`
 alimente `QCoreApplication.processEvents()` lorsqu'il est appelé depuis le
 thread principal Qt afin d'éviter tout interblocage avec
-`QtMainThreadDispatcher`, et `MAX_APP_AGENT_TURNS = 20` autorise les flux
+`QtMainThreadDispatcher`, et `MAX_APP_AGENT_TURNS = 200` (configurable de `50` à
+`1000` via `MSettings.get_ai_max_agent_turns()`) autorise les flux
 multi-étapes complets. La fabrique compacte à six outils
 `create_mcp_server(..., include_application_tools=False)` reste disponible pour
 les tests unitaires isolés.

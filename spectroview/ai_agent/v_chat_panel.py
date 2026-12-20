@@ -899,6 +899,7 @@ class VChatPanel(QWidget):
     def reload_settings(self) -> None:
         """Reload configuration from MSettings and refresh provider/model state."""
         self._settings.settings.sync()
+        self.vm.sync_settings()
 
         # Determine currently selected provider key
         current_data = self.cbb_provider.currentData()
@@ -960,6 +961,7 @@ class VChatPanel(QWidget):
     def _load_settings(self) -> None:
         """Restore provider and model from the app settings."""
         self._settings.settings.sync()
+        self.vm.sync_settings()
         self._populate_providers()
         saved_provider = self._settings.get_ai_value("provider", "Ollama (local)", str)
         provider_key = self._display_to_provider(saved_provider)

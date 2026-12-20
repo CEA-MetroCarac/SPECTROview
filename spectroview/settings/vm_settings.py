@@ -97,7 +97,8 @@ class VMSettings(QObject):
 
         ai_keys = ["api_key_OpenAI", "api_key_Anthropic", "api_key_Gemini",
                    "api_key_DeepSeek", "api_key_Mistral", "api_key_Custom",
-                   "custom_base_url", "custom_models", "custom_label"]
+                   "custom_base_url", "custom_models", "custom_label",
+                   "max_agent_turns"]
         ai_data = {k: data.pop(k, "") for k in ai_keys if k in data}
 
         self.settings.save_fit_settings(data)

@@ -129,6 +129,14 @@ Keys for the built-in cloud providers are tucked under the collapsible **▸ Oth
 > are not included in an exported workspace or settings backup, and cannot be
 > committed to a Git repository by accident.
 
+#### **AI Agent Behavior**
+
+Control the maximum number of sequential tool-calling steps the **Integrated AI Chat** may execute per user request. Changes take effect immediately after clicking **Save**.
+
+| Field | Default | Description |
+|---|---|---|
+| **Max agent turns** | 200 | Maximum tool-calling loop iterations per request (50–1000). Increase for complex multi-wafer or multi-step fitting and plotting workflows. |
+
 #### **Local MCP Server**
 
 Enable this only when a trusted MCP client on the same computer needs access

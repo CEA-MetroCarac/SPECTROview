@@ -33,6 +33,7 @@ from spectroview.i18n import (
     on_language_changed,
     tr,
 )
+from spectroview.settings.m_settings import MSettings
 from spectroview.view.theme import current_tokens
 
 
@@ -54,7 +55,7 @@ class AISettingsTabPage(QWidget):
         "ai", "ia", "chat", "llm", "agent", "assistant", "openai", "anthropic",
         "gemini", "deepseek", "mistral", "ollama", "custom", "personnalisé", "api", "key", "clé",
         "url", "base url", "model", "models", "modèle", "test", "test connection", "connexion",
-        "mcp", "server", "serveur", "port", "endpoint", "point de terminaison",
+        "mcp", "server", "serveur", "port", "endpoint", "protocol", "protocole", "turns", "loop", "max turns", "tours", "boucle", "schritte", "шаги", "轮次",
     ]
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -238,6 +239,68 @@ class AISettingsTabPage(QWidget):
         api_layout.addLayout(test_row)
         layout.addWidget(self.grp_api)
 
+        # ───── AI Agent Behavior ─────
+        self.grp_agent = QGroupBox()
+        bind_title(self.grp_agent, "AI Agent Behavior")
+        agent_layout = QVBoxLayout(self.grp_agent)
+        agent_layout.setContentsMargins(8, 8, 8, 8)
+        agent_layout.setSpacing(6)
+
+        turns_row = QHBoxLayout()
+        lbl_max_turns = QLabel()
+        bind_text(lbl_max_turns, "Max agent turns:")
+        lbl_max_turns.setFixedWidth(130)
+        lbl_max_turns.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.spin_max_agent_turns = QSpinBox()
+        self.spin_max_agent_turns.setObjectName("spin_max_agent_turns")
+        self.spin_max_agent_turns.setRange(
+            MSettings.MIN_AI_MAX_AGENT_TURNS,
+            MSettings.MAX_AI_MAX_AGENT_TURNS,
+        )
+        self.spin_max_agent_turns.setSingleStep(10)
+        self.spin_max_agent_turns.setValue(MSettings.DEFAULT_AI_MAX_AGENT_TURNS)
+        turns_tooltip = "Maximum number of tool-calling turns allowed per AI chat request (50–1000)."
+        bind_tooltip(lbl_max_turns, turns_tooltip)
+        bind_tooltip(self.spin_max_agent_turns, turns_tooltip)
+        turns_row.addWidget(lbl_max_turns)
+        turns_row.addWidget(self.spin_max_agent_turns)
+        turns_row.addStretch()
+        agent_layout.addLayout(turns_row)
+        self._searchable_rows.append(
+            (
+                [
+                    "max agent turns:",
+                    tr("Max agent turns:").lower(),
+                    turns_tooltip.lower(),
+                    tr(turns_tooltip).lower(),
+                    "turns",
+                    "loop",
+                    "max",
+                    "agent",
+                    "tours",
+                    "boucle",
+                    "schritte",
+                    "шаги",
+                    "轮次",
+                ],
+                lbl_max_turns,
+                False,
+            )
+        )
+
+        self.lbl_max_turns_hint = QLabel()
+        bind_text(
+            self.lbl_max_turns_hint,
+            "Controls how many sequential tool-calling steps the integrated AI Chat can perform in a single request (range: 50–1000, default: 200).",
+        )
+        self.lbl_max_turns_hint.setStyleSheet(
+            f"color: {current_tokens().text_muted}; font-size: 11px;"
+        )
+        self.lbl_max_turns_hint.setWordWrap(True)
+        self.lbl_max_turns_hint.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        agent_layout.addWidget(self.lbl_max_turns_hint)
+        layout.addWidget(self.grp_agent)
+
         # ───── Local MCP Server ─────
         self.grp_mcp = QGroupBox()
         bind_title(self.grp_mcp, "Local MCP Server")
@@ -310,6 +373,11 @@ class AISettingsTabPage(QWidget):
         self.edit_custom_label.setText(data.get("custom_label", ""))
         self.chk_mcp_enabled.setChecked(data.get("mcp_enabled", False))
         self.spin_mcp_port.setValue(data.get("mcp_port", 8765))
+        self.spin_max_agent_turns.setValue(
+            MSettings._clamp_ai_max_agent_turns(
+                data.get("max_agent_turns", MSettings.DEFAULT_AI_MAX_AGENT_TURNS)
+            )
+        )
 
     def get_settings(self) -> dict:
         return {
@@ -322,6 +390,7 @@ class AISettingsTabPage(QWidget):
             "custom_base_url": self.edit_custom_url.text().strip(),
             "custom_models": self.edit_custom_models.text().strip(),
             "custom_label": self.edit_custom_label.text().strip(),
+            "max_agent_turns": self.spin_max_agent_turns.value(),
             "mcp_enabled": self.chk_mcp_enabled.isChecked(),
             "mcp_port": self.spin_mcp_port.value(),
         }
@@ -333,6 +402,7 @@ class AISettingsTabPage(QWidget):
 
         # Clear existing styles
         self.grp_api.setStyleSheet("")
+        self.grp_agent.setStyleSheet("")
         self.grp_mcp.setStyleSheet("")
         for _terms, lbl, _is_p in self._searchable_rows:
             lbl.setStyleSheet("")
@@ -342,11 +412,18 @@ class AISettingsTabPage(QWidget):
 
         first_match: Optional[QWidget] = None
 
+        # Check AI Agent behavior
+        agent_terms = ["turns", "loop", "max", "agent", "tours", "boucle", "schritte", "шаги", "轮次"]
+        if any(term in q or q in term for term in agent_terms):
+            self.grp_agent.setStyleSheet(_highlight_group_style())
+            first_match = self.grp_agent
+
         # Check MCP server
         mcp_terms = ["mcp", "server", "serveur", "port", "endpoint", "protocol", "protocole"]
         if any(term in q or q in term for term in mcp_terms):
             self.grp_mcp.setStyleSheet(_highlight_group_style())
-            first_match = self.grp_mcp
+            if first_match is None:
+                first_match = self.grp_mcp
 
         # Check rows
         for terms, lbl, is_preset in self._searchable_rows:
@@ -366,4 +443,5 @@ class AISettingsTabPage(QWidget):
         self._lbl_vault_note.setStyleSheet(
             f"color: {muted}; font-size: 11px; font-style: italic; margin-bottom: 4px;"
         )
+        self.lbl_max_turns_hint.setStyleSheet(f"color: {muted}; font-size: 11px;")
         self.lbl_mcp_endpoint.setStyleSheet(f"color: {muted}; font-size: 11px;")

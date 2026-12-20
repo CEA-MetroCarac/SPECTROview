@@ -128,6 +128,14 @@ Les clés des fournisseurs cloud intégrés sont regroupées dans la section rep
 > ne sont pas incluses dans les exports d'espace de travail ou sauvegardes de configuration, et ne peuvent pas être
 > ajoutées par erreur à un dépôt Git.
 
+#### **Comportement de l'agent IA**
+
+Contrôlez le nombre maximal d'étapes séquentielles d'appel d'outils que le **Chat IA intégré** peut exécuter par requête utilisateur. Les modifications prennent effet immédiatement après avoir cliqué sur **Save**.
+
+| Champ | Défaut | Description |
+|---|---|---|
+| **Max agent turns** | 200 | Nombre maximal d'itérations d'appel d'outils par requête (50–1000). Augmentez cette valeur pour les flux multi-plaquettes ou multi-étapes complexes d'ajustement et de tracé. |
+
 #### **Serveur MCP local**
 
 N'activez cette option que lorsqu'un client MCP de confiance exécuté sur la même machine doit accéder à la session SPECTROview en cours. Le point d'accès par défaut est `http://127.0.0.1:8765/mcp` et démarre dès que vous cliquez sur **Save**.

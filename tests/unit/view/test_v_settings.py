@@ -67,6 +67,24 @@ class TestAISettingsRoundTrip:
         assert reloaded.spin_mcp_port.value() == 9012
         assert "9012" in reloaded.lbl_mcp_endpoint.text()
 
+    def test_max_agent_turns_defaults_range_and_round_trip(self, qapp):
+        dialog = _dialog(qapp)
+        assert dialog.spin_max_agent_turns.minimum() == 50
+        assert dialog.spin_max_agent_turns.maximum() == 1000
+        assert dialog.spin_max_agent_turns.value() == 200
+
+        dialog.spin_max_agent_turns.setValue(600)
+        dialog._on_accept()
+
+        reloaded = _dialog(qapp)
+        assert reloaded.spin_max_agent_turns.value() == 600
+
+    def test_search_turns_selects_ai_tab_and_highlights_agent_group(self, qapp):
+        dialog = _dialog(qapp)
+        dialog._search_edit.setText("turns")
+        assert dialog._stack.currentWidget() is dialog._tab_ai
+        assert "border" in dialog._tab_ai.grp_agent.styleSheet()
+
 
 class TestAIConnectionTest:
     def test_test_connection_controls_exist(self, qapp):

@@ -270,7 +270,8 @@ Sowohl externe MCP-Clients (`LocalMCPRuntime`) als auch der integrierte KI-Chat
 alle 71 Tools, 10 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
 an `SpectroviewApplicationAPI` delegiert. `MCPHub._submit()` pumpt
 `QCoreApplication.processEvents()` auf dem Qt-Hauptthread, damit In-Process-Aufrufe
-`QtMainThreadDispatcher` nicht blockieren, und `MAX_APP_AGENT_TURNS = 20`
+`QtMainThreadDispatcher` nicht blockieren, und `MAX_APP_AGENT_TURNS = 200`
+(konfigurierbar von `50` bis `1000` über `MSettings.get_ai_max_agent_turns()`)
 ermöglicht mehrstufige Workflows. Die kompakte Factory
 `create_mcp_server(..., include_application_tools=False)` bleibt für isolierte
 DataFrame-Unit-Tests erhalten.

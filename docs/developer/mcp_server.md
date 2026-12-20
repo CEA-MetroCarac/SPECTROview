@@ -274,7 +274,8 @@ all 71 tools, 10 resources (via `get_context`), and 3 workflow prompts directly
 to `SpectroviewApplicationAPI`. `MCPHub._submit()` pumps
 `QCoreApplication.processEvents()` when called from the Qt main thread so
 in-process tool calls never deadlock `QtMainThreadDispatcher`, and
-`MAX_APP_AGENT_TURNS = 20` supports full multi-step workflows. The compact
+`MAX_APP_AGENT_TURNS = 200` (configurable from `50` to `1000` via
+`MSettings.get_ai_max_agent_turns()`) supports full multi-step workflows. The compact
 six-tool `create_mcp_server(..., include_application_tools=False)` factory
 remains available for isolated DataFrame-only unit tests.
 

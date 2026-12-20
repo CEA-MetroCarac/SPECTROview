@@ -384,6 +384,7 @@ class SettingsDialog(QDialog):
         self.cbb_test_provider = self._tab_ai.cbb_test_provider
         self.btn_test_connection = self._tab_ai.btn_test_connection
         self.lbl_test_status = self._tab_ai.lbl_test_status
+        self.spin_max_agent_turns = self._tab_ai.spin_max_agent_turns
         self.chk_mcp_enabled = self._tab_ai.chk_mcp_enabled
         self.spin_mcp_port = self._tab_ai.spin_mcp_port
         self.lbl_mcp_endpoint = self._tab_ai.lbl_mcp_endpoint

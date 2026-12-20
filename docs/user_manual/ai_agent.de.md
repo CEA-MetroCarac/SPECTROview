@@ -235,6 +235,7 @@ Der Chat-Verlauf bleibt beim Laden neuer Dateien oder Wechseln von Datensätzen 
 - **Material oder Spektralfenster angeben, wenn bekannt** — so zielt der Agent sofort auf das richtige `detect_peaks(xmin=..., xmax=...)`-Fenster, ohne dass starke Substrat-Peaks stören.
 - **Exakte Spaltennamen und Diagramm-IDs nutzen** — der Agent kennt Ihr Live-Schema; exakte Namen verhindern Verwechslungen.
 - **Kleines lokales Ollama-Modell?** — beschränken Sie Anfragen auf ein bis zwei Aktionen, wählen Sie ein Tool-Calling-fähiges Modell und achten Sie auf ein ausreichend großes `num_ctx`.
+- **Schleifenlimit für große Workflows anpassen** — der integrierte KI-Chat erlaubt standardmäßig **200** Tool-Aufruf-Schritte pro Anfrage und lässt sich unter **Einstellungen → KI-Einstellungen → Verhalten des KI-Agenten** zwischen **50** und **1000** einstellen.
 - **SPECTROview für externe MCP-Clients geöffnet lassen** — externe Harnesses verbinden sich mit der laufenden Desktop-Sitzung.
 
 #### **Fehlerbehebung: Integrierter KI-Chat („Connection error.“)** { #troubleshooting-integrated-ai-chat-connection-error }

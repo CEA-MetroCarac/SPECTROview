@@ -609,6 +609,8 @@ class MSettings:
                     if not k.startswith("_") and k != "history_folder":
                         if k.startswith("api_key_") and v:
                             self._secrets.set_api_key(k, str(v))
+                        elif k == "max_agent_turns":
+                            self.set_ai_max_agent_turns(v)
                         else:
                             self.set_ai_value(k, v)
         finally:
@@ -800,12 +802,39 @@ class MSettings:
     _LEGACY_AI_STORE = ("SPECTROview", "AIChat")
     _AI_MIGRATED_KEY = "ai_chat/_migrated_from_legacy_store"
 
+    DEFAULT_AI_MAX_AGENT_TURNS = 200
+    MIN_AI_MAX_AGENT_TURNS = 50
+    MAX_AI_MAX_AGENT_TURNS = 1000
+
     #: Keys the Settings dialog owns.
     AI_SETTING_KEYS = (
         "api_key_OpenAI", "api_key_Anthropic", "api_key_Gemini",
         "api_key_DeepSeek", "api_key_Mistral", "api_key_Custom",
         "custom_base_url", "custom_models", "custom_label", "history_folder",
+        "max_agent_turns",
     )
+
+    @classmethod
+    def _clamp_ai_max_agent_turns(cls, value) -> int:
+        """Validate and clamp the configured AI agent loop limit to [50, 1000]."""
+        if isinstance(value, bool) or value is None:
+            return cls.DEFAULT_AI_MAX_AGENT_TURNS
+        if isinstance(value, str) and not value.strip():
+            return cls.DEFAULT_AI_MAX_AGENT_TURNS
+        try:
+            turns = int(value)
+        except (TypeError, ValueError):
+            return cls.DEFAULT_AI_MAX_AGENT_TURNS
+        return max(cls.MIN_AI_MAX_AGENT_TURNS, min(cls.MAX_AI_MAX_AGENT_TURNS, turns))
+
+    def get_ai_max_agent_turns(self) -> int:
+        """Return the configured max tool-calling turns for integrated AI Chat."""
+        raw = self.get_ai_value("max_agent_turns", self.DEFAULT_AI_MAX_AGENT_TURNS)
+        return self._clamp_ai_max_agent_turns(raw)
+
+    def set_ai_max_agent_turns(self, turns: int) -> None:
+        """Persist the max tool-calling turns for integrated AI Chat (clamped to 50–1000)."""
+        self.set_ai_value("max_agent_turns", self._clamp_ai_max_agent_turns(turns))
 
     def _migrate_legacy_ai_settings(self):
         """Copy the old QSettings("SPECTROview", "AIChat") values over once, moving API keys to SecretStore."""
@@ -860,7 +889,12 @@ class MSettings:
             self._auto_export_config()
 
     def load_ai_settings(self) -> dict:
-        res = {key: self.get_ai_value(key, "", str) for key in self.AI_SETTING_KEYS}
+        res = {}
+        for key in self.AI_SETTING_KEYS:
+            if key == "max_agent_turns":
+                res[key] = self.get_ai_max_agent_turns()
+            else:
+                res[key] = self.get_ai_value(key, "", str)
         working = self.get_working_folder()
         if working:
             res["history_folder"] = self.get_history_folder()
@@ -870,7 +904,9 @@ class MSettings:
         self._batch_saving = True
         try:
             for key, value in data.items():
-                if key in self.AI_SETTING_KEYS:
+                if key == "max_agent_turns":
+                    self.set_ai_max_agent_turns(value)
+                elif key in self.AI_SETTING_KEYS:
                     self.set_ai_value(key, value)
         finally:
             self._batch_saving = False

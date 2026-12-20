@@ -129,6 +129,14 @@ Die Schlüssel für integrierte Cloud-Anbieter befinden sich im einklappbaren Ab
 > sind weder in exportierten Arbeitsbereichen noch in Konfigurationssicherungen enthalten und können nicht
 > versehentlich in ein Git-Repository committet werden.
 
+#### **Verhalten des KI-Agenten** { #ai-agent-behavior }
+
+Steuern Sie die maximale Anzahl aufeinanderfolgender Tool-Aufruf-Schritte, die der **integrierte KI-Chat** pro Benutzeranfrage ausführen darf. Änderungen werden sofort nach dem Klick auf **Speichern** wirksam.
+
+| Feld | Standard | Beschreibung |
+|---|---|---|
+| **Max. Agentenschritte** (Max agent turns) | 200 | Maximale Tool-Aufruf-Iterationen pro Anfrage (50–1000). Erhöhen Sie diesen Wert für komplexe Multi-Wafer- oder mehrstufige Fit- und Plot-Workflows. |
+
 #### **Lokaler MCP-Server** { #local-mcp-server }
 
 Aktivieren Sie diese Option nur, wenn ein vertrauenswürdiger MCP-Client auf demselben Computer Zugriff auf die aktuell laufende SPECTROview-Sitzung benötigt. Der Standard-Endpunkt lautet `http://127.0.0.1:8765/mcp` und startet, sobald Sie **Speichern** wählen.

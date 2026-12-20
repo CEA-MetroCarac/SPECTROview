@@ -235,6 +235,7 @@ L'historique est conservé lors du chargement de nouveaux fichiers ou du changem
 - **Indiquez le matériau ou la fenêtre spectrale si vous les connaissez** : l'agent ciblera immédiatement la bonne fenêtre `detect_peaks(xmin=..., xmax=...)` sans être perturbé par des pics substrat intenses.
 - **Utilisez les noms exacts de colonnes et les IDs de graphiques** : l'agent voit vos schémas en direct et les noms exacts éliminent toute ambiguïté.
 - **Petit modèle Ollama local ?** : limitez chaque demande à une ou deux actions, privilégiez des modèles compatibles *tool calling* et prévoyez une fenêtre `num_ctx` suffisante pour tout le catalogue d'outils.
+- **Ajustez la limite de boucle pour les grands flux** : le Chat IA intégré autorise par défaut **200** tours d'appel d'outils par requête, réglables de **50** à **1000** dans **Settings → AI Settings → Comportement de l'agent IA**.
 - **Laissez SPECTROview ouvert pour les clients MCP externes** : les harnais se connectent à la session de bureau active.
 
 #### **Dépannage : Chat IA intégré (« Connection error. »)**

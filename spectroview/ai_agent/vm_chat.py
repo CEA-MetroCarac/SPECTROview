@@ -217,9 +217,10 @@ class VMChat(QObject):
     #: Hard stop on the tool-calling loop, so a model that keeps requesting
     #: tools instead of answering cannot spin forever.
     MAX_AGENT_TURNS = 5
-    #: Extended turn budget when attached to a live SpectroviewApplicationAPI,
+    #: Default extended turn budget when attached to a live SpectroviewApplicationAPI,
     #: allowing multi-step discover → inspect → fit → analyze → plot → export workflows.
-    MAX_APP_AGENT_TURNS = 20
+    #: Configurable between 50 and 1000 via Settings → AI Settings.
+    MAX_APP_AGENT_TURNS = MSettings.DEFAULT_AI_MAX_AGENT_TURNS
 
     # Ollama model-name substrings that trigger small-model mode when the
     # parameter-count check (via `ollama show`) is unavailable/inconclusive.
@@ -310,13 +311,17 @@ class VMChat(QObject):
         """Override the maximum tool-calling turns per request (``None`` resets default)."""
         self._max_agent_turns = int(turns) if turns is not None else None
 
+    def sync_settings(self) -> None:
+        """Reload QSettings backing store so changes from Settings apply immediately."""
+        self._settings.settings.sync()
+
     @property
     def effective_max_agent_turns(self) -> int:
         """Active loop cap for tool-calling turns."""
         if self._max_agent_turns is not None:
             return self._max_agent_turns
         return (
-            self.MAX_APP_AGENT_TURNS
+            self._settings.get_ai_max_agent_turns()
             if self._application_api is not None
             else self.MAX_AGENT_TURNS
         )

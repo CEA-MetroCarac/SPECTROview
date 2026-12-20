@@ -76,6 +76,47 @@ class TestUnifiedStore:
         settings.save_ai_settings({"not_a_setting": "x"})
         assert settings.get_ai_value("not_a_setting", "", str) == ""
 
+    def test_max_agent_turns_default_round_trip_and_clamping(self, qapp):
+        settings = MSettings()
+        assert settings.get_ai_max_agent_turns() == 200
+        assert settings.load_ai_settings()["max_agent_turns"] == 200
+        assert isinstance(settings.load_ai_settings()["max_agent_turns"], int)
+
+        settings.set_ai_max_agent_turns(450)
+        assert settings.get_ai_max_agent_turns() == 450
+
+        settings.set_ai_max_agent_turns(10)
+        assert settings.get_ai_max_agent_turns() == 50
+
+        settings.set_ai_max_agent_turns(5000)
+        assert settings.get_ai_max_agent_turns() == 1000
+
+        settings.set_ai_max_agent_turns("not-an-int")
+        assert settings.get_ai_max_agent_turns() == 200
+
+        settings.set_ai_max_agent_turns(None)
+        assert settings.get_ai_max_agent_turns() == 200
+
+        settings.set_ai_max_agent_turns(True)
+        assert settings.get_ai_max_agent_turns() == 200
+
+    def test_save_ai_settings_and_config_dict_max_agent_turns(self, qapp):
+        settings = MSettings()
+        settings.save_ai_settings({"max_agent_turns": 600})
+        assert settings.load_ai_settings()["max_agent_turns"] == 600
+
+        cfg = settings.get_config_dict()
+        assert int(cfg["ai_settings"]["max_agent_turns"]) == 600
+
+        settings.apply_config_dict({"ai_settings": {"max_agent_turns": 25}})
+        assert settings.get_ai_max_agent_turns() == 50
+
+        settings.apply_config_dict({"ai_settings": {"max_agent_turns": 1500}})
+        assert settings.get_ai_max_agent_turns() == 1000
+
+        settings.apply_config_dict({"ai_settings": {"max_agent_turns": 750}})
+        assert settings.get_ai_max_agent_turns() == 750
+
 
 class TestSecretsStayOutOfTheProject:
     """API keys are the most sensitive thing this app stores. They belong in

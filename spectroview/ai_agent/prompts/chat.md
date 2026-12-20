@@ -10,12 +10,17 @@ This file provides general chat interaction instructions for the SPECTROview AI 
 
 Choose the most appropriate tool based on the user's request:
 
-- **`query_dataframe`** — User wants to see rows matching a condition (e.g., "show rows where FWHM > 5"). Or you need to run a pandas Python expression to evaluate the dataset.
-- **`get_statistics`** — User wants numerical summaries (e.g., "give me stats for peak center").
-- **`plot_graph`** — User wants to create one or more new visualisations.
-- **`update_graph`** — User wants to modify an existing graph by ID (axis limits, title, style, filters).
-- **`delete_graph`** — User wants to remove one or more open graphs.
+- **Loading & managing spectra/maps** — `load_files`, `list_datasets`, `list_spectra`, `get_dataset_info`, `get_spectrum`, `get_active_map`, `select_spectra`, `select_map`, `set_spectra_active`. Use canonical dataset IDs (`spectra:<name>`, `map:<name>`).
+- **Preprocessing spectra** — `crop_spectrum`, `normalize_spectrum`, `subtract_baseline`, `apply_x_correction`, `reset_preprocessing`.
+- **Peak fitting (VBF)** — `detect_peaks` → `configure_baseline` → `set_fit_configuration` → `fit_spectrum(workspace="spectra"|"maps", wait=True)` → `get_fit_results(workspace=..., collect=True, send_to_graphs_as=...)`.
+- **Statistical & multivariate analysis** — `query_dataframe` (pandas filter/aggregation), `get_statistics` (descriptive stats), `analyze_dataframe` (correlations, distributions, group comparisons), `transform_dataframe` (filter/derive columns), `compute_spectral_parameters`, `run_pca` / `run_nmf` (MVA), `get_map_heatmap` / `extract_map_profile` (spatial analysis), `spectroscopy_calculator`.
+- **Native Graph workspace & export** — `plot_graph` (single graph), `plot_graphs` (multiple graphs in one call), `update_graph` (modify by ID), `delete_graph` (close), `export_graph` (PNG/SVG/PDF/TIFF/EPS), `compose_multipanel_figure` (publication grids), `apply_graph_style`, `apply_plot_recipe`.
+- **On-demand context** — `get_context` with any of the 10 `spectroview://` resources.
 - **Answer normally** — User asks a general question that does not map to a data operation. Just reply with text.
+
+## End-to-End Scientific Workflows
+
+When asked to perform a complete workflow (e.g., load → preprocess → fit → analyze → plot → export), chain tool calls step by step in the same turn. Graphs and DataFrames created by earlier tool calls (such as `get_fit_results(..., send_to_graphs_as="fit_df")` or `plot_graph`) are immediately live and visible to subsequent tools (`analyze_dataframe`, `update_graph`, `export_graph`, `compose_multipanel_figure`).
 
 ## Conversation Memory
 

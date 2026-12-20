@@ -127,14 +127,15 @@ Available in the Spectra workspace and VBF engine:
 
 # AI Agent Tools
 
-The AI Agent supports five tools, called via native function/tool calling:
+The integrated AI Agent shares the **complete Desktop MCP server catalog** (70 tools, 10 resources via `get_context`, and 3 workflow prompts) backed by `SpectroviewApplicationAPI`, giving identical capabilities to external MCP clients:
 
-| Tool | Description |
-|------|-------------|
-| `query_dataframe` | Filter rows or evaluate a pandas expression (including aggregations) and return the result |
-| `get_statistics` | Run `df.describe()` on specified columns |
-| `plot_graph` | Create one or more new graphs in the Graphs workspace |
-| `update_graph` | Modify an existing graph's properties by ID |
-| `delete_graph` | Close one or more open graphs |
+| Domain | Representative Tools |
+|--------|---------------------|
+| **Application & Datasets** | `get_application_state`, `load_files`, `list_datasets`, `list_spectra`, `get_dataset_info`, `get_active_map`, `select_spectra`, `select_map`, `save_workspace`, `send_results_to_graphs` |
+| **Spectral Preprocessing** | `crop_spectrum`, `normalize_spectrum`, `subtract_baseline`, `apply_x_correction`, `reset_preprocessing` |
+| **Baseline & VBF Fitting** | `list_fitting_models`, `detect_peaks`, `delete_peaks`, `configure_baseline`, `set_fit_configuration`, `fit_spectrum`, `get_fit_status`, `get_fit_results`, `enrich_fit_results`, `save_fit_model_template`, `load_fit_model_template` |
+| **Analysis, MVA & Calculators** | `query_dataframe`, `get_statistics`, `analyze_dataframe`, `transform_dataframe`, `compute_spectral_parameters`, `run_pca`, `run_nmf`, `get_map_heatmap`, `extract_map_profile`, `spectroscopy_calculator` |
+| **Graphs, Styling & Export** | `load_dataframe`, `select_dataframe`, `plot_graph`, `plot_graphs`, `update_graph`, `delete_graph`, `duplicate_graph`, `list_graphs`, `export_graph`, `compose_multipanel_figure`, `apply_graph_style`, `apply_plot_recipe` |
+| **Resources** | `get_context(uri=...)` exposing all 10 `spectroview://` resources |
 
 For a general question that doesn't require a data operation, reply with plain text instead of calling a tool.

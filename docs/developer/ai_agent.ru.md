@@ -161,7 +161,7 @@ spectroview/ai_agent/
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
 ├── mcp/
-│   ├── server.py            # SPECTROview's FastMCP server: 5 tools + 2 resources
+│   ├── server.py            # SPECTROview's FastMCP server: 70 tools + 10 resources + 3 prompts (desktop profile)
 │   ├── hub.py               # MCP client: one loop thread, one session per server
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
@@ -180,7 +180,7 @@ spectroview/ai_agent/
 | `m_conversation_store.py` | **Model** | Сканирует папку истории, возвращает список сохранённых диалогов в виде лёгких сводок, загружает диалоги по ID. |
 | `agent/ports.py` | **Model** | `AppContext` — единственное, что инструменты MCP знают о приложении. `RecordingContext` — реализация в памяти, используемая во всех тестах инструментов. |
 | `agent/commands.py` | **Model** | `CreatePlot`/`UpdatePlot`/`DeletePlots` — то, что инструмент запрашивает у приложения, вместо сырых словарей с ключами `_graph_update`/`_graph_delete`. |
-| `mcp/server.py` | **Model** | FastMCP-сервер, предоставляющий 5 инструментов и 2 ресурса SPECTROview с валидацией фильтров и стилей графиков во время запроса. Зависит только от `AppContext`. |
+| `mcp/server.py` | **Model** | FastMCP-сервер с общими инструментами и через `create_desktop_mcp_server` (в `config/servers.yaml`) со всеми **70 инструментами**, **10 ресурсами** и **3 промптами** поверх `SpectroviewApplicationAPI` (компактный профиль на 6 инструментов сохранён для модульных тестов). |
 | `mcp/hub.py` | **Model** | Клиент MCP: фоновый цикл событий, одна постоянная сессия на каждый настроенный сервер, квалификация имён инструментов, белые списки и синтетический ресурсный инструмент `get_context`. |
 | `mcp/config.py` | **Model** | Разбирает и валидирует `config/servers.yaml`; пропускает (с предупреждением) любую некорректную, отключённую или дублирующую по ID запись. |
 | `utils/safe_eval.py` | **Model** | Общий изолированный вычислитель pandas-выражений, используемый как в `query_dataframe`, так и на этапе валидации фильтров в `plot_graph`/`update_graph`. |
@@ -223,7 +223,7 @@ spectroview/ai_agent/
 |---|---|---|---|
 | Системный промпт | `system.md`+`chat.md`+`plotting.md` + `rules/general,plotting,spectroview` + `knowledge/features` + `examples/plotting_examples` (~27K симв.) | `system_small.md` + `rules/general` + `examples/examples_small` (~9K симв.) | н/д (списки жёстко заданы в `_build_system_prompt()`) |
 | История диалога | без ограничений | последние 6 сообщений | `max_context_messages` / `max_context_messages_small` |
-| Ollama `num_ctx` | 16384 | 8192 | `ollama_num_ctx_full` / `ollama_num_ctx_small` |
+| Ollama `num_ctx` | 65536 | 49152 | `ollama_num_ctx_full` / `ollama_num_ctx_small` |
 | Макс. токенов вывода | 81920 | 4096 | `max_tokens` / `max_tokens_small` |
 | Ollama `think` | не задано (по умолчанию модели/Ollama) | `false` | `ollama_think` |
 
@@ -666,7 +666,7 @@ def _load_ollama():
 servers:
   - id: spectroview          # SPECTROview's own tools — keep this one
     transport: in-process
-    factory: spectroview.ai_agent.mcp.server:create_mcp_server
+    factory: spectroview.ai_agent.mcp.server:create_desktop_mcp_server
     enabled: true
 
   - id: filesystem

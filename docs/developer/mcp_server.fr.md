@@ -11,12 +11,11 @@ autre port est sélectionné.
 ```mermaid
 flowchart TD
     GUI["Interface PySide6"] --> VM["ViewModels d'espaces de travail"]
-    CHAT["Chat IA existant"] --> CTX["Contexte instantané du chat"]
-    CTX --> TOOLS["Définitions partagées d'outils FastMCP"]
-    CHAT --> CMD["Commandes graphiques typées"]
-    CMD --> API["SpectroviewApplicationAPI"]
-    HTTP["MCP Streamable HTTP local"] --> TOOLS
-    HTTP --> DESK["desktop_tools.py (70 outils, 10 ressources, 3 invites)"]
+    CHAT["Chat IA intégré (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (70 outils, 10 ressources, 3 invites)"]
+    CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
+    CTX --> API["SpectroviewApplicationAPI"]
+    HTTP["MCP Streamable HTTP local"] --> TOOLS["Outils FastMCP partagés (server.py)"]
+    HTTP --> DESK
     TOOLS --> API
     DESK --> API
     API --> MIXINS["Mixins : datasets / fitting / analysis / graphs"]
@@ -264,12 +263,18 @@ carte active plutôt qu'un seul pixel sélectionné.
 
 ## Compatibilité avec le chat IA existant
 
-Le chat interne conserve son profil compact à six outils (`query_dataframe`,
-`get_statistics`, `plot_graph`, `plot_graphs`, `update_graph`, `delete_graph`)
-et deux ressources (`spectroview://dataframes/detail`,
-`spectroview://graphs/detail`) afin de préserver la fiabilité des petits modèles
-locaux. Les extensions bureau vivent dans `spectroview/ai_agent/mcp/desktop_tools.py`
-et ne sont enregistrées que lorsque `include_application_tools=True`.
+Les clients MCP externes (`LocalMCPRuntime`) et le chat IA intégré (`VMChat` +
+`VChatPanel`) partagent exactement la même fabrique `create_desktop_mcp_server`
+(`spectroview/ai_agent/config/servers.yaml`). Lorsque `Main` crée
+`VChatPanel`, il lui attache `self.application_api`, ce qui permet à
+`VMChatContext` de déléguer directement les 70 outils, 10 ressources (via
+`get_context`) et 3 invites à `SpectroviewApplicationAPI`. `MCPHub._submit()`
+alimente `QCoreApplication.processEvents()` lorsqu'il est appelé depuis le
+thread principal Qt afin d'éviter tout interblocage avec
+`QtMainThreadDispatcher`, et `MAX_APP_AGENT_TURNS = 15` autorise les flux
+multi-étapes complets. La fabrique compacte à six outils
+`create_mcp_server(..., include_application_tools=False)` reste disponible pour
+les tests unitaires isolés.
 
 ## Ajouter une capacité
 

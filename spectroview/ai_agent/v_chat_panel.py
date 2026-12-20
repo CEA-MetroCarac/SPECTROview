@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import warnings
 from datetime import datetime
-from typing import Optional, Dict, List
+from typing import Any, Optional, Dict, List
 
 import pandas as pd
 from PySide6.QtWidgets import (
@@ -46,7 +46,7 @@ from spectroview.i18n import (
 )
 from spectroview.ai_agent.vm_chat import VMChat, ChatResult
 from spectroview.ai_agent.m_llm_client import (
-    API_PROVIDERS, LLMClient, OPENAI_AVAILABLE, OLLAMA_AVAILABLE,
+    ANTHROPIC_AVAILABLE, API_PROVIDERS, LLMClient, OPENAI_AVAILABLE, OLLAMA_AVAILABLE,
 )
 from spectroview.ai_agent.v_history_dialog import VHistoryDialog
 
@@ -421,12 +421,12 @@ class VChatPanel(QWidget):
     plot_requested = Signal(dict)
     close_requested = Signal()
 
-    def __init__(self, parent=None) -> None:
+    def __init__(self, parent=None, application_api: Optional[Any] = None) -> None:
         super().__init__(parent)
         bind_window_title(self, "SPECTROview AI Agent")
         self.setMinimumWidth(320)
 
-        self.vm = VMChat(self)
+        self.vm = VMChat(self, application_api=application_api)
         self._settings = MSettings()
         self._active_card: Optional[_MessageCard] = None  # streaming target
         self._reply_to_index: Optional[int] = None
@@ -830,6 +830,10 @@ class VChatPanel(QWidget):
         else:
             self.lbl_no_data.setText(tr("ⓘ No DataFrames available"))
             self.lbl_no_data.setStyleSheet("color: #FFA726; font-size: 11px;")
+
+    def set_application_api(self, application_api: Optional[Any]) -> None:
+        """Attach or detach the live :class:`SpectroviewApplicationAPI`."""
+        self.vm.set_application_api(application_api)
 
     # ------------------------------------------------------------------
     # Provider mapping with custom label support
@@ -1327,7 +1331,16 @@ class VChatPanel(QWidget):
             )
             return
 
-        if not is_ollama and not OPENAI_AVAILABLE:
+        if provider_key == "Anthropic" and not ANTHROPIC_AVAILABLE:
+            self._on_error(
+                tr(
+                    "⚠️ The **anthropic** Python package is not installed.\n\n"
+                    "Please run `pip install anthropic` to use Claude models."
+                )
+            )
+            return
+
+        if not is_ollama and provider_key != "Anthropic" and not OPENAI_AVAILABLE:
             self._on_error(
                 tr(
                     "⚠️ The **openai** Python package is not installed.\n\n"
@@ -1561,8 +1574,9 @@ class VChatPanel(QWidget):
         if result.plot_config and result.action == "plot":
             cfgs = result.plot_config if isinstance(result.plot_config, list) else [result.plot_config]
 
-            for cfg in cfgs:
-                self.plot_requested.emit(cfg)
+            if not getattr(result, "already_applied", False):
+                for cfg in cfgs:
+                    self.plot_requested.emit(cfg)
 
             # Only genuine new-plot configs are meaningful to save as a
             # reusable recipe — not graph update/delete instructions.

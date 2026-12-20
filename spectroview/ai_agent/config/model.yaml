@@ -54,10 +54,11 @@ request_timeout_seconds: 120
 # Small-model mode (local Ollama models only)
 # ---------------------------------------------------------------------------
 # Ollama context window (num_ctx) used for regular/full-prompt requests.
-ollama_num_ctx_full: 16384
+# Sized to hold the full unified MCP tool catalog (~37K tokens) plus prompt and history.
+ollama_num_ctx_full: 65536
 
 # Ollama context window (num_ctx) used when small-model mode is active.
-ollama_num_ctx_small: 8192
+ollama_num_ctx_small: 49152
 
 # Controls Ollama's "thinking" mode for hybrid-reasoning models (e.g. qwen3).
 # false = disabled (recommended — keeps the model committing to tool calls

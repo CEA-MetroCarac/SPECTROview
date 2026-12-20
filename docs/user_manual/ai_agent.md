@@ -102,14 +102,14 @@ If these are not installed, the microphone button will still appear but will sho
 
 ### **6. What the AI Agent Can Do**
 
-The AI Agent has full awareness of your loaded DataFrames and open graphs. It can:
+The AI Agent shares the complete Desktop MCP tool catalog (**70 tools**, **10 resources**, and **3 workflow prompts**) with full awareness of your Spectra, Maps, and Graphs workspaces. It can:
 
-- **Filter data**: Show rows matching any condition
-- **Compute statistics**: Mean, std, min, max, percentiles
-- **Create plots**: Generate any of the 9 supported plot styles
-- **Modify graphs**: Update axis ranges, titles, colors, filters
-- **Delete graphs**: Remove specific or all open graphs
-- **Answer questions**: Explain column contents, suggest analysis steps
+- **Load & manage spectroscopic datasets**: Import spectra and 2D/wafer maps (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`), inspect metadata, and manage selections across workspaces
+- **Preprocess & fit spectra (VBF)**: Crop, normalize, subtract baselines (`arpls`, `Linear`, `Polynomial`, `Gaussian`), detect peaks, configure peak models (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `Fano`, etc.), run single-spectrum or batch hyperspectral map fitting, and send fit results to Graphs
+- **Filter, analyze & run MVA**: Filter DataFrames, compute descriptive statistics and correlations, run PCA/NMF, extract spatial map heatmaps and line profiles, and invoke spectroscopy calculators (e.g. Raman strain, unit conversions)
+- **Create, customize & export publication graphs**: Generate any of the 9 native Graph workspace plot styles (`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`), customize every `MGraph` setting or style template, export single graphs (`PNG`, `SVG`, `PDF`, `TIFF`, `EPS`), and compose multi-panel publication figures
+- **Manage & delete graphs**: Duplicate, undo/redo, focus, or remove specific or all open graphs
+- **Answer questions**: Explain column contents, fitted parameters, and suggest analysis steps
 
 The agent always knows your DataFrame names and every column name and type. It
 looks up the rest — example values from a column, or a graph's exact current

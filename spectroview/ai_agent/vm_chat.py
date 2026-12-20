@@ -75,7 +75,7 @@ def _parse_param_size_to_billions(size_str: str) -> Optional[float]:
 
 class ChatResult:
     """Carries the outcome of one completed agent turn back to the View."""
-    __slots__ = ("action", "explanation", "text_summary", "plot_config")
+    __slots__ = ("action", "explanation", "text_summary", "plot_config", "already_applied")
 
     def __init__(
         self,
@@ -83,36 +83,109 @@ class ChatResult:
         explanation: str            = "",
         text_summary: str           = "",
         plot_config: Optional[list] = None,
+        already_applied: bool       = False,
     ) -> None:
-        self.action       = action          # "plot" | "answer"
-        self.explanation  = explanation     # human-readable explanation shown in the UI
-        self.text_summary = text_summary    # the model's final prose answer
-        self.plot_config  = plot_config     # list of graph create/update/delete configs
+        self.action          = action          # "plot" | "answer"
+        self.explanation     = explanation     # human-readable explanation shown in the UI
+        self.text_summary    = text_summary    # the model's final prose answer
+        self.plot_config     = plot_config     # list of graph create/update/delete configs
+        self.already_applied = already_applied # True when executed live via application_api
 
 
 class VMChatContext(RecordingContext):
     """Exposes a live :class:`VMChat` to the MCP tools as an ``AppContext``.
 
-    Reads are delegated to the ViewModel so the tools always see the current
-    DataFrames and graphs; submitted commands are recorded (the inherited
-    behaviour) until :meth:`VMChat._emit_final_result` drains them.
+    When ``vm.application_api`` is attached (the in-app desktop case), reads
+    and commands delegate directly to :class:`SpectroviewApplicationAPI` so
+    all 70 desktop MCP tools — Spectra, Maps, VBF fitting, MVA/analysis, and
+    Graphs — execute live and mid-turn results are immediately visible to
+    subsequent tool calls in the same agent loop. When standalone (unit tests
+    constructing ``VMChat()`` without an application API), inherits
+    :class:`RecordingContext`'s queuing behavior unchanged.
     """
 
     def __init__(self, vm: "VMChat") -> None:
         super().__init__()
         self._vm = vm
+        self._applied_commands: List[AgentCommand] = []
+
+    def _api(self) -> Optional[Any]:
+        return getattr(self._vm, "_application_api", None)
+
+    def __getattr__(self, name: str) -> Any:
+        # Guard against lookups before __init__ completes.
+        vm = self.__dict__.get("_vm")
+        api = getattr(vm, "_application_api", None) if vm is not None else None
+        if api is not None and hasattr(api, name):
+            return getattr(api, name)
+        raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}")
 
     def list_dataframes(self) -> List[str]:
+        api = self._api()
+        if api is not None:
+            names = api.list_dataframes()
+            if names:
+                return names
         return list(self._vm._dfs)
 
     def active_dataframe_name(self) -> str:
+        api = self._api()
+        if api is not None:
+            name = api.active_dataframe_name()
+            if name:
+                return name
         return self._vm._active_df_name
 
     def get_dataframe(self, name: str = "") -> Optional[pd.DataFrame]:
+        api = self._api()
+        if api is not None:
+            df = api.get_dataframe(name)
+            if df is not None:
+                return df
         return self._vm._dfs.get(name or self._vm._active_df_name)
 
     def list_graphs(self) -> Dict[int, Dict[str, Any]]:
+        api = self._api()
+        if api is not None:
+            graphs = api.list_graphs()
+            if graphs:
+                return graphs
         return self._vm._graphs
+
+    def load_dataframes(self, file_paths: List[str]) -> List[str]:
+        api = self._api()
+        if api is not None:
+            return api.load_dataframes(file_paths)
+        return super().load_dataframes(file_paths)
+
+    def show_graph(self, graph_id: Optional[int] = None) -> None:
+        api = self._api()
+        if api is not None:
+            api.show_graph(graph_id)
+            return
+        super().show_graph(graph_id)
+
+    def submit(self, command: AgentCommand) -> Any:
+        api = self._api()
+        if api is None:
+            return super().submit(command)
+        outcome = api.submit(command)
+        self._applied_commands.append(command)
+        if isinstance(command, (CreatePlot, UpdatePlot)):
+            try:
+                gid = outcome.get("graph_id") if isinstance(outcome, dict) else None
+                api.show_graph(gid)
+            except Exception:  # noqa: BLE001
+                pass
+        return outcome
+
+    def drain(self) -> List[AgentCommand]:
+        return super().drain()
+
+    def drain_applied(self) -> List[AgentCommand]:
+        """Return and clear commands already applied live via application_api."""
+        applied, self._applied_commands = self._applied_commands, []
+        return applied
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -144,6 +217,9 @@ class VMChat(QObject):
     #: Hard stop on the tool-calling loop, so a model that keeps requesting
     #: tools instead of answering cannot spin forever.
     MAX_AGENT_TURNS = 5
+    #: Extended turn budget when attached to a live SpectroviewApplicationAPI,
+    #: allowing multi-step load → preprocess → fit → analyze → plot → export workflows.
+    MAX_APP_AGENT_TURNS = 15
 
     # Ollama model-name substrings that trigger small-model mode when the
     # parameter-count check (via `ollama show`) is unavailable/inconclusive.
@@ -160,12 +236,18 @@ class VMChat(QObject):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, parent: Optional[QObject] = None) -> None:
+    def __init__(
+        self,
+        parent: Optional[QObject] = None,
+        application_api: Optional[Any] = None,
+    ) -> None:
         super().__init__(parent)
 
         self._client   = LLMClient()
         self._model    = LLMClient.DEFAULT_MODEL
         self._provider: str = LLMClient.DEFAULT_PROVIDER
+        self._application_api: Optional[Any] = application_api
+        self._max_agent_turns: Optional[int] = None
 
         # Manage multiple dataframes
         self._dfs: Dict[str, pd.DataFrame] = {}
@@ -214,6 +296,46 @@ class VMChat(QObject):
     def _mcp_tools_cache(self) -> List[Dict[str, Any]]:
         """Tool schemas offered to the model, across every connected server."""
         return self._hub.list_tools()
+
+    @property
+    def application_api(self) -> Optional[Any]:
+        """The attached :class:`SpectroviewApplicationAPI`, or ``None``."""
+        return self._application_api
+
+    def set_application_api(self, application_api: Optional[Any]) -> None:
+        """Attach or detach the live :class:`SpectroviewApplicationAPI`."""
+        self._application_api = application_api
+
+    def set_max_agent_turns(self, turns: Optional[int]) -> None:
+        """Override the maximum tool-calling turns per request (``None`` resets default)."""
+        self._max_agent_turns = int(turns) if turns is not None else None
+
+    @property
+    def effective_max_agent_turns(self) -> int:
+        """Active loop cap for tool-calling turns."""
+        if self._max_agent_turns is not None:
+            return self._max_agent_turns
+        return (
+            self.MAX_APP_AGENT_TURNS
+            if self._application_api is not None
+            else self.MAX_AGENT_TURNS
+        )
+
+    def list_mcp_tools(self) -> List[Dict[str, Any]]:
+        """Return every tool schema discovered by the MCP hub."""
+        return self._hub.list_tools()
+
+    def list_mcp_resources(self):
+        """Return every resource discovered by the MCP hub."""
+        return self._hub.list_resources()
+
+    def list_mcp_prompts(self):
+        """Return every workflow prompt discovered by the MCP hub."""
+        return self._hub.list_prompts()
+
+    def get_mcp_prompt(self, name: str, arguments: Optional[Dict[str, str]] = None) -> str:
+        """Render a workflow prompt from the MCP hub."""
+        return self._hub.get_prompt(name, arguments)
 
     def shutdown(self) -> None:
         """Close the MCP sessions and stop the hub thread."""
@@ -380,11 +502,11 @@ class VMChat(QObject):
             opts["timeout"] = float(cfg["request_timeout_seconds"])
 
         if self._is_small_model:
-            opts["num_ctx"] = cfg.get("ollama_num_ctx_small", 8192)
+            opts["num_ctx"] = cfg.get("ollama_num_ctx_small", 49152)
             opts["max_tokens"] = cfg.get("max_tokens_small", 4096)
             opts["think"] = cfg.get("ollama_think", False)
         else:
-            opts["num_ctx"] = cfg.get("ollama_num_ctx_full", 16384)
+            opts["num_ctx"] = cfg.get("ollama_num_ctx_full", 65536)
             opts["max_tokens"] = cfg.get("max_tokens", 81920)
 
         return opts
@@ -422,6 +544,7 @@ class VMChat(QObject):
         # commands into this one.  Normally the queue is empty because a
         # completed turn drains it in _emit_final_result().
         self._context.drain()
+        self._context.drain_applied()
 
         # Track the user turn now; assistant turn added after response
         self._conversation.add_message("user", user_text, reply_to_index=reply_to_index)
@@ -449,6 +572,7 @@ class VMChat(QObject):
         """Abort any in-progress LLM request."""
         self._client.cancel()
         self._context.drain()
+        self._context.drain_applied()
         self.thinking_changed.emit(False, tr("Thinking"))
         self._save_history_to_file()
 
@@ -539,23 +663,47 @@ class VMChat(QObject):
             spectroview/ai_agent/knowledge/
             spectroview/ai_agent/examples/
         """
-        # ── 1. Build dynamic context from live DataFrames and open graphs ─
+        # ── 1. Build dynamic context from live workspaces, DataFrames, graphs ─
+        api = self._application_api
+        dfs_map: Dict[str, pd.DataFrame] = self._dfs
+        active_df_name: str = self._active_df_name
+        graphs_map: Dict[int, Dict[str, Any]] = self._graphs
+        workspaces_section = "No Spectra or Maps workspace attached (Graphs DataFrame mode)."
+
+        if api is not None:
+            try:
+                live_names = api.list_dataframes()
+                if live_names:
+                    dfs_map = {
+                        n: df for n in live_names
+                        if (df := api.get_dataframe(n)) is not None
+                    }
+                live_active = api.active_dataframe_name()
+                if live_active:
+                    active_df_name = live_active
+                live_graphs = api.list_graphs()
+                if live_graphs:
+                    graphs_map = live_graphs
+            except Exception:  # noqa: BLE001
+                pass
+            workspaces_section = self._format_workspaces_section(api)
+
         dfs_info_parts: list[str] = [
             f"DATAFRAME: {name!r} ({len(df)} rows, {len(df.columns)} columns)\n"
             f"  Columns: {compact_dataframe_schema(df)}"
-            for name, df in self._dfs.items()
+            for name, df in dfs_map.items()
         ]
 
         dataframes_section = "\n\n".join(dfs_info_parts) if dfs_info_parts else "No DataFrames are currently loaded."
         active_df_info = (
-            f"\nThe currently active DataFrame in the UI is: {self._active_df_name!r}.\n"
-            if self._active_df_name else ""
+            f"\nThe currently active DataFrame in the UI is: {active_df_name!r}.\n"
+            if active_df_name else ""
         )
 
         # Open-graphs summary
-        if self._graphs:
+        if graphs_map:
             graph_lines: list[str] = []
-            for gid, info in sorted(self._graphs.items()):
+            for gid, info in sorted(graphs_map.items()):
                 y = info.get('y', [])
                 y_str = y[0] if isinstance(y, list) and y else y
                 z = info.get('z', '')
@@ -588,6 +736,7 @@ class VMChat(QObject):
         # ── 3. Inject dynamic context into the static prompt ──────────────
         prompt = (
             static_prompt
+            .replace("{workspaces_section}", workspaces_section)
             .replace("{dataframes_section}", dataframes_section)
             .replace("{active_df_info}", active_df_info)
             .replace("{graphs_info}", graphs_info)
@@ -608,6 +757,52 @@ class VMChat(QObject):
             )
         return prompt
 
+    @staticmethod
+    def _format_workspaces_section(api: Any) -> str:
+        """Build a concise summary of Spectra and Maps workspaces for the prompt."""
+        lines: list[str] = []
+        try:
+            state = api.get_application_state()
+            active_ws = state.get("active_workspace", "")
+            if active_ws:
+                lines.append(f"Active workspace: {active_ws}")
+        except Exception:  # noqa: BLE001
+            pass
+
+        try:
+            datasets = api.list_datasets()
+            if isinstance(datasets, list):
+                spectra_items = [d for d in datasets if d.get("workspace") == "spectra"]
+                map_items = [d for d in datasets if d.get("workspace") == "maps"]
+                if spectra_items:
+                    lines.append(f"SPECTRA ({len(spectra_items)} loaded):")
+                    for item in spectra_items[:15]:
+                        did = item.get("dataset_id", "")
+                        npts = item.get("point_count", "?")
+                        nspec = item.get("spectrum_count", 1)
+                        extra = f", {nspec} spectra" if nspec != 1 else ""
+                        lines.append(f"  - {did} ({npts} pts{extra})")
+                    if len(spectra_items) > 15:
+                        lines.append(f"  ... ({len(spectra_items) - 15} more; call list_datasets for full list)")
+                else:
+                    lines.append("SPECTRA: none loaded.")
+
+                if map_items:
+                    lines.append(f"MAPS ({len(map_items)} loaded):")
+                    for item in map_items[:10]:
+                        did = item.get("dataset_id", "")
+                        nspec = item.get("spectrum_count", "?")
+                        npts = item.get("point_count", "?")
+                        lines.append(f"  - {did} ({nspec} spectra, {npts} pts)")
+                    if len(map_items) > 10:
+                        lines.append(f"  ... ({len(map_items) - 10} more; call list_datasets for full list)")
+                else:
+                    lines.append("MAPS: none loaded.")
+        except Exception:  # noqa: BLE001
+            pass
+
+        return "\n".join(lines) if lines else "Workspaces connected; call get_application_state for details."
+
     # ------------------------------------------------------------------
     # Worker callbacks (called from the worker QThread via Qt signals)
     # ------------------------------------------------------------------
@@ -625,17 +820,26 @@ class VMChat(QObject):
         pass
 
     def _emit_final_result(self, full_text: str) -> None:
-        """End the turn: drain any queued graph commands and emit a ChatResult.
-        """
+        """End the turn: drain any queued or live-applied graph commands and emit a ChatResult."""
         self.thinking_changed.emit(False, tr("Thinking"))
         commands = self._context.drain()
+        applied = self._context.drain_applied()
 
-        if commands:
+        if applied:
+            result = ChatResult(
+                action="plot",
+                explanation=full_text or tr("Executing graph commands..."),
+                plot_config=self._commands_to_configs(applied),
+                text_summary=full_text,
+                already_applied=True,
+            )
+        elif commands:
             result = ChatResult(
                 action="plot",
                 explanation=full_text or tr("Executing graph commands..."),
                 plot_config=self._commands_to_configs(commands),
                 text_summary=full_text,
+                already_applied=False,
             )
         else:
             result = ChatResult(action="answer", text_summary=full_text)
@@ -715,11 +919,12 @@ class VMChat(QObject):
 
         if tool_calls:
             self._loop_count += 1
-            if self._loop_count > self.MAX_AGENT_TURNS:
+            max_turns = self.effective_max_agent_turns
+            if self._loop_count > max_turns:
                 self.error_occurred.emit(
                     tr(
                         "Agent loop exceeded maximum turns ({max_turns}).",
-                        max_turns=self.MAX_AGENT_TURNS,
+                        max_turns=max_turns,
                     )
                 )
                 self._emit_final_result(full_text)
@@ -756,6 +961,7 @@ class VMChat(QObject):
                 )
             except Exception as e:
                 self._context.drain()
+                self._context.drain_applied()
                 self.error_occurred.emit(
                     tr("Error calling MCP tools: {error}", error=e)
                 )
@@ -769,6 +975,7 @@ class VMChat(QObject):
         # anything queued before this provider/tool error so it cannot be
         # executed by an unrelated future request.
         self._context.drain()
+        self._context.drain_applied()
         self.thinking_changed.emit(False, tr("Thinking"))
         self.error_occurred.emit(message)
 

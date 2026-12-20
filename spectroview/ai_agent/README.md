@@ -123,8 +123,15 @@ between them, and the Anthropic backend translates the pair into
 ## MCP servers
 
 `MCPHub` owns one asyncio loop in a background thread and keeps a session open
-per server in `config/servers.yaml`. Qt-thread code just calls
-`hub.list_tools()` / `hub.call_tool(...)`.
+per server in `config/servers.yaml` (which connects the built-in `spectroview`
+server via `create_desktop_mcp_server`, exposing all 70 tools, 10 resources via
+`get_context`, and 3 workflow prompts). When invoked from the Qt main thread,
+`MCPHub._submit()` pumps `QCoreApplication.processEvents()` so in-process MCP
+tools running on FastMCP's worker thread never deadlock
+`QtMainThreadDispatcher`. When `VMChat` has `application_api` attached,
+`VMChatContext` delegates reads and commands live to
+`SpectroviewApplicationAPI` (with `MAX_APP_AGENT_TURNS = 15`); standalone unit
+tests keep `MAX_AGENT_TURNS = 5` and queued `RecordingContext`.
 
 Connecting another server is a YAML block — `in-process`, `stdio`, or `http`:
 
@@ -253,7 +260,7 @@ never loaded. Keep `rules/` to constraints and `knowledge/` to facts.
 | `max_tokens` / `max_tokens_small` | int | `81920` / `4096` | Generation cap per tier |
 | `max_context_messages` / `_small` | int\|null | `null` / `6` | History messages sent per tier |
 | `request_timeout_seconds` | int\|null | `120` | Per-call timeout |
-| `ollama_num_ctx_full` / `_small` | int | `16384` / `8192` | Ollama context window per tier |
+| `ollama_num_ctx_full` / `_small` | int | `65536` / `49152` | Ollama context window per tier |
 | `ollama_think` | bool\|str | `false` | Hybrid-reasoning mode for e.g. qwen3 |
 | `small_model_param_threshold_b` | float | `10.0` | Below this many B params ⇒ small tier |
 | `column_detail_threshold` | int | `30` | Above this many columns, group them by prefix |

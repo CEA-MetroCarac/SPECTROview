@@ -105,14 +105,14 @@ Sind diese Pakete nicht installiert, wird die Mikrofon-Schaltfläche dennoch ang
 
 ### **6. Funktionsumfang des KI-Agenten** { #6-what-the-ai-agent-can-do }
 
-Der KI-Agent kennt alle geladenen DataFrames sowie alle geöffneten Diagramme. Er kann:
+Der KI-Agent nutzt den vollständigen Desktop-MCP-Werkzeugkatalog (**70 Tools**, **10 Ressourcen** und **3 Workflow-Prompts**) und kennt alle Spectra-, Maps- und Graphs-Arbeitsbereiche. Er kann:
 
-- **Daten filtern**: Zeilen anzeigen, die beliebige Bedingungen erfüllen
-- **Statistiken berechnen**: Mittelwert, Standardabweichung, Minimum, Maximum, Perzentile
-- **Plots erstellen**: Jeden der 9 unterstützten Plot-Typen erzeugen
-- **Diagramme anpassen**: Achsenbereiche, Titel, Farben und Filter aktualisieren
-- **Diagramme löschen**: Einzelne oder alle geöffneten Diagramme entfernen
-- **Fragen beantworten**: Spalteninhalte erläutern und Analyseschritte vorschlagen
+- **Spektroskopische Datensätze laden & verwalten**: Spektren und 2D-/Wafer-Karten (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`) importieren, Metadaten prüfen und Auswahlen arbeitsbereichsübergreifend steuern
+- **Spektren vorverarbeiten & fitten (VBF)**: Zuschneiden, normieren, Baselines abziehen (`arpls`, `Linear`, `Polynomial`, `Gaussian`), Peaks erkennen, Peak-Modelle konfigurieren (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `Fano` usw.), Einzel- oder Batch-Kartenfits ausführen und Ergebnisse an Graphs übergeben
+- **Filtern, analysieren & MVA ausführen**: DataFrames filtern, deskriptive Statistiken und Korrelationen berechnen, PCA/NMF durchführen, räumliche Heatmaps und Linienprofile extrahieren sowie Spektroskopie-Rechner nutzen (z. B. Raman-Dehnung, Einheitenumrechnung)
+- **Publikationsreife Diagramme erstellen, anpassen & exportieren**: Alle 9 nativen Graphs-Plot-Typen (`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`) erzeugen, jede `MGraph`-Einstellung oder Stilvorlage anpassen, Einzeldiagramme exportieren (`PNG`, `SVG`, `PDF`, `TIFF`, `EPS`) und Multi-Panel-Abbildungen zusammensetzen
+- **Diagramme verwalten & löschen**: Duplizieren, rückgängig/wiederherstellen, fokussieren sowie einzelne oder alle Diagramme entfernen
+- **Fragen beantworten**: Spalteninhalte und Fit-Parameter erläutern sowie Analyseschritte vorschlagen
 
 Der Agent kennt jederzeit die Namen Ihrer DataFrames sowie alle Spaltennamen und Datentypen. Weitere Details — etwa Beispielwerte einer Spalte oder die genauen aktuellen Einstellungen eines Diagramms — ruft er nur dann ab, wenn eine Anfrage dies erfordert, sodass alltägliche Anfragen schnell bleiben.
 

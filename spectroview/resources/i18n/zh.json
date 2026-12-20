@@ -1378,6 +1378,7 @@
     "⚠️ **Ollama is not reachable.**\n\nMake sure Ollama is running (`ollama serve`) or select another provider in the dropdown below.": "⚠️ **无法连接到 Ollama。**\n\n请确认 Ollama 正在运行 (`ollama serve`)，或在下方下拉框中选择其他服务商。",
     "⚠️ **{provider} is not reachable or API key is invalid.**\n\nPlease check your API key in **Settings ▸ AI** or verify your network connection.": "⚠️ **无法连接到 {provider} 或 API 密钥无效。**\n\n请在 **设置 ▸ AI** 中检查密钥或确认网络连接。",
     "⚠️ The **ollama** Python package is not installed.\n\nPlease run `pip install ollama` to use local models.": "⚠️ 尚未安装 **ollama** Python 包。\n\n请运行 `pip install ollama` 以使用本地模型。",
+    "⚠️ The **anthropic** Python package is not installed.\n\nPlease run `pip install anthropic` to use Claude models.": "⚠️ 尚未安装 **anthropic** Python 包。\n\n请运行 `pip install anthropic` 以使用 Claude 模型。",
     "⚠️ The **openai** Python package is not installed.\n\nPlease run `pip install openai` to use cloud models.": "⚠️ 尚未安装 **openai** Python 包。\n\n请运行 `pip install openai` 以使用云端模型。",
     "📌 Pinned": "📌 已置顶",
     "🔒 API keys are securely stored in the system credential vault and excluded from config backups.": "🔒 API 密钥已安全存储在系统凭据保险库中，不会包含在配置备份中。"

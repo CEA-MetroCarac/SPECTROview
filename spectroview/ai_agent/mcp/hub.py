@@ -26,7 +26,9 @@ from __future__ import annotations
 import asyncio
 import importlib
 import logging
+import sys
 import threading
+import time
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
@@ -41,7 +43,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 #: Seconds to wait for one hub operation before giving up on it.
-DEFAULT_TIMEOUT = 60.0
+DEFAULT_TIMEOUT = 120.0
 
 #: Separator between a server id and a tool name when qualification is needed.
 QUALIFIER = "__"
@@ -65,6 +67,15 @@ class ResourceRef:
     uri: str
     name: str = ""
     description: str = ""
+
+
+@dataclass(frozen=True)
+class PromptRef:
+    """A workflow prompt exposed by one server."""
+    server_id: str
+    name: str
+    description: str = ""
+    arguments: tuple = ()
 
 
 class MCPHub:
@@ -100,6 +111,7 @@ class MCPHub:
         self._tools: List[Dict[str, Any]] = []       # OpenAI-shaped schemas
         self._tool_refs: Dict[str, ToolRef] = {}     # exposed name -> where it lives
         self._resources: List[ResourceRef] = []
+        self._prompts: List[PromptRef] = []
 
     # ------------------------------------------------------------------
     # Lifecycle
@@ -151,10 +163,31 @@ class MCPHub:
         self._loop.close()
 
     def _submit(self, coro) -> Any:
-        """Run *coro* on the hub loop from any thread and wait for its result."""
+        """Run *coro* on the hub loop from any thread and wait for its result.
+
+        When invoked from the Qt main thread, pumps ``QCoreApplication.processEvents()``
+        while waiting so in-process MCP tools running on FastMCP's worker thread can
+        safely marshal work back to the GUI thread via ``QtMainThreadDispatcher``
+        without deadlocking.
+        """
         if self._loop is None:
             raise RuntimeError("MCP hub is not running; call start() first.")
-        return asyncio.run_coroutine_threadsafe(coro, self._loop).result(self._timeout)
+        fut = asyncio.run_coroutine_threadsafe(coro, self._loop)
+        qt_core = sys.modules.get("PySide6.QtCore")
+        if qt_core is not None:
+            app = qt_core.QCoreApplication.instance()
+            if app is not None and qt_core.QThread.currentThread() == app.thread():
+                deadline = time.monotonic() + self._timeout
+                while not fut.done():
+                    if time.monotonic() >= deadline:
+                        fut.cancel()
+                        raise TimeoutError(
+                            f"MCP hub operation timed out after {self._timeout}s"
+                        )
+                    app.processEvents()
+                    time.sleep(0.005)
+                return fut.result()
+        return fut.result(self._timeout)
 
     # ------------------------------------------------------------------
     # Connection
@@ -211,6 +244,7 @@ class MCPHub:
         """Rebuild the tool/resource catalog from every connected server."""
         per_server: Dict[str, List[Any]] = {}
         self._resources = []
+        self._prompts = []
 
         for server_id, session in self._sessions.items():
             spec = next(s for s in self._specs if s.id == server_id)
@@ -230,6 +264,26 @@ class MCPHub:
                         name=res.name or "", description=res.description or ""))
             except Exception:                   # noqa: BLE001
                 logger.debug("MCP server %r exposes no resources", server_id)
+
+            # Prompts are likewise optional.
+            try:
+                for prompt in (await session.list_prompts()).prompts:
+                    args = tuple(
+                        {
+                            "name": getattr(a, "name", ""),
+                            "description": getattr(a, "description", "") or "",
+                            "required": bool(getattr(a, "required", False)),
+                        }
+                        for a in (getattr(prompt, "arguments", None) or ())
+                    )
+                    self._prompts.append(PromptRef(
+                        server_id=server_id,
+                        name=prompt.name,
+                        description=prompt.description or "",
+                        arguments=args,
+                    ))
+            except Exception:                   # noqa: BLE001
+                logger.debug("MCP server %r exposes no prompts", server_id)
 
         # Qualify only names offered by more than one server.
         counts: Dict[str, int] = {}
@@ -303,6 +357,36 @@ class MCPHub:
         """Every resource exposed by every connected server."""
         self.start()
         return list(self._resources)
+
+    def list_prompts(self) -> List[PromptRef]:
+        """Every workflow prompt exposed by every connected server."""
+        self.start()
+        return list(self._prompts)
+
+    def get_prompt(self, name: str, arguments: Optional[Dict[str, str]] = None) -> str:
+        """Render workflow prompt *name* from the server exposing it."""
+        self.start()
+        ref = next((p for p in self._prompts if p.name == name), None)
+        if ref is None:
+            return (f"Error: unknown prompt {name!r}. Available: "
+                    f"{', '.join(p.name for p in self._prompts) or '(none)'}.")
+        session = self._sessions.get(ref.server_id)
+        if session is None:
+            return f"Error: MCP server {ref.server_id!r} is not connected."
+
+        try:
+            result = self._submit(session.get_prompt(name, arguments or {}))
+        except Exception as exc:                # noqa: BLE001
+            return f"Error loading prompt {name}: {exc}"
+        parts: List[str] = []
+        for msg in getattr(result, "messages", []) or []:
+            content = getattr(msg, "content", None)
+            text = getattr(content, "text", None)
+            if text:
+                parts.append(text)
+            elif isinstance(content, str):
+                parts.append(content)
+        return "\n\n".join(parts)
 
     def call_tool(self, name: str, arguments: Dict[str, Any]) -> str:
         """Invoke *name* on whichever server owns it; return its text result.

@@ -39,12 +39,13 @@
 # └───────────────────────────────────────────────────────────────────────────┘
 
 servers:
-  # SPECTROview's own tools: plot_graph, update_graph, delete_graph,
-  # query_dataframe, get_statistics. Disabling this leaves the agent unable to
-  # touch the application at all.
+  # SPECTROview's full desktop MCP server (70 tools, 10 resources, 3 workflow
+  # prompts) covering Spectra, Maps, VBF fitting, MVA/analysis, calculators,
+  # and native Graph workspace plotting/styling/export. Disabling this leaves
+  # the agent unable to touch the application at all.
   - id: spectroview
     transport: in-process
-    factory: spectroview.ai_agent.mcp.server:create_mcp_server
+    factory: spectroview.ai_agent.mcp.server:create_desktop_mcp_server
     enabled: true
 
   # ---------------------------------------------------------------------

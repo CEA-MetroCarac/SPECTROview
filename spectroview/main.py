@@ -545,7 +545,7 @@ class Main(QMainWindow):
         except ImportError:
             return False
 
-        self._chat_panel = VChatPanel(self)
+        self._chat_panel = VChatPanel(self, application_api=self.application_api)
         self._chat_panel.plot_requested.connect(self._on_chat_plot_requested)
         self.workspace_splitter.addWidget(self._chat_panel)
         self._chat_panel.hide()

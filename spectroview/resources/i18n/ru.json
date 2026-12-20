@@ -1378,6 +1378,7 @@
     "⚠️ **Ollama is not reachable.**\n\nMake sure Ollama is running (`ollama serve`) or select another provider in the dropdown below.": "⚠️ **Ollama недоступен.**\n\nУбедитесь, что Ollama запущен (`ollama serve`), или выберите другого провайдера ниже.",
     "⚠️ **{provider} is not reachable or API key is invalid.**\n\nPlease check your API key in **Settings ▸ AI** or verify your network connection.": "⚠️ **{provider} недоступен или неверный API-ключ.**\n\nПроверьте API-ключ в **Настройках ▸ ИИ** и подключение к сети.",
     "⚠️ The **ollama** Python package is not installed.\n\nPlease run `pip install ollama` to use local models.": "⚠️ Python-пакет **ollama** не установлен.\n\nВыполните `pip install ollama` для работы с локальными моделями.",
+    "⚠️ The **anthropic** Python package is not installed.\n\nPlease run `pip install anthropic` to use Claude models.": "⚠️ Python-пакет **anthropic** не установлен.\n\nВыполните `pip install anthropic` для работы с моделями Claude.",
     "⚠️ The **openai** Python package is not installed.\n\nPlease run `pip install openai` to use cloud models.": "⚠️ Python-пакет **openai** не установлен.\n\nВыполните `pip install openai` для работы с облачными моделями.",
     "📌 Pinned": "📌 Закреплённые",
     "🔒 API keys are securely stored in the system credential vault and excluded from config backups.": "🔒 API-ключи надёжно хранятся в системном хранилище учётных данных и не попадают в резервные копии."

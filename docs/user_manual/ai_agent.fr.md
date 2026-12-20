@@ -103,14 +103,14 @@ Si ces paquets ne sont pas installés, le bouton microphone reste visible mais a
 
 ### **6. Ce que l'agent IA sait faire**
 
-L'agent IA a une connaissance complète de vos DataFrames chargés et des graphiques ouverts. Il peut :
+L'agent IA partage l'intégralité du catalogue d'outils MCP de bureau (**70 outils**, **10 ressources** et **3 invites**) avec une connaissance complète de vos espaces Spectra, Maps et Graphs. Il peut :
 
-- **Filtrer les données** : Afficher les lignes vérifiant n'importe quelle condition
-- **Calculer des statistiques** : Moyenne, écart-type, min, max, percentiles
-- **Créer des graphiques** : Générer l'un quelconque des 9 styles de tracé pris en charge
-- **Modifier des graphiques** : Mettre à jour les plages d'axes, titres, couleurs ou filtres
-- **Supprimer des graphiques** : Retirer un graphique précis ou tous les graphiques ouverts
-- **Répondre aux questions** : Expliquer le contenu des colonnes et suggérer des étapes d'analyse
+- **Charger et gérer les jeux spectroscopiques** : Importer des spectres et cartes 2D/wafer (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`), inspecter les métadonnées et gérer les sélections entre espaces
+- **Prétraiter et ajuster les spectres (VBF)** : Recadrer, normaliser, soustraire des baselines (`arpls`, `Linear`, `Polynomial`, `Gaussian`), détecter les pics, configurer les modèles (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `Fano`, etc.), lancer des ajustements simples ou par lots sur cartes hyperspectrales et envoyer les résultats vers Graphs
+- **Filtrer, analyser et exécuter la MVA** : Filtrer les DataFrames, calculer statistiques descriptives et corrélations, lancer PCA/NMF, extraire cartes thermiques et profils spatiaux, et utiliser les calculateurs spectroscopiques (contrainte Raman, conversions d'unités)
+- **Créer, personnaliser et exporter des graphiques de publication** : Générer les 9 styles natifs de Graphs (`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`), personnaliser chaque réglage `MGraph` ou modèle de style, exporter un graphique (`PNG`, `SVG`, `PDF`, `TIFF`, `EPS`) et composer des figures multi-panneaux
+- **Gérer et supprimer des graphiques** : Dupliquer, annuler/rétablir, afficher ou retirer un graphique précis ou tous les graphiques ouverts
+- **Répondre aux questions** : Expliquer le contenu des colonnes, les paramètres ajustés et suggérer des étapes d'analyse
 
 L'agent connaît en permanence les noms de vos DataFrames ainsi que le nom et le type de chaque colonne. Il ne consulte le reste — exemples de valeurs d'une colonne ou configuration exacte d'un graphique — que lorsque la question l'exige, afin que les requêtes courantes restent rapides.
 

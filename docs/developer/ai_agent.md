@@ -192,7 +192,7 @@ spectroview/ai_agent/
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
 ├── mcp/
-│   ├── server.py            # SPECTROview's FastMCP server: 5 tools + 2 resources
+│   ├── server.py            # SPECTROview's FastMCP server: 70 tools + 10 resources + 3 prompts (desktop profile)
 │   ├── hub.py               # MCP client: one loop thread, one session per server
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
@@ -211,7 +211,7 @@ spectroview/ai_agent/
 | `m_conversation_store.py` | **Model** | Scans the history folder, lists saved conversations as lightweight summaries, loads conversations by ID. |
 | `agent/ports.py` | **Model** | `AppContext` — the only thing the MCP tools know about the application. `RecordingContext` is the in-memory implementation used by every tool test. |
 | `agent/commands.py` | **Model** | `CreatePlot`/`UpdatePlot`/`DeletePlots` — what a tool asks the application to do, instead of raw dicts keyed by `_graph_update`/`_graph_delete`. |
-| `mcp/server.py` | **Model** | FastMCP server exposing SPECTROview's 5 tools and 2 resources, with request-time filter/plot-style validation. Depends only on `AppContext`. |
+| `mcp/server.py` | **Model** | FastMCP server exposing SPECTROview's shared tools and, via `create_desktop_mcp_server` (used by `config/servers.yaml`), all **70 tools**, **10 resources**, and **3 workflow prompts** backed by `SpectroviewApplicationAPI` (with the compact 6-tool profile retained for unit tests). |
 | `mcp/hub.py` | **Model** | MCP client: background event loop, one persistent session per configured server, tool-name qualification, allowlists, and the synthetic `get_context` resource tool. |
 | `mcp/config.py` | **Model** | Parses and validates `config/servers.yaml`; skips (with a warning) any entry that is malformed, disabled, or a duplicate id. |
 | `utils/safe_eval.py` | **Model** | Shared, sandboxed pandas-expression evaluator used by both `query_dataframe` and the filter-validation step in `plot_graph`/`update_graph`. |
@@ -263,7 +263,7 @@ All four of the following are computed in `vm_chat.py` and read from `config/mod
 |---|---|---|---|
 | System prompt | `system.md`+`chat.md`+`plotting.md` + `rules/general,plotting,spectroview` + `knowledge/features` + `examples/plotting_examples` (~27K chars) | `system_small.md` + `rules/general` + `examples/examples_small` (~9K chars) | n/a (hardcoded lists in `_build_system_prompt()`) |
 | Conversation history | unlimited | last 6 messages | `max_context_messages` / `max_context_messages_small` |
-| Ollama `num_ctx` | 16384 | 8192 | `ollama_num_ctx_full` / `ollama_num_ctx_small` |
+| Ollama `num_ctx` | 65536 | 49152 | `ollama_num_ctx_full` / `ollama_num_ctx_small` |
 | Max output tokens | 81920 | 4096 | `max_tokens` / `max_tokens_small` |
 | Ollama `think` | unset (model/Ollama default) | `false` | `ollama_think` |
 
@@ -706,7 +706,7 @@ Add a block to `spectroview/ai_agent/config/servers.yaml` and restart:
 servers:
   - id: spectroview          # SPECTROview's own tools — keep this one
     transport: in-process
-    factory: spectroview.ai_agent.mcp.server:create_mcp_server
+    factory: spectroview.ai_agent.mcp.server:create_desktop_mcp_server
     enabled: true
 
   - id: filesystem

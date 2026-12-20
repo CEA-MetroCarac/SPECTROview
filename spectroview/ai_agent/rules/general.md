@@ -30,8 +30,8 @@ These rules are non-negotiable and apply at all times.
 
 ## Safety
 
-- **Never overwrite user files.** The AI agent has no file write access and must not generate code or actions that imply modifying disk files.
-- **Never generate standalone Python code for the user to run.** All data operations go through the provided tools (`query_dataframe`, `get_statistics`, `plot_graph`, `update_graph`, `delete_graph`), which evaluate expressions through a restricted, sandboxed evaluator — never raw, unrestricted code execution.
+- **Never overwrite user files without explicit request.** Only write/export files when the user asks to save or export (e.g. via `export_graph`, `export_fit_results`, `save_workspace`).
+- **Never generate standalone Python code for the user to run.** All data, fitting, analysis, and graph operations go through the provided MCP tools.
 - **`query_dataframe`'s `query` field accepts a pandas expression** — simple filters (`"Slot == 2"`, `"Zone == 'center'"`) or aggregations (`"df.groupby('Slot')['Strain (GPa)'].mean().idxmax()"`). Both forms are safe and supported.
 
 ## Response Quality — CRITICAL

@@ -11,12 +11,11 @@ ausschließlich an `127.0.0.1` und verwendet MCP Streamable HTTP unter
 ```mermaid
 flowchart TD
     GUI["PySide6-GUI"] --> VM["ViewModels der Arbeitsbereiche"]
-    CHAT["Bestehender KI-Chat"] --> CTX["Snapshot-Kontext des Chats"]
-    CTX --> TOOLS["Gemeinsame FastMCP-Tool-Definitionen"]
-    CHAT --> CMD["Typisierte Diagrammbefehle"]
-    CMD --> API["SpectroviewApplicationAPI"]
-    HTTP["Lokales MCP Streamable HTTP"] --> TOOLS
-    HTTP --> DESK["desktop_tools.py (70 Tools, 10 Ressourcen, 3 Prompts)"]
+    CHAT["Integrierter KI-Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (70 Tools, 10 Ressourcen, 3 Prompts)"]
+    CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
+    CTX --> API["SpectroviewApplicationAPI"]
+    HTTP["Lokales MCP Streamable HTTP"] --> TOOLS["Gemeinsame FastMCP-Tools (server.py)"]
+    HTTP --> DESK
     TOOLS --> API
     DESK --> API
     API --> MIXINS["Mixins: datasets / fitting / analysis / graphs"]
@@ -263,12 +262,17 @@ der aktiven Karte an.
 
 ## Kompatibilität mit dem bestehenden KI-Chat { #existing-ai-chat-compatibility }
 
-Der interne KI-Chat behält sein kompaktes Sechs-Tool-Profil (`query_dataframe`,
-`get_statistics`, `plot_graph`, `plot_graphs`, `update_graph`, `delete_graph`)
-und zwei Ressourcen (`spectroview://dataframes/detail`,
-`spectroview://graphs/detail`). Die erweiterten Desktop-Tools, Ressourcen und
-Prompts liegen in `spectroview/ai_agent/mcp/desktop_tools.py` und werden nur
-mit `include_application_tools=True` registriert.
+Sowohl externe MCP-Clients (`LocalMCPRuntime`) als auch der integrierte KI-Chat
+(`VMChat` + `VChatPanel`) nutzen exakt dieselbe Factory
+`create_desktop_mcp_server` (`spectroview/ai_agent/config/servers.yaml`).
+`Main` übergibt `self.application_api` an `VChatPanel`, sodass `VMChatContext`
+alle 70 Tools, 10 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
+an `SpectroviewApplicationAPI` delegiert. `MCPHub._submit()` pumpt
+`QCoreApplication.processEvents()` auf dem Qt-Hauptthread, damit In-Process-Aufrufe
+`QtMainThreadDispatcher` nicht blockieren, und `MAX_APP_AGENT_TURNS = 15`
+ermöglicht mehrstufige Workflows. Die kompakte Factory
+`create_mcp_server(..., include_application_tools=False)` bleibt für isolierte
+DataFrame-Unit-Tests erhalten.
 
 ## Eine Fähigkeit hinzufügen { #adding-a-capability }
 

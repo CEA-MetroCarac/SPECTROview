@@ -232,6 +232,28 @@ class TestConfigLoading:
         specs = load_server_specs()
         assert [s.id for s in specs] == ["spectroview"]
         assert specs[0].transport == "in-process"
+        assert specs[0].factory == "spectroview.ai_agent.mcp.server:create_desktop_mcp_server"
+
+    def test_default_hub_discovers_full_desktop_catalog_and_prompts(self):
+        h = MCPHub(RecordingContext())
+        try:
+            tools = h.list_tools()
+            tool_names = {t["function"]["name"] for t in tools}
+            resources = h.list_resources()
+            prompts = h.list_prompts()
+            assert len(tool_names) == 71  # 70 desktop MCP tools + synthetic get_context
+            assert CONTEXT_TOOL in tool_names
+            assert "fit_spectrum" in tool_names
+            assert "get_map_heatmap" in tool_names
+            assert "export_graph" in tool_names
+            assert "compose_multipanel_figure" in tool_names
+            assert len(resources) == 10
+            assert len(prompts) == 3
+            rendered = h.get_prompt("spectrum_fitting_workflow", {"file_path": "/tmp/sample.txt"})
+            assert rendered and "Error:" not in rendered
+            assert "unknown prompt" in h.get_prompt("nonexistent_prompt").lower()
+        finally:
+            h.stop()
 
     def test_missing_file_yields_no_servers(self, tmp_path):
         assert load_server_specs(tmp_path / "absent.yaml") == []

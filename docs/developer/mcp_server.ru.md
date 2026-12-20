@@ -11,12 +11,11 @@ SPECTROview может предоставлять состояние и науч
 ```mermaid
 flowchart TD
     GUI["Интерфейс PySide6"] --> VM["ViewModel рабочих пространств"]
-    CHAT["Существующий ИИ-чат"] --> CTX["Контекст снимка чата"]
-    CTX --> TOOLS["Общие определения инструментов FastMCP"]
-    CHAT --> CMD["Типизированные команды графиков"]
-    CMD --> API["SpectroviewApplicationAPI"]
-    HTTP["Локальный MCP Streamable HTTP"] --> TOOLS
-    HTTP --> DESK["desktop_tools.py (70 инструментов, 10 ресурсов, 3 промпта)"]
+    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (70 инструментов, 10 ресурсов, 3 промпта)"]
+    CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
+    CTX --> API["SpectroviewApplicationAPI"]
+    HTTP["Локальный MCP Streamable HTTP"] --> TOOLS["Общие инструменты FastMCP (server.py)"]
+    HTTP --> DESK
     TOOLS --> API
     DESK --> API
     API --> MIXINS["Миксины: datasets / fitting / analysis / graphs"]
@@ -261,12 +260,17 @@ HTTP/ASGI-поток никогда не обращается к состоян�
 
 ## Совместимость со встроенным ИИ-чатом { #existing-ai-chat-compatibility }
 
-Внутренний чат сохраняет компактный профиль из шести инструментов
-(`query_dataframe`, `get_statistics`, `plot_graph`, `plot_graphs`,
-`update_graph`, `delete_graph`) и двух ресурсов. Расширенные настольные
-инструменты, ресурсы и промпты находятся в
-`spectroview/ai_agent/mcp/desktop_tools.py` и регистрируются только при
-`include_application_tools=True`.
+И внешние MCP-клиенты (`LocalMCPRuntime`), и встроенный ИИ-чат (`VMChat` +
+`VChatPanel`) используют одну и ту же фабрику `create_desktop_mcp_server`
+(`spectroview/ai_agent/config/servers.yaml`). `Main` передаёт
+`self.application_api` в `VChatPanel`, поэтому `VMChatContext` напрямую
+делегирует все 70 инструментов, 10 ресурсов (через `get_context`) и 3 промпта
+в `SpectroviewApplicationAPI`. `MCPHub._submit()` вызывает
+`QCoreApplication.processEvents()` в главном потоке Qt, исключая взаимную
+блокировку с `QtMainThreadDispatcher`, а `MAX_APP_AGENT_TURNS = 15` поддерживает
+многошаговые сценарии. Компактная фабрика
+`create_mcp_server(..., include_application_tools=False)` сохранена для
+изолированных модульных тестов DataFrame.
 
 ## Добавление новой возможности { #adding-a-capability }
 

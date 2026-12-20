@@ -235,7 +235,7 @@ def create_mcp_server(
                     "error": {"code": "INTERNAL_ERROR", "message": str(exc)},
                 })
             return f"Error: {exc}"
-        if include_application_tools:
+        if include_application_tools and outcome is not None:
             if isinstance(outcome, dict) and outcome.get("image_path"):
                 gid = outcome.get("graph_id")
                 img_path = outcome.get("image_path")

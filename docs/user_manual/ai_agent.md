@@ -102,7 +102,7 @@ If these are not installed, the microphone button will still appear but will sho
 
 ### **6. What the AI Agent Can Do**
 
-The AI Agent shares the complete Desktop MCP tool catalog (**70 tools**, **10 resources**, and **3 workflow prompts**) with full awareness of your Spectra, Maps, and Graphs workspaces. It can:
+The AI Agent shares the complete Desktop MCP tool catalog (**71 tools**, **10 resources**, and **3 workflow prompts**) with full awareness of your Spectra, Maps, and Graphs workspaces. It can:
 
 - **Load & manage spectroscopic datasets**: Import spectra and 2D/wafer maps (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`), inspect metadata, and manage selections across workspaces
 - **Preprocess & fit spectra (VBF)**: Crop, normalize, subtract baselines (`arpls`, `Linear`, `Polynomial`, `Gaussian`), detect peaks, configure peak models (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `Fano`, etc.), run single-spectrum or batch hyperspectral map fitting, and send fit results to Graphs

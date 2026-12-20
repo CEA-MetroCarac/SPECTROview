@@ -11,7 +11,7 @@ autre port est sélectionné.
 ```mermaid
 flowchart TD
     GUI["Interface PySide6"] --> VM["ViewModels d'espaces de travail"]
-    CHAT["Chat IA intégré (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (70 outils, 10 ressources, 3 invites)"]
+    CHAT["Chat IA intégré (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 outils, 10 ressources, 3 invites)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["MCP Streamable HTTP local"] --> TOOLS["Outils FastMCP partagés (server.py)"]
@@ -86,7 +86,7 @@ l'application arrête le serveur.
 
 ## Outils
 
-Le profil bureau externe expose **70 outils** répartis en cinq domaines. Chaque
+Le profil bureau externe expose **71 outils** répartis en cinq domaines. Chaque
 outil applicatif retourne une enveloppe JSON prévisible :
 
 ```json
@@ -138,14 +138,15 @@ ou un code d'erreur stable et son message :
 |---|---|---|
 | `crop_spectrum` | Recadrer la plage spectrale | Écriture destructive |
 | `normalize_spectrum` | Diviser par un `factor` explicite ou `mode="max"` | Écriture |
-| `configure_baseline` | Configurer (et soustraire en option) l'un des 7 modes de ligne de base | Écriture destructive |
+| `configure_baseline` | Configurer (et soustraire) l'un des 7 modes (`Linear` s'ancre aux extrémités si `points` est omis) | Écriture destructive |
 | `subtract_baseline` | Soustraire une ligne de base déjà configurée | Écriture destructive |
 | `apply_x_correction` | Aligner un pic Si mesuré sur 520,7 cm⁻¹ (ou annuler) | Écriture |
 | `reset_preprocessing` | Réinitialiser `all`, `baseline`, `normalization` ou `x_correction` | Écriture destructive |
-| `detect_peaks` | Détecter des pics candidats et FWHM suggérée (`scipy.signal` différé) | Lecture |
+| `detect_peaks` | Détecter pics candidats, SNR, baseline estimée et FWHM (fenêtre `xmin`/`xmax` optionnelle ; `scipy.signal` différé) | Lecture |
 | `list_fitting_models` | Lister les 8 modèles VBF, leurs paramètres, 7 baselines et options par défaut | Lecture |
 | `get_fit_configuration` | Lire le modèle d'ajustement courant | Lecture |
 | `set_fit_configuration` | Construire un modèle VBF validé (pics, bornes, contraintes, plage, baseline, optimiseur) | Écriture destructive |
+| `run_batch_fit_workflow` | Orchestrer réinitialisation, config, fit VBF batch, collecte, colonnes dérivées et transfert Graphs | Écriture destructive |
 | `delete_peaks` | Supprimer les pics configurés | Écriture destructive |
 | `list_fit_model_templates` | Lister les modèles JSON enregistrés | Lecture |
 | `load_fit_model_template` | Charger un modèle JSON (et lancer le fit en option) | Écriture destructive |
@@ -174,8 +175,8 @@ Modes de ligne de base pris en charge : `arpls`, `airpls`, `asls`, `modpoly`,
 | `run_pca` | ACP via `MMVA` natif, envoi optionnel vers Graphs | Écriture |
 | `run_nmf` | NMF via `MMVA` natif, envoi optionnel vers Graphs | Écriture |
 | `compute_spectral_parameters` | 8 métriques de bande natives et ratio d'intensité | Écriture |
-| `get_map_heatmap` | Grille 2D interpolée et statistiques par zones wafer | Lecture |
-| `extract_map_profile` | Profil le long d'un segment sur la carte (`RegularGridInterpolator` différé) | Écriture |
+| `get_map_heatmap` | Grille 2D interpolée (filtrée par `dataset_id`) et stats par zones/quadrants wafer | Lecture |
+| `extract_map_profile` | Profil le long d'un segment sur la carte (`dataset_id` optionnel ; `RegularGridInterpolator` différé) | Écriture |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Lecture |
 
 ### Espace Graphs natif et export
@@ -267,11 +268,11 @@ Les clients MCP externes (`LocalMCPRuntime`) et le chat IA intégré (`VMChat` +
 `VChatPanel`) partagent exactement la même fabrique `create_desktop_mcp_server`
 (`spectroview/ai_agent/config/servers.yaml`). Lorsque `Main` crée
 `VChatPanel`, il lui attache `self.application_api`, ce qui permet à
-`VMChatContext` de déléguer directement les 70 outils, 10 ressources (via
+`VMChatContext` de déléguer directement les 71 outils, 10 ressources (via
 `get_context`) et 3 invites à `SpectroviewApplicationAPI`. `MCPHub._submit()`
 alimente `QCoreApplication.processEvents()` lorsqu'il est appelé depuis le
 thread principal Qt afin d'éviter tout interblocage avec
-`QtMainThreadDispatcher`, et `MAX_APP_AGENT_TURNS = 15` autorise les flux
+`QtMainThreadDispatcher`, et `MAX_APP_AGENT_TURNS = 20` autorise les flux
 multi-étapes complets. La fabrique compacte à six outils
 `create_mcp_server(..., include_application_tools=False)` reste disponible pour
 les tests unitaires isolés.

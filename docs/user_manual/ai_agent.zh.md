@@ -105,7 +105,7 @@ pip install SpeechRecognition pyaudio
 
 ### **6. AI 助手的功能** { #6-what-the-ai-agent-can-do }
 
-AI 助手共享完整的桌面端 MCP 工具目录（**70 个工具**、**10 个资源**与 **3 个工作流提示**），全面感知 Spectra、Maps 和 Graphs 工作区，可执行以下操作：
+AI 助手共享完整的桌面端 MCP 工具目录（**71 个工具**、**10 个资源**与 **3 个工作流提示**），全面感知 Spectra、Maps 和 Graphs 工作区，可执行以下操作：
 
 - **加载与管理光谱数据集**：导入单谱与 2D/晶圆成像（`TXT`、`CSV`、`WDF`、`SPC`、`L6S`/`L6M`、`NGS`/`NGC`），查看元数据并在工作区之间切换选择
 - **光谱预处理与 VBF 拟合**：裁剪、归一化、扣除基线（`arpls`、`Linear`、`Polynomial`、`Gaussian`）、寻峰、配置峰模型（`Lorentzian`、`Gaussian`、`PseudoVoigt`、`Fano` 等），运行单谱或批量高光谱成像拟合，并将结果直接发送至 Graphs

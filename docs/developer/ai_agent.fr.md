@@ -151,7 +151,7 @@ spectroview/ai_agent/
 ├── m_conversation.py        # Modèle de données : conversation unique (messages, sauvegarde/chargement JSON)
 ├── m_conversation_store.py  # Magasin : parcours/liste/chargement des conversations sauvegardées
 ├── mcp/
-│   ├── server.py            # SPECTROview's FastMCP server: 70 tools + 10 resources + 3 prompts (desktop profile)
+│   ├── server.py            # SPECTROview's FastMCP server: 71 tools + 10 resources + 3 prompts (desktop profile)
 │   ├── hub.py               # Client MCP : une boucle en thread, une session par serveur
 │   └── config.py            # servers.yaml -> liste ServerSpec validée
 ├── m_prompt_manager.py      # Cache et assemblage des fragments Markdown de prompt
@@ -170,7 +170,7 @@ spectroview/ai_agent/
 | `m_conversation_store.py` | **Model** | Scanne le dossier d'historique, liste les résumés légers et charge les conversations par ID. |
 | `agent/ports.py` | **Model** | `AppContext` — seul contrat connu des outils MCP. `RecordingContext` sert de doublure en mémoire pour tous les tests. |
 | `agent/commands.py` | **Model** | `CreatePlot`/`UpdatePlot`/`DeletePlots` — intentions typées émises par les outils plutôt que des dictionnaires bruts. |
-| `mcp/server.py` | **Model** | Serveur FastMCP exposant les outils partagés et, via `create_desktop_mcp_server` (utilisé par `config/servers.yaml`), les **70 outils**, **10 ressources** et **3 invites** appuyés sur `SpectroviewApplicationAPI` (le profil compact à 6 outils reste disponible pour les tests unitaires). |
+| `mcp/server.py` | **Model** | Serveur FastMCP exposant les outils partagés et, via `create_desktop_mcp_server` (utilisé par `config/servers.yaml`), les **71 outils**, **10 ressources** et **3 invites** appuyés sur `SpectroviewApplicationAPI` (le profil compact à 6 outils reste disponible pour les tests unitaires). |
 | `mcp/hub.py` | **Model** | Client MCP : boucle asynchrone dédiée, sessions persistantes, qualification des noms d'outils, listes blanches et outil synthétique `get_context`. |
 | `mcp/config.py` | **Model** | Analyse et valide `config/servers.yaml` ; ignore avec avertissement les entrées invalides, désactivées ou dupliquées. |
 | `utils/safe_eval.py` | **Model** | Évaluateur d'expressions pandas isolé partagé par `query_dataframe` et la validation de filtres de `plot_graph`/`update_graph`. |

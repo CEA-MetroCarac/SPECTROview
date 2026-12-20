@@ -50,6 +50,25 @@ def _expected_params_for_model(model: str) -> tuple[str, ...]:
     return ("ampli", "x0", "fwhm")
 
 
+def _auto_linear_baseline_points(x: np.ndarray, y: np.ndarray) -> List[List[float]]:
+    """Compute robust endpoint anchor points for a Linear baseline."""
+    x_arr = np.asarray(x, dtype=float)
+    y_arr = np.asarray(y, dtype=float)
+    if len(x_arr) < 2 or len(y_arr) < 2:
+        raise ApplicationAPIError(
+            "INVALID_BASELINE_POINTS",
+            "Cannot auto-anchor Linear baseline with fewer than 2 spectral points.",
+        )
+    edge = min(5, max(1, len(x_arr) // 20))
+    y_left = float(np.nanmedian(y_arr[:edge]))
+    y_right = float(np.nanmedian(y_arr[-edge:]))
+    if not math.isfinite(y_left):
+        y_left = float(y_arr[0]) if math.isfinite(float(y_arr[0])) else 0.0
+    if not math.isfinite(y_right):
+        y_right = float(y_arr[-1]) if math.isfinite(float(y_arr[-1])) else 0.0
+    return [[float(x_arr[0]), float(x_arr[-1])], [y_left, y_right]]
+
+
 class ApplicationFittingMixin:
     """Preprocessing, peak detection, fit model CRUD, VBF execution, progress, and results."""
 
@@ -211,8 +230,17 @@ class ApplicationFittingMixin:
                 )
 
             bl_points = points
-            if canonical_mode in ("Linear", "Polynomial"):
-                if not bl_points or len(bl_points) != 2 or len(bl_points[0]) < 2:
+            auto_linear = False
+            if canonical_mode == "Linear":
+                if not bl_points:
+                    auto_linear = True
+                elif len(bl_points) != 2 or len(bl_points[0]) < 2 or len(bl_points[1]) != len(bl_points[0]):
+                    raise ApplicationAPIError(
+                        "INVALID_BASELINE_POINTS",
+                        "Baseline mode 'Linear' requires points=[[x1, x2, ...], [y1, y2, ...]] with matching lengths (>= 2) or omit points to auto-anchor to endpoints.",
+                    )
+            elif canonical_mode == "Polynomial":
+                if not bl_points or len(bl_points) != 2 or len(bl_points[0]) < 2 or len(bl_points[1]) != len(bl_points[0]):
                     raise ApplicationAPIError(
                         "INVALID_BASELINE_POINTS",
                         f"Baseline mode {canonical_mode!r} requires points=[[x1, x2, ...], [y1, y2, ...]] with at least 2 anchor points.",
@@ -226,7 +254,7 @@ class ApplicationFittingMixin:
                 "attached": bool(attached),
                 "is_subtracted": False,
             }
-            if bl_points is not None:
+            if bl_points is not None and not auto_linear:
                 cfg["points"] = [list(map(float, bl_points[0])), list(map(float, bl_points[1]))]
 
             already_sub = []
@@ -245,12 +273,18 @@ class ApplicationFittingMixin:
                 )
 
             targets = self._processing_targets(target_workspace, apply_all)
+            last_cfg = copy.deepcopy(cfg)
             for md in mds:
-                md.baseline_config = copy.deepcopy(cfg)
                 if md.x is None and md.x0 is not None:
                     md.x = md.x0.copy()
                 if md.Y is None and md.Y0 is not None:
                     md.Y = md.Y0.copy()
+                md_cfg = copy.deepcopy(cfg)
+                if auto_linear:
+                    md_cfg["points"] = _auto_linear_baseline_points(md.x_axis, md.y_matrix[0])
+                    md_cfg["attached"] = True
+                last_cfg = copy.deepcopy(md_cfg)
+                md.baseline_config = md_cfg
                 md.Y_baseline = eval_baseline_batch(md.x_axis, md.y_matrix, md.baseline_config)
                 if hasattr(vm, "_on_map_data_changed"):
                     vm._on_map_data_changed(md, "set_baseline")
@@ -259,7 +293,8 @@ class ApplicationFittingMixin:
             return {
                 "workspace": target_workspace,
                 "targets": targets,
-                "baseline": cfg,
+                "baseline": last_cfg,
+                "auto_anchored": auto_linear,
                 "subtracted": bool(subtract),
             }
 
@@ -332,6 +367,8 @@ class ApplicationFittingMixin:
         prominence: Optional[float] = None,
         min_distance_points: int = 5,
         max_peaks: int = 10,
+        xmin: Optional[float] = None,
+        xmax: Optional[float] = None,
     ) -> Dict[str, Any]:
         def read():
             from scipy.signal import find_peaks
@@ -362,19 +399,53 @@ class ApplicationFittingMixin:
             if len(x) < 3:
                 return {"dataset_id": dataset_id, "spectrum_index": row, "peaks": []}
 
-            y_span = float(np.nanmax(y) - np.nanmin(y))
+            full_x_range = [float(np.nanmin(x)), float(np.nanmax(x))]
+            if xmin is not None or xmax is not None:
+                lo = float(xmin) if xmin is not None else full_x_range[0]
+                hi = float(xmax) if xmax is not None else full_x_range[1]
+                if lo > hi:
+                    lo, hi = hi, lo
+                win_mask = (x >= lo) & (x <= hi)
+                orig_indices = np.where(win_mask)[0]
+                if len(orig_indices) < 3:
+                    raise ApplicationAPIError(
+                        "INVALID_RANGE",
+                        f"Window [{lo}, {hi}] contains fewer than 3 points (full X range: {full_x_range}).",
+                    )
+                x_win = x[orig_indices]
+                y_win = y[orig_indices]
+            else:
+                orig_indices = np.arange(len(x))
+                x_win = x
+                y_win = y
+
+            baseline_est = float(np.nanpercentile(y_win, 10))
+            diffs = np.diff(y_win)
+            finite_diffs = diffs[np.isfinite(diffs)]
+            noise_est = (
+                float(np.median(np.abs(finite_diffs - np.median(finite_diffs))) / (0.6745 * math.sqrt(2.0)))
+                if len(finite_diffs) > 0
+                else 0.0
+            )
+            y_span = float(np.nanmax(y_win) - np.nanmin(y_win))
             prom = float(prominence) if prominence is not None else max(y_span * 0.05, 1e-12)
-            idx, props = find_peaks(y, prominence=prom, distance=max(1, int(min_distance_points)))
+            idx, props = find_peaks(y_win, prominence=prom, distance=max(1, int(min_distance_points)))
             order = np.argsort(props["prominences"])[::-1][: max(1, int(max_peaks))]
-            dx = float(np.median(np.abs(np.diff(x)))) if len(x) > 1 else 1.0
+            dx = float(np.median(np.abs(np.diff(x_win)))) if len(x_win) > 1 else 1.0
             peaks = []
             for oi in order:
-                pi = int(idx[oi])
+                wi = int(idx[oi])
+                pi = int(orig_indices[wi])
+                amp = float(y_win[wi])
+                p_prom = float(props["prominences"][oi])
+                height_above_bl = amp - baseline_est
                 peaks.append({
                     "index": pi,
-                    "x0": float(x[pi]),
-                    "amplitude": float(y[pi]),
-                    "prominence": float(props["prominences"][oi]),
+                    "x0": float(x_win[wi]),
+                    "amplitude": amp,
+                    "prominence": p_prom,
+                    "height_above_baseline": float(height_above_bl),
+                    "snr_estimate": float(height_above_bl / noise_est) if noise_est > 1e-12 else None,
                     "suggested_fwhm": round(max(dx * 4.0, 1.0), 4),
                 })
             peaks.sort(key=lambda p: p["x0"])
@@ -382,6 +453,11 @@ class ApplicationFittingMixin:
                 "dataset_id": dataset_id,
                 "spectrum_index": row,
                 "spectrum_name": md.fnames[row],
+                "x_range": [float(np.nanmin(x_win)), float(np.nanmax(x_win))],
+                "full_x_range": full_x_range,
+                "window_y_range": [float(np.nanmin(y_win)), float(np.nanmax(y_win))],
+                "baseline_estimate": baseline_est,
+                "noise_estimate": noise_est,
                 "peaks": peaks,
             }
 
@@ -546,6 +622,19 @@ class ApplicationFittingMixin:
                     )
                 bl_dict = copy.deepcopy(baseline)
                 bl_dict["mode"] = bl_mode
+                if bl_mode == "Linear" and not bl_dict.get("points"):
+                    raw_x = np.asarray(ref_md.x0 if ref_md.x0 is not None else ref_md.x_axis, dtype=float)
+                    raw_y = np.asarray(
+                        ref_md.Y0[0] if ref_md.Y0 is not None and len(ref_md.Y0) else y_ref,
+                        dtype=float,
+                    )
+                    if range_min is not None and range_max is not None:
+                        lo, hi = float(min(range_min, range_max)), float(max(range_min, range_max))
+                        mask = (raw_x >= lo) & (raw_x <= hi)
+                        if int(np.count_nonzero(mask)) >= 2:
+                            raw_x, raw_y = raw_x[mask], raw_y[mask]
+                    bl_dict["points"] = _auto_linear_baseline_points(raw_x, raw_y)
+                    bl_dict.setdefault("attached", True)
                 fit_model["baseline"] = bl_dict
 
             should_reset = bool(
@@ -880,13 +969,36 @@ class ApplicationFittingMixin:
                 )
 
             df_view = dataframe
-            if only_converged is True and "fit_success" in df_view.columns:
-                df_view = df_view[df_view["fit_success"].astype(bool)]
-            elif only_converged is False and "fit_success" in df_view.columns:
-                df_view = df_view[~df_view["fit_success"].astype(bool)]
+            if only_converged is not None:
+                if "fit_success" in df_view.columns:
+                    conv_mask = df_view["fit_success"].astype(bool).to_numpy()
+                else:
+                    # Reconstruct convergence flags aligned to collected active rows.
+                    conv_flags: List[bool] = []
+                    for name in vm.store.map_names:
+                        md = vm.store.get_map_data(name)
+                        if md is None or not md.has_fit_results():
+                            continue
+                        act = (
+                            np.asarray(md.is_active, dtype=bool)
+                            if getattr(md, "is_active", None) is not None
+                            else np.ones(md.n_spectra, dtype=bool)
+                        )
+                        if md.fit_success is not None:
+                            conv_flags.extend(bool(v) for v in np.asarray(md.fit_success, dtype=bool)[act])
+                        else:
+                            conv_flags.extend([True] * int(np.count_nonzero(act)))
+                    conv_mask = np.asarray(conv_flags, dtype=bool) if len(conv_flags) == len(df_view) else None
+                if conv_mask is not None:
+                    df_view = df_view[conv_mask] if only_converged else df_view[~conv_mask]
 
             if send_to_graphs_as:
-                self._graphs_vm.add_dataframe(str(send_to_graphs_as), dataframe.copy(), force_replace=True)
+                target_df_name = str(send_to_graphs_as)
+                self._graphs_vm.add_dataframe(target_df_name, dataframe.copy(), force_replace=True)
+                try:
+                    self._graphs_vm.select_dataframe(target_df_name)
+                except Exception:
+                    pass
 
             r2_summary = None
             r2_col = next((c for c in ("R2", "r2", "fit_r2") if c in df_view.columns), None)
@@ -902,6 +1014,49 @@ class ApplicationFittingMixin:
                         "max": float(s.max()),
                     }
 
+            total_active = 0
+            converged_active = 0
+            failed_active = 0
+            for name in vm.store.map_names:
+                md = vm.store.get_map_data(name)
+                if md is None:
+                    continue
+                act = (
+                    np.asarray(md.is_active, dtype=bool)
+                    if getattr(md, "is_active", None) is not None
+                    else np.ones(md.n_spectra, dtype=bool)
+                )
+                total_active += int(np.count_nonzero(act))
+                if md.fit_success is not None:
+                    succ = np.asarray(md.fit_success, dtype=bool)[act]
+                    converged_active += int(np.count_nonzero(succ))
+                    failed_active += int(len(succ) - np.count_nonzero(succ))
+
+            low_r2_threshold = 0.85
+            low_r2_count = 0
+            per_dataset: Dict[str, Dict[str, Any]] = {}
+            if r2_col is not None and len(dataframe) > 0:
+                r2_all = dataframe[r2_col].astype(float)
+                low_r2_count = int((r2_all < low_r2_threshold).sum())
+                if "Filename" in dataframe.columns:
+                    for ds_name, grp in dataframe.groupby("Filename", sort=False):
+                        gs = grp[r2_col].dropna().astype(float)
+                        per_dataset[str(ds_name)] = {
+                            "count": int(len(grp)),
+                            "median_r2": float(gs.median()) if len(gs) else None,
+                            "min_r2": float(gs.min()) if len(gs) else None,
+                            "low_r2_count": int((gs < low_r2_threshold).sum()) if len(gs) else 0,
+                        }
+
+            fit_quality = {
+                "total_spectra": total_active,
+                "converged_count": converged_active,
+                "failed_count": failed_active,
+                "low_r2_threshold": low_r2_threshold,
+                "low_r2_count": low_r2_count,
+                "per_dataset": per_dataset,
+            }
+
             page = df_view.iloc[int(offset) : int(offset) + int(limit)]
             return _json_value({
                 "workspace": target_workspace,
@@ -910,11 +1065,116 @@ class ApplicationFittingMixin:
                 "returned_rows": len(page),
                 "columns": [str(c) for c in df_view.columns],
                 "r2_summary": r2_summary,
+                "fit_quality": fit_quality,
                 "sent_to_graphs_as": send_to_graphs_as,
                 "rows": page.to_dict(orient="records"),
             })
 
         return self._call(read)
+
+    def run_batch_fit_workflow(
+        self,
+        workspace: str,
+        peaks: List[Dict[str, Any]],
+        range_min: Optional[float] = None,
+        range_max: Optional[float] = None,
+        baseline: Optional[Dict[str, Any]] = None,
+        fit_params: Optional[Dict[str, Any]] = None,
+        map_type: Optional[str] = None,
+        apply_all: bool = True,
+        reset_first: bool = True,
+        collect: bool = True,
+        send_to_graphs_as: Optional[str] = None,
+        derived_columns: Optional[List[Dict[str, str]]] = None,
+        timeout: float = 120.0,
+    ) -> Dict[str, Any]:
+        """High-level orchestrator delegating to native preprocessing, VBF fit,
+        collection, enrichment, and in-memory Graphs transfer APIs."""
+        target_workspace = self._require_workspace(workspace)
+        if target_workspace not in ("spectra", "maps"):
+            raise ApplicationAPIError(
+                "UNSUPPORTED_WORKSPACE", "run_batch_fit_workflow requires workspace 'spectra' or 'maps'."
+            )
+
+        if target_workspace == "maps" and map_type:
+            def _set_mtype():
+                cur = self._maps_vm.current_map_name
+                if not cur and self._maps_vm.store.map_names:
+                    cur = self._maps_vm.store.map_names[0]
+                    self._maps_vm.select_map(cur)
+                if cur:
+                    self._maps_vm.map_type = str(map_type)
+            self._call(_set_mtype)
+
+        if reset_first:
+            self.reset_preprocessing(target_workspace, what="all", apply_all=apply_all)
+
+        cfg_out = self.set_fit_configuration(
+            target_workspace,
+            peaks=peaks,
+            range_min=range_min,
+            range_max=range_max,
+            baseline=baseline,
+            fit_params=fit_params,
+            apply_all=apply_all,
+            reset_preprocessing=False,
+        )
+        fit_out = self.fit_spectrum(
+            target_workspace,
+            apply_all=apply_all,
+            wait=True,
+            timeout=timeout,
+        )
+
+        result: Dict[str, Any] = {
+            "workspace": target_workspace,
+            "targets": cfg_out.get("targets", []),
+            "peak_labels": cfg_out.get("peak_labels", []),
+            "fit_status": fit_out.get("fit_status"),
+            "status": fit_out.get("status"),
+            "derived_columns": [],
+            "sent_to_graphs_as": None,
+        }
+
+        if collect and fit_out.get("status") == "completed":
+            res_out = self.get_fit_results(
+                target_workspace,
+                collect=True,
+                limit=25,
+                send_to_graphs_as=None,
+            )
+            added_cols: List[str] = []
+            for spec in (derived_columns or []):
+                col_name = str(spec.get("name", "")).strip()
+                expr = str(spec.get("expression", "")).strip()
+                if col_name and expr:
+                    self.enrich_fit_results(
+                        target_workspace,
+                        mode="expression",
+                        column_name=col_name,
+                        expression=expr,
+                    )
+                    added_cols.append(col_name)
+            if send_to_graphs_as:
+                self.send_results_to_graphs(
+                    target_workspace, str(send_to_graphs_as), force_replace=True
+                )
+                self._call(lambda: self._graphs_vm.select_dataframe(str(send_to_graphs_as)))
+                result["sent_to_graphs_as"] = str(send_to_graphs_as)
+            if added_cols:
+                res_out = self.get_fit_results(
+                    target_workspace, collect=False, limit=25, send_to_graphs_as=None
+                )
+            result.update({
+                "total_rows": res_out.get("total_rows", 0),
+                "columns": res_out.get("columns", []),
+                "r2_summary": res_out.get("r2_summary"),
+                "fit_quality": res_out.get("fit_quality"),
+                "derived_columns": added_cols,
+                "rows_preview": res_out.get("rows", []),
+            })
+
+        return result
 
     def enrich_fit_results(
         self,
@@ -967,9 +1227,13 @@ class ApplicationFittingMixin:
                 raise ApplicationAPIError("INVALID_NAME", "df_name cannot be empty.")
             vm.send_results_to_graphs(name, force_replace=bool(force_replace))
             df = self._graphs_vm.get_dataframe(name)
-            if df is None:
+            if df is None or force_replace:
                 self._graphs_vm.add_dataframe(name, vm.df_fit_results.copy(), force_replace=bool(force_replace))
                 df = self._graphs_vm.get_dataframe(name)
+            try:
+                self._graphs_vm.select_dataframe(name)
+            except Exception:
+                pass
             return {
                 "workspace": target_workspace,
                 "df_name": name,

@@ -124,13 +124,13 @@ between them, and the Anthropic backend translates the pair into
 
 `MCPHub` owns one asyncio loop in a background thread and keeps a session open
 per server in `config/servers.yaml` (which connects the built-in `spectroview`
-server via `create_desktop_mcp_server`, exposing all 70 tools, 10 resources via
+server via `create_desktop_mcp_server`, exposing all 71 tools, 10 resources via
 `get_context`, and 3 workflow prompts). When invoked from the Qt main thread,
 `MCPHub._submit()` pumps `QCoreApplication.processEvents()` so in-process MCP
 tools running on FastMCP's worker thread never deadlock
 `QtMainThreadDispatcher`. When `VMChat` has `application_api` attached,
 `VMChatContext` delegates reads and commands live to
-`SpectroviewApplicationAPI` (with `MAX_APP_AGENT_TURNS = 15`); standalone unit
+`SpectroviewApplicationAPI` (with `MAX_APP_AGENT_TURNS = 20`); standalone unit
 tests keep `MAX_AGENT_TURNS = 5` and queued `RecordingContext`.
 
 Connecting another server is a YAML block — `in-process`, `stdio`, or `http`:

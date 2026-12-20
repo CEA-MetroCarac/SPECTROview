@@ -161,7 +161,7 @@ spectroview/ai_agent/
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
 ├── mcp/
-│   ├── server.py            # SPECTROview's FastMCP server: 70 tools + 10 resources + 3 prompts (desktop profile)
+│   ├── server.py            # SPECTROview's FastMCP server: 71 tools + 10 resources + 3 prompts (desktop profile)
 │   ├── hub.py               # MCP client: one loop thread, one session per server
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
@@ -180,7 +180,7 @@ spectroview/ai_agent/
 | `m_conversation_store.py` | **Model** | 扫描历史目录，将已保存对话以轻量摘要形式列出，并按 ID 加载完整对话。 |
 | `agent/ports.py` | **Model** | `AppContext` —— MCP 工具了解应用程序的唯一接口。`RecordingContext` 是所有工具测试使用的内存实现。 |
 | `agent/commands.py` | **Model** | `CreatePlot`/`UpdatePlot`/`DeletePlots` —— 工具向应用程序发起的带类型命令，取代过去以 `_graph_update`/`_graph_delete` 为键的原始字典。 |
-| `mcp/server.py` | **Model** | FastMCP 服务器，暴露共享工具，并通过 `create_desktop_mcp_server`（由 `config/servers.yaml` 引用）基于 `SpectroviewApplicationAPI` 提供全部 **70 个工具**、**10 个资源**与 **3 个工作流提示**（精简 6 工具配置保留供单元测试使用）。 |
+| `mcp/server.py` | **Model** | FastMCP 服务器，暴露共享工具，并通过 `create_desktop_mcp_server`（由 `config/servers.yaml` 引用）基于 `SpectroviewApplicationAPI` 提供全部 **71 个工具**、**10 个资源**与 **3 个工作流提示**（精简 6 工具配置保留供单元测试使用）。 |
 | `mcp/hub.py` | **Model** | MCP 客户端：后台事件循环、每个已配置服务器一个持久会话、工具名称限定前缀处理、白名单过滤以及合成的 `get_context` 资源访问工具。 |
 | `mcp/config.py` | **Model** | 解析并校验 `config/servers.yaml`；遇到格式错误、已禁用或 ID 重复的条目时跳过（并记录警告）。 |
 | `utils/safe_eval.py` | **Model** | 共享的沙箱化 pandas 表达式求值器，同时供 `query_dataframe` 以及 `plot_graph`/`update_graph` 中的筛选条件校验步骤使用。 |

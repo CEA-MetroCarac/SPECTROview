@@ -1,7 +1,7 @@
 """End-to-end integration tests for Integrated AI Chat <-> External MCP parity.
 
 Verifies that SPECTROview's in-app AI Chat (``VMChat`` and ``VChatPanel``)
-discovers and executes the exact same 70-tool / 10-resource / 3-prompt Desktop
+discovers and executes the exact same 71-tool / 10-resource / 3-prompt Desktop
 MCP server catalog as external MCP clients, across all 7 supported providers
 and all 3 execution modes (Auto, Full, Simplified), and runs all 6 end-to-end
 natural-language scientific workflows against live ViewModels and real
@@ -185,7 +185,7 @@ class TestParityProvidersAndModes:
         chat_resources = {r.uri for r in vm.list_mcp_resources()}
         chat_prompts = {p.name for p in vm.list_mcp_prompts()}
 
-        assert len(ext_tools) == 70
+        assert len(ext_tools) == 71
         assert len(ext_resources) == 10
         assert len(ext_prompts) == 3
 
@@ -196,10 +196,10 @@ class TestParityProvidersAndModes:
         context_tool = next(t for t in chat_tools if t["function"]["name"] == CONTEXT_TOOL)
         assert set(context_tool["function"]["parameters"]["properties"]["uri"]["enum"]) == ext_resources
 
-    def test_all_71_schemas_valid_across_all_providers(self, live_chat_env):
+    def test_all_72_schemas_valid_across_all_providers(self, live_chat_env):
         _, vm, *_ = live_chat_env
         tools = vm.list_mcp_tools()
-        assert len(tools) == 71
+        assert len(tools) == 72
 
         name_re = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
         for schema in tools:
@@ -210,9 +210,9 @@ class TestParityProvidersAndModes:
             assert fn["parameters"].get("type") == "object"
             assert isinstance(fn["parameters"].get("properties"), dict)
 
-        # Anthropic translation covers all 71 schemas
+        # Anthropic translation covers all 72 schemas
         ant = anthropic_tools(tools)
-        assert len(ant) == 71
+        assert len(ant) == 72
         for item in ant:
             assert name_re.match(item["name"])
             assert item["input_schema"]["type"] == "object"
@@ -251,8 +251,8 @@ class TestParityProvidersAndModes:
         assert "{workspaces_section}" not in prompt
 
         opts = vm._build_request_options()
-        assert opts["num_ctx"] >= 49152  # fits full 71-tool schema + prompt + history
-        assert len(vm.list_mcp_tools()) == 71
+        assert opts["num_ctx"] >= 49152  # fits full 72-tool schema + prompt + history
+        assert len(vm.list_mcp_tools()) == 72
 
     def test_vchat_panel_checks_anthropic_availability(self, live_chat_env, monkeypatch):
         panel, vm, *_ = live_chat_env

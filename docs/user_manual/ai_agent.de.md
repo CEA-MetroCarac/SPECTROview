@@ -105,7 +105,7 @@ Sind diese Pakete nicht installiert, wird die Mikrofon-Schaltfläche dennoch ang
 
 ### **6. Funktionsumfang des KI-Agenten** { #6-what-the-ai-agent-can-do }
 
-Der KI-Agent nutzt den vollständigen Desktop-MCP-Werkzeugkatalog (**70 Tools**, **10 Ressourcen** und **3 Workflow-Prompts**) und kennt alle Spectra-, Maps- und Graphs-Arbeitsbereiche. Er kann:
+Der KI-Agent nutzt den vollständigen Desktop-MCP-Werkzeugkatalog (**71 Tools**, **10 Ressourcen** und **3 Workflow-Prompts**) und kennt alle Spectra-, Maps- und Graphs-Arbeitsbereiche. Er kann:
 
 - **Spektroskopische Datensätze laden & verwalten**: Spektren und 2D-/Wafer-Karten (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`) importieren, Metadaten prüfen und Auswahlen arbeitsbereichsübergreifend steuern
 - **Spektren vorverarbeiten & fitten (VBF)**: Zuschneiden, normieren, Baselines abziehen (`arpls`, `Linear`, `Polynomial`, `Gaussian`), Peaks erkennen, Peak-Modelle konfigurieren (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `Fano` usw.), Einzel- oder Batch-Kartenfits ausführen und Ergebnisse an Graphs übergeben

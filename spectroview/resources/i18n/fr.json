@@ -1363,6 +1363,7 @@
     "⏳ The model is temporarily unavailable (high demand).": "⏳ Le modèle est temporairement indisponible (forte demande).",
     "⏳ The provider timed out.": "⏳ Délai d'attente dépassé côté fournisseur.",
     "ⓘ No DataFrames available": "ⓘ Aucun DataFrame disponible",
+    "ⓘ No datasets loaded": "ⓘ Aucun jeu de données chargé",
     "○  {provider} — configure API key in Settings (AI Tab)": "○  {provider} — configurez la clé API dans Paramètres (onglet IA)",
     "●  Checking Ollama connection…": "●  Vérification de la connexion à Ollama…",
     "●  Checking {provider} connection…": "●  Vérification de la connexion à {provider}…",
@@ -1377,8 +1378,8 @@
     "⚠️ **API key missing for {provider}**\n\nPlease open **Settings ▸ AI** to configure your API key for {provider}.": "⚠️ **Clé API manquante pour {provider}**\n\nVeuillez ouvrir **Paramètres ▸ IA** pour configurer votre clé API pour {provider}.",
     "⚠️ **Ollama is not reachable.**\n\nMake sure Ollama is running (`ollama serve`) or select another provider in the dropdown below.": "⚠️ **Ollama est inaccessible.**\n\nVérifiez qu'Ollama est démarré (`ollama serve`) ou sélectionnez un autre fournisseur dans la liste ci-dessous.",
     "⚠️ **{provider} is not reachable or API key is invalid.**\n\nPlease check your API key in **Settings ▸ AI** or verify your network connection.": "⚠️ **{provider} est inaccessible ou la clé API est invalide.**\n\nVeuillez vérifier votre clé API dans **Paramètres ▸ IA** ou votre connexion réseau.",
-    "⚠️ The **ollama** Python package is not installed.\n\nPlease run `pip install ollama` to use local models.": "⚠️ Le paquet Python **ollama** n'est pas installé.\n\nVeuillez exécuter `pip install ollama` pour utiliser des modèles locaux.",
     "⚠️ The **anthropic** Python package is not installed.\n\nPlease run `pip install anthropic` to use Claude models.": "⚠️ Le paquet Python **anthropic** n'est pas installé.\n\nVeuillez exécuter `pip install anthropic` pour utiliser les modèles Claude.",
+    "⚠️ The **ollama** Python package is not installed.\n\nPlease run `pip install ollama` to use local models.": "⚠️ Le paquet Python **ollama** n'est pas installé.\n\nVeuillez exécuter `pip install ollama` pour utiliser des modèles locaux.",
     "⚠️ The **openai** Python package is not installed.\n\nPlease run `pip install openai` to use cloud models.": "⚠️ Le paquet Python **openai** n'est pas installé.\n\nVeuillez exécuter `pip install openai` pour utiliser des modèles cloud.",
     "📌 Pinned": "📌 Épinglées",
     "🔒 API keys are securely stored in the system credential vault and excluded from config backups.": "🔒 Les clés API sont stockées de manière sécurisée dans le coffre système et exclues des sauvegardes de configuration."

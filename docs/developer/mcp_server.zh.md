@@ -7,7 +7,7 @@ SPECTROview 可以将当前运行中的桌面应用程序状态及科学工作�
 ```mermaid
 flowchart TD
     GUI["PySide6 GUI"] --> VM["工作区 ViewModels"]
-    CHAT["内置 AI 对话 (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (70 个工具、10 个资源、3 个提示)"]
+    CHAT["内置 AI 对话 (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 个工具、10 个资源、3 个提示)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["本地 MCP Streamable HTTP"] --> TOOLS["共享 FastMCP 工具 (server.py)"]
@@ -62,7 +62,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 
 ## 工具列表 { #tools }
 
-外部桌面 MCP 配置文件共暴露 **70 个工具**，按五大领域分组。每个应用工具返回统一 JSON 封装：
+外部桌面 MCP 配置文件共暴露 **71 个工具**，按五大领域分组。每个应用工具返回统一 JSON 封装：
 
 ```json
 {"ok": true, "result": {}}
@@ -113,14 +113,15 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 |---|---|---|
 | `crop_spectrum` | 裁剪光谱范围 | 破坏性写入 |
 | `normalize_spectrum` | 按指定因子 `factor` 或 `mode="max"` 归一化 | 写入 |
-| `configure_baseline` | 配置（并可选扣除）7 种基线模式之一 | 破坏性写入 |
+| `configure_baseline` | 配置（并可选扣除）7 种基线模式之一（省略 `points` 时 `Linear` 自动锚定端点） | 破坏性写入 |
 | `subtract_baseline` | 扣除已配置的基线 | 破坏性写入 |
 | `apply_x_correction` | 将实测 Si 峰校准至 520.7 cm⁻¹（或撤销） | 写入 |
 | `reset_preprocessing` | 重置 `all`、`baseline`、`normalization` 或 `x_correction` | 破坏性写入 |
-| `detect_peaks` | 检测候选峰位及建议 FWHM（惰性导入 `scipy.signal`） | 只读 |
+| `detect_peaks` | 检测候选峰位、信噪比、基线估计与建议 FWHM（支持 `xmin`/`xmax` 窗口；惰性 `scipy.signal`） | 只读 |
 | `list_fitting_models` | 列出 8 种 VBF 模型、参数名、7 种基线模式及默认设置 | 只读 |
 | `get_fit_configuration` | 读取当前拟合模型配置 | 只读 |
 | `set_fit_configuration` | 构建经校验的 VBF 拟合模型（峰、边界、约束、范围、基线、优化器） | 破坏性写入 |
+| `run_batch_fit_workflow` | 编排重置、配置、批量 VBF 拟合、结果收集、衍生列与 Graphs 内存传递 | 破坏性写入 |
 | `delete_peaks` | 删除已配置峰位 | 破坏性写入 |
 | `list_fit_model_templates` | 列出保存的 JSON 拟合模板 | 只读 |
 | `load_fit_model_template` | 加载 JSON 拟合模板（可选直接启动拟合） | 破坏性写入 |
@@ -147,8 +148,8 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `run_pca` | 调用原生 `MMVA` 执行 PCA，可选发送到 Graphs | 写入 |
 | `run_nmf` | 调用原生 `MMVA` 执行 NMF，可选发送到 Graphs | 写入 |
 | `compute_spectral_parameters` | 8 种原生光谱波段参数与强度比值 | 写入 |
-| `get_map_heatmap` | 返回插值 2D 热图网格与晶圆分区统计 | 只读 |
-| `extract_map_profile` | 提取热图线段剖面（惰性导入 `RegularGridInterpolator`） | 写入 |
+| `get_map_heatmap` | 返回插值 2D 热图网格（按 `dataset_id` 隔离）与晶圆分区/象限统计 | 只读 |
+| `extract_map_profile` | 提取热图线段剖面（可选 `dataset_id`；惰性导入 `RegularGridInterpolator`） | 写入 |
 | `spectroscopy_calculator` | `spot_size`、`penetration_depth`、`absolute_units`、`raman_shift` | 只读 |
 
 ### 原生 Graphs 工作区与导出 { #native-graph-workspace-and-export }
@@ -228,7 +229,7 @@ HTTP/ASGI 线程从不直接读写 Qt 状态。`QtMainThreadDispatcher` 将调�
 
 ## 与现有 AI 对话的兼容性 { #existing-ai-chat-compatibility }
 
-外部 MCP 客户端（`LocalMCPRuntime`）与内置 AI 对话（`VMChat` + `VChatPanel`）共用同一个 `create_desktop_mcp_server` 工厂（`spectroview/ai_agent/config/servers.yaml`）。`Main` 创建 `VChatPanel` 时注入 `self.application_api`，因此 `VMChatContext` 将全部 70 个工具、10 个资源（通过 `get_context`）及 3 个工作流提示直接委派给 `SpectroviewApplicationAPI`。`MCPHub._submit()` 在 Qt 主线程调用期间驱动 `QCoreApplication.processEvents()` 以避免与 `QtMainThreadDispatcher` 死锁，且 `MAX_APP_AGENT_TURNS = 15` 支持完整的多步骤科研工作流。精简的六工具工厂 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的 DataFrame 单元测试使用。
+外部 MCP 客户端（`LocalMCPRuntime`）与内置 AI 对话（`VMChat` + `VChatPanel`）共用同一个 `create_desktop_mcp_server` 工厂（`spectroview/ai_agent/config/servers.yaml`）。`Main` 创建 `VChatPanel` 时注入 `self.application_api`，因此 `VMChatContext` 将全部 71 个工具、10 个资源（通过 `get_context`）及 3 个工作流提示直接委派给 `SpectroviewApplicationAPI`。`MCPHub._submit()` 在 Qt 主线程调用期间驱动 `QCoreApplication.processEvents()` 以避免与 `QtMainThreadDispatcher` 死锁，且 `MAX_APP_AGENT_TURNS = 20` 支持完整的多步骤科研工作流。精简的六工具工厂 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的 DataFrame 单元测试使用。
 
 ## 新增功能步骤 { #adding-a-capability }
 

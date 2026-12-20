@@ -1024,11 +1024,13 @@ def create_mcp_server(
 def create_desktop_mcp_server(
     context: AppContext, *, host: str = "127.0.0.1", port: int = 8765
 ) -> FastMCP:
-    """Create the full server used by trusted local external clients.
+    """Create the full desktop MCP server shared by external clients and AI Chat.
 
-    The existing AI Chat intentionally keeps the compact five-tool profile for
-    small-model reliability. Both profiles are built from this same module and
-    operate through the same application context.
+    Both trusted local external MCP clients and the integrated AI Chat
+    (configured in ``spectroview/ai_agent/config/servers.yaml``) connect to
+    this same server factory backed by ``SpectroviewApplicationAPI``. The
+    compact 6-tool profile (``create_mcp_server(..., include_application_tools=False)``)
+    remains available for standalone DataFrame unit tests.
     """
     return create_mcp_server(
         context,

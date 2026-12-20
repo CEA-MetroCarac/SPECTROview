@@ -11,7 +11,7 @@ SPECTROview может предоставлять состояние и науч
 ```mermaid
 flowchart TD
     GUI["Интерфейс PySide6"] --> VM["ViewModel рабочих пространств"]
-    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (70 инструментов, 10 ресурсов, 3 промпта)"]
+    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 инструмент, 10 ресурсов, 3 промпта)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Локальный MCP Streamable HTTP"] --> TOOLS["Общие инструменты FastMCP (server.py)"]
@@ -84,7 +84,7 @@ SPECTROview должен оставаться запущенным. Отключ
 
 ## Инструменты { #tools }
 
-Внешний настольный профиль предоставляет **70 инструментов** в пяти группах.
+Внешний настольный профиль предоставляет **71 инструмент** в пяти группах.
 Каждый прикладной инструмент возвращает стабильную JSON-обёртку:
 
 ```json
@@ -136,14 +136,15 @@ SPECTROview должен оставаться запущенным. Отключ
 |---|---|---|
 | `crop_spectrum` | Обрезка спектрального диапазона | Разрушающая запись |
 | `normalize_spectrum` | Деление на `factor` или `mode="max"` | Запись |
-| `configure_baseline` | Настроить (и при желании вычесть) любой из 7 режимов бейзлайна | Разрушающая запись |
+| `configure_baseline` | Настроить любой из 7 режимов бейзлайна (`Linear` автоматически привязывается к краям без `points`) | Разрушающая запись |
 | `subtract_baseline` | Вычесть настроенный бейзлайн | Разрушающая запись |
 | `apply_x_correction` | Выровнять пик Si по 520,7 см⁻¹ (или отменить) | Запись |
 | `reset_preprocessing` | Сброс `all`, `baseline`, `normalization` или `x_correction` | Разрушающая запись |
-| `detect_peaks` | Поиск кандидатных пиков и оценка FWHM (ленивый `scipy.signal`) | Чтение |
+| `detect_peaks` | Поиск пиков, SNR, оценка бейзлайна и FWHM (окно `xmin`/`xmax`; ленивый `scipy.signal`) | Чтение |
 | `list_fitting_models` | Все 8 моделей VBF, имена параметров, 7 режимов бейзлайна и значения по умолчанию | Чтение |
 | `get_fit_configuration` | Прочитать текущую конфигурацию подгонки | Чтение |
 | `set_fit_configuration` | Построить валидированную модель VBF (пики, границы, ограничения, диапазон, бейзлайн, оптимизатор) | Разрушающая запись |
+| `run_batch_fit_workflow` | Сброс, настройка, пакетная VBF-подгонка, сбор, производные столбцы и передача в Graphs | Разрушающая запись |
 | `delete_peaks` | Удалить настроенные пики | Разрушающая запись |
 | `list_fit_model_templates` | Список сохранённых JSON-шаблонов моделей | Чтение |
 | `load_fit_model_template` | Загрузить JSON-шаблон модели (и опционально запустить подгонку) | Разрушающая запись |
@@ -172,8 +173,8 @@ SPECTROview должен оставаться запущенным. Отключ
 | `run_pca` | PCA через нативный `MMVA`, опционально в Graphs | Запись |
 | `run_nmf` | NMF через нативный `MMVA`, опционально в Graphs | Запись |
 | `compute_spectral_parameters` | 8 нативных параметров полос и отношение интенсивностей | Запись |
-| `get_map_heatmap` | Интерполированная 2D-сетка и статистика зон пластины | Чтение |
-| `extract_map_profile` | Профиль вдоль отрезка (`RegularGridInterpolator`) | Запись |
+| `get_map_heatmap` | Интерполированная 2D-сетка (с фильтром по `dataset_id`) и статистика зон/квадрантов | Чтение |
+| `extract_map_profile` | Профиль вдоль отрезка (опционально `dataset_id`; `RegularGridInterpolator`) | Запись |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Чтение |
 
 ### Нативное пространство Graphs и экспорт { #native-graph-workspace-and-export }
@@ -264,10 +265,10 @@ HTTP/ASGI-поток никогда не обращается к состоян�
 `VChatPanel`) используют одну и ту же фабрику `create_desktop_mcp_server`
 (`spectroview/ai_agent/config/servers.yaml`). `Main` передаёт
 `self.application_api` в `VChatPanel`, поэтому `VMChatContext` напрямую
-делегирует все 70 инструментов, 10 ресурсов (через `get_context`) и 3 промпта
+делегирует все 71 инструмент, 10 ресурсов (через `get_context`) и 3 промпта
 в `SpectroviewApplicationAPI`. `MCPHub._submit()` вызывает
 `QCoreApplication.processEvents()` в главном потоке Qt, исключая взаимную
-блокировку с `QtMainThreadDispatcher`, а `MAX_APP_AGENT_TURNS = 15` поддерживает
+блокировку с `QtMainThreadDispatcher`, а `MAX_APP_AGENT_TURNS = 20` поддерживает
 многошаговые сценарии. Компактная фабрика
 `create_mcp_server(..., include_application_tools=False)` сохранена для
 изолированных модульных тестов DataFrame.

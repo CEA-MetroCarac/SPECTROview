@@ -210,6 +210,38 @@ API_PROVIDERS: Dict[str, Dict[str, str]] = {
     },
 }
 
+#: Per-provider safe upper bounds for ``max_tokens``. Prevents sending
+#: ``model.yaml``'s large default (81920) to endpoints that reject it with
+#: HTTP 400 (e.g. DeepSeek ``deepseek-chat`` caps output tokens at 8192).
+PROVIDER_MAX_TOKENS_CAP: Dict[str, int] = {
+    "DeepSeek": 8192,
+    "OpenAI": 16384,
+    "Anthropic": 8192,
+    "Mistral": 16384,
+    "Gemini": 65536,
+}
+
+
+def _effective_max_tokens(
+    provider: str,
+    model: str,
+    requested: Optional[int],
+) -> Optional[int]:
+    """Clamp *requested* ``max_tokens`` to the provider/model's safe limit."""
+    if requested is None:
+        return None
+    model_l = (model or "").lower()
+    if provider == "DeepSeek" and "reasoner" in model_l:
+        cap: Optional[int] = 32768
+    elif provider == "Anthropic" and any(
+        tag in model_l for tag in ("claude-4", "claude-sonnet-4", "claude-opus-4", "claude-3-7")
+    ):
+        cap = 16384
+    else:
+        cap = PROVIDER_MAX_TOKENS_CAP.get(provider)
+    val = int(requested)
+    return min(val, cap) if cap is not None else val
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Worker 1 — Ollama local backend
@@ -404,35 +436,62 @@ class APIWorker(QThread):
                 **kwargs
             )
             
-            tool_calls_dict = {}
+            tool_calls_dict: Dict[int, Dict[str, Any]] = {}
             for chunk in stream:
                 if self._is_cancelled:
                     break
-                delta = chunk.choices[0].delta
-                
-                if hasattr(delta, "tool_calls") and delta.tool_calls:
-                    for tc in delta.tool_calls:
-                        idx = tc.index
+                choices = getattr(chunk, "choices", None)
+                if not choices:
+                    continue
+                delta = getattr(choices[0], "delta", None)
+                if delta is None:
+                    continue
+
+                raw_tcs = getattr(delta, "tool_calls", None)
+                if raw_tcs:
+                    for tc in raw_tcs:
+                        idx = getattr(tc, "index", None)
+                        if idx is None:
+                            idx = len(tool_calls_dict)
                         if idx not in tool_calls_dict:
-                            tool_calls_dict[idx] = {"id": tc.id, "type": "function", "function": {"name": tc.function.name, "arguments": ""}}
-                        if tc.function.arguments:
-                            tool_calls_dict[idx]["function"]["arguments"] += tc.function.arguments
-                            
+                            tool_calls_dict[idx] = {
+                                "id": "",
+                                "type": "function",
+                                "function": {"name": "", "arguments": ""},
+                            }
+                        entry = tool_calls_dict[idx]
+                        tc_id = getattr(tc, "id", None)
+                        if tc_id:
+                            entry["id"] = tc_id
+                        fn = getattr(tc, "function", None)
+                        if fn is not None:
+                            fn_name = getattr(fn, "name", None)
+                            if fn_name:
+                                entry["function"]["name"] = (
+                                    fn_name
+                                    if not entry["function"]["name"]
+                                    else entry["function"]["name"] + fn_name
+                                )
+                            fn_args = getattr(fn, "arguments", None)
+                            if fn_args:
+                                entry["function"]["arguments"] += fn_args
+
                 fragment = getattr(delta, "content", None) or ""
                 if fragment:
                     self._full_response += fragment
                     self.chunk_received.emit(fragment)
 
-            tool_calls = []
-            for tc in tool_calls_dict.values():
-                tool_calls.append({
+            tool_calls = [
+                {
                     "id": tc["id"],
                     "type": "function",
                     "function": {
                         "name": tc["function"]["name"],
-                        "arguments": tc["function"]["arguments"]
-                    }
-                })
+                        "arguments": tc["function"]["arguments"],
+                    },
+                }
+                for _, tc in sorted(tool_calls_dict.items())
+            ]
 
             self.response_ready.emit(self._full_response, tool_calls)
 
@@ -873,7 +932,9 @@ class LLMClient:
                 tools=tools,
                 parent=parent,
                 timeout=opts.get("timeout"),
-                max_tokens=opts.get("max_tokens"),
+                max_tokens=_effective_max_tokens(
+                    self._provider, model, opts.get("max_tokens")
+                ),
             )
         else:
             # Use stored base_url & api_key; model argument takes precedence
@@ -886,7 +947,9 @@ class LLMClient:
                 tools=tools,
                 parent=parent,
                 timeout=opts.get("timeout"),
-                max_tokens=opts.get("max_tokens"),
+                max_tokens=_effective_max_tokens(
+                    self._provider, model, opts.get("max_tokens")
+                ),
             )
 
         self._worker.chunk_received.connect(on_chunk)

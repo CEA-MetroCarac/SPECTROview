@@ -103,7 +103,7 @@ Si ces paquets ne sont pas installés, le bouton microphone reste visible mais a
 
 ### **6. Ce que l'agent IA sait faire**
 
-L'agent IA partage l'intégralité du catalogue d'outils MCP de bureau (**70 outils**, **10 ressources** et **3 invites**) avec une connaissance complète de vos espaces Spectra, Maps et Graphs. Il peut :
+L'agent IA partage l'intégralité du catalogue d'outils MCP de bureau (**71 outils**, **10 ressources** et **3 invites**) avec une connaissance complète de vos espaces Spectra, Maps et Graphs. Il peut :
 
 - **Charger et gérer les jeux spectroscopiques** : Importer des spectres et cartes 2D/wafer (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`), inspecter les métadonnées et gérer les sélections entre espaces
 - **Prétraiter et ajuster les spectres (VBF)** : Recadrer, normaliser, soustraire des baselines (`arpls`, `Linear`, `Polynomial`, `Gaussian`), détecter les pics, configurer les modèles (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `Fano`, etc.), lancer des ajustements simples ou par lots sur cartes hyperspectrales et envoyer les résultats vers Graphs

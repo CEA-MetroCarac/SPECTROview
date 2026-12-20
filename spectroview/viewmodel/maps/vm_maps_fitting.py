@@ -84,9 +84,17 @@ class MapsFittingMixin:
                 md = self.store.get_map_data(map_name)
                 if md and md.fit_model and md.fit_model.get("peak_models"):
                     self._reindex_fit_model(md)
+                    active_mask = (
+                        np.asarray(md.is_active, dtype=bool)
+                        if getattr(md, "is_active", None) is not None
+                        else np.ones(md.n_spectra, dtype=bool)
+                    )
+                    indices = np.where(active_mask)[0]
+                    if len(indices) == 0:
+                        continue
                     tasks.append({
                         "map_name": map_name,
-                        "indices": np.arange(md.n_spectra),
+                        "indices": indices,
                         "fit_model": md.fit_model,
                     })
         else:

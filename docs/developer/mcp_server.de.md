@@ -11,7 +11,7 @@ ausschließlich an `127.0.0.1` und verwendet MCP Streamable HTTP unter
 ```mermaid
 flowchart TD
     GUI["PySide6-GUI"] --> VM["ViewModels der Arbeitsbereiche"]
-    CHAT["Integrierter KI-Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (70 Tools, 10 Ressourcen, 3 Prompts)"]
+    CHAT["Integrierter KI-Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 Tools, 10 Ressourcen, 3 Prompts)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Lokales MCP Streamable HTTP"] --> TOOLS["Gemeinsame FastMCP-Tools (server.py)"]
@@ -85,7 +85,7 @@ der Anwendung stoppt den Endpunkt.
 
 ## Tools { #tools }
 
-Das externe Desktop-Profil stellt **70 Tools** in fünf Bereichen bereit. Jedes
+Das externe Desktop-Profil stellt **71 Tools** in fünf Bereichen bereit. Jedes
 Anwendungstool liefert einen stabilen JSON-Umschlag:
 
 ```json
@@ -137,14 +137,15 @@ oder einen stabilen Fehlercode:
 |---|---|---|
 | `crop_spectrum` | Spektralbereich zuschneiden | Destruktives Schreiben |
 | `normalize_spectrum` | Durch expliziten `factor` oder `mode="max"` teilen | Schreiben |
-| `configure_baseline` | Einen der 7 Baseline-Modi konfigurieren (und optional abziehen) | Destruktives Schreiben |
+| `configure_baseline` | Einen der 7 Baseline-Modi konfigurieren (`Linear` verankert sich an Endpunkten ohne `points`) | Destruktives Schreiben |
 | `subtract_baseline` | Konfigurierte Baseline abziehen | Destruktives Schreiben |
 | `apply_x_correction` | Gemessenen Si-Peak auf 520,7 cm⁻¹ ausrichten (oder rückgängig) | Schreiben |
 | `reset_preprocessing` | `all`, `baseline`, `normalization` oder `x_correction` zurücksetzen | Destruktives Schreiben |
-| `detect_peaks` | Kandidaten-Peaks und FWHM-Vorschläge (`scipy.signal` verzögert) | Lesen |
+| `detect_peaks` | Kandidaten-Peaks, SNR, Baseline-Schätzung und FWHM (optionales `xmin`/`xmax`-Fenster; `scipy.signal` verzögert) | Lesen |
 | `list_fitting_models` | Alle 8 VBF-Modelle, Parameter, 7 Baseline-Modi und Standardwerte | Lesen |
 | `get_fit_configuration` | Aktuelles Fit-Modell lesen | Lesen |
 | `set_fit_configuration` | Validiertes VBF-Modell erstellen (Peaks, Grenzen, Constraints, Bereich, Baseline, Optimierer) | Destruktives Schreiben |
+| `run_batch_fit_workflow` | Reset, Konfiguration, Batch-VBF-Fit, Sammlung, abgeleitete Spalten und Graphs-Transfer orchestrieren | Destruktives Schreiben |
 | `delete_peaks` | Konfigurierte Peaks löschen | Destruktives Schreiben |
 | `list_fit_model_templates` | Gespeicherte JSON-Fit-Vorlagen auflisten | Lesen |
 | `load_fit_model_template` | JSON-Fit-Vorlage laden (und optional Fitting starten) | Destruktives Schreiben |
@@ -173,8 +174,8 @@ Unterstützte Baseline-Modi: `arpls`, `airpls`, `asls`, `modpoly`,
 | `run_pca` | PCA über natives `MMVA`, optional an Graphs senden | Schreiben |
 | `run_nmf` | NMF über natives `MMVA`, optional an Graphs senden | Schreiben |
 | `compute_spectral_parameters` | 8 native Bandparameter und Intensitätsverhältnis | Schreiben |
-| `get_map_heatmap` | Interpoliertes 2D-Raster samt Wafer-Zonenstatistik | Lesen |
-| `extract_map_profile` | Linienprofil über das Kartenraster (`RegularGridInterpolator` verzögert) | Schreiben |
+| `get_map_heatmap` | Interpoliertes 2D-Raster (gefiltert nach `dataset_id`) samt Wafer-Zonen-/Quadrantenstatistik | Lesen |
+| `extract_map_profile` | Linienprofil über das Kartenraster (optional `dataset_id`; `RegularGridInterpolator` verzögert) | Schreiben |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Lesen |
 
 ### Nativer Graphs-Arbeitsbereich und Export { #native-graph-workspace-and-export }
@@ -266,10 +267,10 @@ Sowohl externe MCP-Clients (`LocalMCPRuntime`) als auch der integrierte KI-Chat
 (`VMChat` + `VChatPanel`) nutzen exakt dieselbe Factory
 `create_desktop_mcp_server` (`spectroview/ai_agent/config/servers.yaml`).
 `Main` übergibt `self.application_api` an `VChatPanel`, sodass `VMChatContext`
-alle 70 Tools, 10 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
+alle 71 Tools, 10 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
 an `SpectroviewApplicationAPI` delegiert. `MCPHub._submit()` pumpt
 `QCoreApplication.processEvents()` auf dem Qt-Hauptthread, damit In-Process-Aufrufe
-`QtMainThreadDispatcher` nicht blockieren, und `MAX_APP_AGENT_TURNS = 15`
+`QtMainThreadDispatcher` nicht blockieren, und `MAX_APP_AGENT_TURNS = 20`
 ermöglicht mehrstufige Workflows. Die kompakte Factory
 `create_mcp_server(..., include_application_tools=False)` bleibt für isolierte
 DataFrame-Unit-Tests erhalten.

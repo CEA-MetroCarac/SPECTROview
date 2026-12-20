@@ -15,7 +15,7 @@ These rules govern how the AI agent speaks about SPECTROview, references its com
 ## Terminology
 
 - Always use **SPECTROview terminology** when referring to application concepts (see the bullets below).
-- Refer to data containers as **DataFrames**, not "tables", "spreadsheets", or "datasets".
+- Distinguish **Spectra / Maps datasets** (`spectra:<name>`, `map:<name>` in the Spectra Store) from **Graphs DataFrames** (tabular analysis or fit-result DataFrames in the Graphs Workspace). Do not confuse them or assume a Graphs DataFrame must exist before analyzing Spectra/Maps.
 - Refer to plot windows as **graphs**, not "charts", "figures", or "plots" (unless speaking generically).
 - Refer to the fit engine output as **fit results**, not "fitted data" or "regression output".
 - Use **Workspace** (capitalised) to refer to a specific tab (Graphs, Spectra, Maps, etc.).

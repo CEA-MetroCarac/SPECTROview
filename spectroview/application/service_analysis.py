@@ -449,46 +449,110 @@ class ApplicationAnalysisMixin:
                 kind, name = self._split_dataset_id(dataset_id)
                 if kind != "map":
                     raise ApplicationAPIError("INVALID_DATASET_KIND", "get_map_heatmap requires a map dataset.")
+                if self._maps_vm.store.get_map_data(name) is None:
+                    self._dataset_not_found(dataset_id)
             else:
                 name = self._maps_vm.current_map_name
                 if not name:
                     raise ApplicationAPIError("NO_ACTIVE_MAP", "No map is active.")
 
+            mtype = map_type or getattr(self._maps_vm, "map_type", "2Dmap")
             df = self._maps_vm.df_fit_results
             if df is None or df.empty:
                 self._maps_vm.collect_fit_results()
                 df = self._maps_vm.df_fit_results
-            if df is None or df.empty:
-                raise ApplicationAPIError("FIT_RESULTS_NOT_AVAILABLE", "No map fit results available.")
-            if column not in df.columns:
+
+            df_map = None
+            if df is not None and not df.empty:
+                df_map = df[df["Filename"] == name] if "Filename" in df.columns else df
+            if df_map is None or df_map.empty:
+                md = self._maps_vm.store.get_map_data(name)
+                if md is not None and md.has_fit_results():
+                    peak_labels = md.fit_model.get("peak_labels") if md.fit_model else None
+                    df_map = self._maps_vm.store.build_fit_results_df(
+                        name=name,
+                        map_type=mtype,
+                        peak_labels=peak_labels,
+                        only_converged=False,
+                        decimals=getattr(self._maps_vm, "results_decimals", 4),
+                    )
+            if df_map is None or df_map.empty:
+                raise ApplicationAPIError(
+                    "FIT_RESULTS_NOT_AVAILABLE",
+                    f"No map fit results available for {name!r}.",
+                )
+            if column not in df_map.columns:
                 raise ApplicationAPIError("COLUMN_NOT_FOUND", f"Column {column!r} not in map results.")
-            if "X" not in df.columns or "Y" not in df.columns:
+            if "X" not in df_map.columns or "Y" not in df_map.columns:
                 raise ApplicationAPIError("INVALID_DATA", "Map results DataFrame lacks X/Y columns.")
 
-            sub = df[["X", "Y", column]].dropna()
+            keep_cols = ["X", "Y", column]
+            if "Zone" in df_map.columns:
+                keep_cols.append("Zone")
+            if "Quadrant" in df_map.columns:
+                keep_cols.append("Quadrant")
+            sub = df_map[keep_cols].dropna(subset=["X", "Y", column])
             if sub.empty:
                 raise ApplicationAPIError("EMPTY_RESULT", f"No finite values for column {column!r}.")
             x = sub["X"].to_numpy(dtype=float)
             y = sub["Y"].to_numpy(dtype=float)
             z = sub[column].to_numpy(dtype=float)
 
-            mtype = map_type or getattr(self._maps_vm, "map_type", "2Dmap")
             gsize = max(5, min(int(grid_size), 200))
             gx, gy, gz = build_heatmap_grid(x, y, z, map_type=mtype, method=method, grid_size=gsize)
 
-            # Zone & quadrant stats
-            r = np.hypot(x, y)
-            rmax = float(np.max(r)) if r.size else 0.0
-            zone_stats = {}
-            if rmax > 0:
-                for zname, mask in (
-                    ("center", r <= rmax / 3.0),
-                    ("mid", (r > rmax / 3.0) & (r <= 2.0 * rmax / 3.0)),
-                    ("edge", r > 2.0 * rmax / 3.0),
+            # Zone & quadrant stats (prefer native Zone/Quadrant columns when populated)
+            zone_stats: Dict[str, Dict[str, Any]] = {}
+            if "Zone" in sub.columns and sub["Zone"].notna().any():
+                for zname, grp in sub.dropna(subset=["Zone"]).groupby("Zone"):
+                    vals = grp[column].to_numpy(dtype=float)
+                    zone_stats[str(zname)] = {
+                        "count": int(len(vals)),
+                        "mean": float(np.mean(vals)),
+                        "std": float(np.std(vals)),
+                        "min": float(np.min(vals)),
+                        "max": float(np.max(vals)),
+                    }
+            else:
+                r = np.hypot(x, y)
+                rmax = float(np.max(r)) if r.size else 0.0
+                if rmax > 0:
+                    for zname, mask in (
+                        ("center", r <= rmax / 3.0),
+                        ("mid", (r > rmax / 3.0) & (r <= 2.0 * rmax / 3.0)),
+                        ("edge", r > 2.0 * rmax / 3.0),
+                    ):
+                        if np.any(mask):
+                            vals = z[mask]
+                            zone_stats[zname] = {
+                                "count": int(np.sum(mask)),
+                                "mean": float(np.mean(vals)),
+                                "std": float(np.std(vals)),
+                                "min": float(np.min(vals)),
+                                "max": float(np.max(vals)),
+                            }
+
+            quadrant_stats: Dict[str, Dict[str, Any]] = {}
+            if "Quadrant" in sub.columns and sub["Quadrant"].notna().any():
+                for qname, grp in sub.dropna(subset=["Quadrant"]).groupby("Quadrant"):
+                    vals = grp[column].to_numpy(dtype=float)
+                    quadrant_stats[str(qname)] = {
+                        "count": int(len(vals)),
+                        "mean": float(np.mean(vals)),
+                        "std": float(np.std(vals)),
+                        "min": float(np.min(vals)),
+                        "max": float(np.max(vals)),
+                    }
+            else:
+                for qname, mask in (
+                    ("Q1", (x < 0) & (y < 0)),
+                    ("Q2", (x < 0) & (y > 0)),
+                    ("Q3", (x > 0) & (y > 0)),
+                    ("Q4", (x > 0) & (y < 0)),
                 ):
                     if np.any(mask):
                         vals = z[mask]
-                        zone_stats[zname] = {
+                        quadrant_stats[qname] = {
                             "count": int(np.sum(mask)),
                             "mean": float(np.mean(vals)),
                             "std": float(np.std(vals)),
@@ -500,6 +564,7 @@ class ApplicationAnalysisMixin:
                 "map_name": name,
                 "map_type": mtype,
                 "column": column,
+                "point_count": int(len(sub)),
                 "grid_size": gsize,
                 "x_range": [float(np.min(x)), float(np.max(x))],
                 "y_range": [float(np.min(y)), float(np.max(y))],
@@ -511,6 +576,7 @@ class ApplicationAnalysisMixin:
                     "max": float(np.max(z)),
                 },
                 "zone_stats": zone_stats,
+                "quadrant_stats": quadrant_stats,
                 "grid_x": gx[0, :].tolist() if gx.ndim == 2 else gx.tolist(),
                 "grid_y": gy[:, 0].tolist() if gy.ndim == 2 else gy.tolist(),
                 "grid_z": gz.tolist(),
@@ -525,6 +591,7 @@ class ApplicationAnalysisMixin:
         end_xy: List[float],
         n_samples: int = 50,
         send_to_graphs_as: Optional[str] = None,
+        dataset_id: str = "",
     ) -> Dict[str, Any]:
         def compute():
             from scipy.interpolate import RegularGridInterpolator
@@ -533,17 +600,40 @@ class ApplicationAnalysisMixin:
 
             if len(start_xy) != 2 or len(end_xy) != 2:
                 raise ApplicationAPIError("INVALID_RANGE", "start_xy and end_xy must be [x, y].")
+            if dataset_id:
+                kind, name = self._split_dataset_id(dataset_id)
+                if kind != "map":
+                    raise ApplicationAPIError("INVALID_DATASET_KIND", "extract_map_profile requires a map dataset.")
+                if self._maps_vm.store.get_map_data(name) is None:
+                    self._dataset_not_found(dataset_id)
+            else:
+                name = self._maps_vm.current_map_name or ""
+
+            mtype = getattr(self._maps_vm, "map_type", "2Dmap")
             df = self._maps_vm.df_fit_results
             if df is None or df.empty:
                 raise ApplicationAPIError("FIT_RESULTS_NOT_AVAILABLE", "Collect map fit results first.")
-            if column not in df.columns or "X" not in df.columns or "Y" not in df.columns:
+            df_map = df[df["Filename"] == name] if (name and "Filename" in df.columns) else df
+            if df_map.empty and name:
+                md = self._maps_vm.store.get_map_data(name)
+                if md is not None and md.has_fit_results():
+                    peak_labels = md.fit_model.get("peak_labels") if md.fit_model else None
+                    df_map = self._maps_vm.store.build_fit_results_df(
+                        name=name,
+                        map_type=mtype,
+                        peak_labels=peak_labels,
+                        only_converged=False,
+                        decimals=getattr(self._maps_vm, "results_decimals", 4),
+                    )
+            if df_map is None or df_map.empty:
+                raise ApplicationAPIError("FIT_RESULTS_NOT_AVAILABLE", f"No map fit results available for {name!r}.")
+            if column not in df_map.columns or "X" not in df_map.columns or "Y" not in df_map.columns:
                 raise ApplicationAPIError("COLUMN_NOT_FOUND", f"Map results must contain X, Y, and {column!r}.")
 
-            sub = df[["X", "Y", column]].dropna()
+            sub = df_map[["X", "Y", column]].dropna()
             x = sub["X"].to_numpy(dtype=float)
             y = sub["Y"].to_numpy(dtype=float)
             z = sub[column].to_numpy(dtype=float)
-            mtype = getattr(self._maps_vm, "map_type", "2Dmap")
             gx, gy, gz = build_heatmap_grid(x, y, z, map_type=mtype, method="linear", grid_size=80)
             xs = gx[0, :] if gx.ndim == 2 else gx
             ys = gy[:, 0] if gy.ndim == 2 else gy
@@ -560,6 +650,7 @@ class ApplicationAnalysisMixin:
                 self._graphs_vm.add_dataframe(str(send_to_graphs_as), prof_df, force_replace=True)
 
             return _json_value({
+                "map_name": name,
                 "column": column,
                 "start_xy": [float(start_xy[0]), float(start_xy[1])],
                 "end_xy": [float(end_xy[0]), float(end_xy[1])],

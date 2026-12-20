@@ -822,18 +822,38 @@ class VChatPanel(QWidget):
     # Public API — called from main.py / VWorkspaceGraphs
     # ------------------------------------------------------------------
 
-    def set_dataframes(self, dfs: Dict[str, pd.DataFrame], active_name: str = "") -> None:
-        """Update the available DataFrames the chat can query."""
-        self.vm.set_dataframes(dfs, active_name)
-        if dfs:
+    def _refresh_data_indicator(self) -> None:
+        """Show a hint only when no datasets are loaded across any attached workspace."""
+        has_data = bool(self.vm._dfs)
+        api = self.vm.application_api
+        if not has_data and api is not None:
+            try:
+                counts = (api.get_application_state() or {}).get("counts", {})
+                has_data = bool(
+                    counts.get("spectra_datasets", 0)
+                    or counts.get("map_datasets", 0)
+                    or counts.get("dataframes", 0)
+                )
+            except Exception:  # noqa: BLE001
+                pass
+        if has_data:
             self.lbl_no_data.clear()
+        elif api is not None:
+            self.lbl_no_data.setText(tr("ⓘ No datasets loaded"))
+            self.lbl_no_data.setStyleSheet("color: #FFA726; font-size: 11px;")
         else:
             self.lbl_no_data.setText(tr("ⓘ No DataFrames available"))
             self.lbl_no_data.setStyleSheet("color: #FFA726; font-size: 11px;")
 
+    def set_dataframes(self, dfs: Dict[str, pd.DataFrame], active_name: str = "") -> None:
+        """Update the available DataFrames the chat can query."""
+        self.vm.set_dataframes(dfs, active_name)
+        self._refresh_data_indicator()
+
     def set_application_api(self, application_api: Optional[Any]) -> None:
         """Attach or detach the live :class:`SpectroviewApplicationAPI`."""
         self.vm.set_application_api(application_api)
+        self._refresh_data_indicator()
 
     # ------------------------------------------------------------------
     # Provider mapping with custom label support
@@ -922,6 +942,7 @@ class VChatPanel(QWidget):
 
         self.vm.refresh_recipe_store()
         self.vm.refresh_history_store()
+        self._refresh_data_indicator()
         self._refresh_status()
 
     def focus_input(self) -> None:
@@ -1070,8 +1091,7 @@ class VChatPanel(QWidget):
         else:
             self._apply_send_button_style()
 
-        if not self.vm._dfs:
-            self.lbl_no_data.setText(tr("ⓘ No DataFrames available"))
+        self._refresh_data_indicator()
 
         current_model = self.cbb_model.currentText()
         if current_model:

@@ -241,7 +241,7 @@ class TestConfigLoading:
             tool_names = {t["function"]["name"] for t in tools}
             resources = h.list_resources()
             prompts = h.list_prompts()
-            assert len(tool_names) == 71  # 70 desktop MCP tools + synthetic get_context
+            assert len(tool_names) == 72  # 71 desktop MCP tools + synthetic get_context
             assert CONTEXT_TOOL in tool_names
             assert "fit_spectrum" in tool_names
             assert "get_map_heatmap" in tool_names

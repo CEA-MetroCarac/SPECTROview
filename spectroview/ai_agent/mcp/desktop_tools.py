@@ -335,7 +335,11 @@ def register_desktop_extensions(
         subtract: bool = False,
         apply_all: bool = False,
     ) -> dict:
-        """Configure (and optionally subtract) a baseline using SPECTROview's baseline engine."""
+        """Configure (and optionally subtract) a baseline using SPECTROview's baseline engine.
+
+        For mode='Linear', omitting points auto-anchors the baseline to the
+        spectrum endpoints (attached=True) using robust edge medians.
+        """
         return application_result(
             "configure_baseline", workspace, mode, coef, order_max, sigma, points, attached, subtract, apply_all
         )
@@ -365,9 +369,17 @@ def register_desktop_extensions(
         prominence: Optional[float] = None,
         min_distance_points: Annotated[int, Field(ge=1)] = 5,
         max_peaks: Annotated[int, Field(ge=1, le=50)] = 10,
+        xmin: Optional[float] = None,
+        xmax: Optional[float] = None,
     ) -> dict:
-        """Detect candidate peak positions and suggested FWHM values using SciPy signal processing."""
-        return application_result("detect_peaks", dataset_id, spectrum, prominence, min_distance_points, max_peaks)
+        """Detect candidate peak positions, SNR, baseline estimate, and suggested FWHM.
+
+        Optionally restrict detection to [xmin, xmax] so weak peaks (e.g. MoS2
+        E12g/A1g) are not drowned out by strong substrate peaks or spikes.
+        """
+        return application_result(
+            "detect_peaks", dataset_id, spectrum, prominence, min_distance_points, max_peaks, xmin, xmax
+        )
 
     @mcp.tool(annotations=READ_ONLY)
     def list_fitting_models() -> dict:
@@ -399,6 +411,48 @@ def register_desktop_extensions(
             fp_payload,
             apply_all,
             reset_preprocessing,
+        )
+
+    @mcp.tool(annotations=STATE_REPLACE)
+    def run_batch_fit_workflow(
+        workspace: SpectralWorkspace,
+        peaks: List[PeakSpec],
+        range_min: Optional[float] = None,
+        range_max: Optional[float] = None,
+        baseline: Optional[BaselineSpec] = None,
+        fit_params: Optional[FitParamsSpec] = None,
+        map_type: Optional[str] = None,
+        apply_all: bool = True,
+        reset_first: bool = True,
+        collect: bool = True,
+        send_to_graphs_as: Optional[str] = None,
+        derived_columns: Optional[List[Dict[str, str]]] = None,
+        timeout: Annotated[float, Field(ge=1.0, le=600.0)] = 120.0,
+    ) -> dict:
+        """Run an end-to-end VBF batch fitting workflow across loaded spectra or maps.
+
+        Orchestrates native SPECTROview operations (optional map_type, reset,
+        crop/baseline/peak configuration, VBF fit, result collection, optional
+        derived columns, and in-memory transfer to the Graphs workspace).
+        """
+        peaks_payload = [p.model_dump(exclude_none=True) for p in peaks]
+        bl_payload = baseline.model_dump(exclude_none=True) if baseline is not None else None
+        fp_payload = fit_params.model_dump(exclude_none=True) if fit_params is not None else None
+        return application_result(
+            "run_batch_fit_workflow",
+            workspace,
+            peaks_payload,
+            range_min,
+            range_max,
+            bl_payload,
+            fp_payload,
+            map_type,
+            apply_all,
+            reset_first,
+            collect,
+            send_to_graphs_as,
+            derived_columns,
+            timeout,
         )
 
     @mcp.tool(annotations=STATE_REPLACE)
@@ -542,9 +596,12 @@ def register_desktop_extensions(
         end_xy: List[float],
         n_samples: Annotated[int, Field(ge=2, le=1000)] = 50,
         send_to_graphs_as: Optional[str] = None,
+        dataset_id: str = "",
     ) -> dict:
-        """Sample a line profile across the active map heatmap grid and optionally send it to Graphs."""
-        return application_result("extract_map_profile", column, start_xy, end_xy, n_samples, send_to_graphs_as)
+        """Sample a line profile across a map heatmap grid (filtered by dataset_id if provided) and optionally send it to Graphs."""
+        return application_result(
+            "extract_map_profile", column, start_xy, end_xy, n_samples, send_to_graphs_as, dataset_id
+        )
 
     @mcp.tool(annotations=READ_ONLY)
     def spectroscopy_calculator(

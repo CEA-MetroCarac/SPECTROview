@@ -218,8 +218,8 @@ class VMChat(QObject):
     #: tools instead of answering cannot spin forever.
     MAX_AGENT_TURNS = 5
     #: Extended turn budget when attached to a live SpectroviewApplicationAPI,
-    #: allowing multi-step load → preprocess → fit → analyze → plot → export workflows.
-    MAX_APP_AGENT_TURNS = 15
+    #: allowing multi-step discover → inspect → fit → analyze → plot → export workflows.
+    MAX_APP_AGENT_TURNS = 20
 
     # Ollama model-name substrings that trigger small-model mode when the
     # parameter-count check (via `ollama show`) is unavailable/inconclusive.
@@ -694,7 +694,26 @@ class VMChat(QObject):
             for name, df in dfs_map.items()
         ]
 
-        dataframes_section = "\n\n".join(dfs_info_parts) if dfs_info_parts else "No DataFrames are currently loaded."
+        has_spectral_data = False
+        if api is not None:
+            try:
+                counts = (api.get_application_state() or {}).get("counts", {})
+                has_spectral_data = bool(
+                    counts.get("spectra_datasets", 0) or counts.get("map_datasets", 0)
+                )
+            except Exception:  # noqa: BLE001
+                pass
+
+        if dfs_info_parts:
+            dataframes_section = "\n\n".join(dfs_info_parts)
+        elif has_spectral_data:
+            dataframes_section = (
+                "No DataFrames are currently loaded in the Graphs workspace yet "
+                "(loaded Spectra/Maps above can be fitted and sent to Graphs in-memory "
+                "via get_fit_results or run_batch_fit_workflow)."
+            )
+        else:
+            dataframes_section = "No DataFrames are currently loaded."
         active_df_info = (
             f"\nThe currently active DataFrame in the UI is: {active_df_name!r}.\n"
             if active_df_name else ""
@@ -759,15 +778,61 @@ class VMChat(QObject):
 
     @staticmethod
     def _format_workspaces_section(api: Any) -> str:
-        """Build a concise summary of Spectra and Maps workspaces for the prompt."""
+        """Build a concise, informative summary of Spectra and Maps workspaces."""
         lines: list[str] = []
+        active_map_name = ""
+        active_map_type = ""
         try:
             state = api.get_application_state()
             active_ws = state.get("active_workspace", "")
             if active_ws:
                 lines.append(f"Active workspace: {active_ws}")
+            sel = state.get("selection") or {}
+            if sel.get("map_name"):
+                active_map_name = str(sel["map_name"])
         except Exception:  # noqa: BLE001
             pass
+
+        try:
+            if hasattr(api, "get_active_map"):
+                amap = api.get_active_map()
+                if isinstance(amap, dict):
+                    active_map_name = str(amap.get("map_name") or active_map_name)
+                    active_map_type = str(amap.get("map_type") or "")
+        except Exception:  # noqa: BLE001
+            pass
+
+        if active_map_name:
+            mtype_part = f", map_type={active_map_type}" if active_map_type else ""
+            lines.append(f"Active map: {active_map_name}{mtype_part}")
+
+        def _detail_suffix(did: str) -> str:
+            if not hasattr(api, "get_dataset_info"):
+                return ""
+            try:
+                info = api.get_dataset_info(did)
+            except Exception:  # noqa: BLE001
+                return ""
+            if not isinstance(info, dict):
+                return ""
+            parts: list[str] = []
+            xr = info.get("x_range")
+            if isinstance(xr, (list, tuple)) and len(xr) == 2 and xr[0] is not None and xr[1] is not None:
+                parts.append(f"X=[{float(xr[0]):.1f}, {float(xr[1]):.1f}]")
+            spatial = info.get("spatial")
+            if isinstance(spatial, dict):
+                sx = spatial.get("x_range")
+                sy = spatial.get("y_range")
+                if isinstance(sx, (list, tuple)) and len(sx) == 2 and isinstance(sy, (list, tuple)) and len(sy) == 2:
+                    parts.append(
+                        f"coords X=[{float(sx[0]):.1f}, {float(sx[1]):.1f}] Y=[{float(sy[0]):.1f}, {float(sy[1]):.1f}]"
+                    )
+            if info.get("fit_configured"):
+                parts.append("fit_configured=True")
+            fit_n = info.get("fit_result_count")
+            if fit_n:
+                parts.append(f"fit_results={fit_n}")
+            return (", " + ", ".join(parts)) if parts else ""
 
         try:
             datasets = api.list_datasets()
@@ -781,7 +846,7 @@ class VMChat(QObject):
                         npts = item.get("point_count", "?")
                         nspec = item.get("spectrum_count", 1)
                         extra = f", {nspec} spectra" if nspec != 1 else ""
-                        lines.append(f"  - {did} ({npts} pts{extra})")
+                        lines.append(f"  - {did} ({npts} pts{extra}{_detail_suffix(did)})")
                     if len(spectra_items) > 15:
                         lines.append(f"  ... ({len(spectra_items) - 15} more; call list_datasets for full list)")
                 else:
@@ -793,7 +858,7 @@ class VMChat(QObject):
                         did = item.get("dataset_id", "")
                         nspec = item.get("spectrum_count", "?")
                         npts = item.get("point_count", "?")
-                        lines.append(f"  - {did} ({nspec} spectra, {npts} pts)")
+                        lines.append(f"  - {did} ({nspec} spectra, {npts} pts{_detail_suffix(did)})")
                     if len(map_items) > 10:
                         lines.append(f"  ... ({len(map_items) - 10} more; call list_datasets for full list)")
                 else:

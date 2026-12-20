@@ -74,6 +74,111 @@ def suggest_grid(n: int) -> tuple:
     return rows, cols
 
 
+def _render_graph_onto(gw, target_ax, theme_key=None):
+    """Temporarily repoint `gw` at `target_ax` (and its parent figure)
+    and render it, then restore + replot gw against its real figure so
+    the live workspace is never left mutated.
+
+    A graph with an active broken axis is composed as a single
+    simplified (unbroken) panel via _render_series_on(): a broken axis
+    needs two Axes but a grid cell is only one, and reusing the live
+    graph's own two-panel layout would corrupt the on-screen graph.
+    """
+    original_ax = gw.ax
+    original_figure = gw.figure
+    original_theme = getattr(gw, "figure_theme", None)
+    has_break = bool(gw.axis_breaks.get('x') or gw.axis_breaks.get('y'))
+
+    gw.ax = target_ax
+    gw.figure = target_ax.figure
+    if theme_key is not None and original_theme is not None:
+        gw.figure_theme = theme_key
+    try:
+        if gw.df is None:
+            return
+        if has_break:
+            gw._render_series_on(target_ax)
+        else:
+            gw.plot(gw.df)
+    finally:
+        gw.ax = original_ax
+        gw.figure = original_figure
+        if original_theme is not None:
+            gw.figure_theme = original_theme
+        if gw.df is not None:
+            gw.plot(gw.df)  # repair: rebuild ax2/ax3/inset/etc against the real figure
+
+
+def compose_multipanel_figure_from_widgets(
+    graph_widgets: dict,
+    graph_ids: list,
+    *,
+    rows=None,
+    cols=None,
+    width_mm: float = 180.0,
+    height_mm: float = 150.0,
+    dpi: int = 300,
+    theme_key=None,
+    shared_labels: bool = True,
+    show_panel_labels: bool = True,
+    label_style: str = "a, b, c, ...",
+) -> Figure:
+    """Build one throwaway Figure arranging `graph_ids` from `graph_widgets`
+    in a subplot grid using the native swap-render-restore path.
+
+    Raises ValueError if `graph_ids` is empty or contains an unknown ID.
+    """
+    if not graph_ids:
+        raise ValueError(tr("No graphs selected."))
+    missing = [gid for gid in graph_ids if gid not in graph_widgets]
+    if missing:
+        raise ValueError(f"Unknown graph id(s): {missing}")
+
+    if rows is None or cols is None:
+        auto_rows, auto_cols = suggest_grid(len(graph_ids))
+        rows = auto_rows if rows is None else int(rows)
+        cols = auto_cols if cols is None else int(cols)
+    else:
+        rows, cols = int(rows), int(cols)
+    if rows < 1 or cols < 1:
+        raise ValueError("rows and cols must be positive integers.")
+
+    size_inches = (float(width_mm) / _MM_PER_INCH, float(height_mm) / _MM_PER_INCH)
+
+    # "constrained" layout auto-adjusts panel spacing to avoid
+    # title/label collisions -- VGraph itself uses "compressed",
+    # constrained's colorbar-aware sibling.
+    composed_fig = Figure(figsize=size_inches, dpi=int(dpi), layout="constrained")
+    gs = composed_fig.add_gridspec(rows, cols)
+
+    n = min(len(graph_ids), rows * cols)
+    for idx in range(n):
+        graph_id = graph_ids[idx]
+        r, c = divmod(idx, cols)
+        target_ax = composed_fig.add_subplot(gs[r, c])
+
+        _render_graph_onto(graph_widgets[graph_id], target_ax, theme_key=theme_key)
+
+        if shared_labels:
+            is_last_in_column = (idx + cols >= n)  # nothing below it in this column
+            is_left_col = (c == 0)
+            if not is_last_in_column:
+                target_ax.set_xlabel('')
+                target_ax.tick_params(axis='x', labelbottom=False)
+            if not is_left_col:
+                target_ax.set_ylabel('')
+                target_ax.tick_params(axis='y', labelleft=False)
+
+        if show_panel_labels:
+            target_ax.text(
+                -0.12, 1.05, panel_label(label_style, idx),
+                transform=target_ax.transAxes, fontsize=13, fontweight='bold',
+                va='bottom', ha='left',
+            )
+
+    return composed_fig
+
+
 class VMultiPanelDialog(QDialog):
     """Dialog for composing several currently-open graphs into one
     exported multi-panel figure."""
@@ -243,81 +348,25 @@ class VMultiPanelDialog(QDialog):
     # ------------------------------------------------------------------ #
 
     def _render_graph_onto(self, gw, target_ax):
-        """Temporarily repoint `gw` at `target_ax` (and its parent figure)
-        and render it, then restore + replot gw against its real figure so
-        the live workspace is never left mutated.
-
-        A graph with an active broken axis is composed as a single
-        simplified (unbroken) panel via _render_series_on(): a broken axis
-        needs two Axes but a grid cell is only one, and reusing the live
-        graph's own two-panel layout would corrupt the on-screen graph.
-        """
-        original_ax = gw.ax
-        original_figure = gw.figure
-        has_break = bool(gw.axis_breaks.get('x') or gw.axis_breaks.get('y'))
-
-        gw.ax = target_ax
-        gw.figure = target_ax.figure
-        try:
-            if gw.df is None:
-                return
-            if has_break:
-                gw._render_series_on(target_ax)
-            else:
-                gw.plot(gw.df)
-        finally:
-            gw.ax = original_ax
-            gw.figure = original_figure
-            if gw.df is not None:
-                gw.plot(gw.df)  # repair: rebuild ax2/ax3/inset/etc against the real figure
+        """Delegate to module-level swap-render-restore helper."""
+        _render_graph_onto(gw, target_ax)
 
     def _compose_figure(self) -> Figure:
         """Build one throwaway Figure with the checked graphs arranged in
         the requested grid. Raises ValueError if nothing is checked."""
         graph_ids = self._checked_graph_ids_in_order()
-        if not graph_ids:
-            raise ValueError(tr("No graphs selected."))
-
-        rows, cols = self.spin_rows.value(), self.spin_cols.value()
-        width_mm, height_mm = self.spin_fig_width.value(), self.spin_fig_height.value()
-        size_inches = (width_mm / _MM_PER_INCH, height_mm / _MM_PER_INCH)
-
-        # "constrained" layout auto-adjusts panel spacing to avoid
-        # title/label collisions -- VGraph itself uses "compressed",
-        # constrained's colorbar-aware sibling.
-        composed_fig = Figure(figsize=size_inches, dpi=self.panel.spin_dpi.value(), layout="constrained")
-        gs = composed_fig.add_gridspec(rows, cols)
-
-        shared_labels = self.cb_shared_labels.isChecked()
-        show_panel_labels = self.cb_panel_labels.isChecked()
-        label_style = self.combo_label_style.currentText()
-        n = min(len(graph_ids), rows * cols)
-
-        for idx in range(n):
-            graph_id = graph_ids[idx]
-            r, c = divmod(idx, cols)
-            target_ax = composed_fig.add_subplot(gs[r, c])
-
-            self._render_graph_onto(self.graph_widgets[graph_id], target_ax)
-
-            if shared_labels:
-                is_last_in_column = (idx + cols >= n)  # nothing below it in this column
-                is_left_col = (c == 0)
-                if not is_last_in_column:
-                    target_ax.set_xlabel('')
-                    target_ax.tick_params(axis='x', labelbottom=False)
-                if not is_left_col:
-                    target_ax.set_ylabel('')
-                    target_ax.tick_params(axis='y', labelleft=False)
-
-            if show_panel_labels:
-                target_ax.text(
-                    -0.12, 1.05, panel_label(label_style, idx),
-                    transform=target_ax.transAxes, fontsize=13, fontweight='bold',
-                    va='bottom', ha='left',
-                )
-
-        return composed_fig
+        return compose_multipanel_figure_from_widgets(
+            self.graph_widgets,
+            graph_ids,
+            rows=self.spin_rows.value(),
+            cols=self.spin_cols.value(),
+            width_mm=self.spin_fig_width.value(),
+            height_mm=self.spin_fig_height.value(),
+            dpi=self.panel.spin_dpi.value(),
+            shared_labels=self.cb_shared_labels.isChecked(),
+            show_panel_labels=self.cb_panel_labels.isChecked(),
+            label_style=self.combo_label_style.currentText(),
+        )
 
     def _on_export_clicked(self):
         try:

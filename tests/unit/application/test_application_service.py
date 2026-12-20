@@ -213,3 +213,92 @@ class TestGraphsAndExport:
         with pytest.raises(ApplicationAPIError) as exc:
             live_api.export_results("spectra", str(tmp_path / "fit.json"))
         assert exc.value.code == "INVALID_EXPORT_PATH"
+
+
+class TestExtendedApplicationMixins:
+    def test_workspace_switch_and_dataframe_selection(self, live_api):
+        assert live_api.set_active_workspace("maps")["name"] == "maps"
+        assert live_api.select_dataframe("results")["row_count"] == 2
+        assert live_api.set_active_workspace("graphs")["name"] == "graphs"
+
+    def test_list_spectra_with_region_filter(self, live_api):
+        res = live_api.list_spectra("map:wafer", region={"xmin": 0.5})
+        assert res["matched_spectra"] == 1
+        assert res["spectra"][0]["name"] == "pixel-1"
+
+    def test_fitting_models_and_validation_errors(self, live_api):
+        models = live_api.list_fitting_models()
+        assert len(models["peak_models"]) == 8
+        assert len(models["baseline_modes"]) == 7
+
+        with pytest.raises(ApplicationAPIError) as exc1:
+            live_api.set_fit_configuration("spectra", [{"model": "UnknownShape", "x0": 150.0}])
+        assert exc1.value.code == "INVALID_PEAK_MODEL"
+
+        with pytest.raises(ApplicationAPIError) as exc2:
+            live_api.set_fit_configuration(
+                "spectra",
+                [{"model": "Lorentzian", "x0": 150.0, "params": {"bad_param": {"value": 1.0}}}],
+            )
+        assert exc2.value.code == "INVALID_PARAMETER_NAME"
+
+        with pytest.raises(ApplicationAPIError) as exc3:
+            live_api.set_fit_configuration(
+                "spectra",
+                [{"model": "Lorentzian", "x0": 150.0, "params": {"x0": {"min": 200.0, "max": 100.0}}}],
+            )
+        assert exc3.value.code == "INVALID_BOUNDS"
+
+    def test_preprocessing_and_calculator_tools(self, live_api):
+        norm = live_api.normalize_spectrum("spectra", mode="max")
+        assert norm["mode"] == "max"
+
+        bl = live_api.configure_baseline("spectra", mode="arpls", coef=5.0, subtract=True)
+        assert bl["subtracted"] is True
+        with pytest.raises(ApplicationAPIError) as exc:
+            live_api.configure_baseline("spectra", mode="arpls", subtract=True)
+        assert exc.value.code == "BASELINE_ALREADY_SUBTRACTED"
+
+        calc = live_api.spectroscopy_calculator("raman_shift", {"laser_wavelength_nm": 532.0, "shift_cm1": 520.7})
+        assert calc["calculator"] == "raman_shift"
+        assert "scattered_wavelength_nm" in calc["result"]
+
+        reset = live_api.reset_preprocessing("spectra", what="all")
+        assert reset["reset"] == "all"
+
+    def test_analysis_pca_nmf_and_spectral_params(self, live_api):
+        stats = live_api.analyze_dataframe("results", include_correlations=True)
+        assert "x" in stats["statistics"]
+        assert stats["correlations"]["top_pairs"]
+
+        tr = live_api.transform_dataframe("results", new_column_name="sum_xy", new_column_expression="x + y", output_df_name="results2")
+        assert tr["df_name"] == "results2"
+        assert "sum_xy" in tr["columns"]
+
+        pca = live_api.run_pca("maps", n_components=2, send_to_graphs_as="pca_df")
+        assert pca["n_components"] == 2
+        assert live_api.get_dataframe("pca_df") is not None
+
+        nmf = live_api.run_nmf("maps", n_components=2, send_to_graphs_as="nmf_df")
+        assert nmf["n_components"] == 2
+        assert live_api.get_dataframe("nmf_df") is not None
+
+        sp = live_api.compute_spectral_parameters("map:wafer", [120.0, 180.0], "Integrated intensity")
+        assert sp["count"] == 2
+
+    def test_graph_validation_and_duplicate_undo_redo(self, live_api):
+        with pytest.raises(ApplicationAPIError) as exc_z:
+            live_api.create_graph({"df_name": "results", "x": "x", "y": ["y"], "plot_style": "wafer"})
+        assert exc_z.value.code == "INVALID_GRAPH_CONFIGURATION"
+
+        c1 = live_api.create_graph({"df_name": "results", "x": "x", "y": ["y"], "plot_style": "scatter"})
+        c2 = live_api.duplicate_graph(c1["graph_id"])
+        assert c2["graph_id"] != c1["graph_id"]
+        assert live_api.undo_graph_action()["undone"] in (True, False)
+        assert live_api.redo_graph_action()["redone"] in (True, False)
+
+    def test_export_results_from_graphs_workspace(self, live_api, tmp_path):
+        out = tmp_path / "graphs.csv"
+        res = live_api.export_results("graphs", str(out), df_name="results")
+        assert out.is_file()
+        assert res["rows"] == 2

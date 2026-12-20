@@ -185,7 +185,7 @@ def create_mcp_server(
                     break
             if combined is not None and len(combined) == 0:
                 return (
-                    f"Error: the specified filters resulted in an empty dataset (0 matching rows). "
+                    "Error: the specified filters resulted in an empty dataset (0 matching rows). "
                     "This plot was NOT created; please verify your filter conditions (e.g. use 'Slot in [2, 6, 8, 10]' "
                     "for multi-value selection)."
                 )
@@ -385,6 +385,7 @@ def create_mcp_server(
             ] = None,
             processed: bool = True,
             max_points: Annotated[int, Field(ge=2, le=10000)] = 1000,
+            include_fit: bool = True,
         ) -> dict:
             """Return X/Y values for one spectrum, downsampled to a safe size.
 
@@ -393,7 +394,12 @@ def create_mcp_server(
                 spectrum: Row index or name within a map; omit for the first row.
                 processed: True for current processed arrays, false for raw arrays.
                 max_points: Maximum returned X/Y samples (2 to 10000).
+                include_fit: When true and processed, include baseline, bestfit, peaks, residuals, and fit params.
             """
+            if include_fit is False:
+                return _application_result(
+                    "get_spectrum", dataset_id, spectrum, processed, max_points, include_fit=False
+                )
             return _application_result(
                 "get_spectrum", dataset_id, spectrum, processed, max_points
             )
@@ -428,14 +434,19 @@ def create_mcp_server(
         @mcp.tool(annotations=STATE_CHANGE)
         def normalize_spectrum(
             workspace: Literal["spectra", "maps"],
-            factor: Annotated[float, Field(description="Finite non-zero divisor.")],
+            factor: Annotated[Optional[float], Field(description="Finite non-zero divisor (used when mode='factor').")] = 1.0,
             apply_all: bool = False,
+            mode: Literal["factor", "max"] = "factor",
         ) -> dict:
-            """Divide selected intensities by a factor using existing processing logic.
+            """Divide selected intensities by a factor or maximum intensity using existing processing logic.
 
             This changes application state. ``apply_all`` means all checked
             spectra; for Maps those spectra are within the current map.
             """
+            if mode != "factor":
+                return _application_result(
+                    "normalize_spectrum", workspace, factor, apply_all, mode=mode
+                )
             return _application_result(
                 "normalize_spectrum", workspace, factor, apply_all
             )
@@ -463,30 +474,59 @@ def create_mcp_server(
 
         @mcp.tool(annotations=STATE_REPLACE)
         def fit_spectrum(
-            workspace: Literal["spectra", "maps"], apply_all: bool = False
+            workspace: Literal["spectra", "maps"],
+            apply_all: bool = False,
+            scope: Literal["auto", "selected", "active_map", "all"] = "auto",
+            dataset_id: str = "",
+            wait: bool = False,
+            timeout: Annotated[float, Field(ge=1.0, le=600.0)] = 120.0,
         ) -> dict:
             """Start the existing vectorized fit engine for configured targets.
 
-            This changes fit state and returns immediately with ``status=started``;
-            poll get_application_state and then call get_fit_results. It never
-            replaces the fit model and never starts a second concurrent fit.
+            For Maps, default scope ``auto`` fits all active pixels in the active map.
+            Set ``wait=true`` to block safely until completion, or poll ``get_fit_status``.
             """
-            return _application_result("fit_spectrum", workspace, apply_all)
+            extra = {}
+            if scope != "auto":
+                extra["scope"] = scope
+            if dataset_id:
+                extra["dataset_id"] = dataset_id
+            if wait:
+                extra["wait"] = wait
+                extra["timeout"] = timeout
+            return _application_result("fit_spectrum", workspace, apply_all, **extra)
 
         @mcp.tool(annotations=STATE_CHANGE)
         def get_fit_results(
             workspace: Literal["spectra", "maps"],
             collect: bool = False,
             limit: Annotated[int, Field(ge=1, le=1000)] = 100,
+            offset: Annotated[int, Field(ge=0)] = 0,
+            only_converged: Optional[bool] = None,
+            decimals: Optional[Annotated[int, Field(ge=0, le=12)]] = None,
+            send_to_graphs_as: Optional[str] = None,
         ) -> dict:
-            """Return collected fit results as structured rows.
+            """Return collected fit results as structured rows with optional pagination and Graph handoff.
 
             Args:
                 workspace: Spectra or Maps.
                 collect: If true, rebuild the results table from current fit arrays.
                 limit: Maximum returned rows; total_rows reports the full size.
+                offset: Starting row offset for pagination.
+                only_converged: Filter to converged (true) or failed (false) fits.
+                decimals: Optional rounding decimals when collecting.
+                send_to_graphs_as: Optional DataFrame name to register in Graphs workspace.
             """
-            return _application_result("get_fit_results", workspace, collect, limit)
+            extra = {}
+            if offset:
+                extra["offset"] = offset
+            if only_converged is not None:
+                extra["only_converged"] = only_converged
+            if decimals is not None:
+                extra["decimals"] = decimals
+            if send_to_graphs_as:
+                extra["send_to_graphs_as"] = send_to_graphs_as
+            return _application_result("get_fit_results", workspace, collect, limit, **extra)
 
         # Graph/map inspection --------------------------------------------------
 
@@ -509,16 +549,21 @@ def create_mcp_server(
 
         @mcp.tool(annotations=FILESYSTEM_WRITE)
         def export_results(
-            workspace: Literal["spectra", "maps"],
+            workspace: WorkspaceName,
             output_path: str,
             overwrite: bool = False,
+            df_name: str = "",
         ) -> dict:
-            """Export collected fit results to CSV or Excel.
+            """Export collected fit results (or a Graphs DataFrame) to CSV or Excel.
 
             This writes to the local filesystem. Existing files are rejected
             unless ``overwrite=true`` is explicitly supplied; parent folders are
             never created implicitly.
             """
+            if df_name:
+                return _application_result(
+                    "export_results", workspace, output_path, overwrite, df_name=df_name
+                )
             return _application_result(
                 "export_results", workspace, output_path, overwrite
             )
@@ -560,6 +605,10 @@ def create_mcp_server(
                 except Exception as exc:
                     return f"Error showing graph: {exc}"
             return "Error: Window activation is not supported in this context."
+
+        from spectroview.ai_agent.mcp.desktop_tools import register_desktop_extensions
+
+        register_desktop_extensions(mcp, context, _application_result)
 
     # -------------------------------------------------------------------------
     # Tools
@@ -621,6 +670,9 @@ def create_mcp_server(
         if filter_error is not None:
             return None, filter_error
 
+        if plot_style in ("wafer", "2Dmap") and not z:
+            return None, f"Error: plot_style {plot_style!r} requires 'z' (the metric column to visualize)."
+
         named_keys = (
             "grid", "plot_title", "xlabel", "ylabel", "zlabel",
             "xmin", "xmax", "ymin", "ymax", "zmin", "zmax",
@@ -631,6 +683,8 @@ def create_mcp_server(
         config = _merge_properties(other_properties, **named)
         if not y and plot_style == "histogram":
             y = x
+        elif not y or (isinstance(y, list) and not any(y)):
+            return None, f"Error: plot_style {plot_style!r} requires a non-empty 'y' column."
         config.update({
             "x": x,
             "y": y if isinstance(y, list) else [y],
@@ -712,11 +766,19 @@ def create_mcp_server(
                 else:
                     markdown_blocks.append(out.strip())
 
+            saved_recipe = None
+            if recipe_name and callable(getattr(context, "save_plot_recipe", None)):
+                recipe_res = _application_result("save_plot_recipe", recipe_name, validated_configs)
+                saved_recipe = recipe_res if recipe_res.get("ok") else {"error": recipe_res.get("error")}
+
             display_text = f"Successfully created {len(validated_configs)} plot(s) in SPECTROview as a batch:\n\n"
             display_text += "\n\n---\n\n".join(markdown_blocks)
             if errors:
                 display_text += "\n\nWarning: The following plots had errors:\n" + "\n".join(f"- {e}" for e in errors)
-            return display_text + "\n\nDetails: " + json.dumps({"ok": True, "batch": outcomes}, default=str)
+            payload: dict = {"ok": True, "batch": outcomes}
+            if saved_recipe is not None:
+                payload["saved_recipe"] = saved_recipe
+            return display_text + "\n\nDetails: " + json.dumps(payload, default=str)
 
         msg = f"Successfully validated and queued {len(validated_configs)} plot(s) for the Graphs workspace as a batch:\n"
         msg += "\n".join(f"- Plot {i}: {s}" for i, s in enumerate(summaries, start=1))

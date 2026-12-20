@@ -1,10 +1,10 @@
 # Lokaler MCP-Server { #local-mcp-server }
 
-SPECTROview kann den Zustand der aktuell laufenden Desktop-Anwendung für
-vertrauenswürdige MCP-Clients auf demselben Rechner bereitstellen. Der Server ist
-**standardmäßig deaktiviert**, bindet ausschließlich an `127.0.0.1` und nutzt
-MCP Streamable HTTP unter `http://127.0.0.1:8765/mcp`, sofern kein anderer Port
-gewählt wurde.
+SPECTROview kann den Zustand und die wissenschaftlichen Arbeitsabläufe der
+laufenden Desktop-Anwendung für vertrauenswürdige MCP-Clients auf demselben
+Rechner bereitstellen. Der Server ist **standardmäßig deaktiviert**, bindet
+ausschließlich an `127.0.0.1` und verwendet MCP Streamable HTTP unter
+`http://127.0.0.1:8765/mcp`, sofern kein anderer Port gewählt wurde.
 
 ## Architektur { #architecture }
 
@@ -16,208 +16,280 @@ flowchart TD
     CHAT --> CMD["Typisierte Diagrammbefehle"]
     CMD --> API["SpectroviewApplicationAPI"]
     HTTP["Lokales MCP Streamable HTTP"] --> TOOLS
+    HTTP --> DESK["desktop_tools.py (70 Tools, 10 Ressourcen, 3 Prompts)"]
     TOOLS --> API
-    API --> DISPATCH["Dispatcher für den Qt-Hauptthread"]
+    DESK --> API
+    API --> MIXINS["Mixins: datasets / fitting / analysis / graphs"]
+    MIXINS --> DISPATCH["Dispatcher für den Qt-Hauptthread"]
     DISPATCH --> VM
-    VM --> STORE["SpectraStore / MGraph / VBF-Engine"]
+    VM --> STORE["SpectraStore / MGraph / VBF-Engine / MMVA"]
+    MIXINS --> COMPOSE["VGraph & compose_multipanel_figure_from_widgets"]
 ```
 
 Es gibt zwei verwandte APIs:
 
-- `spectroview.api` erstellt eigenständige Arbeitsbereiche ohne grafische Oberfläche (headless) für Python-Skripte.
-- `spectroview.application.SpectroviewApplicationAPI` steuert die aktuell laufende
-  Desktop-Sitzung. Sie bildet die Live-Anwendungsschnittstelle, die von MCP genutzt wird.
+- `spectroview.api` erstellt eigenständige headless Arbeitsbereiche für Python-Skripte.
+- `spectroview.application.SpectroviewApplicationAPI` steuert die laufende
+  Desktop-Sitzung. Sie setzt sich aus vier Fach-Mixins zusammen
+  (`service_datasets.py`, `service_fitting.py`, `service_analysis.py`,
+  `service_graphs.py`) und bildet die zentrale Live-Schnittstelle für MCP.
 
-Die MCP-Schicht enthält keine Algorithmen für das Fitting, die Vorverarbeitung oder
-das Rendering. Sie greift auf die bestehende ViewModel-Orchestrierung, `SpectraStore`,
-`graph_control` und die vektorisierte Batch-Fit-Engine zurück. Das Rendern der
-Diagramme bleibt eine Aufgabe der View-Schicht.
+Die MCP-Schicht enthält keine Algorithmen für Fitting, Vorverarbeitung oder
+Rendering. Sie nutzt die bestehenden ViewModels, `SpectraStore`,
+`graph_control`, `MPlotRecipeStore`, `MStyleTemplateStore`, `MMVA`,
+`spectral_parameters`, `m_quick_calculators` sowie die Vectorized Batch Fit
+Engine. Rendering und Multi-Panel-Komposition nutzen `VGraph`,
+`export_with_theme_override` und `compose_multipanel_figure_from_widgets`.
 
 ### Warum eingebettetes Streamable HTTP { #why-embedded-streamable-http }
 
-Es wurden drei Laufzeit-Entwürfe in Betracht gezogen:
+Es wurden drei Laufzeit-Entwürfe bewertet:
 
 | Entwurf | Ergebnis |
 |---|---|
-| Eingebetteter Server im Desktop-Prozess | Ausgewählt. Ermöglicht direkten Zugriff auf den aktuellen Zustand und benötigt nur eine einzige Qt-Dispatch-Grenze. |
-| Separater Localhost-Dienst mit eigener IPC | Für die erste Iteration verworfen. Fügt ein weiteres Protokoll, Zustandssynchronisation sowie eine zusätzliche Fehlerquelle im Lebenszyklus hinzu. |
-| Separater stdio-MCP-Prozess mit IPC-Brücke | Für den Live-Zustand der Desktop-Anwendung verworfen. Stdio ist sinnvoll, wenn der Client den Serverprozess besitzt; bei SPECTROview verwaltet jedoch bereits die GUI den Zustand. |
+| Eingebetteter Server im Desktop-Prozess | Ausgewählt. Direkter Zugriff auf den aktuellen Zustand mit nur einer Qt-Dispatch-Grenze. |
+| Separater Localhost-Dienst mit eigener IPC | Verworfen. Fügt ein weiteres Protokoll und Zustandsabgleich hinzu. |
+| Separater stdio-MCP-Prozess mit IPC-Brücke | Für Live-Zustand verworfen, da die GUI bereits Eigentümer des Zustands ist. |
 
-Anstelle des veralteten SSE-Transports wird Streamable HTTP verwendet. Uvicorn läuft
-in einem Daemon-Thread; `LocalMCPRuntime.stop()` sorgt für ein deterministisches
-Herunterfahren. Die FastMCP-ASGI-Anwendung behält die Host-/Origin-Prüfungen für
-`localhost` des SDKs bei.
+Streamable HTTP ersetzt das abgelöste SSE-Transportprotokoll. Uvicorn läuft in
+einem Daemon-Thread; `LocalMCPRuntime.stop()` sorgt für ein deterministisches
+Beenden. Die ASGI-Anwendung behält die localhost-Host/Origin-Prüfungen bei.
 
 ## Aktivieren und verbinden { #enable-and-connect }
 
-1. Öffnen Sie **Einstellungen** (Settings) → **AI** → **Lokaler MCP-Server** (Local MCP Server).
+1. Öffnen Sie **Settings → AI → Local MCP Server**.
 2. Aktivieren Sie **Enable local MCP endpoint**.
-3. Behalten Sie den Standardport bei oder wählen Sie einen freien Port zwischen 1024 und 65535.
-4. Wählen Sie **OK**. Der Endpunkt startet sofort; ein Neustart der Anwendung ist
-   nicht erforderlich.
-5. Konfigurieren Sie einen MCP-Client mit der angezeigten Streamable-HTTP-URL, normalerweise:
+3. Behalten Sie den Standardport bei oder wählen Sie einen freien Port (1024–65535).
+4. Klicken Sie auf **OK**. Der Endpunkt startet sofort ohne Neustart.
+5. Verbinden Sie Ihren MCP-Client mit der angezeigten Streamable-HTTP-URL:
 
    ```text
    http://127.0.0.1:8765/mcp
    ```
 
-Die Desktop-Anwendung SPECTROview muss dabei geöffnet bleiben. Das Deaktivieren der
-Einstellung oder das Schließen von SPECTROview beendet den Endpunkt.
+SPECTROview muss geöffnet bleiben. Deaktivieren der Einstellung oder Beenden
+der Anwendung stoppt den Endpunkt.
 
 ## Sicherheit und Berechtigungen { #security-and-permissions }
 
-- Die Bind-Adresse ist fest auf die IPv4-Loopback-Adresse programmiert und lässt
-  sich in der Benutzeroberfläche nicht ändern. SPECTROview lauscht auf keiner
-  LAN- oder öffentlichen Schnittstelle.
-- In dieser ersten, rein lokalen Loopback-Iteration gibt es keine Authentifizierung.
-  Leiten Sie den Endpunkt weder über einen Proxy noch per Portweiterleitung weiter.
-- Lese- und Schreib-Tools sind strikt getrennt, und ihre Beschreibungen kennzeichnen
-  Zustandsänderungen eindeutig.
-- Die MCP-Annotationen `read_only_hint`, `destructive_hint`, `idempotent_hint` und
-  `open_world_hint` klassifizieren Tools für Clients, die Freigaberichtlinien
-  umsetzen.
-- `export_results` erfordert einen vom Aufrufer angegebenen Pfad, erstellt niemals ein
-  übergeordnetes Verzeichnis und überschreibt keine vorhandene Datei, sofern der
-  Aufruf nicht `overwrite=true` enthält.
-- Das Löschen von Datensätzen oder Diagrammen wird niemals implizit aus einer
-  Leseanfrage abgeleitet. `delete_graph` ist ein explizites zustandsänderndes Tool.
-
-Diese Trennung liefert einem zukünftigen Work Harness ausreichende Informationen, um
-Freigaberichtlinien auf Diagrammänderungen, Vorverarbeitung, Fitting, Löschvorgänge
-und Exporte anzuwenden.
+- Die Bind-Adresse ist fest auf IPv4-Loopback eingestellt.
+- Es gibt keine Authentifizierung auf diesem rein lokalen Endpunkt. Leiten Sie
+  den Port nicht weiter.
+- Lese- und Schreibtools sind getrennt und über `read_only_hint`,
+  `destructive_hint`, `idempotent_hint` und `open_world_hint` annotiert.
+- Dateisystem-Schreibtools (`export_results`, `export_spectral_data`,
+  `export_graph`, `compose_multipanel_figure`, `save_workspace`,
+  `save_fit_model_template`, `convert_renishaw_map`) verlangen explizite Pfade,
+  erstellen keine Elternordner implizit und überschreiben bestehende Dateien
+  nur mit `overwrite=true`.
+- Das Löschen von Datensätzen oder Diagrammen erfolgt niemals implizit.
 
 ## Tools { #tools }
 
-| Tool | Zweck | Zugriff |
-|---|---|---|
-| `get_application_state` | Aktiver Arbeitsbereich, Auswahl, Objektanzahlen, Fit-Aktivität | Lesen |
-| `get_active_workspace` | Sichtbarer Arbeitsbereich | Lesen |
-| `get_current_selection` | Arbeitsbereichsspezifische Auswahl | Lesen |
-| `list_datasets` | Katalog der Spektren, Karten und DataFrames mit stabilen IDs | Lesen |
-| `get_dataset_info` | Dimensionen, Bereich sowie Verarbeitungs- und Fit-Metadaten des Datensatzes | Lesen |
-| `get_spectrum` | Begrenzte bzw. heruntergesampelte rohe oder vorverarbeitete X/Y-Werte | Lesen |
-| `get_current_spectrum` | Ausgewählte X/Y-Werte (Arbeitsbereiche Spektren/Karten) | Lesen |
-| `query_dataframe` | Validierte DataFrame-Abfrage bzw. -Ausdruck | Lesen |
-| `get_statistics` | Deskriptive Statistik für benannte Spalten | Lesen |
-| `crop_spectrum` | Aktuelle bzw. alle anwendbaren Daten gemäß Arbeitsbereichslogik zuschneiden | Schreiben |
-| `normalize_spectrum` | Einen expliziten Intensitätsdivisor anwenden | Schreiben |
-| `subtract_baseline` | Eine bereits konfigurierte Basislinie subtrahieren | Schreiben |
-| `get_fit_configuration` | Aktuelles Fit-Modell und Parameter | Lesen |
-| `fit_spectrum` | Den bestehenden VBF-Fitting-Pfad starten | Schreiben |
-| `get_fit_results` | Begrenzte strukturierte Fit-Ergebniszeilen sammeln/lesen | Lesen/Schreiben bei `collect=true` |
-| `list_graphs` | Vollständige typisierte `MGraph`-Konfigurationen | Lesen |
-| `get_active_graph` | Vollständige Konfiguration des aktiven Diagramms | Lesen |
-| `plot_graph` | Diagramm validieren und erstellen | Schreiben |
-| `plot_graphs` | Mehrere Diagramme gleichzeitig validieren und erstellen (Rezept-/Batch-Modus) | Schreiben |
-| `update_graph` | Typisierte Teilaktualisierung, einschließlich jedes veränderlichen `MGraph`-Felds | Schreiben |
-| `delete_graph` | Angegebenes oder alle Diagramme schließen | Destruktives Schreiben |
-| `get_active_map` | Konfiguration und Auswahl der aktiven Karte | Lesen |
-| `export_results` | CSV-/Excel-Export der Fit-Ergebnisse mit Überschreibschutz | Dateisystem-Schreibzugriff |
-
-Jedes neue Desktop-Tool gibt einen JSON-Umschlag (Envelope) zurück:
+Das externe Desktop-Profil stellt **70 Tools** in fünf Bereichen bereit. Jedes
+Anwendungstool liefert einen stabilen JSON-Umschlag:
 
 ```json
 {"ok": true, "result": {}}
 ```
 
-oder einen stabilen Fehlercode samt Fehlermeldung:
+oder einen stabilen Fehlercode:
 
 ```json
 {"ok": false, "error": {"code": "NO_ACTIVE_GRAPH", "message": "No graph is active."}}
 ```
 
-Die installierte Version des MCP-SDKs stellt dieses JSON als Textinhalt dar. Clients
-sollten es als JSON parsen, statt auf menschenlesbare Meldungen zu prüfen.
+### Anwendung, Arbeitsbereich und Auswahl { #application-workspace-and-selection }
 
-## Ressourcen { #resources }
+| Tool | Zweck | Zugriff |
+|---|---|---|
+| `get_application_state` | Aktiver Arbeitsbereich, Auswahl, Arbeitsordner, Anzahlen, Fit-Fortschritt, MCP-Status | Lesen |
+| `get_active_workspace` | Sichtbarer Arbeitsbereich | Lesen |
+| `set_active_workspace` | Registerkarte wechseln (`spectra`, `maps`, `graphs`) | Schreiben |
+| `get_current_selection` | Aktuelle Auswahl im Arbeitsbereich | Lesen |
+| `show_graph` | Fenster in den Vordergrund holen und Diagramm fokussieren | Lesen |
+
+### Datensätze, Spektren, Karten und Persistenz { #datasets-spectra-maps-and-persistence }
+
+| Tool | Zweck | Zugriff |
+|---|---|---|
+| `list_datasets` | Katalog aller Spektren, Karten und DataFrames mit stabilen IDs | Lesen |
+| `get_dataset_info` | Form, X-Bereich, Vorverarbeitungs-/Fit-Status, Raumkoordinaten, Metadaten | Lesen |
+| `list_spectra` | Paginierte Spektrenliste mit Aktivstatus, Koordinaten und Konvergenz | Lesen |
+| `get_spectrum` | Roh- oder verarbeitete X/Y-Werte sowie Baseline, Fit, Peaks, Residuen und Parameter | Lesen |
+| `get_current_spectrum` | Ausgewähltes Spektrum in Spectra/Maps | Lesen |
+| `load_files` | Spektren, Karten, DataFrames oder `.spectra`/`.maps`/`.graphs`-Archive laden | Schreiben |
+| `load_dataframe` | CSV/TSV/Excel direkt in Graphs laden | Schreiben |
+| `select_spectra` | Auswahl per Name, Index, alle oder räumlicher ROI (`region`) | Schreiben |
+| `select_map` | Aktive Karte, optional `map_type` und Vergleichskarten wählen | Schreiben |
+| `select_dataframe` | Aktiven DataFrame in Graphs wählen | Schreiben |
+| `set_spectra_active` | Spektren für Batch-Verarbeitung und Fitting ein-/ausschließen | Schreiben |
+| `extract_map_spectra` | Ausgewählte/ROI-Kartenspektren nach Spectra kopieren | Schreiben |
+| `remove_dataset` | Datensatz per `dataset_id` entfernen | Destruktives Schreiben |
+| `clear_workspace` | Alle Datensätze (und Diagramme) eines Arbeitsbereichs leeren | Destruktives Schreiben |
+| `save_workspace` | Natives `.spectra`-, `.maps`- oder `.graphs`-Archiv speichern | Dateisystem-Schreiben |
+| `export_spectral_data` | X/Y-Matrix nach CSV, TXT oder TSV exportieren | Dateisystem-Schreiben |
+| `export_results` | Fit-Ergebnisse (oder Graphs-DataFrame) nach CSV/Excel exportieren | Dateisystem-Schreiben |
+| `convert_renishaw_map` | Renishaw-InVia-Langformat-TXT in Matrix-TXT konvertieren | Dateisystem-Schreiben |
+
+### Vorverarbeitung, Fit-Modelle und VBF-Fitting { #preprocessing-fit-models-and-vbf-fitting }
+
+| Tool | Zweck | Zugriff |
+|---|---|---|
+| `crop_spectrum` | Spektralbereich zuschneiden | Destruktives Schreiben |
+| `normalize_spectrum` | Durch expliziten `factor` oder `mode="max"` teilen | Schreiben |
+| `configure_baseline` | Einen der 7 Baseline-Modi konfigurieren (und optional abziehen) | Destruktives Schreiben |
+| `subtract_baseline` | Konfigurierte Baseline abziehen | Destruktives Schreiben |
+| `apply_x_correction` | Gemessenen Si-Peak auf 520,7 cm⁻¹ ausrichten (oder rückgängig) | Schreiben |
+| `reset_preprocessing` | `all`, `baseline`, `normalization` oder `x_correction` zurücksetzen | Destruktives Schreiben |
+| `detect_peaks` | Kandidaten-Peaks und FWHM-Vorschläge (`scipy.signal` verzögert) | Lesen |
+| `list_fitting_models` | Alle 8 VBF-Modelle, Parameter, 7 Baseline-Modi und Standardwerte | Lesen |
+| `get_fit_configuration` | Aktuelles Fit-Modell lesen | Lesen |
+| `set_fit_configuration` | Validiertes VBF-Modell erstellen (Peaks, Grenzen, Constraints, Bereich, Baseline, Optimierer) | Destruktives Schreiben |
+| `delete_peaks` | Konfigurierte Peaks löschen | Destruktives Schreiben |
+| `list_fit_model_templates` | Gespeicherte JSON-Fit-Vorlagen auflisten | Lesen |
+| `load_fit_model_template` | JSON-Fit-Vorlage laden (und optional Fitting starten) | Destruktives Schreiben |
+| `save_fit_model_template` | Aktives Fit-Modell als JSON-Vorlage speichern | Dateisystem-Schreiben |
+| `fit_spectrum` | VBF-Fit starten (`scope`: `auto`, `selected`, `active_map`, `all`; optional `wait=true`) | Destruktives Schreiben |
+| `get_fit_status` | Fit-Fortschritt, %, Meldung, Laufzeiten und Konvergenzanzahl | Lesen |
+| `cancel_fit` | Laufenden Fit über `stop_fit()` beenden | Destruktives Schreiben |
+| `get_fit_results` | Ergebnisse sammeln/paginieren, Konvergenz filtern, `r2_summary`, an Graphs senden | Schreiben |
+| `enrich_fit_results` | Abgeleitete Spalte per Ausdruck oder Dateinamen-Split ergänzen | Schreiben |
+| `send_results_to_graphs` | Fit-Ergebnisse an Graphs senden | Schreiben |
+
+Unterstützte VBF-Modelle: `Lorentzian`, `Gaussian`, `PseudoVoigt`,
+`GaussianAsym`, `LorentzianAsym`, `Fano`, `DecaySingleExp`, `DecayBiExp`.
+
+Unterstützte Baseline-Modi: `arpls`, `airpls`, `asls`, `modpoly`,
+`sonneveld_vesser`, `Linear`, `Polynomial`.
+
+### Datenanalyse, MVA und Rechner { #data-analysis-mva-and-calculators }
+
+| Tool | Zweck | Zugriff |
+|---|---|---|
+| `query_dataframe` | Validierte Pandas-Abfrage / Aggregation | Lesen |
+| `get_statistics` | Deskriptive Statistik für Spalten | Lesen |
+| `analyze_dataframe` | Statistik, Quantile, `group_by`, Pearson-/Spearman-Korrelationen | Lesen |
+| `transform_dataframe` | Zeilen filtern und/oder Ausdrucksspalte berechnen | Schreiben |
+| `run_pca` | PCA über natives `MMVA`, optional an Graphs senden | Schreiben |
+| `run_nmf` | NMF über natives `MMVA`, optional an Graphs senden | Schreiben |
+| `compute_spectral_parameters` | 8 native Bandparameter und Intensitätsverhältnis | Schreiben |
+| `get_map_heatmap` | Interpoliertes 2D-Raster samt Wafer-Zonenstatistik | Lesen |
+| `extract_map_profile` | Linienprofil über das Kartenraster (`RegularGridInterpolator` verzögert) | Schreiben |
+| `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Lesen |
+
+### Nativer Graphs-Arbeitsbereich und Export { #native-graph-workspace-and-export }
+
+Alle **9 nativen Diagrammstile** werden unterstützt und gegen `MGraph`
+validiert: `point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`,
+`wafer`, `2Dmap`. Alle veränderlichen `MGraph`-Eigenschaften sind über
+`GraphPatch` (`other_properties`) zugänglich.
+
+| Tool | Zweck | Zugriff |
+|---|---|---|
+| `list_graphs` | Vollständige typisierte `MGraph`-Konfigurationen | Lesen |
+| `get_active_graph` | Konfiguration des aktiven Diagramms | Lesen |
+| `plot_graph` | Natives Diagramm erstellen (`wafer`/`2Dmap` benötigen `z`) | Schreiben |
+| `plot_graphs` | Mehrere Diagramme als Batch erstellen; optional `recipe_name` speichern | Schreiben |
+| `update_graph` | Typisiertes Teil-Update aller veränderlichen `MGraph`-Felder | Schreiben |
+| `duplicate_graph` | Offenes Diagramm duplizieren | Schreiben |
+| `delete_graph` | Bestimmte oder alle Diagramme schließen | Destruktives Schreiben |
+| `undo_graph_action` | Letzte Aktion in Graphs rückgängig machen | Schreiben |
+| `redo_graph_action` | Rückgängig gemachte Aktion wiederherstellen | Schreiben |
+| `list_graph_styles_and_recipes` | Stilvorlagen, Rezepte, Journal-Presets, Exportformate | Lesen |
+| `apply_graph_style` | Stilvorlage anwenden oder Standard wiederherstellen | Schreiben |
+| `save_graph_style_template` | Stil eines offenen Diagramms als Vorlage speichern | Schreiben |
+| `save_plot_recipe` | Offene Diagramme als Plot-Rezept speichern | Schreiben |
+| `apply_plot_recipe` | Gespeichertes Plot-Rezept auf einen DataFrame anwenden | Schreiben |
+| `export_graph` | Export nach PNG/TIFF/SVG/PDF/EPS (DPI 72–1200, Transparenz, Theme, Größe, Journal-Preset) | Dateisystem-Schreiben |
+| `compose_multipanel_figure` | Mehrere Diagramme in ein Raster mit gemeinsamen/Panel-Labels kombinieren und exportieren | Dateisystem-Schreiben |
+
+## Ressourcen und Prompts { #resources-and-prompts }
+
+### Ressourcen { #resources }
 
 | URI | Inhalt |
 |---|---|
-| `spectroview://application/state` | Zusammenfassung von Anwendung und Arbeitsbereich |
+| `spectroview://application/state` | Zusammenfassung und Fit-Fortschritt |
 | `spectroview://workspace/current` | Aktueller Arbeitsbereich und Auswahl |
-| `spectroview://datasets` | Kompakter Katalog der geladenen Datensätze |
-| `spectroview://dataframes/detail` | DataFrame-Spalten, Beispiele und Vorschau |
+| `spectroview://datasets` | Kompakter Katalog geladener Datensätze |
+| `spectroview://dataframes/detail` | DataFrame-Spalten, Beispiele, Vorschau |
 | `spectroview://graphs/detail` | Alle Diagrammkonfigurationen |
-| `spectroview://graphs/current` | Aktive Diagrammkonfiguration oder typisierter Fehler |
-| `spectroview://fit/current` | Aktive Fit-Konfiguration oder typisierter Fehler |
+| `spectroview://graphs/current` | Aktive Diagrammkonfiguration oder Fehler |
+| `spectroview://fit/current` | Aktive Fit-Konfiguration oder Fehler |
+| `spectroview://fit/results` | Vorschau gesammelter Fit-Ergebnisse |
+| `spectroview://capabilities` | Stile, Bandparameter, Modelle, Baselines, Presets |
+| `spectroview://styles_and_recipes` | Stilvorlagen, Rezepte, Journal-Presets, Exportformate |
 
-Ressourcen dienen als schreibgeschützter Kontext. Aktionen bleiben Tools vorbehalten.
+### Prompts { #prompts }
+
+| Prompt | Arbeitsablauf |
+|---|---|
+| `spectrum_fitting_workflow` | Einzelspektrum: laden → erkennen → Baseline → fit → Residuen |
+| `hyperspectral_map_workflow` | Karte: laden → Baseline → Batch-Fit → Analyse → PCA → Karten → Export |
+| `publication_plotting_workflow` | DataFrame prüfen → Multi-Panel → Stil → Journal-Export |
+
+## Beispiel-Workflow { #example-workflow }
+
+```json
+// 1. Configure and run a single-spectrum fit
+{"tool": "configure_baseline", "arguments": {"workspace": "spectra", "mode": "arpls", "coef": 5.0, "subtract": true}}
+{"tool": "set_fit_configuration", "arguments": {
+  "workspace": "spectra",
+  "peaks": [{"model": "Lorentzian", "x0": 520.5, "fwhm": 4.0, "min_fwhm": 0.5, "max_fwhm": 20.0}]
+}}
+{"tool": "fit_spectrum", "arguments": {"workspace": "spectra", "wait": true, "timeout": 30.0}}
+{"tool": "get_fit_results", "arguments": {"workspace": "spectra", "collect": true, "send_to_graphs_as": "si_fit"}}
+
+// 2. Plot in native Graph workspace and export for publication
+{"tool": "plot_graph", "arguments": {
+  "df_name": "map_fit", "x": "X", "y": "Y", "z": "Peak1_x0", "plot_style": "2Dmap", "color_palette": "viridis"
+}}
+{"tool": "export_graph", "arguments": {
+  "graph_id": 1, "output_path": "/tmp/si_map.pdf", "fmt": "pdf", "journal_preset": "Nature - single column (89 mm)"
+}}
+```
 
 ## Thread-Sicherheit { #thread-safety }
 
-Der HTTP/ASGI-Thread liest oder verändert von Qt verwaltete Zustände niemals
-direkt. `QtMainThreadDispatcher` sendet ein eingereihtes Signal (Queued Signal) mit
-einem Callable und wartet auf dem Server-Thread auf das Ergebnis. Das Callable wird
-im `QApplication`-Thread ausgeführt. Aufrufe, die sich bereits in diesem Thread
-befinden, werden direkt ausgeführt. Anfragen während des Herunterfahrens schlagen mit
-`APPLICATION_NOT_READY` fehl; blockierte Dispatches brechen mit
-`MAIN_THREAD_TIMEOUT` ab, statt unbegrenzt zu warten.
+Der HTTP/ASGI-Thread liest oder verändert Qt-Zustand niemals direkt.
+`QtMainThreadDispatcher` führt Aufrufe im `QApplication`-Hauptthread aus und
+meldet Hänger über `MAIN_THREAD_TIMEOUT`.
 
-Das Fitting selbst bleibt asynchron und verwendet weiterhin den bestehenden
-`VBFthread` von SPECTROview. `fit_spectrum` meldet den Start des Fits; Clients
-prüfen `get_application_state`, bevor sie die Ergebnisse abrufen.
+Das Fitting nutzt weiterhin `VBFthread`. Clients können
+`fit_spectrum(..., wait=true)` verwenden oder `get_fit_status` abfragen (sowie
+mit `cancel_fit` abbrechen). In Maps passt `scope="auto"` alle aktiven Pixel
+der aktiven Karte an.
 
 ## Kompatibilität mit dem bestehenden KI-Chat { #existing-ai-chat-compatibility }
 
-Der interne Chat wird nicht in einen HTTP-Client umgewandelt. Sein bestehender
-MCP-Hub, die ReAct-Schleife, die Anbieter-Adapter, das Gesprächsverhalten sowie die
-typisierte Warteschlange für Diagrammbefehle bleiben unverändert. Er behält bewusst
-das ursprüngliche kompakte Fünf-Tool-Profil (`query_dataframe`, `get_statistics`,
-`plot_graph`, `update_graph`, `delete_graph`) bei, da umfangreiche Schemas die
-Zuverlässigkeit kleiner lokaler Modelle spürbar verringern. Die daraus resultierenden
-Diagrammbefehle werden über `SpectroviewApplicationAPI` angewendet – dieselbe
-Live-Anwendungsschnittstelle, die auch der externe Server nutzt.
+Der interne KI-Chat behält sein kompaktes Sechs-Tool-Profil (`query_dataframe`,
+`get_statistics`, `plot_graph`, `plot_graphs`, `update_graph`, `delete_graph`)
+und zwei Ressourcen (`spectroview://dataframes/detail`,
+`spectroview://graphs/detail`). Die erweiterten Desktop-Tools, Ressourcen und
+Prompts liegen in `spectroview/ai_agent/mcp/desktop_tools.py` und werden nur
+mit `include_application_tools=True` registriert.
 
-Die DataFrame- und Diagramm-Lesezugriffe des Chats bleiben Runden-Snapshots. Würde
-ein synchroner In-Process-Tool-Aufruf des Chats über einen blockierenden
-Qt-Dispatcher zurückgeleitet, entstünde ein Deadlock im GUI-Thread; der externe
-Server unterliegt dieser Einschränkung nicht.
+## Eine Fähigkeit hinzufügen { #adding-a-capability }
 
-## Eine Funktion hinzufügen { #adding-a-capability }
-
-1. Verwenden Sie eine bestehende Domänenoperation wieder oder ergänzen Sie eine
-   solche in einem Model/ViewModel bzw. in der Headless-API `spectroview.api`;
-   implementieren Sie keine wissenschaftliche Logik im MCP-Handler.
-2. Fügen Sie `SpectroviewApplicationAPI` eine fachlich modellierte Methode hinzu.
-   Belassen Sie Widget-Suche, Auswahlfelder, Dialoge und Signalverdrahtung innerhalb
-   des Adapters.
-3. Registrieren Sie ein typisiertes Tool in
-   `create_mcp_server(..., include_application_tools=True)`. Nutzen Sie
-   `Literal`/`Field`-Einschränkungen und das Antwortformat `{ok,result|error}`.
-4. Legen Sie explizit fest, ob es sich um einen reinen Lesezugriff, eine
-   Zustandsänderung, einen destruktiven Vorgang oder einen Dateisystem-Schreibzugriff
-   handelt. Verlangen Sie gegebenenfalls ein Überschreib- oder Lösch-Flag.
-5. Ergänzen Sie Service-Tests, Tests für das generierte Schema, gültige und ungültige
-   MCP-Aufrufe sowie einen Thread-Grenztest, falls Qt-Zustände berührt werden.
-6. Aktualisieren Sie die Tool- und Ressourcentabellen auf dieser Seite.
+1. Domänenlogik in Model/ViewModel oder `spectroview.api` wiederverwenden oder ergänzen.
+2. Methode im passenden Mixin unter `spectroview/application/service_*.py` ergänzen (schwere Imports verzögert).
+3. Typisiertes Tool/Ressource/Prompt in `spectroview/ai_agent/mcp/desktop_tools.py` mit `ToolAnnotations` registrieren.
+4. Unit- und End-to-End-MCP-Tests ergänzen.
+5. Neue Module in `main.spec` (`hidden_imports`) und alle fünf Sprachversionen dieser Seite aktualisieren.
 
 ## Fehlerbehebung { #troubleshooting }
 
-- **Verbindung abgelehnt:** Aktivieren Sie den Server, lassen Sie SPECTROview
-  geöffnet und verwenden Sie genau den in den Einstellungen angezeigten Endpunkt.
-- **Serverfehler / Port bereits belegt:** Wählen Sie einen anderen Port und klicken
-  Sie auf OK. Startfehler werden in der Statusleiste gemeldet.
-- **HTTP 421:** Verbinden Sie sich über `127.0.0.1` oder `localhost`. Das SDK lehnt
-  unerwartete Host-Header bewusst ab, um das Risiko von DNS-Rebinding zu verringern.
-- **`APPLICATION_NOT_READY`:** SPECTROview wird gerade gestartet oder beendet, oder das
-  kompakte Profil des internen Chats wurde ohne aktive Desktop-Fassade verwendet.
-- **`MAIN_THREAD_TIMEOUT`:** Ein modaler Dialog oder eine langlaufende GUI-Operation
-  hat die Hauptereignisschleife daran gehindert, die Anfrage zu bearbeiten. Schließen
-  Sie den Dialog und versuchen Sie es erneut.
-- **Keine Fit-Ergebnisse:** Warten Sie den Abschluss des Fits ab und rufen Sie vor
-  dem Exportieren einmalig `get_fit_results` mit `collect=true` auf.
+- **Verbindung abgelehnt:** Server in Settings aktivieren und SPECTROview geöffnet lassen.
+- **HTTP 421:** `127.0.0.1` oder `localhost` verwenden.
+- **`APPLICATION_NOT_READY`:** Anwendung startet/stoppt oder internes Profil aktiv.
+- **`MAIN_THREAD_TIMEOUT`:** Ein modaler Dialog blockiert die Qt-Ereignisschleife.
+- **`OVERWRITE_REQUIRED`:** Explizit `overwrite=true` übergeben.
 
-## Bewusste Einschränkungen der ersten Iteration { #intentional-first-iteration-limits }
+## Verbleibende Einschränkungen { #remaining-limitations }
 
-- Noch kein Tool zum Exportieren von Diagrammbildern; derzeit wird nur der Export von
-  Fit-Ergebnissen bereitgestellt.
-- Es ist kein Glättungs-Tool verfügbar, da aktuell keine einzelne unterstützte
-  Arbeitsbereichsoperation einen stabilen Glättungsvertrag besitzt.
-- MCP kann noch keine Fit-Modelle oder Basislinienpunkte erstellen oder bearbeiten;
-  es kann ein konfiguriertes Modell inspizieren und die bestehende Engine ausführen.
-- Die Anpassung von Farbskalen und Karten-Viewern sowie der Export von Kartenbildern
-  sind nicht verfügbar.
-- Keine Authentifizierung, kein Remote-Bind, kein TLS, kein serverinitiiertes
-  Sampling und keine Elicitation.
-- Keine MCP-Fortschrittsbenachrichtigungen für VBF; der Fit-Fortschritt wird derzeit
-  über den Anwendungszustand abgefragt (Polling).
+- Kein allgemeines Glättungstool mangels einheitlichen Arbeitsbereichsvertrags.
+- Interaktives Entfernen kosmischer Strahlung und manuelles Ziehen von Baseline-Punkten bleiben GUI-only (Ankerpunkte können für `Linear`/`Polynomial` übergeben werden).
+- Keine Authentifizierung, keine Remote-Bindung, kein TLS, kein Sampling, keine Elicitation.
+- Keine laufenden MCP-Fortschrittsbenachrichtigungen während VBF; stattdessen `fit_spectrum(wait=true)` oder `get_fit_status`.
+- Viewer-Einstellungen und direkter Canvas-Export des Maps Viewers sind nicht exponiert; räumliche Exporte erfolgen über Graphs (`wafer`/`2Dmap`).

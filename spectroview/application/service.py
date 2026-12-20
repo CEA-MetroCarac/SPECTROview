@@ -12,16 +12,18 @@ import copy
 import math
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
 
 from spectroview.ai_agent.agent.commands import CreatePlot, DeletePlots, UpdatePlot
-from spectroview.api.io import export_results as export_results_file
 from spectroview.application.dispatch import DirectDispatcher, Dispatcher
 from spectroview.application.errors import ApplicationAPIError
-from spectroview.model.graphs.graph_control import GraphValidationError, normalize_graph_patch
+from spectroview.application.service_analysis import ApplicationAnalysisMixin
+from spectroview.application.service_datasets import ApplicationDatasetsMixin
+from spectroview.application.service_fitting import ApplicationFittingMixin
+from spectroview.application.service_graphs import ApplicationGraphsMixin
 
 
 WORKSPACES = ("spectra", "maps", "graphs")
@@ -55,7 +57,12 @@ def _json_value(value: Any) -> Any:
     return str(value)
 
 
-class SpectroviewApplicationAPI:
+class SpectroviewApplicationAPI(
+    ApplicationDatasetsMixin,
+    ApplicationFittingMixin,
+    ApplicationAnalysisMixin,
+    ApplicationGraphsMixin,
+):
     """Stable operations over one running SPECTROview ``Main`` controller.
 
     Parameters
@@ -72,6 +79,7 @@ class SpectroviewApplicationAPI:
         self._application = application
         self._dispatcher: Dispatcher = dispatcher or DirectDispatcher()
         self._ready = True
+        self._init_fit_tracking()
 
     # ------------------------------------------------------------------
     # Boundary helpers
@@ -170,7 +178,6 @@ class SpectroviewApplicationAPI:
                     pass
         self._call(call)
 
-
     def list_dataframes(self) -> List[str]:
         return self._call(lambda: list(self._graphs_vm.dataframes))
 
@@ -250,9 +257,17 @@ class SpectroviewApplicationAPI:
         def read():
             active = self.get_active_workspace()["name"]
             runtime = getattr(self._application, "_mcp_runtime", None)
+            settings_obj = getattr(self._graphs_workspace, "m_settings", None)
+            working_folder = None
+            if settings_obj is not None and hasattr(settings_obj, "get_working_folder"):
+                try:
+                    working_folder = settings_obj.get_working_folder() or None
+                except Exception:
+                    working_folder = None
             return {
                 "ready": self._ready,
                 "active_workspace": active,
+                "working_folder": working_folder,
                 "selection": self.get_current_selection(),
                 "counts": {
                     "spectra_datasets": len(self._spectra_vm.store.map_names),
@@ -264,6 +279,7 @@ class SpectroviewApplicationAPI:
                     "spectra": bool(self._spectra_vm._is_fitting),
                     "maps": bool(self._maps_vm._is_fitting),
                 },
+                "fit_progress": copy.deepcopy(self._fit_progress),
                 "mcp": {
                     "running": bool(runtime is not None and runtime.running),
                     "endpoint": runtime.endpoint if runtime is not None else None,
@@ -273,7 +289,7 @@ class SpectroviewApplicationAPI:
         return self._call(read)
 
     # ------------------------------------------------------------------
-    # Datasets and spectra
+    # Dataset & spectrum inspection
     # ------------------------------------------------------------------
 
     def list_datasets(self, workspace: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -347,21 +363,40 @@ class SpectroviewApplicationAPI:
                 if isinstance(subtracted, np.ndarray)
                 else (md.n_spectra if subtracted else 0)
             )
+            active_count = (
+                int(np.count_nonzero(md.is_active))
+                if getattr(md, "is_active", None) is not None
+                else md.n_spectra
+            )
+            spatial = None
+            coords = getattr(md, "coords", None)
+            if kind == "map" and coords is not None and len(coords) > 0:
+                c_arr = np.asarray(coords, dtype=float)
+                if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
+                    spatial = {
+                        "x_range": [float(np.nanmin(c_arr[:, 0])), float(np.nanmax(c_arr[:, 0]))],
+                        "y_range": [float(np.nanmin(c_arr[:, 1])), float(np.nanmax(c_arr[:, 1]))],
+                        "unique_x": int(len(np.unique(c_arr[:, 0]))),
+                        "unique_y": int(len(np.unique(c_arr[:, 1]))),
+                    }
             return _json_value({
                 "dataset_id": dataset_id,
                 "name": name,
                 "kind": kind,
                 "spectrum_count": md.n_spectra,
+                "active_spectrum_count": active_count,
                 "point_count": len(x),
                 "x_range": [float(np.min(x)), float(np.max(x))] if len(x) else None,
                 "processed": md.x is not None or md.Y is not None,
                 "crop_range": [md.range_min, md.range_max],
+                "x_correction": float(getattr(md, "xcorrection_value", 0.0) or 0.0),
                 "normalization_factor": md.intensity_norm_factor,
                 "baseline_configured": md.baseline_config is not None,
                 "baseline_subtracted_count": subtracted_count,
                 "fit_configured": bool(md.fit_model and md.fit_model.get("peak_models")),
                 "fit_result_count": int(np.count_nonzero(md.fit_success))
                 if md.fit_success is not None else 0,
+                "spatial": spatial,
                 "spectrum_names": list(md.fnames[:100]),
                 "spectrum_names_truncated": len(md.fnames) > 100,
                 "metadata": copy.deepcopy(md.map_metadata),
@@ -381,6 +416,7 @@ class SpectroviewApplicationAPI:
         spectrum: Optional[Union[int, str]] = None,
         processed: bool = True,
         max_points: int = 1000,
+        include_fit: bool = True,
     ) -> Dict[str, Any]:
         def read():
             kind, name = self._split_dataset_id(dataset_id)
@@ -423,11 +459,14 @@ class SpectroviewApplicationAPI:
                 indices = np.linspace(0, total - 1, int(max_points), dtype=int)
                 x_out, y_out = x[indices], y[indices]
             else:
+                indices = None
                 x_out, y_out = x, y
-            return _json_value({
+
+            payload: Dict[str, Any] = {
                 "dataset_id": dataset_id,
                 "spectrum_index": row,
                 "spectrum_name": md.fnames[row],
+                "is_active": bool(md.is_active[row]) if getattr(md, "is_active", None) is not None and len(md.is_active) > row else True,
                 "processed": bool(processed),
                 "total_points": total,
                 "returned_points": len(x_out),
@@ -435,7 +474,39 @@ class SpectroviewApplicationAPI:
                 "coordinates": md.coords[row].tolist() if len(md.coords) > row else None,
                 "x": x_out.tolist(),
                 "y": y_out.tolist(),
-            })
+            }
+
+            if include_fit and processed:
+                if getattr(md, "Y_baseline", None) is not None and len(md.Y_baseline) > row:
+                    bl = md.Y_baseline[row]
+                    if len(bl) == total:
+                        payload["y_baseline"] = (bl[indices] if indices is not None else bl).tolist()
+                if getattr(md, "Y_bestfit", None) is not None and len(md.Y_bestfit) > row:
+                    bf = md.Y_bestfit[row]
+                    if len(bf) == total and np.any(bf != 0):
+                        bf_out = bf[indices] if indices is not None else bf
+                        payload["y_bestfit"] = bf_out.tolist()
+                        payload["residuals"] = (y_out - bf_out).tolist()
+                if getattr(md, "Y_peaks", None):
+                    peaks_out = []
+                    for curve in md.Y_peaks:
+                        if curve is not None and len(curve) > row and len(curve[row]) == total:
+                            c = curve[row]
+                            peaks_out.append((c[indices] if indices is not None else c).tolist())
+                    if peaks_out:
+                        payload["y_peaks"] = peaks_out
+                if getattr(md, "fit_success", None) is not None and len(md.fit_success) > row:
+                    payload["fit_converged"] = bool(md.fit_success[row])
+                if getattr(md, "fit_r2", None) is not None and len(md.fit_r2) > row:
+                    payload["fit_r2"] = float(md.fit_r2[row])
+                if getattr(md, "peak_params", None) is not None and getattr(md, "param_names", None):
+                    if len(md.peak_params) > row:
+                        payload["fitted_parameters"] = {
+                            str(p): float(v)
+                            for p, v in zip(md.param_names, md.peak_params[row])
+                        }
+
+            return _json_value(payload)
 
         return self._call(read)
 
@@ -470,7 +541,7 @@ class SpectroviewApplicationAPI:
         return self._call(read)
 
     # ------------------------------------------------------------------
-    # Processing and fitting (reuses ViewModel orchestration/fit engine)
+    # Basic processing kept on core class
     # ------------------------------------------------------------------
 
     def _processing_targets(self, workspace: str, apply_all: bool) -> List[str]:
@@ -505,42 +576,11 @@ class SpectroviewApplicationAPI:
                     "FIT_IN_PROGRESS", "Spectral data cannot be cropped while fitting is active."
                 )
             vm.apply_spectral_range(float(xmin), float(xmax), bool(apply_all))
-            return {"workspace": target_workspace, "targets": targets,
-                    "range": [min(xmin, xmax), max(xmin, xmax)]}
-
-        return self._call(mutate)
-
-    def normalize_spectrum(
-        self, workspace: str, factor: float, apply_all: bool = False
-    ) -> Dict[str, Any]:
-        def mutate():
-            target_workspace = self._require_workspace(workspace)
-            if target_workspace == "graphs":
-                raise ApplicationAPIError(
-                    "UNSUPPORTED_WORKSPACE", "Normalization applies only to spectra or maps."
-                )
-            if not math.isfinite(factor) or factor == 0:
-                raise ApplicationAPIError(
-                    "INVALID_NORMALIZATION", "factor must be a finite non-zero number."
-                )
-            targets = (
-                [self._maps_vm.current_map_name]
-                if target_workspace == "maps" and self._maps_vm.current_map_name
-                else self._processing_targets(target_workspace, apply_all)
-            )
-            if not targets:
-                raise ApplicationAPIError(
-                    "NO_ACTIVE_DATASET", f"No target is selected in {target_workspace}."
-                )
-            vm = self._workspace_vm(target_workspace)
-            if vm._is_fitting:
-                raise ApplicationAPIError(
-                    "FIT_IN_PROGRESS", "Spectral data cannot be normalized while fitting is active."
-                )
-            vm.apply_y_normalization(
-                float(factor), bool(apply_all)
-            )
-            return {"workspace": target_workspace, "targets": targets, "factor": factor}
+            return {
+                "workspace": target_workspace,
+                "targets": targets,
+                "range": [min(xmin, xmax), max(xmin, xmax)],
+            }
 
         return self._call(mutate)
 
@@ -563,9 +603,11 @@ class SpectroviewApplicationAPI:
                 raise ApplicationAPIError(
                     "FIT_IN_PROGRESS", "A baseline cannot be subtracted while fitting is active."
                 )
-            missing = [name for name in targets
-                       if (vm.store.get_map_data(name) is None
-                           or vm.store.get_map_data(name).baseline_config is None)]
+            missing = [
+                name for name in targets
+                if (vm.store.get_map_data(name) is None
+                    or vm.store.get_map_data(name).baseline_config is None)
+            ]
             if missing:
                 raise ApplicationAPIError(
                     "BASELINE_NOT_CONFIGURED",
@@ -611,194 +653,6 @@ class SpectroviewApplicationAPI:
             "NO_ACTIVE_DATASET", "No spectra or map dataset is active."
         )
 
-    def fit_spectrum(self, workspace: str, apply_all: bool = False) -> Dict[str, Any]:
-        def mutate():
-            target_workspace = self._require_workspace(workspace)
-            if target_workspace == "graphs":
-                raise ApplicationAPIError(
-                    "UNSUPPORTED_WORKSPACE", "Fitting applies only to spectra or maps."
-                )
-            vm = self._workspace_vm(target_workspace)
-            if vm._is_fitting:
-                raise ApplicationAPIError(
-                    "FIT_IN_PROGRESS", f"A fit is already running in {target_workspace}."
-                )
-            targets = self._processing_targets(target_workspace, apply_all)
-            if not targets:
-                raise ApplicationAPIError(
-                    "NO_ACTIVE_DATASET", f"No target is selected in {target_workspace}."
-                )
-            configured = [name for name in targets
-                          if (vm.store.get_map_data(name) is not None
-                              and vm.store.get_map_data(name).fit_model)]
-            if not configured:
-                raise ApplicationAPIError(
-                    "FIT_NOT_CONFIGURED", "No target dataset has a configured fit model."
-                )
-            vm.fit(bool(apply_all))
-            if not vm._is_fitting:
-                raise ApplicationAPIError(
-                    "FIT_START_FAILED", "The fitting engine did not start."
-                )
-            return {"workspace": target_workspace, "status": "started",
-                    "targets": configured}
-
-        return self._call(mutate)
-
-    def get_fit_results(
-        self, workspace: str, collect: bool = False, limit: int = 100
-    ) -> Dict[str, Any]:
-        def read():
-            target_workspace = self._require_workspace(workspace)
-            if target_workspace == "graphs":
-                raise ApplicationAPIError(
-                    "UNSUPPORTED_WORKSPACE", "Fit results apply only to spectra or maps."
-                )
-            if not 1 <= int(limit) <= 1000:
-                raise ApplicationAPIError("INVALID_LIMIT", "limit must be between 1 and 1000.")
-            vm = self._workspace_vm(target_workspace)
-            if collect and vm._is_fitting:
-                raise ApplicationAPIError(
-                    "FIT_IN_PROGRESS", "Wait for fitting to finish before collecting results."
-                )
-            if collect:
-                vm.collect_fit_results()
-            dataframe = vm.df_fit_results
-            if dataframe is None or dataframe.empty:
-                raise ApplicationAPIError(
-                    "FIT_RESULTS_NOT_AVAILABLE", "No collected fit results are available."
-                )
-            preview = dataframe.head(int(limit))
-            return _json_value({
-                "workspace": target_workspace,
-                "total_rows": len(dataframe),
-                "returned_rows": len(preview),
-                "columns": [str(c) for c in dataframe.columns],
-                "rows": preview.to_dict(orient="records"),
-            })
-
-        return self._call(read)
-
-    # ------------------------------------------------------------------
-    # Graphs and maps
-    # ------------------------------------------------------------------
-
-    def _active_graph_id_unchecked(self) -> Optional[int]:
-        getter = getattr(self._graphs_workspace, "_get_active_graph_id", None)
-        return getter() if getter is not None else None
-
-    def list_graph_configurations(self) -> List[Dict[str, Any]]:
-        def read():
-            active = self._active_graph_id_unchecked()
-            return [_json_value({"graph_id": gid, "active": gid == active, **graph.save()})
-                    for gid, graph in sorted(self._graphs_vm.graphs.items())]
-
-        return self._call(read)
-
-    def get_active_graph(self) -> Dict[str, Any]:
-        def read():
-            graph_id = self._active_graph_id_unchecked()
-            if graph_id is None:
-                raise ApplicationAPIError("NO_ACTIVE_GRAPH", "No graph is active.")
-            graph = self._graphs_vm.get_graph(graph_id)
-            if graph is None:
-                raise ApplicationAPIError("NO_ACTIVE_GRAPH", "The active graph no longer exists.")
-            return _json_value({"graph_id": graph_id, **graph.save()})
-
-        return self._call(read)
-
-    def create_graph(self, configuration: Dict[str, Any]) -> Dict[str, Any]:
-        def mutate():
-            config = copy.deepcopy(configuration)
-            dataframe_name = config.get("df_name") or self._graphs_vm.selected_df_name
-            if not dataframe_name or self._graphs_vm.get_dataframe(dataframe_name) is None:
-                raise ApplicationAPIError(
-                    "DATAFRAME_NOT_FOUND", f"DataFrame {dataframe_name!r} is not loaded."
-                )
-            config["df_name"] = dataframe_name
-            try:
-                config = normalize_graph_patch(
-                    config, dataframe=self._graphs_vm.get_dataframe(dataframe_name)
-                )
-            except GraphValidationError as exc:
-                raise ApplicationAPIError("INVALID_GRAPH_CONFIGURATION", str(exc)) from exc
-            before = set(self._graphs_vm.graphs)
-            success = self._graphs_workspace.create_plot_from_config(dataframe_name, config)
-            created = sorted(set(self._graphs_vm.graphs) - before)
-            if not success or not created:
-                raise ApplicationAPIError(
-                    "GRAPH_RENDER_FAILED",
-                    "The graph could not be rendered (likely a degenerate data range after "
-                    "filtering, e.g. zero variance on an axis). Do NOT retry this plot with "
-                    "different parameters \u2014 report the issue to the user and continue with "
-                    "the remaining plots.",
-                )
-            gid = created[-1]
-            self._application.tabWidget.setCurrentWidget(self._graphs_workspace)
-            image_path = None
-            entry = self._graphs_workspace.graph_widgets.get(gid)
-            if entry and entry[0]:
-                widget = entry[0]
-                fig = getattr(widget, "figure", None)
-                if fig is None and hasattr(widget, "plot_widget"):
-                    fig = getattr(widget.plot_widget, "figure", None)
-                if fig is not None:
-                    import tempfile, time
-                    from pathlib import Path
-                    temp_dir = Path(tempfile.gettempdir()) / "spectroview_plots"
-                    temp_dir.mkdir(parents=True, exist_ok=True)
-                    dest = temp_dir / f"spectroview_graph_{gid}_{int(time.time() * 1000)}.png"
-                    try:
-                        canvas = getattr(widget, "canvas", None)
-                        if canvas is not None and hasattr(canvas, "draw"):
-                            try:
-                                canvas.draw()
-                            except Exception:
-                                pass
-                        fig.savefig(str(dest), format="png", dpi=150, bbox_inches="tight")
-                        if dest.is_file() and dest.stat().st_size > 0:
-                            image_path = str(dest)
-                    except Exception as exc:
-                        import logging
-                        logging.getLogger(__name__).warning("Failed to save graph figure to %s: %s", dest, exc)
-            return {"graph_id": gid, "image_path": image_path, "configuration": config}
-
-        return self._call(mutate)
-
-    def update_graph(self, graph_id: Union[str, int], properties: Dict[str, Any]) -> Dict[str, Any]:
-        def mutate():
-            if not properties:
-                raise ApplicationAPIError(
-                    "INVALID_GRAPH_CONFIGURATION", "At least one graph property is required."
-                )
-            updated = self._graphs_workspace.update_graphs_from_config(graph_id, properties)
-            if not updated:
-                raise ApplicationAPIError(
-                    "GRAPH_UPDATE_FAILED", "No matching graph was updated."
-                )
-            self._application.tabWidget.setCurrentWidget(self._graphs_workspace)
-            return {"graph_ids": updated, "properties": copy.deepcopy(properties)}
-
-        return self._call(mutate)
-
-    def delete_graphs(
-        self, delete_all: bool = False, graph_ids: Optional[Iterable[int]] = None
-    ) -> Dict[str, Any]:
-        def mutate():
-            requested = [int(gid) for gid in (graph_ids or [])]
-            open_ids = list(self._graphs_workspace.graph_widgets)
-            if delete_all:
-                targets = open_ids if not requested else [gid for gid in open_ids if gid not in requested]
-            else:
-                targets = [gid for gid in requested if gid in open_ids]
-            if not targets:
-                raise ApplicationAPIError("NO_ACTIVE_GRAPH", "No matching graph is open.")
-            for gid in targets:
-                self._graphs_workspace.graph_widgets[gid][2].close()
-            return {"deleted_graph_ids": targets}
-
-        return self._call(mutate)
-
     def get_active_map(self) -> Dict[str, Any]:
         def read():
             name = self._maps_vm.current_map_name
@@ -810,45 +664,3 @@ class SpectroviewApplicationAPI:
             return info
 
         return self._call(read)
-
-    # ------------------------------------------------------------------
-    # Explicit filesystem write
-    # ------------------------------------------------------------------
-
-    def export_results(
-        self, workspace: str, output_path: str, overwrite: bool = False
-    ) -> Dict[str, Any]:
-        def write():
-            target_workspace = self._require_workspace(workspace)
-            if target_workspace == "graphs":
-                raise ApplicationAPIError(
-                    "UNSUPPORTED_WORKSPACE", "Only spectra or maps fit results can be exported."
-                )
-            vm = self._workspace_vm(target_workspace)
-            dataframe = vm.df_fit_results
-            if dataframe is None or dataframe.empty:
-                raise ApplicationAPIError(
-                    "FIT_RESULTS_NOT_AVAILABLE", "Collect fit results before exporting them."
-                )
-            path = Path(output_path).expanduser().resolve()
-            if path.suffix.lower() not in (".csv", ".xlsx", ".xls"):
-                raise ApplicationAPIError(
-                    "INVALID_EXPORT_PATH", "Export path must end in .csv, .xlsx, or .xls."
-                )
-            if not path.parent.exists():
-                raise ApplicationAPIError(
-                    "INVALID_EXPORT_PATH", f"Parent folder does not exist: {path.parent}"
-                )
-            if path.exists() and not overwrite:
-                raise ApplicationAPIError(
-                    "OVERWRITE_REQUIRED",
-                    f"The destination already exists: {path}. Set overwrite=true explicitly.",
-                )
-            try:
-                exported = export_results_file(dataframe, path)
-            except Exception as exc:
-                raise ApplicationAPIError("EXPORT_FAILED", str(exc)) from exc
-            return {"path": str(exported), "rows": len(dataframe),
-                    "bytes": exported.stat().st_size}
-
-        return self._call(write)

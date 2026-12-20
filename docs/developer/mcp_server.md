@@ -1,35 +1,44 @@
 # Local MCP Server
 
-SPECTROview can expose the state of the currently running desktop application
-to trusted MCP clients on the same computer. The server is **disabled by
-default**, binds only to `127.0.0.1`, and uses MCP Streamable HTTP at
-`http://127.0.0.1:8765/mcp` unless another port is selected.
+SPECTROview can expose the state and scientific workflows of the currently running
+desktop application to trusted MCP clients on the same computer. The server is
+**disabled by default**, binds only to `127.0.0.1`, and uses MCP Streamable HTTP
+at `http://127.0.0.1:8765/mcp` unless another port is selected.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    GUI[PySide6 GUI] --> VM[Workspace ViewModels]
-    CHAT[Existing AI Chat] --> CTX[Chat snapshot context]
-    CTX --> TOOLS[Shared FastMCP tool definitions]
-    CHAT --> CMD[Typed graph commands]
-    CMD --> API[SpectroviewApplicationAPI]
-    HTTP[Local MCP Streamable HTTP] --> TOOLS
+    GUI["PySide6 GUI"] --> VM["Workspace ViewModels"]
+    CHAT["Existing AI Chat"] --> CTX["Chat snapshot context"]
+    CTX --> TOOLS["Shared FastMCP tool definitions"]
+    CHAT --> CMD["Typed graph commands"]
+    CMD --> API["SpectroviewApplicationAPI"]
+    HTTP["Local MCP Streamable HTTP"] --> TOOLS
+    HTTP --> DESK["desktop_tools.py (70 tools, 10 resources, 3 prompts)"]
     TOOLS --> API
-    API --> DISPATCH[Qt main-thread dispatcher]
+    DESK --> API
+    API --> MIXINS["Mixins: datasets / fitting / analysis / graphs"]
+    MIXINS --> DISPATCH["Qt main-thread dispatcher"]
     DISPATCH --> VM
-    VM --> STORE[SpectraStore / MGraph / VBF engine]
+    VM --> STORE["SpectraStore / MGraph / VBF engine / MMVA"]
+    MIXINS --> COMPOSE["VGraph & compose_multipanel_figure_from_widgets"]
 ```
 
 There are two related APIs:
 
 - `spectroview.api` creates independent headless workspaces for Python scripts.
 - `spectroview.application.SpectroviewApplicationAPI` controls the currently
-  running desktop session. It is the live application boundary used by MCP.
+  running desktop session. It is composed from four domain mixins
+  (`service_datasets.py`, `service_fitting.py`, `service_analysis.py`,
+  `service_graphs.py`) and is the single live boundary used by MCP.
 
 The MCP layer contains no fitting, preprocessing, or rendering algorithm. It
-uses the existing ViewModel orchestration, `SpectraStore`, `graph_control`, and
-Vectorized Batch Fit engine. Graph rendering remains a View responsibility.
+reuses the existing ViewModel orchestration, `SpectraStore`, `graph_control`,
+`MPlotRecipeStore`, `MStyleTemplateStore`, `MMVA`, `spectral_parameters`,
+`m_quick_calculators`, and the Vectorized Batch Fit engine. Graph rendering and
+multi-panel composition reuse `VGraph`, `export_with_theme_override`, and
+`compose_multipanel_figure_from_widgets`.
 
 ### Why embedded Streamable HTTP
 
@@ -38,7 +47,7 @@ Three runtime designs were considered:
 | Design | Result |
 |---|---|
 | Embedded server in the desktop process | Selected. It has direct access to the current state and needs only one Qt dispatch boundary. |
-| Separate localhost service with custom IPC | Rejected for the first iteration. It adds another protocol, state synchronization, and lifecycle failure mode. |
+| Separate localhost service with custom IPC | Rejected. It adds another protocol, state synchronization, and lifecycle failure mode. |
 | Separate stdio MCP process plus IPC bridge | Rejected for live desktop state. Stdio is useful when the client owns the server process, but the SPECTROview GUI is already the state owner. |
 
 Streamable HTTP is used instead of the superseded SSE transport. Uvicorn runs
@@ -65,49 +74,22 @@ closing SPECTROview stops the endpoint.
 
 - The bind address is hard-coded to IPv4 loopback and is not editable in the
   UI. SPECTROview does not listen on a LAN/public interface.
-- There is no authentication in this loopback-only first iteration. Do not
-  proxy or port-forward the endpoint.
+- There is no authentication in this loopback-only server. Do not proxy or
+  port-forward the endpoint.
 - Read and write tools are distinct and their descriptions identify mutations.
 - MCP `read_only_hint`, `destructive_hint`, `idempotent_hint`, and `open_world_hint`
   annotations classify tools for clients that implement approval policies.
-- `export_results` requires a caller-supplied path, never creates a parent
-  directory, and refuses to replace an existing file unless the call includes
-  `overwrite=true`.
-- Dataset or graph deletion is never inferred from a read request. `delete_graph`
-  is an explicit state-changing tool.
-
-This separation gives a future Work Harness enough information to apply an
-approval policy to graph changes, processing, fitting, deletion, and exports.
+- Filesystem-writing tools (`export_results`, `export_spectral_data`,
+  `export_graph`, `compose_multipanel_figure`, `save_workspace`,
+  `save_fit_model_template`, `convert_renishaw_map`) require a caller-supplied
+  path, never create parent directories implicitly, and refuse to overwrite an
+  existing file unless `overwrite=true` is supplied.
+- Dataset or graph deletion is never inferred from a read request.
 
 ## Tools
 
-| Tool | Purpose | Access |
-|---|---|---|
-| `get_application_state` | Active workspace, selection, object counts, fit activity | Read |
-| `get_active_workspace` | Visible workspace | Read |
-| `get_current_selection` | Workspace-specific selection | Read |
-| `list_datasets` | Spectra, maps, and DataFrame catalog with stable IDs | Read |
-| `get_dataset_info` | Dataset shape, range, processing and fit metadata | Read |
-| `get_spectrum` | Bounded/downsampled raw or processed X/Y values | Read |
-| `get_current_spectrum` | Selected Spectra/Maps X/Y values | Read |
-| `query_dataframe` | Validated DataFrame query/expression | Read |
-| `get_statistics` | Descriptive statistics for named columns | Read |
-| `crop_spectrum` | Crop current/all applicable data using workspace logic | Write |
-| `normalize_spectrum` | Apply an explicit intensity divisor | Write |
-| `subtract_baseline` | Subtract an already-configured baseline | Write |
-| `get_fit_configuration` | Current fit model and parameters | Read |
-| `fit_spectrum` | Start the existing VBF fitting path | Write |
-| `get_fit_results` | Collect/read bounded structured fit-result rows | Read/Write when `collect=true` |
-| `list_graphs` | Complete typed `MGraph` configurations | Read |
-| `get_active_graph` | Complete active graph configuration | Read |
-| `plot_graph` | Validate and create a graph | Write |
-| `plot_graphs` | Validate and create multiple graphs simultaneously (recipe / batch mode) | Write |
-| `update_graph` | Typed partial update, including every mutable `MGraph` field | Write |
-| `delete_graph` | Close specified/all graphs | Destructive write |
-| `get_active_map` | Active map configuration and selection | Read |
-| `export_results` | CSV/Excel fit-result export with overwrite guard | Filesystem write |
-
-Every new desktop tool returns a JSON envelope:
+The external desktop MCP profile exposes **70 tools** across five domains.
+Every desktop application tool returns a predictable JSON envelope:
 
 ```json
 {"ok": true, "result": {}}
@@ -119,90 +101,211 @@ or a stable error code and message:
 {"ok": false, "error": {"code": "NO_ACTIVE_GRAPH", "message": "No graph is active."}}
 ```
 
-The installed MCP SDK version represents this JSON as text content. Clients
-should parse it as JSON rather than matching human-readable messages.
+### Application, workspace, and selection
 
-## Resources
+| Tool | Purpose | Access |
+|---|---|---|
+| `get_application_state` | Active workspace, selection, working folder, counts, fit progress, MCP status | Read |
+| `get_active_workspace` | Visible workspace tab | Read |
+| `set_active_workspace` | Switch visible tab (`spectra`, `maps`, `graphs`) | Write |
+| `get_current_selection` | Workspace-specific selection | Read |
+| `show_graph` | Raise application window and focus a graph | Read |
+
+### Datasets, spectra, maps, and persistence
+
+| Tool | Purpose | Access |
+|---|---|---|
+| `list_datasets` | Spectra, maps, and DataFrames with stable IDs | Read |
+| `get_dataset_info` | Shape, X range, preprocessing/fit state, spatial bounds, metadata | Read |
+| `list_spectra` | Paginated listing of spectra with active state, coords, and fit convergence | Read |
+| `get_spectrum` | Raw or processed X/Y plus optional baseline, bestfit, peaks, residuals, fit params | Read |
+| `get_current_spectrum` | Selected Spectra/Maps spectrum | Read |
+| `load_files` | Load spectral files, maps, DataFrames, or `.spectra`/`.maps`/`.graphs` archives | Write |
+| `load_dataframe` | Load CSV/TSV/Excel directly into Graphs workspace | Write |
+| `select_spectra` | Select spectra by name, index, all, or spatial ROI (`region`) | Write |
+| `select_map` | Select active map, optional `map_type`, and comparison maps | Write |
+| `select_dataframe` | Select active DataFrame in Graphs workspace | Write |
+| `set_spectra_active` | Include/exclude spectra from batch processing and fitting | Write |
+| `extract_map_spectra` | Copy selected/ROI map spectra into the Spectra workspace | Write |
+| `remove_dataset` | Remove a loaded dataset by `dataset_id` | Destructive write |
+| `clear_workspace` | Clear all datasets (and graphs) in a workspace | Destructive write |
+| `save_workspace` | Save native `.spectra`, `.maps`, or `.graphs` archive | Filesystem write |
+| `export_spectral_data` | Export X/Y matrix to CSV, TXT, or TSV | Filesystem write |
+| `export_results` | Export fit results (or Graphs DataFrame) to CSV/Excel | Filesystem write |
+| `convert_renishaw_map` | Convert Renishaw InVia long-format TXT to wide-matrix TXT | Filesystem write |
+
+### Preprocessing, fit models, and VBF fitting
+
+| Tool | Purpose | Access |
+|---|---|---|
+| `crop_spectrum` | Crop spectral range using workspace logic | Destructive write |
+| `normalize_spectrum` | Divide by explicit `factor` or `mode="max"` | Write |
+| `configure_baseline` | Configure (and optionally subtract) any of the 7 baseline modes | Destructive write |
+| `subtract_baseline` | Subtract an already-configured baseline | Destructive write |
+| `apply_x_correction` | Align a measured Si peak to 520.7 cm⁻¹ (or undo) | Write |
+| `reset_preprocessing` | Reset `all`, `baseline`, `normalization`, or `x_correction` | Destructive write |
+| `detect_peaks` | Detect candidate peaks and suggested FWHM (lazy `scipy.signal`) | Read |
+| `list_fitting_models` | List all 8 VBF models, parameter names, 7 baseline modes, defaults | Read |
+| `get_fit_configuration` | Read current fit model dictionary | Read |
+| `set_fit_configuration` | Build validated VBF model (peaks, bounds, constraints, range, baseline, optimizer) | Destructive write |
+| `delete_peaks` | Delete configured peaks on selected/all targets | Destructive write |
+| `list_fit_model_templates` | List saved JSON fit model templates | Read |
+| `load_fit_model_template` | Load JSON fit model template (and optionally run fit) | Destructive write |
+| `save_fit_model_template` | Save active fit model as JSON template | Filesystem write |
+| `fit_spectrum` | Start VBF fit (`scope`: `auto`, `selected`, `active_map`, `all`; optional `wait=true`) | Destructive write |
+| `get_fit_status` | Fit activity, progress %, message, timings, convergence counts | Read |
+| `cancel_fit` | Stop an in-progress fit via `stop_fit()` | Destructive write |
+| `get_fit_results` | Collect/paginate results, filter convergence, return `r2_summary`, send to Graphs | Write |
+| `enrich_fit_results` | Add derived column via expression or filename token split | Write |
+| `send_results_to_graphs` | Push collected fit results into Graphs workspace | Write |
+
+Supported VBF models: `Lorentzian`, `Gaussian`, `PseudoVoigt`, `GaussianAsym`,
+`LorentzianAsym`, `Fano`, `DecaySingleExp`, `DecayBiExp`.
+
+Supported baseline modes: `arpls`, `airpls`, `asls`, `modpoly`,
+`sonneveld_vesser`, `Linear`, `Polynomial`.
+
+### Data analysis, MVA, and calculators
+
+| Tool | Purpose | Access |
+|---|---|---|
+| `query_dataframe` | Validated pandas query/aggregation expression | Read |
+| `get_statistics` | Descriptive statistics for named columns | Read |
+| `analyze_dataframe` | Stats, quantiles, optional `group_by`, Pearson/Spearman correlations | Read |
+| `transform_dataframe` | Filter rows and/or compute expression column in-place or new DF | Write |
+| `run_pca` | PCA via native `MMVA`, optional send to Graphs | Write |
+| `run_nmf` | NMF via native `MMVA`, optional send to Graphs | Write |
+| `compute_spectral_parameters` | All 8 native band parameters and intensity ratio | Write |
+| `get_map_heatmap` | Interpolated 2D grid plus wafer zone stats | Read |
+| `extract_map_profile` | Line profile across heatmap grid (lazy `RegularGridInterpolator`) | Write |
+| `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Read |
+
+### Native Graph workspace and export
+
+All **9 native plot styles** are supported and validated against `MGraph`:
+`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`,
+`2Dmap`. Every mutable `MGraph` customization field is exposed through the
+typed `GraphPatch` parameter (`other_properties`).
+
+| Tool | Purpose | Access |
+|---|---|---|
+| `list_graphs` | Complete typed `MGraph` configurations | Read |
+| `get_active_graph` | Active graph configuration | Read |
+| `plot_graph` | Validate and create a native graph (`wafer`/`2Dmap` require `z`) | Write |
+| `plot_graphs` | Create a batch of graphs; optionally persist `recipe_name` | Write |
+| `update_graph` | Typed partial update covering every mutable `MGraph` field | Write |
+| `duplicate_graph` | Clone an existing open graph | Write |
+| `delete_graph` | Close specified/all graphs | Destructive write |
+| `undo_graph_action` | Undo last Graphs workspace action | Write |
+| `redo_graph_action` | Redo last undone Graphs workspace action | Write |
+| `list_graph_styles_and_recipes` | Style templates, plot recipes, journal presets, export formats | Read |
+| `apply_graph_style` | Apply saved style template or reset to default | Write |
+| `save_graph_style_template` | Save open graph styling as reusable template | Write |
+| `save_plot_recipe` | Save open graphs (or explicit configs) as plot recipe | Write |
+| `apply_plot_recipe` | Apply saved plot recipe to a DataFrame | Write |
+| `export_graph` | Export PNG/TIFF/SVG/PDF/EPS with DPI (72–1200), transparency, theme override, size, journal preset | Filesystem write |
+| `compose_multipanel_figure` | Compose open/saved graphs into a grid with shared/panel labels and export | Filesystem write |
+
+## Resources and prompts
+
+### Resources
 
 | URI | Contents |
 |---|---|
-| `spectroview://application/state` | Application/workspace summary |
+| `spectroview://application/state` | Application/workspace summary and fit progress |
 | `spectroview://workspace/current` | Current workspace and selection |
 | `spectroview://datasets` | Compact loaded-dataset catalog |
 | `spectroview://dataframes/detail` | DataFrame columns, samples, preview |
 | `spectroview://graphs/detail` | All graph configurations |
 | `spectroview://graphs/current` | Active graph configuration or typed error |
 | `spectroview://fit/current` | Active fit configuration or typed error |
+| `spectroview://fit/results` | Preview of collected Spectra and Maps fit results |
+| `spectroview://capabilities` | Plot styles, spectral parameters, fit models, baselines, presets |
+| `spectroview://styles_and_recipes` | Style templates, plot recipes, journal presets, export formats |
 
-Resources are read-only context. Actions remain tools.
+### Prompts
+
+| Prompt | Workflow |
+|---|---|
+| `spectrum_fitting_workflow` | Single-spectrum load → detect → baseline → fit → inspect residuals |
+| `hyperspectral_map_workflow` | Map load → baseline → batch fit → analyze → PCA → spatial plots → export |
+| `publication_plotting_workflow` | DataFrame inspection → multi-panel plotting → styling → journal export |
+
+## Example workflow
+
+```json
+// 1. Configure and run a single-spectrum fit
+{"tool": "configure_baseline", "arguments": {"workspace": "spectra", "mode": "arpls", "coef": 5.0, "subtract": true}}
+{"tool": "set_fit_configuration", "arguments": {
+  "workspace": "spectra",
+  "peaks": [{"model": "Lorentzian", "x0": 520.5, "fwhm": 4.0, "min_fwhm": 0.5, "max_fwhm": 20.0}]
+}}
+{"tool": "fit_spectrum", "arguments": {"workspace": "spectra", "wait": true, "timeout": 30.0}}
+{"tool": "get_fit_results", "arguments": {"workspace": "spectra", "collect": true, "send_to_graphs_as": "si_fit"}}
+
+// 2. Plot in native Graph workspace and export for publication
+{"tool": "plot_graph", "arguments": {
+  "df_name": "map_fit", "x": "X", "y": "Y", "z": "Peak1_x0", "plot_style": "2Dmap", "color_palette": "viridis"
+}}
+{"tool": "export_graph", "arguments": {
+  "graph_id": 1, "output_path": "/tmp/si_map.pdf", "fmt": "pdf", "journal_preset": "Nature - single column (89 mm)"
+}}
+```
 
 ## Thread safety
 
 The HTTP/ASGI thread never reads or mutates Qt-owned state directly.
 `QtMainThreadDispatcher` emits a queued signal carrying a callable and waits on
-the server thread for its result. The callable executes on the `QApplication`
-thread. Calls already on that thread execute directly. Requests during
-shutdown fail with `APPLICATION_NOT_READY`; stalled dispatches fail with
-`MAIN_THREAD_TIMEOUT` rather than waiting forever.
+the server thread for its result. Calls already on the `QApplication` thread
+execute directly. Stalled dispatches fail with `MAIN_THREAD_TIMEOUT`.
 
-Fitting itself remains asynchronous and continues to use SPECTROview's existing
-`VBFthread`. `fit_spectrum` reports that the fit started; clients inspect
-`get_application_state` before collecting results.
+Fitting runs on SPECTROview's existing `VBFthread`. Clients may call
+`fit_spectrum(..., wait=true)` or poll `get_fit_status` (and cancel via
+`cancel_fit`). On Maps, the default `scope="auto"` fits all active pixels in
+the active map rather than only a single selected pixel.
 
 ## Existing AI Chat compatibility
 
-The internal chat is not converted into an HTTP client. Its existing MCP hub,
-ReAct loop, provider adapters, conversation behavior, and typed graph-command
-queue are unchanged. It intentionally keeps the original compact five-tool
-profile (`query_dataframe`, `get_statistics`, `plot_graph`, `update_graph`,
-`delete_graph`) because large schemas materially reduce small local model
-reliability. The resulting graph commands are applied through
-`SpectroviewApplicationAPI`, the same live application boundary used by the
-external server.
-
-The chat's DataFrame and graph reads remain turn snapshots. Routing a
-synchronous in-process chat tool call back through a blocking Qt dispatcher
-would deadlock the GUI thread; the external server does not have that
-constraint.
+The internal AI Chat keeps its compact six-tool profile (`query_dataframe`,
+`get_statistics`, `plot_graph`, `plot_graphs`, `update_graph`, `delete_graph`)
+and two resources (`spectroview://dataframes/detail`,
+`spectroview://graphs/detail`) so small local models stay reliable. Extended
+desktop tools, resources, and prompts live in `spectroview/ai_agent/mcp/desktop_tools.py`
+and are registered only when `include_application_tools=True`.
 
 ## Adding a capability
 
-1. Reuse or add a domain operation in a Model/ViewModel or the headless
-   `spectroview.api`; do not implement scientific logic in the MCP handler.
-2. Add a domain-shaped method to `SpectroviewApplicationAPI`. Keep widget
-   lookup, combo boxes, dialogs, and signal wiring inside the adapter.
-3. Register a typed tool in `create_mcp_server(...,
-   include_application_tools=True)`. Use `Literal`/`Field` constraints and the
-   `{ok,result|error}` response envelope.
-4. Decide explicitly whether it is read-only, state-changing, destructive, or
-   a filesystem write. Require an overwrite/delete flag where appropriate.
-5. Add service tests, generated-schema tests, valid/invalid MCP calls, and a
-   thread-boundary test if Qt state is touched.
-6. Update the tool/resource tables on this page.
+1. Reuse or add a domain operation in a Model/ViewModel or `spectroview.api`.
+2. Add a domain-shaped method to the appropriate mixin in
+   `spectroview/application/service_*.py` (keeping heavy imports lazy).
+3. Register a typed tool/resource/prompt in `spectroview/ai_agent/mcp/desktop_tools.py`
+   (or `server.py` for shared tools) with explicit `ToolAnnotations`.
+4. Add unit tests and end-to-end MCP workflow tests.
+5. Mirror new modules in `main.spec`'s `hidden_imports` and update all five
+   language versions of this page.
 
 ## Troubleshooting
 
-- **Connection refused:** enable the server, keep SPECTROview running, and use
-  the exact endpoint displayed in Settings.
-- **Server failed / port in use:** select another port and press OK. The status
-  bar reports startup failures.
-- **HTTP 421:** connect with `127.0.0.1` or `localhost`. The SDK intentionally
-  rejects unexpected Host headers to reduce DNS-rebinding risk.
-- **`APPLICATION_NOT_READY`:** SPECTROview is starting/stopping, or the compact
-  internal-chat profile was used without a live desktop facade.
-- **`MAIN_THREAD_TIMEOUT`:** a modal dialog or long GUI operation prevented the
-  main event loop from servicing the request. Close the dialog and retry.
-- **No fit results:** wait for fitting to finish, then call `get_fit_results`
-  with `collect=true` once before exporting.
+- **Connection refused:** enable the server in Settings, keep SPECTROview
+  running, and connect to the displayed URL.
+- **HTTP 421:** connect with `127.0.0.1` or `localhost`.
+- **`APPLICATION_NOT_READY`:** the app is starting/stopping or the compact
+  internal-chat profile was used.
+- **`MAIN_THREAD_TIMEOUT`:** a modal dialog or long GUI task blocked the event
+  loop. Close the dialog and retry.
+- **`OVERWRITE_REQUIRED`:** pass `overwrite=true` explicitly when replacing an
+  existing output file.
 
-## Intentional first-iteration limits
+## Remaining limitations
 
-- No graph-image export tool yet; only fit-result export is exposed.
-- No smoothing tool is exposed because no single supported workspace operation
-  currently owns a stable smoothing contract.
-- MCP cannot create/edit fit models or baseline points yet; it can inspect a
-  configured model and run the existing engine.
-- Map colormap/viewer customization and map image export are not exposed.
-- No authentication, remote bind, TLS, server-initiated sampling, or elicitation.
-- No MCP progress notifications for VBF; fit progress is currently polled from
-  application state.
+- No general smoothing tool is exposed because no single workspace operation
+  currently defines a stable smoothing contract.
+- Cosmic-ray interactive erasing and manual baseline-point dragging remain
+  GUI-only interactions (manual anchor points can still be passed to
+  `configure_baseline` for `Linear`/`Polynomial`).
+- No authentication, remote network binding, TLS, MCP sampling, or elicitation.
+- No streaming MCP progress notifications during VBF fitting; clients use
+  `fit_spectrum(wait=true)` or poll `get_fit_status`.
+- Maps Viewer colormap/rendering settings and direct viewer-canvas screenshot
+  export are not exposed; spatial plots are exported through the native Graph
+  workspace (`wafer`/`2Dmap`).

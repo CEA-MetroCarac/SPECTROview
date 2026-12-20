@@ -157,3 +157,69 @@ class TestCallsAndErrors:
         payload = asyncio.run(run())
         assert payload["ok"] is True
         assert payload["result"]["ready"] is True
+
+    def test_extended_tools_resources_and_prompts_registered(self):
+        async def run():
+            server = create_desktop_mcp_server(DesktopContext())
+            async with InMemoryTransport(server) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    tools = {t.name for t in (await session.list_tools()).tools}
+                    resources = {str(r.uri) for r in (await session.list_resources()).resources}
+                    prompts = {p.name for p in (await session.list_prompts()).prompts}
+                    return tools, resources, prompts
+
+        tools, resources, prompts = asyncio.run(run())
+        assert {
+            "set_active_workspace", "load_files", "select_spectra", "select_map",
+            "select_dataframe", "list_spectra", "set_spectra_active",
+            "extract_map_spectra", "remove_dataset", "clear_workspace",
+            "save_workspace", "export_spectral_data", "convert_renishaw_map",
+            "configure_baseline", "apply_x_correction", "reset_preprocessing",
+            "detect_peaks", "list_fitting_models", "set_fit_configuration",
+            "delete_peaks", "list_fit_model_templates", "load_fit_model_template",
+            "save_fit_model_template", "get_fit_status", "cancel_fit",
+            "enrich_fit_results", "send_results_to_graphs",
+            "analyze_dataframe", "transform_dataframe", "run_pca", "run_nmf",
+            "compute_spectral_parameters", "get_map_heatmap", "extract_map_profile",
+            "spectroscopy_calculator", "duplicate_graph", "undo_graph_action",
+            "redo_graph_action", "export_graph", "compose_multipanel_figure",
+            "list_graph_styles_and_recipes", "apply_graph_style",
+            "save_graph_style_template", "save_plot_recipe", "apply_plot_recipe",
+        } <= tools
+        assert {
+            "spectroview://capabilities",
+            "spectroview://fit/results",
+            "spectroview://styles_and_recipes",
+        } <= resources
+        assert {
+            "spectrum_fitting_workflow",
+            "hyperspectral_map_workflow",
+            "publication_plotting_workflow",
+        } <= prompts
+
+    def test_plot_validation_rejects_missing_z_for_spatial_and_missing_y_for_line(self):
+        import pandas as pd
+
+        class _PlotCtx(DesktopContext):
+            def list_dataframes(self):
+                return ["df"]
+
+            def active_dataframe_name(self):
+                return "df"
+
+            def get_dataframe(self, name=""):
+                return pd.DataFrame({"X": [0, 1], "Y": [0, 1], "Z": [5, 6]})
+
+        async def run():
+            server = create_mcp_server(_PlotCtx(), include_application_tools=True)
+            async with InMemoryTransport(server) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    r1 = await session.call_tool("plot_graph", {"x": "X", "y": "Y", "plot_style": "wafer"})
+                    r2 = await session.call_tool("plot_graph", {"x": "X", "y": "", "plot_style": "line"})
+                    return r1.content[0].text, r2.content[0].text
+
+        t1, t2 = asyncio.run(run())
+        assert "requires 'z'" in t1
+        assert "non-empty 'y'" in t2

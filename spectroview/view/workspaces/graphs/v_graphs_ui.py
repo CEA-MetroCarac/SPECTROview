@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (
 )
 
 from spectroview import AXIS_LABELS
+from spectroview.model.graphs.plot_registry import list_plot_specs
+from spectroview.model.graphs.style_presets import ALL_PALETTES, DISCRETE_PALETTES
 from spectroview.i18n import (
     bind_combo_items,
     bind_placeholder,
@@ -296,29 +298,22 @@ class GraphsUIMixin:
         lbl_ps.setFixedWidth(60)
         plot_style_layout.addWidget(lbl_ps)
         self.cbb_plot_style = QComboBox()
-        self.cbb_plot_style.setIconSize(QSize(30, 30))
+        self.cbb_plot_style.setIconSize(QSize(24, 24))
         bind_combo_items(
             self.cbb_plot_style,
-            [
-                ("point", "point"),
-                ("scatter", "scatter"),
-                ("box", "box"),
-                ("bar", "bar"),
-                ("line", "line"),
-                ("trendline", "trendline"),
-                ("histogram", "histogram"),
-                ("wafer", "wafer"),
-                ("2Dmap", "2Dmap"),
-            ],
+            [(spec.label, spec.name) for spec in list_plot_specs()],
         )
         for i in range(self.cbb_plot_style.count()):
             style = self.cbb_plot_style.itemData(i)
             self.cbb_plot_style.setItemIcon(i, Icons.get(style))
         plot_style_layout.addWidget(self.cbb_plot_style)
 
-        # Color palette using CustomizedPalette
-        self.cbb_colormap = CustomizedPalette()
-        self.cbb_colormap.setFixedWidth(120)
+        # Color palette using CustomizedPalette (continuous colormaps + discrete palettes)
+        self.cbb_colormap = CustomizedPalette(
+            palette_list=ALL_PALETTES,
+            custom_palettes=DISCRETE_PALETTES,
+        )
+        self.cbb_colormap.setFixedWidth(130)
         plot_style_layout.addWidget(self.cbb_colormap)
         tab_plot_layout.addLayout(plot_style_layout)
 

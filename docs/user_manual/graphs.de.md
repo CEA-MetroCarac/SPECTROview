@@ -30,9 +30,14 @@ ________
 
 1. Wählen Sie Ihren Zieldatensatz aus der Liste aus.
 2. Wählen Sie über die bereitgestellten Dropdown-Menüs die passenden Spalten für die X-, Y- und Z-Achse aus.
-3. Wählen Sie den gewünschten Plot-Typ (verfügbare Typen: **Streudiagramm** (scatter), **Punkte** (point), **Balken** (bar), **Boxplot** (box), **Linie** (line), **Trendlinie** (trendline), **Histogramm** (histogram), **2D-Karte** (2Dmap), **Wafer** (wafer)).
-4. Definieren Sie Ihre Achsenbeschriftungen, Achsengrenzen sowie gegebenenfalls die Wafer-Durchmesserabmessungen.
-5. Klicken Sie auf **Plot hinzufügen** (Add plot), um die Visualisierung zu erzeugen.
+3. Wählen Sie den gewünschten Plot-Typ aus allen **20 unterstützten wissenschaftlichen Stilen**:
+   - Standard: `point`, `scatter`, `line`, `line_scatter`, `bar`, `step`, `errorbar`
+   - Statistische Diagramme: `box`, `violin`, `histogram`, `kde`, `ecdf`, `strip`, `hist2d`
+   - Spektroskopie & multivariat: `trendline`, `waterfall`, `corr_matrix`
+   - Räumlich: `wafer`, `2Dmap`, `contour`
+4. Wählen Sie eine kontinuierliche Farbskala (`viridis`, `plasma`, `inferno`, `magma`, `cividis`, `turbo`, `coolwarm`, `RdBu_r`, `PiYG`, `jet` usw.) oder eine diskrete barrierefreie Palette (`okabe_ito`, `tol_bright`, `tol_muted`, `high_contrast`, `grayscale`, `publication_nature`, `tab10`, `Set2`, `Dark2`).
+5. Definieren Sie Ihre Achsenbeschriftungen, Achsengrenzen sowie gegebenenfalls die Wafer-Durchmesserabmessungen.
+6. Klicken Sie auf **Plot hinzufügen** (Add plot), um die Visualisierung zu erzeugen.
 
 <div align="center">
   <img src="../user_manual_images/Graphs/add_plot.gif" alt="Plot hinzufügen" width="800"><br>
@@ -65,7 +70,7 @@ Eine vertikale Trennlinie markiert den Beginn der eigenen Bedienelemente des jew
 | **Customize** | Öffnet den **Customize Graph Dialog** für den aktiven Plot (`Ctrl+E`, siehe unten). |
 | **Kopieren** (Copy) | Kopiert die Abbildung des aktiven Plots als Bild in die Zwischenablage (`Ctrl+C`). |
 | **Export** | Klicken, um den aktiven Plot in eine Datei zu exportieren. **Strg gedrückt halten + Klick**, um stattdessen alle geöffneten Plots auf einmal zu exportieren. |
-| **Style menu (🎨)** | Stil speichern/anwenden, Stil kopieren/einfügen (`Ctrl+V` zum Einfügen), auf Standard zurücksetzen oder den aktuellen Stil als Standard für neue Plots festlegen. |
+| **Style menu (🎨)** | Eine der **10 integrierten Stilvoreinstellungen** anwenden (`publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe`, `dark_presentation`, `spectroview_light`, `spectroview_dark`), **Stil auf alle Diagramme anwenden**, benutzerdefinierte Vorlagen speichern/anwenden, Stil kopieren/einfügen (`Ctrl+V` zum Einfügen), auf Standard zurücksetzen oder den aktuellen Stil als Standard festlegen. |
 
 > **Hinweis**: Die oben genannten Tastenkürzel `Ctrl+Z`, `Ctrl+Shift+Z`, `Ctrl+C`, `Ctrl+V` und `Ctrl+E` funktionieren nur, solange der Tab **Diagramme** aktiv ist — sie beeinträchtigen dieselben Tastenkürzel an anderer Stelle in der Anwendung nicht (z. B. bei der Eingabe in ein Textfeld).
 
@@ -85,7 +90,7 @@ Sie können die **Beschriftungen** der Achsen und den **Titel** des Plots schnel
 
 Für erweiterte Anpassungen klicken Sie auf die Schaltfläche **Customize** (⚙), um den **Customize Graph Dialog** (`Ctrl + E`) zu öffnen. Der Dialog bietet eine moderne, einstellungsähnliche Zwei-Spalten-Oberfläche mit globaler Echtzeitsuche über alle Optionen hinweg, einer reaktionsschnellen Kategorienavigation auf der linken Seite sowie direkter Optionshervorhebung mit automatischem Scrollen über sieben modulare Kategorien:
 
-- **Allgemein & Typografie** (General & Typography): Abbildungs-Theme (Hell/Dunkel), Gitterlinien, Drehung der X-Achsenbeschriftung, Schriftgrößen (Titel, Achsenbeschriftung, Teilstrichbeschriftung, Farbskala) und intelligente Datensortierung.
+- **Allgemein & Typografie** (General & Typography): Auswahl integrierter Stilvoreinstellungen, Abbildungs-Theme (Hell/Dunkel), Hintergrundfarbe, Seitenverhältnis, Rahmenbreite, Ränder, Gitterlinien mit Linienstil/Deckkraft/Zielteilstrichen, Drehung der X-Achsenbeschriftung, Schriftfamilie und Schriftgrößen (Titel, Achsenbeschriftung, Teilstrichbeschriftung, Farbskala) und intelligente Datensortierung.
 - **Achsen & Grenzen** (Axes & Limits): Achsengrenzen mit interaktiven Bereichsschiebereglern (oben), primäre X-/Y-/Z-Skalen (Linear, Logarithmisch, Symlog, Zentriert), numerische/kategorische Datentypen, Achseninvertierung und unterbrochene Achsenbereiche.
 - **Ticks & Spines**: Ausrichtung der Teilstriche, Voreinstellungen für die Formatierung der Teilstrichbeschriftungen, Nebenteilstriche (Oben, Unten, Links, Rechts) sowie Sichtbarkeit der Rahmenlinien (Spines).
 - **Legend & Series**: Platzierung des Legendenfelds (innen/außen), Rahmen, Spaltenanzahl, Titel, Schriftgröße, Alpha-Transparenz, Position, globales Marker-Styling sowie linksbündige Anpassungstabelle für einzelne Datenserien.

@@ -44,7 +44,7 @@ No data request? Just answer in plain text — do not call a tool.
 
 # Plot styles (use exactly these strings)
 
-`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`
+`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`, `line_scatter`, `step`, `errorbar`, `violin`, `kde`, `ecdf`, `strip`, `hist2d`, `waterfall`, `contour`, `corr_matrix`
 (`plot_style` is schema-validated — an invalid value will be rejected.)
 
 # Common plot_graph / update_graph options

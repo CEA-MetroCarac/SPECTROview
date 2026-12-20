@@ -51,11 +51,14 @@ PEAK_MODELS = [
 PALETTE = [
     'jet', 'viridis', 'plasma', 'magma',
     'cividis', 'cool', 'hot', 'YlGnBu', 'YlOrRd', 'seismic', 'bwr', 'Spectral',
+    'inferno', 'turbo', 'coolwarm', 'RdBu_r', 'PiYG',
 ]
 
 PLOT_STYLES = [
     'point', 'scatter', 'box', 'bar',
-    'line', 'trendline', 'histogram', 'wafer', '2Dmap'
+    'line', 'trendline', 'histogram', 'wafer', '2Dmap',
+    'line_scatter', 'step', 'errorbar', 'violin', 'kde', 'ecdf', 'strip', 'hist2d',
+    'waterfall', 'contour', 'corr_matrix',
 ]
 
 DEFAULT_COLORS = [

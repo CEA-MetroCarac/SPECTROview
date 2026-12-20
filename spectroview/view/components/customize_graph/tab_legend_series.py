@@ -35,6 +35,7 @@ from spectroview.i18n import (
     set_combo_by_data_or_text,
     tr,
 )
+from spectroview.model.graphs.plot_registry import PLOT_REGISTRY
 from spectroview.view.components.customize_graph.common import (
     create_scrollable_container,
     highlight_group_style,
@@ -46,7 +47,7 @@ from spectroview.view.components.customize_graph.spin_widgets import (
 )
 from spectroview.view.theme import current_tokens
 
-_MARKER_STYLES = ("scatter", "trendline", "point")
+_MARKER_STYLES = ("scatter", "trendline", "point", "line_scatter", "errorbar", "strip")
 _UNSET = -999999.0
 
 
@@ -257,6 +258,45 @@ class TabLegendSeries(QWidget):
         unified_layout.addStretch()
 
         marker_box_layout.addWidget(self.unified_marker_widget)
+
+        # Row 3: Global Line & Opacity Defaults
+        self.global_line_widget = QWidget()
+        gl_layout = QHBoxLayout(self.global_line_widget)
+        gl_layout.setContentsMargins(0, 0, 0, 0)
+        gl_layout.setSpacing(8)
+        lbl_glw = QLabel()
+        bind_text(lbl_glw, "Line width:")
+        gl_layout.addWidget(lbl_glw)
+        self.spin_line_width = self._make_optional_spinbox(minimum=0.1, maximum=20.0, decimals=2, step=0.25, start_value=1.5)
+        self.spin_line_width.setFixedWidth(65)
+        gl_layout.addWidget(self.spin_line_width)
+
+        lbl_gls = QLabel()
+        bind_text(lbl_gls, "Line style:")
+        gl_layout.addWidget(lbl_gls)
+        self.combo_line_style = QComboBox()
+        bind_combo_items(
+            self.combo_line_style,
+            [("Solid (-)", "-"), ("Dashed (--)", "--"), ("Dotted (:)", ":"), ("Dash-dot (-.)", "-.")],
+        )
+        gl_layout.addWidget(self.combo_line_style)
+
+        lbl_ga = QLabel()
+        bind_text(lbl_ga, "Opacity:")
+        gl_layout.addWidget(lbl_ga)
+        self.spin_series_alpha = self._make_optional_spinbox(minimum=0.05, maximum=1.0, decimals=2, step=0.05, start_value=1.0)
+        self.spin_series_alpha.setFixedWidth(65)
+        gl_layout.addWidget(self.spin_series_alpha)
+
+        lbl_gm = QLabel()
+        bind_text(lbl_gm, "Marker:")
+        gl_layout.addWidget(lbl_gm)
+        self.combo_scatter_marker = QComboBox()
+        self.combo_scatter_marker.addItems(MARKERS)
+        self.combo_scatter_marker.setFixedWidth(55)
+        gl_layout.addWidget(self.combo_scatter_marker)
+        gl_layout.addStretch()
+        marker_box_layout.addWidget(self.global_line_widget)
         layout.addWidget(self.grp_markers)
 
         # ───── Series Customization Table ─────
@@ -323,6 +363,14 @@ class TabLegendSeries(QWidget):
         if 0 <= index < len(legend_props):
             legend_props[index][prop_name] = value
 
+    def _update_legend_property_optional(self, index: int, prop_name: str, value: str) -> None:
+        legend_props = getattr(self.graph_widget, "legend_properties", [])
+        if 0 <= index < len(legend_props):
+            if not value:
+                legend_props[index].pop(prop_name, None)
+            else:
+                legend_props[index][prop_name] = value
+
     def _update_legend_property_numeric(self, index: int, prop_name: str, value: float) -> None:
         legend_props = getattr(self.graph_widget, "legend_properties", [])
         if 0 <= index < len(legend_props):
@@ -367,10 +415,12 @@ class TabLegendSeries(QWidget):
         alpha_layout.setContentsMargins(0, 0, 0, 0)
         alpha_layout.setSpacing(6)
 
+        spec = PLOT_REGISTRY.get(self.graph_widget.plot_style)
         show_lw = (
-            self.graph_widget.plot_style in ("line", "trendline")
+            bool(spec and spec.supports_lines)
             or (self.graph_widget.plot_style == "point" and getattr(self.graph_widget, "join_for_point_plot", False))
         )
+        show_ls_col = show_lw and self.graph_widget.plot_style != "trendline"
         linewidth_layout = QVBoxLayout() if show_lw else None
         if linewidth_layout:
             linewidth_layout.setContentsMargins(0, 0, 0, 0)
@@ -390,6 +440,11 @@ class TabLegendSeries(QWidget):
             edge_color_layout.setContentsMargins(0, 0, 0, 0)
             edge_color_layout.setSpacing(6)
 
+        linestyle_layout = QVBoxLayout() if show_ls_col else None
+        if linestyle_layout:
+            linestyle_layout.setContentsMargins(0, 0, 0, 0)
+            linestyle_layout.setSpacing(6)
+
         # Headers
         headers = [("Label", label_layout, "Display label for this series in the legend.")]
         if self.graph_widget.plot_style == "point":
@@ -401,6 +456,8 @@ class TabLegendSeries(QWidget):
         if show_marker_col:
             headers.append(("Size", marker_size_layout, "Individual marker size in points². Blank uses global size."))
             headers.append(("Edge Color", edge_color_layout, "Individual marker edge border color."))
+        if show_ls_col:
+            headers.append(("Line style", linestyle_layout, "Line dash pattern for this series."))
 
         for header_text, h_layout, h_tip in headers:
             lbl = QLabel(f"<b>{tr(header_text)}</b>")
@@ -479,6 +536,19 @@ class TabLegendSeries(QWidget):
                 edge_btn.clicked.connect(lambda *_a, i=idx, btn=edge_btn: self._pick_series_edge_color(i, btn))
                 edge_color_layout.addWidget(edge_btn)
 
+            if show_ls_col:
+                ls_combo = QComboBox()
+                ls_combo.setFixedWidth(68)
+                bind_combo_items(
+                    ls_combo,
+                    [("Auto", ""), ("-", "-"), ("--", "--"), (":", ":"), ("-.", "-."), ("none", "none")],
+                )
+                set_combo_by_data_or_text(ls_combo, prop.get("linestyle") or "")
+                ls_combo.currentIndexChanged.connect(
+                    lambda *_a, i=idx, cb=ls_combo: self._update_legend_property_optional(i, "linestyle", combo_data_or_text(cb))
+                )
+                linestyle_layout.addWidget(ls_combo)
+
         for _name, l, _tip in headers:
             l.addStretch()
             self.legend_layout.addLayout(l)
@@ -511,13 +581,26 @@ class TabLegendSeries(QWidget):
         self.combo_legend_loc.setEnabled(not self.original_legend_outside)
 
         is_marker_style = getattr(gw, "plot_style", "") in _MARKER_STYLES
-        self.grp_markers.setVisible(is_marker_style)
+        spec = PLOT_REGISTRY.get(getattr(gw, "plot_style", ""))
+        is_line_style = bool(spec and spec.supports_lines)
+        self.grp_markers.setVisible(is_marker_style or is_line_style)
+        self.cb_unify_marker_style.setVisible(is_marker_style)
         self.spin_scatter_size.setValue(getattr(gw, "scatter_size", 70))
         edge_c = getattr(gw, "scatter_edgecolor", "black")
         if not edge_c or not isinstance(edge_c, str) or edge_c.strip() in ("", "None", "none", "null"):
             edge_c = "black"
         self._set_color_button(self.btn_scatter_edgecolor, edge_c)
         self.unified_marker_widget.setVisible(self.cb_unify_marker_style.isChecked() and is_marker_style)
+
+        lw_val = getattr(gw, "line_width", None)
+        self.spin_line_width.set_placeholder_value(1.5)
+        self.spin_line_width.setValue(float(lw_val) if lw_val is not None else self._UNSET)
+        set_combo_by_data_or_text(self.combo_line_style, getattr(gw, "line_style", "-") or "-")
+        sa_val = getattr(gw, "series_alpha", None)
+        self.spin_series_alpha.set_placeholder_value(1.0)
+        self.spin_series_alpha.setValue(float(sa_val) if sa_val is not None else self._UNSET)
+        self.combo_scatter_marker.setCurrentText(getattr(gw, "scatter_marker", "o") or "o")
+        self.combo_scatter_marker.setVisible(is_marker_style)
 
         self._rebuild_legend_widgets()
 
@@ -538,6 +621,12 @@ class TabLegendSeries(QWidget):
         gw.unify_marker_style = self.cb_unify_marker_style.isChecked()
         gw.scatter_size = self.spin_scatter_size.value()
         gw.scatter_edgecolor = self.btn_scatter_edgecolor.text()
+        lw_val = self.spin_line_width.value()
+        gw.line_width = float(lw_val) if lw_val != self._UNSET else None
+        gw.line_style = combo_data_or_text(self.combo_line_style) or "-"
+        sa_val = self.spin_series_alpha.value()
+        gw.series_alpha = float(sa_val) if sa_val != self._UNSET else None
+        gw.scatter_marker = self.combo_scatter_marker.currentText() or "o"
 
         props = {
             "legend_outside": gw.legend_outside,
@@ -551,6 +640,10 @@ class TabLegendSeries(QWidget):
             "unify_marker_style": gw.unify_marker_style,
             "scatter_size": gw.scatter_size,
             "scatter_edgecolor": gw.scatter_edgecolor,
+            "line_width": gw.line_width,
+            "line_style": gw.line_style,
+            "series_alpha": gw.series_alpha,
+            "scatter_marker": gw.scatter_marker,
         }
 
         if replot and getattr(gw, "df", None) is not None:

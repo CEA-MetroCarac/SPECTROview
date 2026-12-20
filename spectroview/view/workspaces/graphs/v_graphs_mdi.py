@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QDialog, QMdiSubWindow, QMessageBox, QVBoxLayout
 
 from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text, tr
 from spectroview.model.graphs.graph_control import GraphValidationError, normalize_graph_patch
+from spectroview.model.graphs.plot_registry import get_plot_spec, validate_plot_axes
 from spectroview.view.components.graphs.graph_commit import snapshot
 from spectroview.view.components.graphs.v_graph import VGraph
 from spectroview.view.workspaces.graphs.v_mdi_subwindow import MdiSubWindow
@@ -62,11 +63,33 @@ class GraphsMdiMixin:
             return
 
         plot_config = self._collect_plot_config(include_labels=False)
-        if not plot_config['x'] or not plot_config['y']:
+        df = self.vm.get_dataframe(self.vm.selected_df_name)
+        spec = get_plot_spec(plot_config['plot_style'])
+        if spec.requires_x and not plot_config['x']:
+            self._show_notification(
+                tr("Please select an X axis column for {style} plots.", style=spec.label),
+                notification_type="warning",
+            )
+            return
+        if spec.requires_y and not plot_config['y']:
             self._show_notification(
                 tr("Please select X and Y axes."), notification_type="warning"
             )
             return
+        if spec.requires_z and not plot_config['z']:
+            self._show_notification(
+                tr("Please select a Z axis column for {style} plots.", style=spec.label),
+                notification_type="warning",
+            )
+            return
+        if df is not None:
+            axis_errors = validate_plot_axes(
+                plot_config['plot_style'], df.columns,
+                x=plot_config['x'], y=plot_config['y'], z=plot_config['z'],
+            )
+            if axis_errors:
+                self._show_notification(axis_errors[0], notification_type="warning")
+                return
         self._apply_default_style_to_config(plot_config)
 
         self._create_and_display_plot(plot_config, filters=current_filters)

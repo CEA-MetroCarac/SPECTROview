@@ -43,6 +43,8 @@ graph TD
 | Зона ответственности | Методы |
 |---|---|
 | **Загрузка DataFrame** | `load_dataframes(paths)` — поддерживает `.xlsx`, `.xls`, `.csv` |
+| **Стили графиков** | `spectroview/model/graphs/plot_registry.py` (`PlotTypeSpec`, `PLOT_REGISTRY`) |
+| **Пресеты стилей и палитры** | `spectroview/model/graphs/style_presets.py` (10 встроенных пресетов, разрешение дискретных и непрерывных палитр) |
 | **Управление DataFrame** | `add_dataframe()`, `remove_dataframe()`, `select_dataframe()`, `refresh_dataframe()` |
 | **CRUD-операции с графиками** | `create_graph()`, `get_graph()`, `update_graph()`, `delete_graph()` |
 | **Фильтрация** | `apply_filters(df_name, filters)` — на основе `pd.DataFrame.query()` |
@@ -121,9 +123,9 @@ notify = Signal(str)                        # Floating notification
 
 ### **`PlotRenderer` — движок построения графиков** { #plotrenderer-the-plotting-engine }
 
-**Файлы**: `spectroview/view/components/graphs/v_plot_renderer.py` (скомпонован с `SpatialPlotMixin` и `WaferPlot` из `v_plot_spatial.py`)
+**Файлы**: `spectroview/view/components/graphs/v_plot_renderer.py` (скомпонован с `SpatialPlotMixin` + `WaferPlot` в `v_plot_spatial.py`, `StatisticalPlotMixin` в `v_plot_statistical.py` и `ScientificPlotMixin` в `v_plot_scientific.py`)
 
-Выделен из `VGraph` для удобства сопровождения и инкапсулирует чистую логику отрисовки Matplotlib для всех стилей графиков (например, `_plot_scatter`, `_plot_histogram` и класс `WaferPlot`). Он получает ссылку на экземпляр `VGraph` (`self.vg`) для доступа к состоянию конфигурации (`self.vg.x`, `self.vg.plot_style` и т.д.) и рисует непосредственно на `Axes` Matplotlib.
+Выделен из `VGraph` для удобства сопровождения и распределяет все 20 стилей графиков через словарь на основе реестра (`PlotRenderer.render()`) без зависимости от Seaborn. Поддерживает отдельные цвета и подписи для multi-Y, единое разрешение дискретных/непрерывных палитр (`resolve_series_colors()`), глобальные настройки линий/маркеров/прозрачности и ленивый импорт `scipy` внутри тел функций.
 
 #### Нормализация цветовой палитры { #colormap-normalization }
 
@@ -160,19 +162,32 @@ notify = Signal(str)                        # Floating notification
 
 ## **Стили графиков** { #plot-styles }
 
-Каждый стиль графика соответствует методу `PlotRenderer._plot_*`, который рисует напрямую графическими примитивами Matplotlib (без Seaborn):
+Каждый стиль графика направляется через `PlotRenderer._dispatch` и `spectroview/model/graphs/plot_registry.py` к чистым примитивам Matplotlib (плюс ленивые `scipy.stats`/`scipy.interpolate` при необходимости):
 
-| Стиль | Примитив Matplotlib | Поддержка группировки `hue` | Примечания |
+| Стиль | Примитив Matplotlib | Hue / Multi-Y | Примечания |
 |---|---|---|---|
-| `point` | `ax.errorbar()` | ✓ Столбец Z | Строит средние по категориям с планками ошибок; переключатель «Join» соединяет их линией; единственный стиль со столбцом **Маркер** (Marker) для каждой серии |
-| `scatter` | `ax.scatter()` | ✓ Столбец Z | Размер и цвет контура маркеров по умолчанию унифицированы для всех серий (см. флажок Unify) |
-| `box` | `ax.boxplot()` | ✓ Столбец Z | Поддержка палитры; ширина ящика вычисляется из интервала между категориями |
-| `bar` | `ax.bar()` | ✓ Столбец Z | Необязательные планки ошибок (СКО / 95% ДИ) |
-| `line` | `ax.plot()` | ✓ Столбец Z | Стандартный линейный график |
-| `trendline` | аппроксимация `np.poly1d` + `ax.scatter()` / `ax.plot()` / `ax.fill_between()` | ✓ Столбец Z | Полиномиальная регрессия с настраиваемой привязкой к нулю или точке, аналитической полосой 95% ДИ и экспортом таблицы уравнений |
-| `histogram` | `ax.hist()` (+ `scipy.stats.gaussian_kde`) | ✓ Столбец Z | Настройка числа интервалов, опциональное наложение KDE, ступенчатый контур или сплошные столбцы |
-| `wafer` | Пользовательский `WaferPlot` (`ax.scatter()`) | — | Круговая визуализация пластины с позициями кристаллов (die sites); нормализация цветовой палитры (линейная/логарифмическая/центрированная) |
-| `2Dmap` | `ax.imshow()` | — | Прямоугольная тепловая карта через `pivot()`; те же параметры нормализации палитры, что и для пластины |
+| `point` | `ax.errorbar()` | ✓ Z hue / Multi-Y | Средние по категориям с планками ошибок; переключатель «Join»; столбец Marker для каждой серии |
+| `scatter` | `ax.scatter()` | ✓ Z hue / Multi-Y | Размер/контур/форма маркера; учитывает `color_palette` и `series_alpha` |
+| `box` | `ax.boxplot()` | ✓ Z hue | Необязательные `box_notch` и `box_show_fliers` |
+| `bar` | `ax.bar()` / `ax.barh()` | ✓ Z hue / Multi-Y | Поддерживает `bar_stacked`, `bar_horizontal`, `bar_width`, планки ошибок |
+| `line` | `ax.plot()` | ✓ Z hue / Multi-Y | Различные цвета/подписи multi-Y, `line_width`, `line_style`, полоса ДИ |
+| `trendline` | `np.poly1d` + `ax.scatter()` / `ax.plot()` | ✓ Z hue / Multi-Y | Необязательные `trendline_show_ci`, `trendline_show_eq_box`, привязка, таблица уравнений |
+| `histogram` | `ax.hist()` (+ ленивый `scipy.stats.gaussian_kde`) | ✓ Z hue | `hist_bins`, `hist_kde`, `hist_step`, `hist_density`, `hist_stacked`, `hist_cumulative` |
+| `wafer` | `WaferPlot` (`griddata` + `ax.imshow()`) | — | Круговая карта пластины со статистикой и `colormap_norm` |
+| `2Dmap` | `ax.imshow()` | — | Регулярная тепловая карта через pivot; требует уникальных пар `(X, Y)` |
+| `line_scatter` | `ax.plot(..., marker=...)` | ✓ Z hue / Multi-Y | Комбинированный график линий и маркеров |
+| `step` | `ax.step()` | ✓ Z hue / Multi-Y | `step_where` (`pre`/`mid`/`post`) и `step_fill` |
+| `errorbar` | `ax.errorbar()` | ✓ Z hue / Multi-Y | Явные столбцы `yerr_col`/`xerr_col` или статистический откат SD/SEM/CI95 |
+| `violin` | `ax.violinplot()` | ✓ Z hue | Группированные скрипичные графики с опциональными квартилями `violin_show_box` |
+| `kde` | ленивый `scipy.stats.gaussian_kde` | ✓ Z hue | Гладкая одномерная плотность (`kde_fill`, `kde_bw_adjust`) с защитой для константных данных |
+| `ecdf` | `ax.step(..., where='post')` | ✓ Z hue | Точная эмпирическая ФР без интервалов (`ecdf_complementary`) |
+| `strip` | `ax.scatter()` + фиксированное дрожание | ✓ Z hue | Детерминированное горизонтальное смещение (`strip_jitter`) |
+| `hist2d` | `ax.hist2d()` / `ax.hexbin()` | — | Высокоплотная 2D-гистограмма (`hist2d_bins`, `hist2d_mode`) |
+| `waterfall` | `ax.plot()` + смещение | ✓ Z hue / Multi-Y | Вертикально смещённые спектры (`waterfall_offset`, `waterfall_fill`) |
+| `contour` | `ax.contour[f]` / `ax.tricontour[f]` | — | Регулярные сетки и разрозненные точки `(X, Y, Z)` (`contour_levels`, `contour_filled`, `contour_labels`) |
+| `corr_matrix` | `ax.imshow()` | Подмножество Multi-Y | Аннотированная тепловая карта Пирсона/Спирмена/Кендалла (`corr_method`, `corr_annotate`) |
+
+Встроенные пресеты стилей (`spectroview/model/graphs/style_presets.py`): `spectroview_light`, `spectroview_dark`, `publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe` и `dark_presentation`. Каждый пресет содержит строго ключи `STYLE_FIELD_NAMES`.
 
 ### **Поддержка нескольких осей** { #multi-axis-support }
 

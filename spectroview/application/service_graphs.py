@@ -7,7 +7,24 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Union
 
 from spectroview.application.errors import ApplicationAPIError
-from spectroview.model.graphs.graph_control import GraphValidationError, normalize_graph_patch
+from spectroview.model.graphs.graph_control import (
+    GraphValidationError,
+    graph_capability_schema,
+    normalize_graph_patch,
+)
+from spectroview.model.graphs.plot_registry import (
+    get_plot_spec,
+    plot_capabilities_catalog,
+    validate_plot_axes,
+)
+from spectroview.model.graphs.style_presets import (
+    ALL_PALETTES,
+    BUILTIN_STYLE_PRESETS,
+    DISCRETE_PALETTES,
+    STYLE_PRESET_NAMES,
+    get_style_preset,
+    list_style_presets,
+)
 
 VALID_EXPORT_FORMATS = ("png", "tiff", "svg", "pdf", "eps")
 
@@ -45,6 +62,19 @@ class ApplicationGraphsMixin:
 
         return self._call(read)
 
+    def _merge_style_preset(self, config: Dict[str, Any]) -> Dict[str, Any]:
+        preset_name = config.pop("style_preset", None)
+        if not preset_name:
+            return config
+        if preset_name not in BUILTIN_STYLE_PRESETS:
+            raise ApplicationAPIError(
+                "UNKNOWN_STYLE_PRESET",
+                f"Unknown style_preset {preset_name!r}. Valid presets: {list(STYLE_PRESET_NAMES)}.",
+            )
+        merged = get_style_preset(preset_name)
+        merged.update(config)
+        return merged
+
     def create_graph(self, configuration: Dict[str, Any]) -> Dict[str, Any]:
         def mutate():
             config = copy.deepcopy(configuration)
@@ -54,20 +84,20 @@ class ApplicationGraphsMixin:
                 raise ApplicationAPIError(
                     "DATAFRAME_NOT_FOUND", f"DataFrame {dataframe_name!r} is not loaded."
                 )
+            config = self._merge_style_preset(config)
             config["df_name"] = dataframe_name
             style = config.get("plot_style")
-            if style in ("wafer", "2Dmap") and not config.get("z"):
-                raise ApplicationAPIError(
-                    "INVALID_GRAPH_CONFIGURATION",
-                    f"Plot style {style!r} requires 'z' (the metric column to visualize).",
-                )
-            y_val = config.get("y")
-            if style != "histogram":
-                if not y_val or (isinstance(y_val, list) and not any(y_val)):
-                    raise ApplicationAPIError(
-                        "INVALID_GRAPH_CONFIGURATION",
-                        f"Plot style {style!r} requires a non-empty 'y' column.",
-                    )
+            axis_errors = validate_plot_axes(
+                style,
+                list(dataframe.columns),
+                x=config.get("x"),
+                y=config.get("y"),
+                z=config.get("z"),
+                yerr_col=config.get("yerr_col"),
+                xerr_col=config.get("xerr_col"),
+            )
+            if axis_errors:
+                raise ApplicationAPIError("INVALID_GRAPH_CONFIGURATION", " ".join(axis_errors))
             try:
                 config = normalize_graph_patch(config, dataframe=dataframe)
             except GraphValidationError as exc:
@@ -120,17 +150,18 @@ class ApplicationGraphsMixin:
 
     def update_graph(self, graph_id: Union[str, int], properties: Dict[str, Any]) -> Dict[str, Any]:
         def mutate():
-            if not properties:
+            props = self._merge_style_preset(copy.deepcopy(properties))
+            if not props:
                 raise ApplicationAPIError(
                     "INVALID_GRAPH_CONFIGURATION", "At least one graph property is required."
                 )
-            updated = self._graphs_workspace.update_graphs_from_config(graph_id, properties)
+            updated = self._graphs_workspace.update_graphs_from_config(graph_id, props)
             if not updated:
                 raise ApplicationAPIError(
                     "GRAPH_UPDATE_FAILED", "No matching graph was updated."
                 )
             self._application.tabWidget.setCurrentWidget(self._graphs_workspace)
-            return {"graph_ids": updated, "properties": copy.deepcopy(properties)}
+            return {"graph_ids": updated, "properties": copy.deepcopy(props)}
 
         return self._call(mutate)
 
@@ -421,6 +452,52 @@ class ApplicationGraphsMixin:
         if refresher is not None:
             refresher()
 
+    def describe_graph_capabilities(self, plot_style: Optional[str] = None) -> Dict[str, Any]:
+        """Return structured discovery metadata for plot types, style presets, palettes, and options."""
+        def read():
+            from spectroview.view.components.graphs.v_export_dialog import _JOURNAL_PRESETS
+
+            try:
+                catalog = plot_capabilities_catalog(plot_style)
+            except KeyError as exc:
+                raise ApplicationAPIError("INVALID_PLOT_STYLE", str(exc)) from exc
+
+            schema = graph_capability_schema()
+            props = schema.get("properties", {})
+            if plot_style is not None:
+                spec = get_plot_spec(plot_style)
+                relevant = set(spec.option_fields) | {
+                    "plot_title", "plot_subtitle", "xlabel", "ylabel", "zlabel",
+                    "xmin", "xmax", "ymin", "ymax", "zmin", "zmax",
+                    "xlogscale", "ylogscale", "xscale_mode", "yscale_mode",
+                    "grid", "grid_linestyle", "grid_alpha", "grid_which",
+                    "font_family", "axes_linewidth", "aspect_ratio",
+                    "figure_theme", "figure_facecolor", "figure_margins",
+                    "color_palette", "legend_visible", "legend_loc", "legend_outside",
+                    "annotations", "axis_breaks", "inset_enabled",
+                }
+                props = {k: v for k, v in props.items() if k in relevant}
+
+            return {
+                **catalog,
+                "style_presets": list_style_presets(),
+                "color_palettes": {
+                    "all": list(ALL_PALETTES),
+                    "discrete": list(DISCRETE_PALETTES.keys()),
+                    "continuous": [p for p in ALL_PALETTES if p not in DISCRETE_PALETTES],
+                },
+                "export_formats": list(VALID_EXPORT_FORMATS),
+                "journal_presets": {
+                    k: {"width_mm": v[0], "height_mm": v[1], "dpi": v[2]}
+                    for k, v in _JOURNAL_PRESETS.items()
+                    if v is not None
+                },
+                "annotation_types": ["vline", "hline", "text", "arrow", "vspan", "hspan", "box", "callout"],
+                "customization_properties": props,
+            }
+
+        return self._call(read)
+
     def list_graph_styles_and_recipes(self) -> Dict[str, Any]:
         def read():
             self._refresh_stores()
@@ -449,6 +526,12 @@ class ApplicationGraphsMixin:
                     })
             return {
                 "style_templates": styles,
+                "style_presets": list_style_presets(),
+                "color_palettes": {
+                    "all": list(ALL_PALETTES),
+                    "discrete": list(DISCRETE_PALETTES.keys()),
+                    "continuous": [p for p in ALL_PALETTES if p not in DISCRETE_PALETTES],
+                },
                 "plot_recipes": recipes,
                 "journal_presets": {
                     k: {"width_mm": v[0], "height_mm": v[1], "dpi": v[2]}
@@ -461,27 +544,43 @@ class ApplicationGraphsMixin:
         return self._call(read)
 
     def apply_graph_style(
-        self, graph_id: int, style_template: Optional[str] = None, reset_default: bool = False
+        self,
+        graph_id: Union[int, str] = "active",
+        style_template: Optional[str] = None,
+        reset_default: bool = False,
+        *,
+        style_preset: Optional[str] = None,
+        source_graph_id: Optional[int] = None,
     ) -> Dict[str, Any]:
         def mutate():
-            from spectroview.model.graphs.graph_style import default_style
+            from spectroview.model.graphs.graph_style import default_style, extract_style
 
             self._refresh_stores()
-            gid = int(graph_id)
-            entry = getattr(self._graphs_workspace, "graph_widgets", {}).get(gid)
-            if not entry or entry[0] is None:
-                raise ApplicationAPIError("NO_ACTIVE_GRAPH", f"Graph {gid} is not open.")
-            gw = entry[0]
+            widgets = getattr(self._graphs_workspace, "graph_widgets", {})
+
             if reset_default:
                 style = default_style()
                 applied_name = "default"
+            elif style_preset:
+                try:
+                    style = get_style_preset(style_preset)
+                except KeyError as exc:
+                    raise ApplicationAPIError("UNKNOWN_STYLE_PRESET", str(exc)) from exc
+                applied_name = f"preset:{style_preset}"
+            elif source_graph_id is not None:
+                src_entry = widgets.get(int(source_graph_id))
+                if not src_entry or src_entry[0] is None:
+                    raise ApplicationAPIError(
+                        "NO_ACTIVE_GRAPH", f"Source graph {source_graph_id} is not open."
+                    )
+                style = extract_style(vars(src_entry[0]))
+                applied_name = f"graph:{int(source_graph_id)}"
             elif style_template:
                 store = getattr(self._graphs_workspace, "style_template_store", None)
                 if store is None:
                     raise ApplicationAPIError("STORE_NOT_AVAILABLE", "Style template store is unavailable.")
                 style = store.load_style(style_template)
                 if style is None:
-                    # Match by human name
                     for s in store.list_templates():
                         if s.name == style_template:
                             style = store.load_style(s.id)
@@ -490,9 +589,49 @@ class ApplicationGraphsMixin:
                     raise ApplicationAPIError("TEMPLATE_NOT_FOUND", f"Style template {style_template!r} not found.")
                 applied_name = style_template
             else:
-                raise ApplicationAPIError("INVALID_STYLE", "Provide style_template or set reset_default=True.")
-            self._graphs_workspace._apply_style_to_graph(gw, style)
-            return {"graph_id": gid, "applied_style": applied_name}
+                raise ApplicationAPIError(
+                    "INVALID_STYLE",
+                    "Provide style_preset, style_template, source_graph_id, or set reset_default=True.",
+                )
+
+            key = str(graph_id).strip().lower()
+            if key == "all":
+                apply_all_fn = getattr(self._graphs_workspace, "_apply_style_to_all_graphs", None)
+                if callable(apply_all_fn):
+                    target_ids = list(apply_all_fn(style, source_graph_id=source_graph_id))
+                else:
+                    target_ids = [gid for gid in self._graphs_vm.get_graph_ids() if gid in widgets]
+                    self._graphs_vm.begin_undo_batch()
+                    try:
+                        for gid in target_ids:
+                            self._graphs_workspace._apply_style_to_graph(widgets[gid][0], style)
+                    finally:
+                        self._graphs_vm.end_undo_batch()
+                if not target_ids:
+                    raise ApplicationAPIError("NO_ACTIVE_GRAPH", "No open graphs to style.")
+                return {
+                    "graph_ids": target_ids,
+                    "applied_style": applied_name,
+                }
+
+            if key == "active":
+                resolved_id = self._active_graph_id_unchecked()
+                if resolved_id is None:
+                    raise ApplicationAPIError("NO_ACTIVE_GRAPH", "No graph is active.")
+                gid = int(resolved_id)
+            else:
+                try:
+                    gid = int(graph_id)
+                except (TypeError, ValueError) as exc:
+                    raise ApplicationAPIError(
+                        "INVALID_GRAPH_ID", "graph_id must be an integer, 'active', or 'all'."
+                    ) from exc
+
+            entry = widgets.get(gid)
+            if not entry or entry[0] is None:
+                raise ApplicationAPIError("NO_ACTIVE_GRAPH", f"Graph {gid} is not open.")
+            self._graphs_workspace._apply_style_to_graph(entry[0], style)
+            return {"graph_id": gid, "graph_ids": [gid], "applied_style": applied_name}
 
         return self._call(mutate)
 

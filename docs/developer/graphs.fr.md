@@ -43,6 +43,8 @@ Gère les DataFrames, les modèles de graphiques et l'historique annuler/rétabl
 | Responsabilité | Méthodes |
 |----------------|----------|
 | **Chargement de DataFrames** | `load_dataframes(paths)` — Prend en charge `.xlsx`, `.xls`, `.csv` |
+| **Styles de tracé** | `spectroview/model/graphs/plot_registry.py` (`PlotTypeSpec`, `PLOT_REGISTRY`) |
+| **Préréglages de style et palettes** | `spectroview/model/graphs/style_presets.py` (10 préréglages intégrés, résolution de palettes discrètes et continues) |
 | **Gestion des DataFrames** | `add_dataframe()`, `remove_dataframe()`, `select_dataframe()`, `refresh_dataframe()` |
 | **CRUD graphiques** | `create_graph()`, `get_graph()`, `update_graph()`, `delete_graph()` |
 | **Filtrage** | `apply_filters(df_name, filters)` — basé sur `pd.DataFrame.query()` |
@@ -121,9 +123,9 @@ Deux chemins de rendu existent :
 
 ### **`PlotRenderer` — Le moteur de tracé**
 
-**Fichiers** : `spectroview/view/components/graphs/v_plot_renderer.py` (composé avec `SpatialPlotMixin` et `WaferPlot` dans `v_plot_spatial.py`)
+**Fichiers** : `spectroview/view/components/graphs/v_plot_renderer.py` (composé avec `SpatialPlotMixin` + `WaferPlot` dans `v_plot_spatial.py`, `StatisticalPlotMixin` dans `v_plot_statistical.py` et `ScientificPlotMixin` dans `v_plot_scientific.py`)
 
-Séparé de `VGraph` par souci de maintenabilité, ce module encapsule le tracé Matplotlib pur pour tous les styles (ex. `_plot_scatter`, `_plot_histogram` et `WaferPlot`). Il reçoit une référence vers l'instance `VGraph` (`self.vg`) pour lire sa configuration et trace directement sur les `Axes` Matplotlib.
+Séparé de `VGraph` par souci de maintenabilité, ce module répartit les 20 styles de tracé via un dictionnaire adossé au registre (`PlotRenderer.render()`), sans aucune dépendance Seaborn. Il prend en charge les couleurs et libellés distincts multi-Y, la résolution unifiée des palettes discrètes/continues (`resolve_series_colors()`), les valeurs globales par défaut de trait/marqueur/opacité et les imports `scipy` paresseux dans les corps de fonctions.
 
 #### Normalisation des palettes
 
@@ -160,19 +162,32 @@ Cette fusion du style par défaut s'applique également à `_on_plot_multi_wafer
 
 ## **Styles de tracé**
 
-Chaque style de tracé correspond à une méthode `PlotRenderer._plot_*` dessinant directement avec des primitives Matplotlib (sans Seaborn) :
+Chaque style de tracé est acheminé via `PlotRenderer._dispatch` et `spectroview/model/graphs/plot_registry.py` vers des primitives Matplotlib pures (plus `scipy.stats`/`scipy.interpolate` paresseux si nécessaire) :
 
-| Style | Primitive Matplotlib | Support `hue` | Notes |
-|-------|----------------------|---------------|-------|
-| `point` | `ax.errorbar()` | ✓ Colonne Z | Moyennes par catégorie avec barres d'erreur ; option « Join » pour relier ; seul style doté d'une colonne Marker par série |
-| `scatter` | `ax.scatter()` | ✓ Colonne Z | Taille/bordure des marqueurs unifiées par défaut (voir case Unify) |
-| `box` | `ax.boxplot()` | ✓ Colonne Z | Support de palette ; largeur de boîte calculée d'après l'espacement catégoriel |
-| `bar` | `ax.bar()` | ✓ Colonne Z | Barres d'erreur optionnelles (sd / IC 95 %) |
-| `line` | `ax.plot()` | ✓ Colonne Z | Tracé linéaire standard |
-| `trendline` | ajustement `np.poly1d` + `ax.scatter()` / `ax.plot()` / `ax.fill_between()` | ✓ Colonne Z | Régression polynomiale avec ancrage possible, bande IC 95 % analytique et export des équations |
-| `histogram` | `ax.hist()` (+ `scipy.stats.gaussian_kde`) | ✓ Colonne Z | Nombre de classes personnalisable, courbe KDE optionnelle, barres pleines ou contour |
-| `wafer` | `WaferPlot` personnalisé (`ax.scatter()`) | — | Visualisation circulaire sur wafer avec sites de puces ; normalisation de palette (linéaire/log/centrée) |
-| `2Dmap` | `ax.imshow()` | — | Carte thermique rectangulaire via `pivot()` ; mêmes options de normalisation de palette que wafer |
+| Style | Primitive Matplotlib | Support `hue` / Multi-Y | Notes |
+|-------|----------------------|-------------------------|-------|
+| `point` | `ax.errorbar()` | ✓ Z `hue` / Multi-Y | Moyennes par catégorie avec barres d'erreur ; option « Join » ; colonne Marker par série |
+| `scatter` | `ax.scatter()` | ✓ Z `hue` / Multi-Y | Taille/bordure/forme de marqueur ; respecte `color_palette` et `series_alpha` |
+| `box` | `ax.boxplot()` | ✓ Z `hue` | Options `box_notch` et `box_show_fliers` |
+| `bar` | `ax.bar()` / `ax.barh()` | ✓ Z `hue` / Multi-Y | Prend en charge `bar_stacked`, `bar_horizontal`, `bar_width`, barres d'erreur |
+| `line` | `ax.plot()` | ✓ Z `hue` / Multi-Y | Couleurs/libellés multi-Y distincts, `line_width`, `line_style`, bande IC |
+| `trendline` | `np.poly1d` + `ax.scatter()` / `ax.plot()` | ✓ Z `hue` / Multi-Y | Options `trendline_show_ci`, `trendline_show_eq_box`, ancrage, table d'équations |
+| `histogram` | `ax.hist()` (+ `scipy.stats.gaussian_kde` paresseux) | ✓ Z `hue` | `hist_bins`, `hist_kde`, `hist_step`, `hist_density`, `hist_stacked`, `hist_cumulative` |
+| `wafer` | `WaferPlot` (`griddata` + `ax.imshow()`) | — | Carte circulaire sur wafer avec statistiques et `colormap_norm` |
+| `2Dmap` | `ax.imshow()` | — | Carte thermique régulière pivotée ; exige des paires `(X, Y)` uniques |
+| `line_scatter` | `ax.plot(..., marker=...)` | ✓ Z `hue` / Multi-Y | Combinaison trait et marqueurs |
+| `step` | `ax.step()` | ✓ Z `hue` / Multi-Y | `step_where` (`pre`/`mid`/`post`) et `step_fill` |
+| `errorbar` | `ax.errorbar()` | ✓ Z `hue` / Multi-Y | Colonnes explicites `yerr_col`/`xerr_col` ou repli statistique SD/SEM/CI95 |
+| `violin` | `ax.violinplot()` | ✓ Z `hue` | Violons groupés avec quartiles `violin_show_box` optionnels |
+| `kde` | `scipy.stats.gaussian_kde` paresseux | ✓ Z `hue` | Densité univariée lissée (`kde_fill`, `kde_bw_adjust`) avec garde sur données constantes |
+| `ecdf` | `ax.step(..., where='post')` | ✓ Z `hue` | Fonction de répartition empirique exacte sans classes (`ecdf_complementary`) |
+| `strip` | `ax.scatter()` + gigue déterministe | ✓ Z `hue` | Gigue horizontale à graine fixe (`strip_jitter`) |
+| `hist2d` | `ax.hist2d()` / `ax.hexbin()` | — | Classes 2D haute densité (`hist2d_bins`, `hist2d_mode`) |
+| `waterfall` | `ax.plot()` + décalage | ✓ Z `hue` / Multi-Y | Spectres empilés verticalement (`waterfall_offset`, `waterfall_fill`) |
+| `contour` | `ax.contour[f]` / `ax.tricontour[f]` | — | Grilles régulières et nuages `(X, Y, Z)` (`contour_levels`, `contour_filled`, `contour_labels`) |
+| `corr_matrix` | `ax.imshow()` | Sous-ensemble Multi-Y | Carte thermique annotée Pearson/Spearman/Kendall (`corr_method`, `corr_annotate`) |
+
+Préréglages de style intégrés (`spectroview/model/graphs/style_presets.py`) : `spectroview_light`, `spectroview_dark`, `publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe` et `dark_presentation`. Chaque préréglage contient strictement des clés `STYLE_FIELD_NAMES`.
 
 ### **Prise en charge multi-axes**
 

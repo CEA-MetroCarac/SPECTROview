@@ -51,8 +51,12 @@ class TestPlotStyleCoverage:
     for trendline/histogram, real wafer X/Y coordinates for wafer/2Dmap)."""
 
     def test_all_plot_styles_are_covered_by_this_test_class(self):
-        tested = {'point', 'scatter', 'box', 'bar', 'line', 'trendline',
-                  'histogram', 'wafer', '2Dmap'}
+        tested = {
+            'point', 'scatter', 'box', 'bar', 'line', 'trendline',
+            'histogram', 'wafer', '2Dmap',
+            'line_scatter', 'step', 'errorbar', 'violin', 'kde', 'ecdf',
+            'strip', 'hist2d', 'waterfall', 'contour', 'corr_matrix',
+        }
         assert tested == set(PLOT_STYLES)
 
     def test_point(self, vg, excel_df):
@@ -99,6 +103,61 @@ class TestPlotStyleCoverage:
         vg.plot(excel_df)
         # WaferPlot draws a filled contour/mesh -> at least one collection.
         assert len(vg.ax.collections) > 0 or len(vg.ax.images) > 0
+
+    def test_line_scatter(self, vg, excel_df):
+        _configure(vg, x="x0_Si", y=["ampli_Si"], z="Quadrant", plot_style="line_scatter")
+        vg.plot(excel_df)
+        assert len(vg.ax.get_lines()) > 0
+
+    def test_step(self, vg, excel_df):
+        _configure(vg, x="x0_Si", y=["ampli_Si"], plot_style="step")
+        vg.plot(excel_df)
+        assert len(vg.ax.get_lines()) > 0
+
+    def test_errorbar(self, vg, excel_df):
+        _configure(vg, x="Zone", y=["ampli_Si"], plot_style="errorbar")
+        vg.plot(excel_df)
+        assert len(vg.ax.get_lines()) > 0 or len(vg.ax.collections) > 0
+
+    def test_violin(self, vg, excel_df):
+        _configure(vg, x="Zone", y=["fwhm_Si"], plot_style="violin")
+        vg.plot(excel_df)
+        assert len(vg.ax.collections) > 0
+
+    def test_kde(self, vg, excel_df):
+        _configure(vg, x="fwhm_Si", y=[], plot_style="kde")
+        vg.plot(excel_df)
+        assert len(vg.ax.get_lines()) > 0
+
+    def test_ecdf(self, vg, excel_df):
+        _configure(vg, x="fwhm_Si", y=[], plot_style="ecdf")
+        vg.plot(excel_df)
+        assert len(vg.ax.get_lines()) > 0
+
+    def test_strip(self, vg, excel_df):
+        _configure(vg, x="Zone", y=["fwhm_Si"], plot_style="strip")
+        vg.plot(excel_df)
+        assert len(vg.ax.collections) > 0
+
+    def test_hist2d(self, vg, excel_df):
+        _configure(vg, x="x0_Si", y=["fwhm_Si"], plot_style="hist2d")
+        vg.plot(excel_df)
+        assert len(vg.ax.collections) > 0 or len(vg.ax.images) > 0
+
+    def test_waterfall(self, vg, excel_df):
+        _configure(vg, x="x0_Si", y=["ampli_Si", "area_Si"], plot_style="waterfall")
+        vg.plot(excel_df)
+        assert len(vg.ax.get_lines()) >= 2
+
+    def test_contour(self, vg, excel_df):
+        _configure(vg, x="X", y=["Y"], z="ampli_Si", plot_style="contour")
+        vg.plot(excel_df)
+        assert len(vg.ax.collections) > 0
+
+    def test_corr_matrix(self, vg, excel_df):
+        _configure(vg, x=None, y=["x0_Si", "fwhm_Si", "ampli_Si"], plot_style="corr_matrix")
+        vg.plot(excel_df)
+        assert len(vg.ax.images) > 0
 
     def test_2dmap(self, vg, excel_df):
         # 2Dmap pivots on (x, y), so needs unique coordinate pairs; the raw

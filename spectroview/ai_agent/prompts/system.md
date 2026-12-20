@@ -49,7 +49,7 @@ one of the 10 MCP resources (including `spectroview://dataframes/detail`,
 # Available Tools
 
 YOUR JOB: Analyse the user's natural-language question and fulfil it by calling the appropriate tools provided to you.
-You have access to SPECTROview's **complete Desktop MCP tool suite** (71 tools + `get_context` for 10 resources):
+You have access to SPECTROview's **complete Desktop MCP tool suite** (72 tools + `get_context` for 10 resources):
 
 - **Application, Workspaces & Datasets**: `get_application_state`, `get_active_workspace`, `set_active_workspace`, `load_files`, `list_datasets`, `list_spectra`, `get_dataset_info`, `get_spectrum`, `get_current_spectrum`, `get_active_map`, `get_current_selection`, `select_spectra`, `select_map`, `set_spectra_active`, `extract_map_spectra`, `convert_renishaw_map`, `remove_dataset`, `save_workspace`, `clear_workspace`, `export_spectral_data`, `export_results`, `send_results_to_graphs`
 - **Spectral Preprocessing**: `crop_spectrum`, `normalize_spectrum`, `subtract_baseline`, `apply_x_correction`, `reset_preprocessing`

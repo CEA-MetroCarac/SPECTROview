@@ -11,7 +11,7 @@ autre port est sélectionné.
 ```mermaid
 flowchart TD
     GUI["Interface PySide6"] --> VM["ViewModels d'espaces de travail"]
-    CHAT["Chat IA intégré (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 outils, 10 ressources, 3 invites)"]
+    CHAT["Chat IA intégré (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (72 outils, 10 ressources, 3 invites)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["MCP Streamable HTTP local"] --> TOOLS["Outils FastMCP partagés (server.py)"]
@@ -86,7 +86,7 @@ l'application arrête le serveur.
 
 ## Outils
 
-Le profil bureau externe expose **71 outils** répartis en cinq domaines. Chaque
+Le profil bureau externe expose **72 outils** répartis en cinq domaines. Chaque
 outil applicatif retourne une enveloppe JSON prévisible :
 
 ```json
@@ -181,24 +181,28 @@ Modes de ligne de base pris en charge : `arpls`, `airpls`, `asls`, `modpoly`,
 
 ### Espace Graphs natif et export
 
-Les **9 styles natifs** sont pris en charge et validés via `MGraph` : `point`,
-`scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`.
-Chaque propriété mutable de `MGraph` est exposée via le patch typé
-`GraphPatch` (`other_properties`).
+Les **20 styles natifs** sont pris en charge et validés via `MGraph` et `plot_registry.py` :
+`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`,
+`2Dmap`, `line_scatter`, `step`, `errorbar`, `violin`, `kde`, `ecdf`, `strip`,
+`hist2d`, `waterfall`, `contour`, `corr_matrix`. Chaque propriété mutable de
+`MGraph` est exposée via le patch typé `GraphPatch` (`other_properties`), et
+**10 préréglages de style intégrés** peuvent être sélectionnés via `style_preset`
+ou appliqués à tous les graphiques ouverts via `apply_graph_style(graph_id="all", ...)`.
 
 | Outil | Objectif | Accès |
 |---|---|---|
+| `describe_graph_capabilities` | Découvrir les 20 types de tracés, exigences d'axes, 10 préréglages, palettes et schéma de personnalisation | Lecture |
 | `list_graphs` | Configurations complètes `MGraph` | Lecture |
 | `get_active_graph` | Configuration du graphique actif | Lecture |
-| `plot_graph` | Valider et créer un graphique natif (`wafer`/`2Dmap` exigent `z`) | Écriture |
+| `plot_graph` | Valider et créer un graphique natif (`x`/`y` optionnels pour styles unaires/matriciels ; `style_preset` optionnel) | Écriture |
 | `plot_graphs` | Créer un lot de graphiques et sauvegarder `recipe_name` en option | Écriture |
-| `update_graph` | Mise à jour partielle typée de tout champ mutable `MGraph` | Écriture |
+| `update_graph` | Mise à jour partielle typée de tout champ mutable `MGraph` plus `style_preset` optionnel | Écriture |
 | `duplicate_graph` | Dupliquer un graphique ouvert | Écriture |
 | `delete_graph` | Fermer les graphiques sélectionnés ou tous | Écriture destructive |
 | `undo_graph_action` | Annuler la dernière action dans Graphs | Écriture |
 | `redo_graph_action` | Rétablir la dernière action annulée | Écriture |
-| `list_graph_styles_and_recipes` | Modèles de style, recettes, préréglages revues, formats d'export | Lecture |
-| `apply_graph_style` | Appliquer un modèle de style ou réinitialiser | Écriture |
+| `list_graph_styles_and_recipes` | Préréglages intégrés, modèles de style, palettes, recettes, préréglages revues, formats d'export | Lecture |
+| `apply_graph_style` | Appliquer un préréglage, modèle, style source ou réinitialisation à un graphique, `'active'` ou `'all'` | Écriture |
 | `save_graph_style_template` | Sauvegarder le style d'un graphique | Écriture |
 | `save_plot_recipe` | Sauvegarder les graphiques ouverts comme recette | Écriture |
 | `apply_plot_recipe` | Appliquer une recette à un DataFrame | Écriture |
@@ -268,7 +272,7 @@ Les clients MCP externes (`LocalMCPRuntime`) et le chat IA intégré (`VMChat` +
 `VChatPanel`) partagent exactement la même fabrique `create_desktop_mcp_server`
 (`spectroview/ai_agent/config/servers.yaml`). Lorsque `Main` crée
 `VChatPanel`, il lui attache `self.application_api`, ce qui permet à
-`VMChatContext` de déléguer directement les 71 outils, 10 ressources (via
+`VMChatContext` de déléguer directement les 72 outils, 10 ressources (via
 `get_context`) et 3 invites à `SpectroviewApplicationAPI`. `MCPHub._submit()`
 alimente `QCoreApplication.processEvents()` lorsqu'il est appelé depuis le
 thread principal Qt afin d'éviter tout interblocage avec

@@ -1,6 +1,6 @@
 # 数据可视化（图表） { #data-visualization-graphs }
 
-`spectroview.api.graphs` 模块支持通过编程方式生成出版级高质量图表，为全部 9 种受支持的图表类型像素级复现 SPECTROview **图表** (Graphs) 工作区的原生视觉风格。该模块直接调用图形界面（GUI）中图表组件所使用的同一套底层渲染代码（无独立重实现，亦无近似简化），因此脚本绘制的图表与界面渲染结果完全一致——具有相同的颜色与标记循环序列、相同的 95% 置信区间（95% CI）计算方法，以及相同的箱线图、点图、趋势线、晶圆图和二维图谱样式。
+`spectroview.api.graphs` 模块支持通过编程方式生成出版级高质量图表，为全部 20 种受支持的图表类型像素级复现 SPECTROview **图表** (Graphs) 工作区的原生视觉风格。该模块直接调用图形界面（GUI）中图表组件所使用的同一套底层渲染代码（无独立重实现，亦无近似简化），因此脚本绘制的图表与界面渲染结果完全一致——具有相同的颜色与标记循环序列、相同的 95% 置信区间（95% CI）计算方法、相同的样式预设及相同的调色板解析。
 
 ---
 
@@ -93,6 +93,37 @@ graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude M
 
 ```python
 graphs.plot_wafer(df, x="X", y="Y", z="ampli_Si", wafer_size=300.0, show_stats=True)
+```
+
+---
+
+## 扩展的科学、统计与多变量图表 { #extended-scientific-statistical-multivariate-plots }
+
+新增的全部 11 种图表类型共用同一套 `PlotRenderer` 后端，并支持可选参数 `style_preset=` 与 `ax=`：
+
+```python
+from spectroview.api import graphs
+
+# Standard / spectroscopy
+graphs.plot_line_scatter(df, x="X", y=["Spec1", "Spec2"], style_preset="publication")
+graphs.plot_step(df, x="X", y="Spec1", where="mid", fill=True)
+graphs.plot_errorbar(df, x="X", y="Spec1", yerr_col="yerr", xerr_col="xerr")
+graphs.plot_waterfall(df, x="X", y=["Spec1", "Spec2"], fill=False)
+
+# Statistical / distribution
+graphs.plot_violin(df, x="Wafer", y="peak_1_fwhm", hue="Zone", show_box=True)
+graphs.plot_kde(df, x="peak_1_fwhm", hue="Wafer", fill=True, bw_adjust=1.0)
+graphs.plot_ecdf(df, x="peak_1_x0", hue="Wafer", complementary=False)
+graphs.plot_strip(df, x="Wafer", y="peak_1_fwhm", jitter=0.2)
+graphs.plot_hist2d(df, x="peak_1_x0", y="peak_1_fwhm", bins=30, mode="hexbin")
+
+# Spatial & multivariate
+graphs.plot_contour(df, x="X", y="Y", z="peak_1_x0", levels=12, filled=True, labels=True)
+graphs.plot_corr_matrix(df, columns=["peak_1_x0", "peak_1_fwhm", "peak_1_ampli"], method="spearman")
+
+# Discovery & built-in style presets
+types = graphs.list_plot_types()
+presets = graphs.list_style_presets()
 ```
 
 ---

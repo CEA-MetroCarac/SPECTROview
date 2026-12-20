@@ -24,11 +24,14 @@ from PySide6.QtWidgets import (
 )
 
 from spectroview.i18n import (
+    bind_combo_items,
     bind_header_labels,
     bind_text,
     bind_title,
     bind_tooltip,
+    combo_data_or_text,
     on_language_changed,
+    set_combo_by_data_or_text,
     tr,
 )
 from spectroview.view.components.customize_graph.common import (
@@ -37,7 +40,7 @@ from spectroview.view.components.customize_graph.common import (
 )
 from spectroview.view.theme import Icons
 
-_ERROR_BAR_STYLES = ("point", "line", "bar")
+_ERROR_BAR_STYLES = ("point", "line", "bar", "errorbar")
 
 
 class TabPlotStyles(QWidget):
@@ -205,6 +208,14 @@ class TabPlotStyles(QWidget):
         self._spin_ay.setEnabled(False)
         tl_layout.addWidget(self._anchor_grp)
 
+        self._cb_trendline_ci = QCheckBox()
+        bind_text(self._cb_trendline_ci, "Show 95% confidence band")
+        tl_layout.addWidget(self._cb_trendline_ci)
+
+        self._cb_trendline_eq_box = QCheckBox()
+        bind_text(self._cb_trendline_eq_box, "Show equation box on plot")
+        tl_layout.addWidget(self._cb_trendline_eq_box)
+
         eq_header_row = QHBoxLayout()
         lbl_eq = QLabel()
         bind_text(lbl_eq, "Fit Equation(s):")
@@ -271,7 +282,226 @@ class TabPlotStyles(QWidget):
         step_row.addStretch()
         hist_layout.addLayout(step_row)
 
+        hist_flags = QHBoxLayout()
+        self._cb_hist_density = QCheckBox()
+        bind_text(self._cb_hist_density, "Density")
+        hist_flags.addWidget(self._cb_hist_density)
+        self._cb_hist_stacked = QCheckBox()
+        bind_text(self._cb_hist_stacked, "Stacked")
+        hist_flags.addWidget(self._cb_hist_stacked)
+        self._cb_hist_cumulative = QCheckBox()
+        bind_text(self._cb_hist_cumulative, "Cumulative")
+        hist_flags.addWidget(self._cb_hist_cumulative)
+        hist_flags.addStretch()
+        hist_layout.addLayout(hist_flags)
+
         layout.addWidget(self._histogram_group)
+
+        # ───── Bar Options ─────
+        self._bar_group = QGroupBox()
+        bind_title(self._bar_group, "Bar Settings:")
+        bar_l = QHBoxLayout(self._bar_group)
+        self._cb_bar_stacked = QCheckBox()
+        bind_text(self._cb_bar_stacked, "Stacked")
+        bar_l.addWidget(self._cb_bar_stacked)
+        self._cb_bar_horizontal = QCheckBox()
+        bind_text(self._cb_bar_horizontal, "Horizontal")
+        bar_l.addWidget(self._cb_bar_horizontal)
+        lbl_bw = QLabel()
+        bind_text(lbl_bw, "Width:")
+        bar_l.addWidget(lbl_bw)
+        self._spin_bar_width = QDoubleSpinBox()
+        self._spin_bar_width.setRange(0.1, 1.5)
+        self._spin_bar_width.setSingleStep(0.1)
+        self._spin_bar_width.setValue(0.8)
+        bar_l.addWidget(self._spin_bar_width)
+        bar_l.addStretch()
+        layout.addWidget(self._bar_group)
+
+        # ───── Box Options ─────
+        self._box_group = QGroupBox()
+        bind_title(self._box_group, "Box Plot Settings:")
+        box_l = QHBoxLayout(self._box_group)
+        self._cb_box_notch = QCheckBox()
+        bind_text(self._cb_box_notch, "Notched median")
+        box_l.addWidget(self._cb_box_notch)
+        self._cb_box_fliers = QCheckBox()
+        bind_text(self._cb_box_fliers, "Show outliers")
+        self._cb_box_fliers.setChecked(True)
+        box_l.addWidget(self._cb_box_fliers)
+        box_l.addStretch()
+        layout.addWidget(self._box_group)
+
+        # ───── Violin Options ─────
+        self._violin_group = QGroupBox()
+        bind_title(self._violin_group, "Violin Settings:")
+        vio_l = QHBoxLayout(self._violin_group)
+        self._cb_violin_box = QCheckBox()
+        bind_text(self._cb_violin_box, "Show inner quartiles")
+        self._cb_violin_box.setChecked(True)
+        vio_l.addWidget(self._cb_violin_box)
+        vio_l.addStretch()
+        layout.addWidget(self._violin_group)
+
+        # ───── KDE Options ─────
+        self._kde_group = QGroupBox()
+        bind_title(self._kde_group, "Density (KDE) Settings:")
+        kde_l = QHBoxLayout(self._kde_group)
+        self._cb_kde_fill = QCheckBox()
+        bind_text(self._cb_kde_fill, "Fill under curve")
+        self._cb_kde_fill.setChecked(True)
+        kde_l.addWidget(self._cb_kde_fill)
+        lbl_bw_adj = QLabel()
+        bind_text(lbl_bw_adj, "Bandwidth scale:")
+        kde_l.addWidget(lbl_bw_adj)
+        self._spin_kde_bw = QDoubleSpinBox()
+        self._spin_kde_bw.setRange(0.1, 5.0)
+        self._spin_kde_bw.setSingleStep(0.1)
+        self._spin_kde_bw.setValue(1.0)
+        kde_l.addWidget(self._spin_kde_bw)
+        kde_l.addStretch()
+        layout.addWidget(self._kde_group)
+
+        # ───── ECDF Options ─────
+        self._ecdf_group = QGroupBox()
+        bind_title(self._ecdf_group, "ECDF Settings:")
+        ecdf_l = QHBoxLayout(self._ecdf_group)
+        self._cb_ecdf_comp = QCheckBox()
+        bind_text(self._cb_ecdf_comp, "Complementary (1 - F(x))")
+        ecdf_l.addWidget(self._cb_ecdf_comp)
+        ecdf_l.addStretch()
+        layout.addWidget(self._ecdf_group)
+
+        # ───── Strip Options ─────
+        self._strip_group = QGroupBox()
+        bind_title(self._strip_group, "Strip Settings:")
+        strip_l = QHBoxLayout(self._strip_group)
+        lbl_jit = QLabel()
+        bind_text(lbl_jit, "Jitter:")
+        strip_l.addWidget(lbl_jit)
+        self._spin_strip_jitter = QDoubleSpinBox()
+        self._spin_strip_jitter.setRange(0.0, 0.5)
+        self._spin_strip_jitter.setSingleStep(0.05)
+        self._spin_strip_jitter.setValue(0.2)
+        strip_l.addWidget(self._spin_strip_jitter)
+        strip_l.addStretch()
+        layout.addWidget(self._strip_group)
+
+        # ───── Step Options ─────
+        self._step_group = QGroupBox()
+        bind_title(self._step_group, "Step Settings:")
+        step_l = QHBoxLayout(self._step_group)
+        lbl_sw = QLabel()
+        bind_text(lbl_sw, "Alignment:")
+        step_l.addWidget(lbl_sw)
+        self._combo_step_where = QComboBox()
+        bind_combo_items(self._combo_step_where, [("Mid", "mid"), ("Pre", "pre"), ("Post", "post")])
+        step_l.addWidget(self._combo_step_where)
+        self._cb_step_fill = QCheckBox()
+        bind_text(self._cb_step_fill, "Fill under curve")
+        step_l.addWidget(self._cb_step_fill)
+        step_l.addStretch()
+        layout.addWidget(self._step_group)
+
+        # ───── Errorbar Explicit Columns ─────
+        self._errorbar_cols_group = QGroupBox()
+        bind_title(self._errorbar_cols_group, "Error Bar Columns:")
+        ebc_l = QHBoxLayout(self._errorbar_cols_group)
+        lbl_ye = QLabel()
+        bind_text(lbl_ye, "Y error:")
+        ebc_l.addWidget(lbl_ye)
+        self._combo_yerr_col = QComboBox()
+        ebc_l.addWidget(self._combo_yerr_col)
+        lbl_xe = QLabel()
+        bind_text(lbl_xe, "X error:")
+        ebc_l.addWidget(lbl_xe)
+        self._combo_xerr_col = QComboBox()
+        ebc_l.addWidget(self._combo_xerr_col)
+        self._cb_eb_connect = QCheckBox()
+        bind_text(self._cb_eb_connect, "Connect points")
+        self._cb_eb_connect.setChecked(True)
+        ebc_l.addWidget(self._cb_eb_connect)
+        ebc_l.addStretch()
+        layout.addWidget(self._errorbar_cols_group)
+
+        # ───── Waterfall Options ─────
+        self._waterfall_group = QGroupBox()
+        bind_title(self._waterfall_group, "Waterfall Settings:")
+        wf_l = QHBoxLayout(self._waterfall_group)
+        lbl_wfo = QLabel()
+        bind_text(lbl_wfo, "Offset (0 = auto):")
+        wf_l.addWidget(lbl_wfo)
+        self._spin_waterfall_offset = QDoubleSpinBox()
+        self._spin_waterfall_offset.setRange(0.0, 1e6)
+        self._spin_waterfall_offset.setDecimals(2)
+        wf_l.addWidget(self._spin_waterfall_offset)
+        self._cb_waterfall_fill = QCheckBox()
+        bind_text(self._cb_waterfall_fill, "Fill under curves")
+        wf_l.addWidget(self._cb_waterfall_fill)
+        wf_l.addStretch()
+        layout.addWidget(self._waterfall_group)
+
+        # ───── Hist2D Options ─────
+        self._hist2d_group = QGroupBox()
+        bind_title(self._hist2d_group, "2D Histogram Settings:")
+        h2_l = QHBoxLayout(self._hist2d_group)
+        lbl_h2b = QLabel()
+        bind_text(lbl_h2b, "Bins:")
+        h2_l.addWidget(lbl_h2b)
+        self._spin_hist2d_bins = QSpinBox()
+        self._spin_hist2d_bins.setRange(2, 500)
+        self._spin_hist2d_bins.setValue(30)
+        h2_l.addWidget(self._spin_hist2d_bins)
+        lbl_h2m = QLabel()
+        bind_text(lbl_h2m, "Mode:")
+        h2_l.addWidget(lbl_h2m)
+        self._combo_hist2d_mode = QComboBox()
+        bind_combo_items(self._combo_hist2d_mode, [("Rectangular", "rect"), ("Hexbin", "hexbin")])
+        h2_l.addWidget(self._combo_hist2d_mode)
+        h2_l.addStretch()
+        layout.addWidget(self._hist2d_group)
+
+        # ───── Contour Options ─────
+        self._contour_group = QGroupBox()
+        bind_title(self._contour_group, "Contour Settings:")
+        ct_l = QHBoxLayout(self._contour_group)
+        lbl_ctl = QLabel()
+        bind_text(lbl_ctl, "Levels:")
+        ct_l.addWidget(lbl_ctl)
+        self._spin_contour_levels = QSpinBox()
+        self._spin_contour_levels.setRange(2, 200)
+        self._spin_contour_levels.setValue(12)
+        ct_l.addWidget(self._spin_contour_levels)
+        self._cb_contour_filled = QCheckBox()
+        bind_text(self._cb_contour_filled, "Filled")
+        self._cb_contour_filled.setChecked(True)
+        ct_l.addWidget(self._cb_contour_filled)
+        self._cb_contour_labels = QCheckBox()
+        bind_text(self._cb_contour_labels, "Contour labels")
+        ct_l.addWidget(self._cb_contour_labels)
+        ct_l.addStretch()
+        layout.addWidget(self._contour_group)
+
+        # ───── Correlation Matrix Options ─────
+        self._corr_group = QGroupBox()
+        bind_title(self._corr_group, "Correlation Matrix Settings:")
+        cm_l = QHBoxLayout(self._corr_group)
+        lbl_cmm = QLabel()
+        bind_text(lbl_cmm, "Method:")
+        cm_l.addWidget(lbl_cmm)
+        self._combo_corr_method = QComboBox()
+        bind_combo_items(
+            self._combo_corr_method,
+            [("Pearson", "pearson"), ("Spearman", "spearman"), ("Kendall", "kendall")],
+        )
+        cm_l.addWidget(self._combo_corr_method)
+        self._cb_corr_annotate = QCheckBox()
+        bind_text(self._cb_corr_annotate, "Annotate values")
+        self._cb_corr_annotate.setChecked(True)
+        cm_l.addWidget(self._cb_corr_annotate)
+        cm_l.addStretch()
+        layout.addWidget(self._corr_group)
+
         layout.addStretch()
         on_language_changed(self, self._retranslate_error_bar_types)
 
@@ -374,6 +604,8 @@ class TabPlotStyles(QWidget):
         self._trendline_group.setVisible(is_trendline)
         if is_trendline:
             self._spin_order.setValue(getattr(gw, "trendline_order", 1))
+            self._cb_trendline_ci.setChecked(bool(getattr(gw, "trendline_show_ci", True)))
+            self._cb_trendline_eq_box.setChecked(bool(getattr(gw, "trendline_show_eq_box", False)))
             anchor_on = getattr(gw, "trendline_anchor_enabled", False)
             self._anchor_grp.setChecked(anchor_on)
             origin = getattr(gw, "trendline_anchor_origin", True)
@@ -392,6 +624,78 @@ class TabPlotStyles(QWidget):
             step = getattr(gw, "hist_step", False)
             self._rb_step.setChecked(step)
             self._rb_filled.setChecked(not step)
+            self._cb_hist_density.setChecked(bool(getattr(gw, "hist_density", False)))
+            self._cb_hist_stacked.setChecked(bool(getattr(gw, "hist_stacked", False)))
+            self._cb_hist_cumulative.setChecked(bool(getattr(gw, "hist_cumulative", False)))
+
+        # Extended adaptive groups
+        self._bar_group.setVisible(style == "bar")
+        if style == "bar":
+            self._cb_bar_stacked.setChecked(bool(getattr(gw, "bar_stacked", False)))
+            self._cb_bar_horizontal.setChecked(bool(getattr(gw, "bar_horizontal", False)))
+            self._spin_bar_width.setValue(float(getattr(gw, "bar_width", 0.8) or 0.8))
+
+        self._box_group.setVisible(style == "box")
+        if style == "box":
+            self._cb_box_notch.setChecked(bool(getattr(gw, "box_notch", False)))
+            self._cb_box_fliers.setChecked(bool(getattr(gw, "box_show_fliers", True)))
+
+        self._violin_group.setVisible(style == "violin")
+        if style == "violin":
+            self._cb_violin_box.setChecked(bool(getattr(gw, "violin_show_box", True)))
+
+        self._kde_group.setVisible(style == "kde")
+        if style == "kde":
+            self._cb_kde_fill.setChecked(bool(getattr(gw, "kde_fill", True)))
+            self._spin_kde_bw.setValue(float(getattr(gw, "kde_bw_adjust", 1.0) or 1.0))
+
+        self._ecdf_group.setVisible(style == "ecdf")
+        if style == "ecdf":
+            self._cb_ecdf_comp.setChecked(bool(getattr(gw, "ecdf_complementary", False)))
+
+        self._strip_group.setVisible(style == "strip")
+        if style == "strip":
+            self._spin_strip_jitter.setValue(float(getattr(gw, "strip_jitter", 0.2)))
+
+        self._step_group.setVisible(style == "step")
+        if style == "step":
+            set_combo_by_data_or_text(self._combo_step_where, getattr(gw, "step_where", "mid") or "mid")
+            self._cb_step_fill.setChecked(bool(getattr(gw, "step_fill", False)))
+
+        self._errorbar_cols_group.setVisible(style == "errorbar")
+        if style == "errorbar":
+            df = getattr(gw, "df", None)
+            cols = list(df.columns) if df is not None else []
+            for combo, attr in ((self._combo_yerr_col, "yerr_col"), (self._combo_xerr_col, "xerr_col")):
+                combo.blockSignals(True)
+                combo.clear()
+                combo.addItem(tr("None"), "")
+                for col in cols:
+                    combo.addItem(str(col), str(col))
+                set_combo_by_data_or_text(combo, getattr(gw, attr, None) or "")
+                combo.blockSignals(False)
+            self._cb_eb_connect.setChecked(bool(getattr(gw, "errorbar_connect", True)))
+
+        self._waterfall_group.setVisible(style == "waterfall")
+        if style == "waterfall":
+            self._spin_waterfall_offset.setValue(float(getattr(gw, "waterfall_offset", 0.0) or 0.0))
+            self._cb_waterfall_fill.setChecked(bool(getattr(gw, "waterfall_fill", False)))
+
+        self._hist2d_group.setVisible(style == "hist2d")
+        if style == "hist2d":
+            self._spin_hist2d_bins.setValue(int(getattr(gw, "hist2d_bins", 30) or 30))
+            set_combo_by_data_or_text(self._combo_hist2d_mode, getattr(gw, "hist2d_mode", "rect") or "rect")
+
+        self._contour_group.setVisible(style == "contour")
+        if style == "contour":
+            self._spin_contour_levels.setValue(int(getattr(gw, "contour_levels", 12) or 12))
+            self._cb_contour_filled.setChecked(bool(getattr(gw, "contour_filled", True)))
+            self._cb_contour_labels.setChecked(bool(getattr(gw, "contour_labels", False)))
+
+        self._corr_group.setVisible(style == "corr_matrix")
+        if style == "corr_matrix":
+            set_combo_by_data_or_text(self._combo_corr_method, getattr(gw, "corr_method", "pearson") or "pearson")
+            self._cb_corr_annotate.setChecked(bool(getattr(gw, "corr_annotate", True)))
 
     def apply_settings(self, replot: bool = False) -> dict:
         """Write controls back to graph widget, returning changed property dict."""
@@ -406,7 +710,7 @@ class TabPlotStyles(QWidget):
         gw.show_bar_plot_error_bar = self._cb_error_bar.isChecked()
         if style == "bar":
             gw.bar_error_bar_type = self.cbb_error_bar_type.currentData()
-        elif style in ("point", "line"):
+        elif style in ("point", "line", "errorbar"):
             gw.error_bar_type = self.cbb_error_bar_type.currentData()
         gw.error_bar_capsize = self.spin_error_bar_capsize.value()
 
@@ -419,18 +723,86 @@ class TabPlotStyles(QWidget):
             "error_bar_capsize": gw.error_bar_capsize,
         }
         if style == "bar":
+            gw.bar_stacked = self._cb_bar_stacked.isChecked()
+            gw.bar_horizontal = self._cb_bar_horizontal.isChecked()
+            gw.bar_width = self._spin_bar_width.value()
             props["bar_error_bar_type"] = gw.bar_error_bar_type
-        elif style in ("point", "line"):
+            props.update({"bar_stacked": gw.bar_stacked, "bar_horizontal": gw.bar_horizontal, "bar_width": gw.bar_width})
+        elif style in ("point", "line", "errorbar"):
             props["error_bar_type"] = gw.error_bar_type
+
+        if style == "box":
+            gw.box_notch = self._cb_box_notch.isChecked()
+            gw.box_show_fliers = self._cb_box_fliers.isChecked()
+            props.update({"box_notch": gw.box_notch, "box_show_fliers": gw.box_show_fliers})
+
+        if style == "violin":
+            gw.violin_show_box = self._cb_violin_box.isChecked()
+            props["violin_show_box"] = gw.violin_show_box
+
+        if style == "kde":
+            gw.kde_fill = self._cb_kde_fill.isChecked()
+            gw.kde_bw_adjust = self._spin_kde_bw.value()
+            props.update({"kde_fill": gw.kde_fill, "kde_bw_adjust": gw.kde_bw_adjust})
+
+        if style == "ecdf":
+            gw.ecdf_complementary = self._cb_ecdf_comp.isChecked()
+            props["ecdf_complementary"] = gw.ecdf_complementary
+
+        if style == "strip":
+            gw.strip_jitter = self._spin_strip_jitter.value()
+            props["strip_jitter"] = gw.strip_jitter
+
+        if style == "step":
+            gw.step_where = combo_data_or_text(self._combo_step_where) or "mid"
+            gw.step_fill = self._cb_step_fill.isChecked()
+            props.update({"step_where": gw.step_where, "step_fill": gw.step_fill})
+
+        if style == "errorbar":
+            ye = combo_data_or_text(self._combo_yerr_col)
+            xe = combo_data_or_text(self._combo_xerr_col)
+            gw.yerr_col = ye or None
+            gw.xerr_col = xe or None
+            gw.errorbar_connect = self._cb_eb_connect.isChecked()
+            props.update({"yerr_col": gw.yerr_col, "xerr_col": gw.xerr_col, "errorbar_connect": gw.errorbar_connect})
+
+        if style == "waterfall":
+            gw.waterfall_offset = self._spin_waterfall_offset.value()
+            gw.waterfall_fill = self._cb_waterfall_fill.isChecked()
+            props.update({"waterfall_offset": gw.waterfall_offset, "waterfall_fill": gw.waterfall_fill})
+
+        if style == "hist2d":
+            gw.hist2d_bins = self._spin_hist2d_bins.value()
+            gw.hist2d_mode = combo_data_or_text(self._combo_hist2d_mode) or "rect"
+            props.update({"hist2d_bins": gw.hist2d_bins, "hist2d_mode": gw.hist2d_mode})
+
+        if style == "contour":
+            gw.contour_levels = self._spin_contour_levels.value()
+            gw.contour_filled = self._cb_contour_filled.isChecked()
+            gw.contour_labels = self._cb_contour_labels.isChecked()
+            props.update({
+                "contour_levels": gw.contour_levels,
+                "contour_filled": gw.contour_filled,
+                "contour_labels": gw.contour_labels,
+            })
+
+        if style == "corr_matrix":
+            gw.corr_method = combo_data_or_text(self._combo_corr_method) or "pearson"
+            gw.corr_annotate = self._cb_corr_annotate.isChecked()
+            props.update({"corr_method": gw.corr_method, "corr_annotate": gw.corr_annotate})
 
         if style == "trendline":
             gw.trendline_order = self._spin_order.value()
+            gw.trendline_show_ci = self._cb_trendline_ci.isChecked()
+            gw.trendline_show_eq_box = self._cb_trendline_eq_box.isChecked()
             gw.trendline_anchor_enabled = self._anchor_grp.isChecked()
             gw.trendline_anchor_origin = self._rb_origin.isChecked()
             gw.trendline_anchor_x = self._spin_ax.value()
             gw.trendline_anchor_y = self._spin_ay.value()
             props.update({
                 "trendline_order": gw.trendline_order,
+                "trendline_show_ci": gw.trendline_show_ci,
+                "trendline_show_eq_box": gw.trendline_show_eq_box,
                 "trendline_anchor_enabled": gw.trendline_anchor_enabled,
                 "trendline_anchor_origin": gw.trendline_anchor_origin,
                 "trendline_anchor_x": gw.trendline_anchor_x,
@@ -441,10 +813,16 @@ class TabPlotStyles(QWidget):
             gw.hist_bins = self._spin_bins.value()
             gw.hist_kde = self._cb_kde.isChecked()
             gw.hist_step = self._rb_step.isChecked()
+            gw.hist_density = self._cb_hist_density.isChecked()
+            gw.hist_stacked = self._cb_hist_stacked.isChecked()
+            gw.hist_cumulative = self._cb_hist_cumulative.isChecked()
             props.update({
                 "hist_bins": gw.hist_bins,
                 "hist_kde": gw.hist_kde,
                 "hist_step": gw.hist_step,
+                "hist_density": gw.hist_density,
+                "hist_stacked": gw.hist_stacked,
+                "hist_cumulative": gw.hist_cumulative,
             })
 
         if replot:

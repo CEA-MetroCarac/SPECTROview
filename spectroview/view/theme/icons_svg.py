@@ -525,6 +525,81 @@ _SVG_TEMPLATES: dict[str, str] = {
         '<circle cx="13" cy="8" r="2"/>'
         '<circle cx="18" cy="12" r="2"/>'
     ),
+    "graph_line_scatter": (
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<path d="m7 15 5-6 4 4 4-6"/>'
+        '<circle cx="7" cy="15" r="1.5" fill="currentColor"/>'
+        '<circle cx="12" cy="9" r="1.5" fill="currentColor"/>'
+        '<circle cx="16" cy="13" r="1.5" fill="currentColor"/>'
+        '<circle cx="20" cy="7" r="1.5" fill="currentColor"/>'
+    ),
+    "graph_step": (
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<path d="M5 17h4v-5h4V8h4v6h3"/>'
+    ),
+    "graph_errorbar": (
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<line x1="9" x2="9" y1="7" y2="17"/>'
+        '<line x1="7" x2="11" y1="7" y2="7"/>'
+        '<line x1="7" x2="11" y1="17" y2="17"/>'
+        '<circle cx="9" cy="12" r="1.5" fill="currentColor"/>'
+        '<line x1="16" x2="16" y1="5" y2="14"/>'
+        '<line x1="14" x2="18" y1="5" y2="5"/>'
+        '<line x1="14" x2="18" y1="14" y2="14"/>'
+        '<circle cx="16" cy="9.5" r="1.5" fill="currentColor"/>'
+    ),
+    "graph_violin": (
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<path d="M10 6c2 2 2 4 0 6 2 2 2 4 0 6-2-2-2-4 0-6-2-2-2-4 0-6z"/>'
+        '<path d="M16 8c1.5 1.5 1.5 3 0 4.5 1.5 1.5 1.5 3 0 4.5-1.5-1.5-1.5-3 0-4.5-1.5-1.5-1.5-3 0-4.5z"/>'
+    ),
+    "graph_kde": (
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<path d="M5 19c3 0 4-12 7-12s4 12 7 12"/>'
+    ),
+    "graph_ecdf": (
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<path d="M5 19h3v-3h3v-3h3v-3h3V7h3"/>'
+    ),
+    "graph_strip": (
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<circle cx="9" cy="15" r="1.1" fill="currentColor"/>'
+        '<circle cx="10.5" cy="12" r="1.1" fill="currentColor"/>'
+        '<circle cx="8.5" cy="9" r="1.1" fill="currentColor"/>'
+        '<circle cx="16" cy="14" r="1.1" fill="currentColor"/>'
+        '<circle cx="17.5" cy="10" r="1.1" fill="currentColor"/>'
+        '<circle cx="15.5" cy="7" r="1.1" fill="currentColor"/>'
+    ),
+    "graph_hist2d": (
+        '<rect x="4" y="4" width="16" height="16"/>'
+        '<rect x="4" y="4" width="8" height="8" fill="currentColor" fill-opacity="0.25"/>'
+        '<rect x="12" y="4" width="8" height="8" fill="currentColor" fill-opacity="0.7"/>'
+        '<rect x="4" y="12" width="8" height="8" fill="currentColor" fill-opacity="0.5"/>'
+        '<rect x="12" y="12" width="8" height="8" fill="currentColor" fill-opacity="0.15"/>'
+    ),
+    "graph_waterfall": (
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<path d="M6 17h3l2-4 2 4h6"/>'
+        '<path d="M6 12h3l2-4 2 4h6"/>'
+        '<path d="M6 7h3l2-3 2 3h6"/>'
+    ),
+    "graph_contour": (
+        '<rect x="3" y="3" width="18" height="18" rx="1"/>'
+        '<ellipse cx="12" cy="12" rx="7" ry="5"/>'
+        '<ellipse cx="12" cy="12" rx="4" ry="2.8"/>'
+        '<circle cx="12" cy="12" r="1" fill="currentColor"/>'
+    ),
+    "graph_corr_matrix": (
+        '<rect x="4" y="4" width="5" height="5" fill="currentColor" fill-opacity="0.8"/>'
+        '<rect x="9.5" y="4" width="5" height="5" fill="currentColor" fill-opacity="0.3"/>'
+        '<rect x="15" y="4" width="5" height="5" fill="currentColor" fill-opacity="0.1"/>'
+        '<rect x="4" y="9.5" width="5" height="5" fill="currentColor" fill-opacity="0.3"/>'
+        '<rect x="9.5" y="9.5" width="5" height="5" fill="currentColor" fill-opacity="0.8"/>'
+        '<rect x="15" y="9.5" width="5" height="5" fill="currentColor" fill-opacity="0.4"/>'
+        '<rect x="4" y="15" width="5" height="5" fill="currentColor" fill-opacity="0.1"/>'
+        '<rect x="9.5" y="15" width="5" height="5" fill="currentColor" fill-opacity="0.4"/>'
+        '<rect x="15" y="15" width="5" height="5" fill="currentColor" fill-opacity="0.8"/>'
+    ),
 }
 
 # Aliases
@@ -539,6 +614,17 @@ _SVG_TEMPLATES["histogram"] = _SVG_TEMPLATES["graph_histogram"]
 _SVG_TEMPLATES["trendline"] = _SVG_TEMPLATES["graph_trendline"]
 _SVG_TEMPLATES["ai_chat"] = _SVG_TEMPLATES["sparkles"]
 _SVG_TEMPLATES["point"] = _SVG_TEMPLATES["graph_point"]
+_SVG_TEMPLATES["line_scatter"] = _SVG_TEMPLATES["graph_line_scatter"]
+_SVG_TEMPLATES["step"] = _SVG_TEMPLATES["graph_step"]
+_SVG_TEMPLATES["errorbar"] = _SVG_TEMPLATES["graph_errorbar"]
+_SVG_TEMPLATES["violin"] = _SVG_TEMPLATES["graph_violin"]
+_SVG_TEMPLATES["kde"] = _SVG_TEMPLATES["graph_kde"]
+_SVG_TEMPLATES["ecdf"] = _SVG_TEMPLATES["graph_ecdf"]
+_SVG_TEMPLATES["strip"] = _SVG_TEMPLATES["graph_strip"]
+_SVG_TEMPLATES["hist2d"] = _SVG_TEMPLATES["graph_hist2d"]
+_SVG_TEMPLATES["waterfall"] = _SVG_TEMPLATES["graph_waterfall"]
+_SVG_TEMPLATES["contour"] = _SVG_TEMPLATES["graph_contour"]
+_SVG_TEMPLATES["corr_matrix"] = _SVG_TEMPLATES["graph_corr_matrix"]
 _SVG_TEMPLATES["vline"] = _SVG_TEMPLATES["ann_vline"]
 _SVG_TEMPLATES["hline"] = _SVG_TEMPLATES["ann_hline"]
 _SVG_TEMPLATES["arrow"] = _SVG_TEMPLATES["ann_arrow"]

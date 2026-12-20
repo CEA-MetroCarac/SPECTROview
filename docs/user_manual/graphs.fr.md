@@ -30,9 +30,14 @@ ________
 
 1. Sélectionnez votre jeu de données cible dans la liste.
 2. Choisissez les colonnes appropriées pour les axes X, Y et Z à l'aide des menus déroulants.
-3. Sélectionnez le style de tracé souhaité (styles disponibles : `scatter`, `point`, `bar`, `box`, `line`, `trendline`, `histogram`, `2Dmap`, `wafer`).
-4. Définissez les libellés des axes, les limites et le diamètre de plaquette (*wafer*), le cas échéant.
-5. Cliquez sur **Add Plot** pour générer la visualisation.
+3. Sélectionnez le style de tracé souhaité parmi les **20 styles scientifiques pris en charge** :
+   - Standard : `point`, `scatter`, `line`, `line_scatter`, `bar`, `step`, `errorbar`
+   - Statistique : `box`, `violin`, `histogram`, `kde`, `ecdf`, `strip`, `hist2d`
+   - Spectroscopie et multivarié : `trendline`, `waterfall`, `corr_matrix`
+   - Spatial : `wafer`, `2Dmap`, `contour`
+4. Choisissez une palette continue (`viridis`, `plasma`, `inferno`, `magma`, `cividis`, `turbo`, `coolwarm`, `RdBu_r`, `PiYG`, `jet`, etc.) ou une palette discrète accessible (`okabe_ito`, `tol_bright`, `tol_muted`, `high_contrast`, `grayscale`, `publication_nature`, `tab10`, `Set2`, `Dark2`).
+5. Définissez les libellés des axes, les limites et le diamètre de plaquette (*wafer*), le cas échéant.
+6. Cliquez sur **Add Plot** pour générer la visualisation.
 
 <div align="center">
   <img src="../user_manual_images/Graphs/add_plot.gif" alt="Ajout d'un graphique" width="800"><br>
@@ -65,7 +70,7 @@ Un séparateur vertical marque le début des commandes propres au graphique acti
 | **Customize** | Ouvre la fenêtre Customize Graph Dialog pour le graphique actif (`Ctrl+E`, voir ci-dessous). |
 | **Copy** | Copie la figure du graphique actif dans le presse-papiers sous forme d'image (`Ctrl+C`). |
 | **Export** | Cliquez pour exporter le graphique actif vers un fichier. **Maintenez Ctrl + Clic** pour exporter simultanément tous les graphiques ouverts. |
-| **Style menu (🎨)** | Enregistrer/appliquer un style, copier/coller un style (`Ctrl+V` pour coller), réinitialiser par défaut ou définir le style courant comme style par défaut pour les nouveaux graphiques. |
+| **Style menu (🎨)** | Appliquer l'un des **10 préréglages de style intégrés** (`publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe`, `dark_presentation`, `spectroview_light`, `spectroview_dark`), **Appliquer le style à tous les graphiques**, enregistrer/appliquer des modèles personnalisés, copier/coller un style (`Ctrl+V` pour coller), réinitialiser par défaut ou définir le style courant comme style par défaut. |
 
 > **Remarque** : Les raccourcis `Ctrl+Z`, `Ctrl+Shift+Z`, `Ctrl+C`, `Ctrl+V` et `Ctrl+E` ci-dessus ne sont actifs que lorsque l'onglet **Graphs** est sélectionné — ils n'interfèrent donc pas avec les mêmes raccourcis ailleurs dans l'application (par exemple lors de la saisie dans un champ texte).
 
@@ -85,7 +90,7 @@ Vous pouvez modifier rapidement les **libellés** des axes et le **titre** du gr
 
 Pour une personnalisation avancée, cliquez sur le bouton **Customize** (⚙) afin d'ouvrir la boîte de dialogue **Customize Graph Dialog** (`Ctrl + E`). La fenêtre propose une interface moderne à deux volets similaire aux Paramètres, dotée d'une recherche globale instantanée sur toutes les options, d'une navigation par catégories à gauche et d'une mise en évidence automatique avec défilement vers l'option recherchée à travers sept catégories modulaires :
 
-- **General & Typography** : Thème de figure (Light/Dark), quadrillage, rotation des étiquettes de l'axe X, tailles de police (Title, Axis label, Tick label, Colorbar) et tri intelligent des données.
+- **General & Typography** : Sélecteur de préréglage de style intégré, thème de figure (Light/Dark), couleur d'arrière-plan, ratio d'aspect, épaisseur de bordure, marges, quadrillage avec style de trait/opacité/graduations cibles, rotation des étiquettes de l'axe X, famille et tailles de police (Title, Axis label, Tick label, Colorbar) et tri intelligent des données.
 - **Axes & Limits** : Limites des axes avec curseurs de plage interactifs (en haut), échelles principales X/Y/Z (Linear, Logarithmic, Symlog, Centered), types de données numérique/catégoriel, inversion des axes et plages d'axes interrompus (*broken axis*).
 - **Ticks & Spines** : Orientation des graduations, formats prédéfinis des étiquettes de graduation, graduations secondaires (Top, Bottom, Left, Right) et visibilité des bordures du cadre.
 - **Legend & Series** : Emplacement de la légende (à l'intérieur/extérieur), bordure, nombre de colonnes, titre, taille de police, transparence alpha, position, style global des marqueurs et tableau de personnalisation par série.

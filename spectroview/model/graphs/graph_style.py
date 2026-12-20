@@ -21,7 +21,7 @@ _NON_STYLE_FIELDS = frozenset({
     # Identity / which data this graph plots -- copying a "style" must
     # never repoint another graph at different data or columns.
     'graph_id', 'df_name', 'filters', 'plot_style',
-    'x', 'y', 'z', 'y2', 'y3', 'x2',
+    'x', 'y', 'z', 'y2', 'y3', 'x2', 'yerr_col', 'xerr_col',
     'x_as_numeric', 'y_as_numeric',
 
     # Text content that describes *this* data, not a reusable visual
@@ -96,7 +96,8 @@ RESTYLE_SAFE_FIELDS = frozenset({
     'plot_title', 'plot_subtitle', 'xlabel', 'ylabel',
     'title_fontsize', 'axis_label_fontsize',
     # Grid / ticks
-    'grid', 'minor_ticks_bottom', 'minor_ticks_left', 'minor_ticks_top', 'minor_ticks_right',
+    'grid', 'grid_linestyle', 'grid_alpha', 'grid_which',
+    'minor_ticks_bottom', 'minor_ticks_left', 'minor_ticks_top', 'minor_ticks_right',
     'tick_direction', 'tick_label_fontsize', 'tick_label_format',
     # Tick-label rotation
     'x_rot',
@@ -108,6 +109,7 @@ RESTYLE_SAFE_FIELDS = frozenset({
     'x_inverted', 'y_inverted',
     # Figure/axes chrome
     'figure_facecolor', 'spines_visible', 'figure_margins',
+    'font_family', 'axes_linewidth', 'aspect_ratio',
     # Legend box styling (position/frame/columns/title/font -- not the
     # per-series legend_properties list, see module note above)
     'legend_visible', 'legend_ncol', 'legend_frame', 'legend_alpha',

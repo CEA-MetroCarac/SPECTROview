@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from spectroview.i18n import tr
+from spectroview.model.graphs.style_presets import resolve_colormap_name
 
 # scipy is imported inside WaferPlot.plot() so `scipy.interpolate` stays off startup imports.
 
@@ -53,10 +54,25 @@ class SpatialPlotMixin:
     """Mixin providing 2D heatmap and wafer-map plotting for PlotRenderer."""
 
     def _apply_colorbar_fontsize(self, cbar):
-        """Apply the configured tick-label size to a wafer/2Dmap colorbar."""
+        """Apply the configured tick-label size to a spatial/density colorbar."""
         fs = getattr(self.vg, 'colorbar_fontsize', None)
         if cbar is not None and fs:
             cbar.ax.tick_params(labelsize=fs)
+
+    def _attach_colorbar(self, mappable, *, attr_name='_2dmap_colorbar', label=None):
+        """Create or replace a colorbar attached to ``self.vg.ax`` cleanly."""
+        old = getattr(self.vg.ax, attr_name, None)
+        if old is not None:
+            try:
+                old.remove()
+            except Exception:
+                pass
+        cbar = self.vg.ax.figure.colorbar(mappable, ax=self.vg.ax, orientation='vertical')
+        if label:
+            cbar.set_label(label)
+        self._apply_colorbar_fontsize(cbar)
+        setattr(self.vg.ax, attr_name, cbar)
+        return cbar
 
     def _plot_2dmap(self, df, y):
         """Plot 2D heatmap."""
@@ -82,32 +98,23 @@ class SpatialPlotMixin:
             getattr(self.vg, 'colormap_center', 0.0),
         )
         imshow_kwargs = dict(vmin=vmin, vmax=vmax) if norm is None else dict(norm=norm)
+        cmap = resolve_colormap_name(self.vg.color_palette, default='jet')
 
         heatmap = self.vg.ax.imshow(
             heatmap_data,
             aspect='equal',
             extent=[xmin, xmax, ymin, ymax],
-            cmap=self.vg.color_palette,
+            cmap=cmap,
             origin='lower',
             **imshow_kwargs,
         )
 
-        # Remove existing colorbar if present to prevent accumulation
-        if hasattr(self.vg.ax, '_2dmap_colorbar') and self.vg.ax._2dmap_colorbar is not None:
-            try:
-                self.vg.ax._2dmap_colorbar.remove()
-            except Exception:
-                pass
-
-        # Add new colorbar and store reference
-        self.vg.ax._2dmap_colorbar = self.vg.ax.figure.colorbar(
-            heatmap, ax=self.vg.ax, orientation='vertical'
-        )
-        self._apply_colorbar_fontsize(self.vg.ax._2dmap_colorbar)
+        self._attach_colorbar(heatmap, attr_name='_2dmap_colorbar', label=getattr(self.vg, 'zlabel', None))
 
     def _plot_wafer(self, df):
         """Plot wafer plot by creating an object of WaferPlot Class."""
         vmin, vmax = _clear_degenerate_zlim(self.vg.zmin, self.vg.zmax)
+        cmap = resolve_colormap_name(self.vg.color_palette, default='jet')
 
         wdf = WaferPlot()
         wdf.plot(
@@ -115,7 +122,7 @@ class SpatialPlotMixin:
             x=df[self.vg.x],
             y=df[self.vg.y[0]],
             z=df[self.vg.z],
-            cmap=self.vg.color_palette,
+            cmap=cmap,
             vmin=vmin,
             vmax=vmax,
             stats=self.vg.wafer_stats,

@@ -1,6 +1,6 @@
 # Data Visualization (Graphs)
 
-The `spectroview.api.graphs` module lets you programmatically generate publication-quality plots that pixel-for-pixel replicate the native aesthetic of the SPECTROview Graphs workspace, for all 9 supported plot styles. It delegates to the exact same rendering code the GUI's own Graphs widget uses (no separate re-implementation, no approximation), so scripted plots genuinely match what the GUI draws — same color/marker cycling, same 95% CI computation, same box/point/trendline/wafer/2D-map styling.
+The `spectroview.api.graphs` module lets you programmatically generate publication-quality plots that pixel-for-pixel replicate the native aesthetic of the SPECTROview Graphs workspace, for all 20 supported plot styles. It delegates to the exact same rendering code the GUI's own Graphs widget uses (no separate re-implementation, no approximation), so scripted plots genuinely match what the GUI draws — same color/marker cycling, same 95% CI computation, same style presets, and same palette resolution.
 
 ---
 
@@ -93,6 +93,37 @@ Interpolated heatmap over a circular wafer outline, with optional summary statis
 
 ```python
 graphs.plot_wafer(df, x="X", y="Y", z="ampli_Si", wafer_size=300.0, show_stats=True)
+```
+
+---
+
+## Extended Scientific, Statistical & Multivariate Plots
+
+All 11 additional plot types share the same `PlotRenderer` backend and accept optional `style_preset=` and `ax=`:
+
+```python
+from spectroview.api import graphs
+
+# Standard / spectroscopy
+graphs.plot_line_scatter(df, x="X", y=["Spec1", "Spec2"], style_preset="publication")
+graphs.plot_step(df, x="X", y="Spec1", where="mid", fill=True)
+graphs.plot_errorbar(df, x="X", y="Spec1", yerr_col="yerr", xerr_col="xerr")
+graphs.plot_waterfall(df, x="X", y=["Spec1", "Spec2"], fill=False)
+
+# Statistical / distribution
+graphs.plot_violin(df, x="Wafer", y="peak_1_fwhm", hue="Zone", show_box=True)
+graphs.plot_kde(df, x="peak_1_fwhm", hue="Wafer", fill=True, bw_adjust=1.0)
+graphs.plot_ecdf(df, x="peak_1_x0", hue="Wafer", complementary=False)
+graphs.plot_strip(df, x="Wafer", y="peak_1_fwhm", jitter=0.2)
+graphs.plot_hist2d(df, x="peak_1_x0", y="peak_1_fwhm", bins=30, mode="hexbin")
+
+# Spatial & multivariate
+graphs.plot_contour(df, x="X", y="Y", z="peak_1_x0", levels=12, filled=True, labels=True)
+graphs.plot_corr_matrix(df, columns=["peak_1_x0", "peak_1_fwhm", "peak_1_ampli"], method="spearman")
+
+# Discovery & built-in style presets
+types = graphs.list_plot_types()
+presets = graphs.list_style_presets()
 ```
 
 ---

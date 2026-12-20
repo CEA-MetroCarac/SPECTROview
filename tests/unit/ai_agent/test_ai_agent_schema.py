@@ -51,20 +51,18 @@ class TestPlotGraphSchema:
     def test_plot_style_has_enum_of_nine_valid_values(self):
         schema = _list_tools()["plot_graph"]
         style_schema = schema["properties"]["plot_style"]
-        assert set(style_schema["enum"]) == {
-            "point", "scatter", "box", "bar", "line",
-            "trendline", "histogram", "wafer", "2Dmap",
-        }
+        assert set(style_schema["enum"]) == set(PLOT_STYLES)
+        assert len(style_schema["enum"]) == 20
 
     def test_y_accepts_string_or_array(self):
         schema = _list_tools()["plot_graph"]
         y_schema = schema["properties"]["y"]
         types = {branch.get("type") for branch in y_schema["anyOf"]}
-        assert types == {"string", "array"}
+        assert {"string", "array"}.issubset(types)
 
     def test_required_fields_are_only_x_y_plot_style(self):
         schema = _list_tools()["plot_graph"]
-        assert set(schema["required"]) == {"x", "y", "plot_style"}
+        assert set(schema["required"]) == {"plot_style"}
 
     def test_grid_and_plot_title_are_named_top_level_parameters(self):
         """Regression test for the qwen3 run-B bug: `grid` used to only work

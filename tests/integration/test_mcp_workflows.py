@@ -314,16 +314,20 @@ class TestEndToEndWorkflows:
             hm = api.get_map_heatmap(x0_col, grid_size=15)
             assert hm["grid_size"] == 15
 
-            # Test ALL 9 native plot styles through MCP
+            # Test ALL 20 native plot styles through MCP
             plot_calls = []
             for style in PLOT_STYLES:
-                if style in ("wafer", "2Dmap"):
+                if style in ("wafer", "2Dmap", "contour"):
                     plot_calls.append(("plot_graph", {
                         "df_name": "map_fit", "x": "X", "y": "Y", "z": x0_col, "plot_style": style,
                     }))
-                elif style == "histogram":
+                elif style in ("histogram", "kde", "ecdf"):
                     plot_calls.append(("plot_graph", {
-                        "df_name": "map_fit", "x": x0_col, "y": x0_col, "plot_style": style,
+                        "df_name": "map_fit", "x": x0_col, "plot_style": style,
+                    }))
+                elif style == "corr_matrix":
+                    plot_calls.append(("plot_graph", {
+                        "df_name": "map_fit", "y": [x0_col, fwhm_col], "plot_style": style,
                     }))
                 else:
                     plot_calls.append(("plot_graph", {
@@ -335,7 +339,7 @@ class TestEndToEndWorkflows:
                 env = _parse_envelope(pr)
                 assert env["ok"] is True, f"Style {style} failed: {env}"
                 created_ids.append(env["result"]["graph_id"])
-            assert len(created_ids) == 9
+            assert len(created_ids) == len(PLOT_STYLES)
 
             # Style template save/apply + recipe save + export PNG/SVG/PDF + multipanel composition
             png_path = tmp_path / "single.png"

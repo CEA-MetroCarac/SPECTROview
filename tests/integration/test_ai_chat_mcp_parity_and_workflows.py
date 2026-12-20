@@ -1,7 +1,7 @@
 """End-to-end integration tests for Integrated AI Chat <-> External MCP parity.
 
 Verifies that SPECTROview's in-app AI Chat (``VMChat`` and ``VChatPanel``)
-discovers and executes the exact same 71-tool / 10-resource / 3-prompt Desktop
+discovers and executes the exact same 72-tool / 10-resource / 3-prompt Desktop
 MCP server catalog as external MCP clients, across all 7 supported providers
 and all 3 execution modes (Auto, Full, Simplified), and runs all 6 end-to-end
 natural-language scientific workflows against live ViewModels and real
@@ -185,7 +185,7 @@ class TestParityProvidersAndModes:
         chat_resources = {r.uri for r in vm.list_mcp_resources()}
         chat_prompts = {p.name for p in vm.list_mcp_prompts()}
 
-        assert len(ext_tools) == 71
+        assert len(ext_tools) == 72
         assert len(ext_resources) == 10
         assert len(ext_prompts) == 3
 
@@ -199,7 +199,7 @@ class TestParityProvidersAndModes:
     def test_all_72_schemas_valid_across_all_providers(self, live_chat_env):
         _, vm, *_ = live_chat_env
         tools = vm.list_mcp_tools()
-        assert len(tools) == 72
+        assert len(tools) == 73
 
         name_re = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
         for schema in tools:
@@ -210,9 +210,9 @@ class TestParityProvidersAndModes:
             assert fn["parameters"].get("type") == "object"
             assert isinstance(fn["parameters"].get("properties"), dict)
 
-        # Anthropic translation covers all 72 schemas
+        # Anthropic translation covers all 73 schemas
         ant = anthropic_tools(tools)
-        assert len(ant) == 72
+        assert len(ant) == 73
         for item in ant:
             assert name_re.match(item["name"])
             assert item["input_schema"]["type"] == "object"
@@ -251,8 +251,8 @@ class TestParityProvidersAndModes:
         assert "{workspaces_section}" not in prompt
 
         opts = vm._build_request_options()
-        assert opts["num_ctx"] >= 49152  # fits full 72-tool schema + prompt + history
-        assert len(vm.list_mcp_tools()) == 72
+        assert opts["num_ctx"] >= 49152  # fits full 73-tool schema + prompt + history
+        assert len(vm.list_mcp_tools()) == 73
 
     def test_vchat_panel_checks_anthropic_availability(self, live_chat_env, monkeypatch):
         panel, vm, *_ = live_chat_env
@@ -394,14 +394,25 @@ class TestIntegratedAIChatWorkflows:
             {"x": "fwhm_1", "plot_style": "histogram", "hist_bins": 5, "df_name": "plot_df"},
             {"x": "X", "y": "Y", "z": "x0_1", "plot_style": "wafer", "df_name": "plot_df"},
             {"x": "X", "y": "Y", "z": "fwhm_1", "plot_style": "2Dmap", "df_name": "plot_df"},
+            {"x": "X", "y": "x0_1", "plot_style": "line_scatter", "df_name": "plot_df"},
+            {"x": "X", "y": "x0_1", "plot_style": "step", "df_name": "plot_df"},
+            {"x": "Zone", "y": "fwhm_1", "plot_style": "errorbar", "df_name": "plot_df"},
+            {"x": "Zone", "y": "fwhm_1", "plot_style": "violin", "df_name": "plot_df"},
+            {"x": "fwhm_1", "plot_style": "kde", "df_name": "plot_df"},
+            {"x": "fwhm_1", "plot_style": "ecdf", "df_name": "plot_df"},
+            {"x": "Zone", "y": "fwhm_1", "plot_style": "strip", "df_name": "plot_df"},
+            {"x": "x0_1", "y": "fwhm_1", "plot_style": "hist2d", "df_name": "plot_df"},
+            {"x": "X", "y": ["x0_1", "fwhm_1"], "plot_style": "waterfall", "df_name": "plot_df"},
+            {"x": "X", "y": "Y", "z": "x0_1", "plot_style": "contour", "df_name": "plot_df"},
+            {"y": ["x0_1", "fwhm_1"], "plot_style": "corr_matrix", "df_name": "plot_df"},
         ]
 
         _, results, errors, _ = _drive(
             vm,
-            "Create all 9 native plot styles from plot_df.",
+            "Create all 20 native plot styles from plot_df.",
             [
                 ("", [_tc("s4_1", "plot_graphs", {"plots": batch})]),
-                ("Created all 9 native graphs.", []),
+                ("Created all 20 native graphs.", []),
             ],
         )
         assert not errors
@@ -409,7 +420,7 @@ class TestIntegratedAIChatWorkflows:
         assert results[0].already_applied is True
         # Because already_applied is True, VChatPanel will NOT re-create them a second time.
         graphs = api.list_graphs()
-        assert len(graphs) == 9
+        assert len(graphs) == len(PLOT_STYLES)
         created_styles = {g.get("plot_style") for g in graphs.values()}
         assert created_styles == set(PLOT_STYLES)
 

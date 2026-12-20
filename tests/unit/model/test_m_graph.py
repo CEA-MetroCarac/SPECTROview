@@ -42,6 +42,21 @@ ALL_SAVE_KEYS = {
     'colormap_norm', 'colormap_center',
     'inset_enabled', 'inset_bounds', 'inset_xmin', 'inset_xmax',
     'inset_ymin', 'inset_ymax', 'inset_show_zoom_indicator',
+    'grid_linestyle', 'grid_alpha', 'grid_which',
+    'font_family', 'axes_linewidth', 'aspect_ratio',
+    'line_width', 'line_style', 'series_alpha', 'scatter_marker',
+    'trendline_show_ci', 'trendline_show_eq_box',
+    'bar_stacked', 'bar_horizontal', 'bar_width',
+    'box_notch', 'box_show_fliers',
+    'hist_density', 'hist_stacked', 'hist_cumulative',
+    'step_where', 'step_fill',
+    'yerr_col', 'xerr_col', 'errorbar_connect',
+    'violin_show_box', 'kde_fill', 'kde_bw_adjust',
+    'ecdf_complementary', 'strip_jitter',
+    'hist2d_bins', 'hist2d_mode',
+    'waterfall_offset', 'waterfall_fill',
+    'contour_levels', 'contour_filled', 'contour_labels',
+    'corr_method', 'corr_annotate',
 }
 
 # A representative, non-default value for every customizable field, keyed by
@@ -97,6 +112,21 @@ CUSTOM_VALUES = {
     'inset_enabled': True, 'inset_bounds': [0.6, 0.6, 0.3, 0.3],
     'inset_xmin': 1.0, 'inset_xmax': 2.0, 'inset_ymin': 3.0, 'inset_ymax': 4.0,
     'inset_show_zoom_indicator': False,
+    'grid_linestyle': ':', 'grid_alpha': 0.3, 'grid_which': 'both',
+    'font_family': 'DejaVu Serif', 'axes_linewidth': 1.4, 'aspect_ratio': 'equal',
+    'line_width': 2.2, 'line_style': '--', 'series_alpha': 0.85, 'scatter_marker': 's',
+    'trendline_show_ci': False, 'trendline_show_eq_box': True,
+    'bar_stacked': True, 'bar_horizontal': True, 'bar_width': 0.65,
+    'box_notch': True, 'box_show_fliers': False,
+    'hist_density': True, 'hist_stacked': True, 'hist_cumulative': True,
+    'step_where': 'post', 'step_fill': True,
+    'yerr_col': 'fwhm_Si', 'xerr_col': 'x0_Si', 'errorbar_connect': False,
+    'violin_show_box': False, 'kde_fill': False, 'kde_bw_adjust': 1.5,
+    'ecdf_complementary': True, 'strip_jitter': 0.15,
+    'hist2d_bins': 25, 'hist2d_mode': 'hexbin',
+    'waterfall_offset': 10.0, 'waterfall_fill': True,
+    'contour_levels': 8, 'contour_filled': False, 'contour_labels': True,
+    'corr_method': 'spearman', 'corr_annotate': False,
 }
 
 
@@ -229,6 +259,16 @@ class TestMGraphSaveLoad:
         graph.color_palette = 'viridis'
         graph.load({'x': 'onlyX'})
         assert graph.color_palette == 'viridis'  # untouched, not reset to default
+
+    def test_legacy_v4_archive_missing_new_fields_loads_with_defaults(self):
+        legacy = {'graph_id': 3, 'df_name': 'sheet1', 'plot_style': 'scatter', 'x': 'X', 'y': ['Y']}
+        graph = MGraph()
+        graph.load(legacy)
+        assert graph.font_family is None
+        assert graph.grid_linestyle == '--'
+        assert graph.hist_density is False
+        assert graph.corr_method == 'pearson'
+        assert graph.waterfall_offset == 0.0
 
 
 class TestMGraphDisplayName:

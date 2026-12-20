@@ -16,6 +16,8 @@ from spectroview import (
 from spectroview.i18n import bind_text, bind_tooltip, on_language_changed
 from spectroview.view.theme import Icons, current_tokens
 from spectroview.model.graphs.m_graph import MGraph
+from spectroview.model.graphs.plot_registry import can_render_with_axes
+from spectroview.model.graphs.style_presets import STYLE_PRESET_NAMES
 from spectroview.viewmodel.common.export_utils import copy_fig_to_clb
 from spectroview.view.components.graphs.v_graph_annotations import GraphAnnotationMixin
 from spectroview.view.components.graphs.v_graph_axes import GraphAxesStyleMixin
@@ -195,6 +197,7 @@ class VGraph(GraphBreakInsetMixin, GraphAxesStyleMixin, GraphAnnotationMixin, QW
         _style_actions = [
             ("Save Style...", "save_template", Icons.save()),
             ("Apply Style...", "apply_template", Icons.check()),
+            ("Apply Style to All Graphs", "apply_to_all", Icons.styling()),
             ("Copy Style", "copy", Icons.copy()),
             ("Paste Style", "paste", Icons.paste()),
             ("Reset to Default", "reset", Icons.undo()),
@@ -207,6 +210,19 @@ class VGraph(GraphBreakInsetMixin, GraphAxesStyleMixin, GraphAnnotationMixin, QW
                 lambda checked=False, name=action_name: self.style_action_requested.emit(self.graph_id, name)
             )
             style_menu.addAction(action)
+        style_menu.addSeparator()
+        preset_menu = style_menu.addMenu("")
+        bind_text(preset_menu.menuAction(), "Built-in Presets")
+        for preset_name in STYLE_PRESET_NAMES:
+            preset_label = preset_name.replace("_", " ").title()
+            p_action = QAction(preset_label, self)
+            bind_text(p_action, preset_label)
+            p_action.triggered.connect(
+                lambda checked=False, pname=preset_name: self.style_action_requested.emit(
+                    self.graph_id, f"preset:{pname}"
+                )
+            )
+            preset_menu.addAction(p_action)
         self.btn_style_menu.setMenu(style_menu)
 
         # Create Customize button (Editing icon instead of gear)
@@ -374,7 +390,7 @@ class VGraph(GraphBreakInsetMixin, GraphAxesStyleMixin, GraphAnnotationMixin, QW
         if self.ax_x2:
             self.ax_x2.clear()
 
-        if df is not None and self.df_name is not None and self.x is not None and self.y is not None:
+        if df is not None and self.df_name is not None and can_render_with_axes(self.plot_style, self.x, self.y, self.z):
             self._plot_primary_axis(df)
             self._plot_secondary_axis(df)
             self._plot_tertiary_axis(df)

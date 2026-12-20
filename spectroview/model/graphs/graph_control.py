@@ -15,7 +15,7 @@ import copy
 import re
 import dataclasses
 import types
-from typing import Any, Dict, List, Literal, Mapping, Optional, Union, get_args, get_origin
+from typing import Annotated, Any, Dict, List, Literal, Mapping, Optional, Union, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 
@@ -56,6 +56,7 @@ class SeriesStyle(_StrictGraphObject):
     color: Optional[str] = None
     rgba: Optional[List[float]] = Field(default=None, min_length=4, max_length=4)
     linewidth: Optional[float] = Field(default=None, ge=0)
+    linestyle: Optional[Literal["-", "--", ":", "-.", "none"]] = None
     alpha: Optional[float] = Field(default=None, ge=0, le=1)
     zorder: Optional[float] = None
     marker_size: Optional[float] = Field(default=None, gt=0)
@@ -105,6 +106,7 @@ class GraphAnnotation(_StrictGraphObject):
     edgecolor: Optional[str] = None
     linestyle: Optional[str] = None
     linewidth: Optional[float] = Field(default=None, ge=0)
+    linestyle: Optional[Literal["-", "--", ":", "-.", "none"]] = None
     alpha: Optional[float] = Field(default=None, ge=0, le=1)
     ha: Optional[Literal["left", "center", "right"]] = None
     va: Optional[Literal["top", "center", "bottom", "baseline", "center_baseline"]] = None
@@ -118,9 +120,26 @@ _TYPE_OVERRIDES = {
     "plot_style": Literal[
         "point", "scatter", "box", "bar", "line",
         "trendline", "histogram", "wafer", "2Dmap",
+        "line_scatter", "step", "errorbar", "violin", "kde", "ecdf", "strip", "hist2d",
+        "waterfall", "contour", "corr_matrix",
     ],
     "xscale_mode": Literal["log", "symlog"],
     "yscale_mode": Literal["log", "symlog"],
+    "grid_linestyle": Literal["-", "--", ":", "-."],
+    "grid_which": Literal["major", "minor", "both"],
+    "grid_alpha": Annotated[float, Field(gt=0.0, le=1.0)],
+    "axes_linewidth": Annotated[float, Field(gt=0.0)],
+    "line_width": Annotated[float, Field(gt=0.0)],
+    "line_style": Literal["-", "--", ":", "-."],
+    "series_alpha": Annotated[float, Field(gt=0.0, le=1.0)],
+    "bar_width": Annotated[float, Field(gt=0.0, le=1.5)],
+    "step_where": Literal["pre", "mid", "post"],
+    "kde_bw_adjust": Annotated[float, Field(gt=0.0)],
+    "strip_jitter": Annotated[float, Field(ge=0.0, le=0.5)],
+    "hist2d_bins": Annotated[int, Field(ge=2, le=500)],
+    "hist2d_mode": Literal["rect", "hexbin"],
+    "contour_levels": Annotated[int, Field(ge=2, le=500)],
+    "corr_method": Literal["pearson", "spearman", "kendall"],
     "tick_direction": Literal["in", "out", "inout"],
     "figure_theme": Literal["light", "dark"],
     "colormap_norm": Literal["linear", "log", "centered"],
@@ -143,7 +162,10 @@ _TYPE_OVERRIDES = {
 _FIELD_DESCRIPTIONS = {
     "df_name": "Loaded DataFrame supplying this graph. Change only when intentionally repointing the graph.",
     "filters": "Complete filter list. Each item is {'expression': pandas query, 'state': boolean}.",
-    "plot_style": "Graph style: point, scatter, box, bar, line, trendline, histogram, wafer, or 2Dmap.",
+    "plot_style": (
+        "Graph style: point, scatter, box, bar, line, trendline, histogram, wafer, 2Dmap, "
+        "line_scatter, step, errorbar, violin, kde, ecdf, strip, hist2d, waterfall, contour, or corr_matrix."
+    ),
     "plot_width": "Graph subwindow width in screen pixels.",
     "plot_height": "Graph subwindow height in screen pixels.",
     "dpi": "On-screen Matplotlib figure DPI.",
@@ -183,7 +205,7 @@ _FIELD_DESCRIPTIONS = {
     ),
     "legend_bbox": "Dragged legend position [x, y] in axes coordinates; null restores automatic placement.",
     "legend_loc": "Named inside-axes legend position.",
-    "color_palette": "Matplotlib colormap/palette name used by grouped and spatial plots.",
+    "color_palette": "Colormap or discrete palette name (e.g. viridis, plasma, inferno, coolwarm, okabe_ito, tol_bright, grayscale, publication_nature).",
     "colormap_norm": "Spatial color normalization: linear, log, or centered.",
     "colormap_center": "Center value for centered spatial color normalization.",
     "axis_breaks": (
@@ -442,7 +464,7 @@ def _validate_columns(state: Mapping[str, Any], dataframe: Any) -> None:
         return
     available = set(getattr(dataframe, "columns", []))
     missing = []
-    for name in ("x", "z", "y2", "y3", "x2"):
+    for name in ("x", "z", "y2", "y3", "x2", "yerr_col", "xerr_col"):
         value = state.get(name)
         if value and value not in available:
             missing.append(value)

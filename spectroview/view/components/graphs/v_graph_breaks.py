@@ -1,6 +1,9 @@
 """Broken-axis layout and zoom-inset rendering mixin for VGraph."""
 
 
+from spectroview.model.graphs.plot_registry import can_render_with_axes
+
+
 class GraphBreakInsetMixin:
     """Mixin handling broken X/Y axis splitting and zoom-inset rendering."""
 
@@ -80,7 +83,7 @@ class GraphBreakInsetMixin:
                     pass
                 setattr(self, attr, None)
 
-        has_data = df is not None and self.df_name is not None and self.x is not None and self.y is not None
+        has_data = df is not None and self.df_name is not None and can_render_with_axes(self.plot_style, self.x, self.y, self.z)
 
         # Primary panel: the exact normal single-axes pipeline.
         if has_data:

@@ -30,9 +30,14 @@ ________
 
 1. Select your target dataset from the list.
 2. Choose the appropriate columns for the X, Y, and Z axes using the provided dropdown menus.
-3. Select your desired plot style (available styles: `scatter`, `point`, `bar`, `box`, `line`, `trendline`, `histogram`, `2Dmap`, `wafer`).
-4. Define your plot labels, axis limits, and wafer diameter dimensions (if applicable).
-5. Click **Add Plot** to generate the visualization.
+3. Select your desired plot style from all **20 supported scientific styles**:
+   - Standard: `point`, `scatter`, `line`, `line_scatter`, `bar`, `step`, `errorbar`
+   - Statistical: `box`, `violin`, `histogram`, `kde`, `ecdf`, `strip`, `hist2d`
+   - Spectroscopy & multivariate: `trendline`, `waterfall`, `corr_matrix`
+   - Spatial: `wafer`, `2Dmap`, `contour`
+4. Choose a continuous colormap (`viridis`, `plasma`, `inferno`, `magma`, `cividis`, `turbo`, `coolwarm`, `RdBu_r`, `PiYG`, `jet`, etc.) or discrete accessible palette (`okabe_ito`, `tol_bright`, `tol_muted`, `high_contrast`, `grayscale`, `publication_nature`, `tab10`, `Set2`, `Dark2`).
+5. Define your plot labels, axis limits, and wafer diameter dimensions (if applicable).
+6. Click **Add Plot** to generate the visualization.
 
 <div align="center">
   <img src="../user_manual_images/Graphs/add_plot.gif" alt="Adding a Plot" width="800"><br>
@@ -65,7 +70,7 @@ A vertical separator marks where the plot's own controls start — always aligne
 | **Customize** | Opens the Customize Graph Dialog for the active plot (`Ctrl+E`, see below). |
 | **Copy** | Copies the active plot's figure to the clipboard as an image (`Ctrl+C`). |
 | **Export** | Click to export the active plot to file. **Hold Ctrl + Click** to export every open plot at once instead. |
-| **Style menu (🎨)** | Save/apply a style, copy/paste style (`Ctrl+V` to paste), reset to default, or set the current style as the default for new plots. |
+| **Style menu (🎨)** | Apply any of **10 built-in style presets** (`publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe`, `dark_presentation`, `spectroview_light`, `spectroview_dark`), **Apply Style to All Graphs**, save/apply custom templates, copy/paste style (`Ctrl+V` to paste), reset to default, or set the current style as default for new plots. |
 
 > **Note**: `Ctrl+Z`, `Ctrl+Shift+Z`, `Ctrl+C`, `Ctrl+V`, and `Ctrl+E` above only work while the **Graphs** tab is the active tab — they won't interfere with the same shortcuts elsewhere in the app (e.g. typing in a text field).
 
@@ -85,7 +90,7 @@ You can quickly modify the **labels** of the axes and the **title** of the plot 
 
 For advanced customization, click the **Customize** button (⚙) to open the **Customize Graph Dialog** (`Ctrl + E`). The dialog features a modern Settings-like two-panel interface with real-time global search across all options, responsive left category navigation, and in-page option highlighting with automatic scroll-to-view across seven modular categories:
 
-- **General & Typography**: Figure theme (Light/Dark), Grid lines, X-axis label rotation, font sizes (Title, Axis label, Tick label, Colorbar), and intelligent data sorting.
+- **General & Typography**: Built-in style preset selector, Figure theme (Light/Dark), Background color, Aspect ratio, Border width, Margins, Grid lines with line style/opacity/target ticks, X-axis label rotation, Font family and sizes (Title, Axis label, Tick label, Colorbar), and intelligent data sorting.
 - **Axes & Limits**: Axis limits with interactive range sliders (on top), primary X/Y/Z scales (Linear, Logarithmic, Symlog, Centered), numerical/categorical data types, axis inversion, and broken axis ranges.
 - **Ticks & Spines**: Tick mark direction, tick label formatting presets, minor ticks (Top, Bottom, Left, Right), and spine frame border visibility.
 - **Legend & Series**: Legend box placement (inside/outside), borders, columns count, title, font size, alpha transparency, location, global marker styling, and left-aligned per-series styling table.

@@ -8,6 +8,7 @@ from spectroview.i18n import tr, tr_plural
 from spectroview.model.graphs.graph_style import apply_style_dict, default_style, extract_style
 from spectroview.model.graphs.m_plot_recipe_store import MPlotRecipeStore
 from spectroview.model.graphs.m_style_template_store import MStyleTemplateStore
+from spectroview.model.graphs.style_presets import get_style_preset
 from spectroview.view.components.customize_graph.customize_graph_dialog import CustomizeGraphDialog
 from spectroview.view.components.graphs.graph_commit import diff, snapshot
 from spectroview.view.components.graphs.v_export_dialog import VBatchExportDialog, VExportDialog
@@ -96,6 +97,22 @@ class GraphsActionsMixin:
             self._save_style_template(gw)
         elif action == "apply_template":
             self._apply_style_template_dialog(gw)
+        elif action == "apply_to_all":
+            self._apply_style_to_all_graphs(extract_style(vars(gw)), source_graph_id=graph_id)
+        elif action.startswith("preset:"):
+            preset_name = action.split(":", 1)[1]
+            try:
+                preset_style = get_style_preset(preset_name)
+            except KeyError:
+                self._show_notification(
+                    tr("Unknown style preset: {name}", name=preset_name),
+                    notification_type="warning",
+                )
+                return
+            self._apply_style_to_graph(gw, preset_style)
+            self._show_notification(
+                tr("Applied preset '{name}' to graph {gid}.", name=preset_name, gid=graph_id)
+            )
         elif action == "copy":
             self._copied_style = extract_style(vars(gw))
             self._show_notification(tr("Style copied from graph {gid}.", gid=graph_id))
@@ -146,6 +163,31 @@ class GraphsActionsMixin:
         if gw.df is not None:
             gw.plot(gw.df)
         gw.properties_changed.emit(gw.graph_id, applied)
+
+    def _apply_style_to_all_graphs(self, style: dict, *, source_graph_id=None) -> list:
+        """Apply `style` to every open graph in a single undo batch."""
+        target_ids = [gid for gid in self.vm.get_graph_ids() if gid in self.graph_widgets]
+        if not target_ids:
+            return []
+        self.vm.begin_undo_batch()
+        try:
+            for gid in target_ids:
+                gw = self.graph_widgets[gid][0]
+                applied = apply_style_dict(gw, style)
+                if gw.df is not None:
+                    gw.plot(gw.df)
+                gw.properties_changed.emit(gid, applied)
+        finally:
+            self.vm.end_undo_batch()
+        if source_graph_id is not None:
+            self._show_notification(
+                tr(
+                    "Applied style from graph {gid} to {count} open graph(s).",
+                    gid=source_graph_id,
+                    count=len(target_ids),
+                )
+            )
+        return target_ids
 
     def _on_recipe_applied(self, configs: list) -> None:
         """Apply every plot config in a saved recipe against the currently selected DataFrame."""

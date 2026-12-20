@@ -13,9 +13,11 @@ This file provides plotting-specific instructions for the SPECTROview AI Agent. 
 
 ### Required Fields for Each Plot
 
-- `x` — column name for the X axis (string)
-- `y` — column name for the primary Y axis (string or list of strings)
-- `plot_style` — one of: `point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap` (schema-validated — an invalid value is rejected)
+- `plot_style` — one of the 20 supported styles: `point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`, `line_scatter`, `step`, `errorbar`, `violin`, `kde`, `ecdf`, `strip`, `hist2d`, `waterfall`, `contour`, `corr_matrix` (schema-validated — call `describe_graph_capabilities` to inspect exact requirements and options)
+- `x` — column name for the X axis (optional for `corr_matrix`)
+- `y` — column name(s) for the primary Y axis (string or list of strings; optional for `histogram`, `kde`, `ecdf`, and `corr_matrix`)
+- `z` — required for `wafer`, `2Dmap`, and `contour`; optional hue/grouping column for other styles
+- `style_preset` — optional built-in scientific style preset (`spectroview_light`, `spectroview_dark`, `publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe`, `dark_presentation`) applied before explicit overrides
 
 ### Optional Fields — Leave Unset Unless Explicitly Requested
 
@@ -82,6 +84,11 @@ If the user requests multiple **distinct items** for spatial plots (e.g., "plot 
 
 Do NOT set `spines_visible` (or any spine/border styling) for a `wafer` plot. A wafer plot shows only the **left** spine by convention — the top/right/bottom borders are intentionally hidden and the application applies this automatically. Passing `spines_visible` yourself risks re-enabling all four borders and producing an incorrect wafer plot.
 
+## Discovering Capabilities & Harmonizing Styles
+
+- Call `describe_graph_capabilities()` (optionally with `plot_style=...`) to discover all 20 plot types, their required axes, plot-specific options, 10 built-in style presets, and discrete/continuous color palettes.
+- To apply one visual style across all open graphs in a single undoable step, call `apply_graph_style(graph_id="all", style_preset="publication")` (or `source_graph_id=1`).
+
 ## Updating Existing Graphs
 
 When the user wants to **modify** an existing graph (change axis limits, title, style, filters, color palette), call the `update_graph` tool. Do NOT use `plot_graph`.
@@ -114,7 +121,7 @@ When the user wants to close or delete graphs, call the `delete_graph` tool.
 
 # Constraints
 
-- Use EXACTLY these plot style strings: `point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`
+- Use EXACTLY these 20 plot style strings: `point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`, `line_scatter`, `step`, `errorbar`, `violin`, `kde`, `ecdf`, `strip`, `hist2d`, `waterfall`, `contour`, `corr_matrix`
 - NEVER add a `plot_title` unless the user explicitly requests one.
 - Do NOT add grid lines unless explicitly requested.
 - For multiple plots, ALWAYS prefer a single `plot_graphs` batch call instead of multiple separate tool calls.

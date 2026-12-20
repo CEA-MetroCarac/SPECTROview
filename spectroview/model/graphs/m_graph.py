@@ -82,10 +82,16 @@ class MGraph:
     # Visual properties
     x_rot: int = 0  # X-axis label rotation
     grid: bool = False
+    grid_linestyle: str = "--"             # '-', '--', ':', '-.'
+    grid_alpha: float = 0.5                # (0, 1]
+    grid_which: str = "major"              # major | minor | both
     tick_direction: Optional[str] = None   # in/out/inout; None = matplotlib's own default
     tick_label_format: Optional[str] = None  # e.g. "%.2f"; None = default ScalarFormatter
     x_inverted: bool = False
     y_inverted: bool = False
+    font_family: Optional[str] = None      # None = mplstyle default; e.g. 'DejaVu Sans', 'DejaVu Serif', 'monospace'
+    axes_linewidth: Optional[float] = None # None = mplstyle default; spine width in pt
+    aspect_ratio: Optional[str] = None     # None/'auto', 'equal', or positive float string e.g. '1.0'
     title_fontsize: int = 12       # matches mplstyle's axes.titlesize
     axis_label_fontsize: int = 12  # matches mplstyle's axes.labelsize
     tick_label_fontsize: int = 9   # matches mplstyle's x/ytick.labelsize
@@ -111,19 +117,32 @@ class MGraph:
     legend_alpha: float = 0.7  # matches the pre-existing hardcoded framealpha=0.7
     legend_loc: str = "best"   # inside-legend position; ignored when legend_outside is True
 
+    # Global series style defaults
+    line_width: Optional[float] = None     # None = renderer default (1.5)
+    line_style: str = "-"                  # '-', '--', ':', '-.'
+    series_alpha: Optional[float] = None   # None = renderer default (1.0 / plot-specific)
+    scatter_marker: str = "o"              # Global marker shape for scatter/marker styles
+
     # Plot-specific properties
-    color_palette: str = "jet"  # For wafer/2D maps
-    colormap_norm: str = "linear"  # linear/log/centered -- color-scale normalization for wafer/2Dmap
+    color_palette: str = "jet"  # Continuous colormap or discrete palette name
+    colormap_norm: str = "linear"  # linear/log/centered -- color-scale normalization for spatial/density maps
     colormap_center: float = 0.0   # vcenter for "centered" norm (e.g. 0 for diverging stress/strain data)
     wafer_size: float = 300.0  # Wafer diameter in mm
     wafer_stats: bool = True
     trendline_order: int = 1
     show_trendline_eq: bool = True
+    trendline_show_ci: bool = True
+    trendline_show_eq_box: bool = False
     trendline_anchor_enabled: bool = False
     trendline_anchor_origin: bool = True   # True=through (0,0), False=custom
     trendline_anchor_x: float = 0.0
     trendline_anchor_y: float = 0.0
     show_bar_plot_error_bar: bool = False
+    bar_stacked: bool = False
+    bar_horizontal: bool = False
+    bar_width: float = 0.8
+    box_notch: bool = False
+    box_show_fliers: bool = True
     error_bar_type: str = "ci95"       # none/sd/sem/ci95 -- point & line, shown unconditionally
     bar_error_bar_type: str = "sd"     # none/sd/sem/ci95 -- bar, only used when show_bar_plot_error_bar
     error_bar_capsize: float = 3.0
@@ -145,6 +164,30 @@ class MGraph:
     hist_bins: int = 20
     hist_kde: bool = False
     hist_step: bool = False
+    hist_density: bool = False
+    hist_stacked: bool = False
+    hist_cumulative: bool = False
+
+    # Extended scientific & statistical plot-specific options
+    step_where: str = "mid"            # pre | mid | post
+    step_fill: bool = False
+    yerr_col: Optional[str] = None     # Explicit Y error column for errorbar plot
+    xerr_col: Optional[str] = None     # Explicit X error column for errorbar plot
+    errorbar_connect: bool = True
+    violin_show_box: bool = True
+    kde_fill: bool = True
+    kde_bw_adjust: float = 1.0
+    ecdf_complementary: bool = False
+    strip_jitter: float = 0.2
+    hist2d_bins: int = 30
+    hist2d_mode: str = "rect"          # rect | hexbin
+    waterfall_offset: float = 0.0      # 0.0 = auto-compute offset from data span
+    waterfall_fill: bool = False
+    contour_levels: int = 12
+    contour_filled: bool = True
+    contour_labels: bool = False
+    corr_method: str = "pearson"       # pearson | spearman | kendall
+    corr_annotate: bool = True
 
     # Data sorting
     sort_data_enabled: bool = True   # Enable intelligent sorting

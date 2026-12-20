@@ -254,7 +254,7 @@ class TestSchemaCompactionAndErrorPersistence:
         hub = MCPHub(RecordingContext())
         try:
             tools = hub.list_tools()
-            assert len(tools) == 72
+            assert len(tools) == 73
             for tool in tools:
                 params = tool["function"]["parameters"]
                 assert params.get("type") == "object"

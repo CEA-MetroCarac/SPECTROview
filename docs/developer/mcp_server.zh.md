@@ -7,7 +7,7 @@ SPECTROview 可以将当前运行中的桌面应用程序状态及科学工作�
 ```mermaid
 flowchart TD
     GUI["PySide6 GUI"] --> VM["工作区 ViewModels"]
-    CHAT["内置 AI 对话 (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 个工具、10 个资源、3 个提示)"]
+    CHAT["内置 AI 对话 (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (72 个工具、10 个资源、3 个提示)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["本地 MCP Streamable HTTP"] --> TOOLS["共享 FastMCP 工具 (server.py)"]
@@ -62,7 +62,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 
 ## 工具列表 { #tools }
 
-外部桌面 MCP 配置文件共暴露 **71 个工具**，按五大领域分组。每个应用工具返回统一 JSON 封装：
+外部桌面 MCP 配置文件共暴露 **72 个工具**，按五大领域分组。每个应用工具返回统一 JSON 封装：
 
 ```json
 {"ok": true, "result": {}}
@@ -154,21 +154,22 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 
 ### 原生 Graphs 工作区与导出 { #native-graph-workspace-and-export }
 
-支持全部 **9 种原生绘图样式**：`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`。`MGraph` 的全部可变属性均通过类型化 `GraphPatch`（`other_properties`）暴露。
+支持全部 **20 种原生绘图样式**，并通过 `plot_registry.py` 与 `MGraph` 校验：`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`、`line_scatter`、`step`、`errorbar`、`violin`、`kde`、`ecdf`、`strip`、`hist2d`、`waterfall`、`contour`、`corr_matrix`。`MGraph` 的全部可变属性均通过类型化 `GraphPatch`（`other_properties`）暴露，且 **10 个内置样式预设** 可通过 `style_preset` 选择，或使用 `apply_graph_style(graph_id="all", ...)` 批量应用至全部已打开图表。
 
 | 工具 | 用途 | 权限 |
 |---|---|---|
+| `describe_graph_capabilities` | 发现全部 20 种图表类型、坐标轴要求、10 个样式预设、调色板及自定义 schema | 只读 |
 | `list_graphs` | 列出完整类型化 `MGraph` 配置 | 只读 |
 | `get_active_graph` | 获取当前活动图表配置 | 只读 |
-| `plot_graph` | 校验并创建原生图表（`wafer`/`2Dmap` 需提供 `z`） | 写入 |
+| `plot_graph` | 校验并创建原生图表（一元/矩阵样式的 `x`/`y` 可选；可选 `style_preset`） | 写入 |
 | `plot_graphs` | 批量创建图表，可选保存 `recipe_name` | 写入 |
-| `update_graph` | 对任意可变 `MGraph` 字段执行部分更新 | 写入 |
+| `update_graph` | 对任意可变 `MGraph` 字段执行部分更新，并可选传入 `style_preset` | 写入 |
 | `duplicate_graph` | 复制已有图表 | 写入 |
 | `delete_graph` | 关闭指定或全部图表 | 破坏性写入 |
 | `undo_graph_action` | 撤销 Graphs 最近操作 | 写入 |
 | `redo_graph_action` | 重做已撤销操作 | 写入 |
-| `list_graph_styles_and_recipes` | 列出样式模板、配方、期刊预设及导出格式 | 只读 |
-| `apply_graph_style` | 应用样式模板或重置为默认样式 | 写入 |
+| `list_graph_styles_and_recipes` | 列出内置预设、样式模板、调色板、配方、期刊预设及导出格式 | 只读 |
+| `apply_graph_style` | 将预设、模板、源图表样式或默认重置应用到单个图表、`'active'` 或 `'all'` | 写入 |
 | `save_graph_style_template` | 将当前图表样式保存为模板 | 写入 |
 | `save_plot_recipe` | 将当前图表保存为可复用绘图配方 | 写入 |
 | `apply_plot_recipe` | 将已保存配方应用到指定 DataFrame | 写入 |
@@ -229,7 +230,7 @@ HTTP/ASGI 线程从不直接读写 Qt 状态。`QtMainThreadDispatcher` 将调�
 
 ## 与现有 AI 对话的兼容性 { #existing-ai-chat-compatibility }
 
-外部 MCP 客户端（`LocalMCPRuntime`）与内置 AI 对话（`VMChat` + `VChatPanel`）共用同一个 `create_desktop_mcp_server` 工厂（`spectroview/ai_agent/config/servers.yaml`）。`Main` 创建 `VChatPanel` 时注入 `self.application_api`，因此 `VMChatContext` 将全部 71 个工具、10 个资源（通过 `get_context`）及 3 个工作流提示直接委派给 `SpectroviewApplicationAPI`。`MCPHub._submit()` 在 Qt 主线程调用期间驱动 `QCoreApplication.processEvents()` 以避免与 `QtMainThreadDispatcher` 死锁，且 `MAX_APP_AGENT_TURNS = 200`（可通过 `MSettings.get_ai_max_agent_turns()` 在 `50`–`1000` 间配置）支持完整的多步骤科研工作流。精简的六工具工厂 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的 DataFrame 单元测试使用。
+外部 MCP 客户端（`LocalMCPRuntime`）与内置 AI 对话（`VMChat` + `VChatPanel`）共用同一个 `create_desktop_mcp_server` 工厂（`spectroview/ai_agent/config/servers.yaml`）。`Main` 创建 `VChatPanel` 时注入 `self.application_api`，因此 `VMChatContext` 将全部 72 个工具、10 个资源（通过 `get_context`）及 3 个工作流提示直接委派给 `SpectroviewApplicationAPI`。`MCPHub._submit()` 在 Qt 主线程调用期间驱动 `QCoreApplication.processEvents()` 以避免与 `QtMainThreadDispatcher` 死锁，且 `MAX_APP_AGENT_TURNS = 200`（可通过 `MSettings.get_ai_max_agent_turns()` 在 `50`–`1000` 间配置）支持完整的多步骤科研工作流。精简的六工具工厂 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的 DataFrame 单元测试使用。
 
 ## 新增功能步骤 { #adding-a-capability }
 

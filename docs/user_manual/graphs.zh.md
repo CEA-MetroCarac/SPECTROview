@@ -30,9 +30,14 @@ ________
 
 1. 从列表中选择目标数据集。
 2. 使用提供的下拉菜单为 X、Y 和 Z 轴选择合适的数据列。
-3. 选择所需的图表类型（可选样式：**散点图** (scatter)、**点图** (point)、**柱状图** (bar)、**箱线图** (box)、**折线图** (line)、**趋势线** (trendline)、**直方图** (histogram)、**二维图谱** (2Dmap)、**晶圆图** (wafer)）。
-4. 设置图表标签、坐标轴范围以及晶圆直径尺寸（如适用）。
-5. 点击 **添加图表** (Add plot) 生成可视化图表。
+3. 从全部 **20 种受支持的科学图表样式**中选择所需类型：
+   - 标准图表：`point`、`scatter`、`line`、`line_scatter`、`bar`、`step`、`errorbar`
+   - 统计分布：`box`、`violin`、`histogram`、`kde`、`ecdf`、`strip`、`hist2d`
+   - 光谱与多变量：`trendline`、`waterfall`、`corr_matrix`
+   - 空间分布：`wafer`、`2Dmap`、`contour`
+4. 选择连续色标（`viridis`、`plasma`、`inferno`、`magma`、`cividis`、`turbo`、`coolwarm`、`RdBu_r`、`PiYG`、`jet` 等）或离散色盲友好调色板（`okabe_ito`、`tol_bright`、`tol_muted`、`high_contrast`、`grayscale`、`publication_nature`、`tab10`、`Set2`、`Dark2`）。
+5. 设置图表标签、坐标轴范围以及晶圆直径尺寸（如适用）。
+6. 点击 **添加图表** (Add plot) 生成可视化图表。
 
 <div align="center">
   <img src="../user_manual_images/Graphs/add_plot.gif" alt="添加图表" width="800"><br>
@@ -65,7 +70,7 @@ ______
 | **Customize** | 为当前活动图表打开 **Customize Graph Dialog**（`Ctrl+E`，详见下文）。 |
 | **复制** (Copy) | 将当前活动图表的图像复制到剪贴板（`Ctrl+C`）。 |
 | **Export** | 点击可将当前活动图表导出为文件。**按住 Ctrl 并点击** 可改为一次性导出所有已打开的图表。 |
-| **Style menu (🎨)** | 保存/应用样式、复制/粘贴样式（`Ctrl+V` 粘贴）、恢复默认样式，或将当前样式设为新建图表的默认样式。 |
+| **Style menu (🎨)** | 应用 **10 个内置样式预设**中的任意一种（`publication`、`minimal`、`classic_scientific`、`presentation`、`high_contrast`、`grayscale`、`colorblind_safe`、`dark_presentation`、`spectroview_light`、`spectroview_dark`），**将样式应用到全部图表**，保存/应用自定义模板，复制/粘贴样式（`Ctrl+V` 粘贴），恢复默认样式，或将当前样式设为新建图表的默认样式。 |
 
 > **注意**：上述 `Ctrl+Z`、`Ctrl+Shift+Z`、`Ctrl+C`、`Ctrl+V` 和 `Ctrl+E` 快捷键仅在 **图表** 标签页处于活动状态时生效，不会干扰应用程序其他位置（例如在文本框中输入内容时）的相同快捷键操作。
 
@@ -85,7 +90,7 @@ ______
 
 如需高级自定义，请点击 **Customize** 按钮（⚙）打开 **Customize Graph Dialog**（`Ctrl + E`）。该对话框采用类似现代化“设置”界面的双栏布局，支持跨所有选项的实时全局搜索、响应式的左侧类别导航，以及在七个模块化类别内对匹配选项自动高亮并滚动定位：
 
-- **常规与字体排版** (General & Typography)：图像主题（浅色/深色）、网格线、X 轴标签旋转、字号大小（标题、轴标签、刻度标签、色标）以及智能数据排序。
+- **常规与字体排版** (General & Typography)：内置样式预设选择器、图像主题（浅色/深色）、背景颜色、纵横比、边框宽度、页边距、带线型/透明度/目标刻度的网格线、X 轴标签旋转、字体族与字号大小（标题、轴标签、刻度标签、色标）以及智能数据排序。
 - **坐标轴与范围** (Axes & Limits)：带交互式范围滑块（位于顶部）的坐标轴范围、X/Y/Z 主刻度（线性、对数、对称对数、居中）、数值/分类数据类型、坐标轴反转以及断轴区间。
 - **Ticks & Spines**：刻度线方向、刻度标签格式预设、次刻度线（顶部、底部、左侧、右侧）以及坐标轴边框线（spines）的可见性。
 - **Legend & Series**：图例框放置位置（图内/图外）、边框、列数、标题、字号、透明度（alpha）、方位、全局标记样式，以及左对齐的逐系列样式配置表。

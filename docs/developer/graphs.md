@@ -43,6 +43,8 @@ Manages DataFrames, graph models, and the workspace's undo/redo history. Unlike 
 | Responsibility | Methods |
 |---------------|---------|
 | **DataFrame loading** | `load_dataframes(paths)` — Supports `.xlsx`, `.xls`, `.csv` |
+| **Plot styles** | `spectroview/model/graphs/plot_registry.py` (`PlotTypeSpec`, `PLOT_REGISTRY`) |
+| **Style presets & palettes** | `spectroview/model/graphs/style_presets.py` (10 built-in presets, discrete + continuous palette resolution) |
 | **DataFrame management** | `add_dataframe()`, `remove_dataframe()`, `select_dataframe()`, `refresh_dataframe()` |
 | **Graph CRUD** | `create_graph()`, `get_graph()`, `update_graph()`, `delete_graph()` |
 | **Filtering** | `apply_filters(df_name, filters)` — `pd.DataFrame.query()` based |
@@ -133,9 +135,9 @@ Two rendering paths:
 
 ### **`PlotRenderer` — The Plotting Engine**
 
-**Files**: `spectroview/view/components/graphs/v_plot_renderer.py` (composed with `SpatialPlotMixin` and `WaferPlot` in `v_plot_spatial.py`)
+**Files**: `spectroview/view/components/graphs/v_plot_renderer.py` (composed with `SpatialPlotMixin` + `WaferPlot` in `v_plot_spatial.py`, `StatisticalPlotMixin` in `v_plot_statistical.py`, and `ScientificPlotMixin` in `v_plot_scientific.py`)
 
-Separated from `VGraph` for maintainability, this class encapsulates the pure Matplotlib rendering logic for all plot styles (e.g., `_plot_scatter`, `_plot_histogram`, and the `WaferPlot` class). It receives a reference to the `VGraph` instance (`self.vg`) to access configuration state (`self.vg.x`, `self.vg.plot_style`, etc.) and draws directly onto the Matplotlib `Axes`.
+Separated from `VGraph` for maintainability, this class dispatches all 20 plot styles through a registry-backed dictionary (`PlotRenderer.render()`), with zero Seaborn dependency. It supports multi-Y distinct colors and legend labels, unified discrete/continuous palette resolution (`resolve_series_colors()`), global line/marker/opacity defaults, and lazy `scipy` imports inside function bodies.
 
 #### Colormap Normalization
 
@@ -179,19 +181,32 @@ This same default-style merge applies to `_on_plot_multi_wafer()`; it deliberate
 
 ## **Plot Styles**
 
-Each plot style maps to a `PlotRenderer._plot_*` method that draws directly with Matplotlib primitives (no Seaborn):
+Each plot style maps via `PlotRenderer._dispatch` and `spectroview/model/graphs/plot_registry.py` to pure Matplotlib primitives (plus lazy `scipy.stats`/`scipy.interpolate` where needed):
 
-| Style | Matplotlib primitive | Hue Support | Notes |
-|-------|---------------------|-------------|-------|
-| `point` | `ax.errorbar()` | ✓ Z column | Plots per-category means with error bars; "Join" toggle connects them with a line; only style with a per-series Marker column |
-| `scatter` | `ax.scatter()` | ✓ Z column | Marker size/edge color unified across series by default (see Unify checkbox) |
-| `box` | `ax.boxplot()` | ✓ Z column | Palette support; box width derived from category spacing |
-| `bar` | `ax.bar()` | ✓ Z column | Optional error bars (sd/95% CI) |
-| `line` | `ax.plot()` | ✓ Z column | Standard line plot |
-| `trendline` | `np.poly1d` fit + `ax.scatter()` / `ax.plot()` / `ax.fill_between()` | ✓ Z column | Polynomial regression with custom zero-intercept anchoring, an analytical 95% CI band, and equation table export |
-| `histogram` | `ax.hist()` (+ `scipy.stats.gaussian_kde`) | ✓ Z column | Bins customization, optional KDE overlay, step outline vs. filled bars |
-| `wafer` | Custom `WaferPlot` (`ax.scatter()`) | — | Circular wafer visualization with die sites; colormap normalization (linear/log/centered) |
-| `2Dmap` | `ax.imshow()` | — | Rectangular heatmap via `pivot()`; same colormap normalization options as wafer |
+| Style | Matplotlib primitive | Hue / Multi-Y | Notes |
+|-------|---------------------|---------------|-------|
+| `point` | `ax.errorbar()` | ✓ Z hue / Multi-Y | Per-category means with error bars; Join toggle; per-series Marker column |
+| `scatter` | `ax.scatter()` | ✓ Z hue / Multi-Y | Marker size/edge/shape; respects `color_palette` & `series_alpha` |
+| `box` | `ax.boxplot()` | ✓ Z hue | Optional `box_notch` & `box_show_fliers` |
+| `bar` | `ax.bar()` / `ax.barh()` | ✓ Z hue / Multi-Y | Supports `bar_stacked`, `bar_horizontal`, `bar_width`, error bars |
+| `line` | `ax.plot()` | ✓ Z hue / Multi-Y | Distinct multi-Y colors/labels, `line_width`, `line_style`, CI band |
+| `trendline` | `np.poly1d` + `ax.scatter()` / `ax.plot()` | ✓ Z hue / Multi-Y | Optional `trendline_show_ci`, `trendline_show_eq_box`, anchor, eq table |
+| `histogram` | `ax.hist()` (+ lazy `scipy.stats.gaussian_kde`) | ✓ Z hue | `hist_bins`, `hist_kde`, `hist_step`, `hist_density`, `hist_stacked`, `hist_cumulative` |
+| `wafer` | `WaferPlot` (`griddata` + `ax.imshow()`) | — | Circular wafer map with stats and `colormap_norm` |
+| `2Dmap` | `ax.imshow()` | — | Pivoted regular heatmap; requires unique `(X, Y)` pairs |
+| `line_scatter` | `ax.plot(..., marker=...)` | ✓ Z hue / Multi-Y | Combined line and marker overlay |
+| `step` | `ax.step()` | ✓ Z hue / Multi-Y | `step_where` (`pre`/`mid`/`post`) and `step_fill` |
+| `errorbar` | `ax.errorbar()` | ✓ Z hue / Multi-Y | Explicit `yerr_col`/`xerr_col` or statistical SD/SEM/CI95 fallback |
+| `violin` | `ax.violinplot()` | ✓ Z hue | Grouped violins with optional `violin_show_box` quartiles |
+| `kde` | lazy `scipy.stats.gaussian_kde` | ✓ Z hue | Smooth univariate density (`kde_fill`, `kde_bw_adjust`) with constant-data guard |
+| `ecdf` | `ax.step(..., where='post')` | ✓ Z hue | Exact bin-free empirical CDF (`ecdf_complementary`) |
+| `strip` | `ax.scatter()` + seeded jitter | ✓ Z hue | Deterministic horizontal jitter (`strip_jitter`) |
+| `hist2d` | `ax.hist2d()` / `ax.hexbin()` | — | High-density 2D bins (`hist2d_bins`, `hist2d_mode`) |
+| `waterfall` | `ax.plot()` + offset | ✓ Z hue / Multi-Y | Vertically stacked spectra (`waterfall_offset`, `waterfall_fill`) |
+| `contour` | `ax.contour[f]` / `ax.tricontour[f]` | — | Regular grids and scattered `(X, Y, Z)` (`contour_levels`, `contour_filled`, `contour_labels`) |
+| `corr_matrix` | `ax.imshow()` | Multi-Y subset | Annotated Pearson/Spearman/Kendall heatmap (`corr_method`, `corr_annotate`) |
+
+Built-in style presets (`spectroview/model/graphs/style_presets.py`): `spectroview_light`, `spectroview_dark`, `publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe`, and `dark_presentation`. Every preset contains strictly `STYLE_FIELD_NAMES` keys.
 
 ### **Multi-Axis Support**
 

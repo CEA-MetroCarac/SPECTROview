@@ -11,13 +11,12 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from spectroview import PALETTE, PLOT_STYLES
+from spectroview import PLOT_STYLES
 from spectroview.model.graphs.graph_control import normalize_graph_patch
+from spectroview.model.graphs.style_presets import ALL_PALETTES
 
 VALID_PLOT_STYLES: frozenset[str] = frozenset(PLOT_STYLES)
-VALID_PALETTES: frozenset[str] = frozenset(PALETTE) | frozenset({
-    "tab10", "Set2", "Set3", "coolwarm", "RdBu", "inferno",
-})
+VALID_PALETTES: frozenset[str] = frozenset(ALL_PALETTES) | frozenset({"Set3", "RdBu"})
 
 # ---------------------------------------------------------------------------
 # Validation helpers

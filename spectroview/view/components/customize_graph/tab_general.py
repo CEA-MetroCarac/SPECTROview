@@ -5,12 +5,16 @@ from __future__ import annotations
 
 from typing import Optional
 
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
+    QColorDialog,
     QComboBox,
+    QDoubleSpinBox,
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -23,17 +27,21 @@ from spectroview.i18n import (
     bind_tooltip,
     combo_data_or_text,
     set_combo_by_data_or_text,
+    tr,
 )
+from spectroview.model.graphs.style_presets import STYLE_PRESET_NAMES, get_style_preset
 from spectroview.view.components.customize_graph.common import (
     create_scrollable_container,
     highlight_group_style,
 )
+from spectroview.view.components.customize_graph.spin_widgets import PlaceholderDoubleSpinBox
 from spectroview.view.theme import current_tokens
 
 _DEFAULT_TITLE_FONTSIZE = 12
 _DEFAULT_AXIS_LABEL_FONTSIZE = 12
 _DEFAULT_TICK_FONTSIZE = 9
 _DEFAULT_COLORBAR_FONTSIZE = 10
+_UNSET = -999999.0
 
 
 class TabGeneral(QWidget):
@@ -106,13 +114,158 @@ class TabGeneral(QWidget):
 
         theme_row.addStretch()
         display_layout.addLayout(theme_row)
+
+        # Style preset row
+        preset_row = QHBoxLayout()
+        lbl_preset = QLabel()
+        bind_text(lbl_preset, "Style preset:")
+        preset_row.addWidget(lbl_preset)
+        self._combo_style_preset = QComboBox()
+        preset_items = [("Custom / Keep current", "")] + [
+            (name.replace("_", " ").title(), name) for name in STYLE_PRESET_NAMES
+        ]
+        bind_combo_items(self._combo_style_preset, preset_items)
+        self._combo_style_preset.setMinimumWidth(160)
+        bind_tooltip(self._combo_style_preset, "Choose a built-in scientific style preset and click Apply Preset.")
+        preset_row.addWidget(self._combo_style_preset)
+        self._btn_apply_preset = QPushButton()
+        bind_text(self._btn_apply_preset, "Apply Preset")
+        bind_tooltip(self._btn_apply_preset, "Apply the selected built-in preset's theme, palette, fonts, grid, and line defaults.")
+        self._btn_apply_preset.clicked.connect(self._on_apply_preset_clicked)
+        preset_row.addWidget(self._btn_apply_preset)
+        preset_row.addStretch()
+        display_layout.addLayout(preset_row)
+
+        # Grid styling row
+        grid_style_row = QHBoxLayout()
+        lbl_gls = QLabel()
+        bind_text(lbl_gls, "Grid style:")
+        grid_style_row.addWidget(lbl_gls)
+        self._combo_grid_linestyle = QComboBox()
+        bind_combo_items(
+            self._combo_grid_linestyle,
+            [("Dashed (--)", "--"), ("Solid (-)", "-"), ("Dotted (:)", ":"), ("Dash-dot (-.)", "-.")],
+        )
+        grid_style_row.addWidget(self._combo_grid_linestyle)
+
+        lbl_ga = QLabel()
+        bind_text(lbl_ga, "Alpha:")
+        grid_style_row.addWidget(lbl_ga)
+        self._spin_grid_alpha = QDoubleSpinBox()
+        self._spin_grid_alpha.setRange(0.05, 1.0)
+        self._spin_grid_alpha.setSingleStep(0.05)
+        self._spin_grid_alpha.setDecimals(2)
+        self._spin_grid_alpha.setValue(0.5)
+        self._spin_grid_alpha.setMaximumWidth(65)
+        grid_style_row.addWidget(self._spin_grid_alpha)
+
+        lbl_gw = QLabel()
+        bind_text(lbl_gw, "Grid ticks:")
+        grid_style_row.addWidget(lbl_gw)
+        self._combo_grid_which = QComboBox()
+        bind_combo_items(
+            self._combo_grid_which,
+            [("Major", "major"), ("Minor", "minor"), ("Both", "both")],
+        )
+        grid_style_row.addWidget(self._combo_grid_which)
+        grid_style_row.addStretch()
+        display_layout.addLayout(grid_style_row)
+
+        # Background, spines linewidth, aspect ratio, margins
+        appear_row = QHBoxLayout()
+        lbl_bg = QLabel()
+        bind_text(lbl_bg, "Background:")
+        appear_row.addWidget(lbl_bg)
+        self._selected_facecolor = None
+        self._btn_facecolor = QPushButton()
+        bind_text(self._btn_facecolor, "Theme")
+        self._btn_facecolor.setFixedWidth(75)
+        self._btn_facecolor.clicked.connect(self._pick_facecolor)
+        appear_row.addWidget(self._btn_facecolor)
+        self._btn_clear_facecolor = QPushButton()
+        bind_text(self._btn_clear_facecolor, "Reset")
+        self._btn_clear_facecolor.setFixedWidth(52)
+        self._btn_clear_facecolor.clicked.connect(self._clear_facecolor)
+        appear_row.addWidget(self._btn_clear_facecolor)
+
+        appear_row.addSpacing(10)
+        lbl_aspect = QLabel()
+        bind_text(lbl_aspect, "Aspect:")
+        appear_row.addWidget(lbl_aspect)
+        self._combo_aspect_ratio = QComboBox()
+        bind_combo_items(
+            self._combo_aspect_ratio,
+            [("Auto", ""), ("Equal (1:1)", "equal"), ("Wide (0.75)", "0.75"), ("Tall (1.33)", "1.33")],
+        )
+        appear_row.addWidget(self._combo_aspect_ratio)
+        appear_row.addStretch()
+        display_layout.addLayout(appear_row)
+
+        chrome_row = QHBoxLayout()
+        lbl_axlw = QLabel()
+        bind_text(lbl_axlw, "Border width:")
+        chrome_row.addWidget(lbl_axlw)
+        self._spin_axes_linewidth = PlaceholderDoubleSpinBox(_UNSET, 1.0)
+        self._spin_axes_linewidth.setRange(_UNSET, 10.0)
+        self._spin_axes_linewidth.setDecimals(2)
+        self._spin_axes_linewidth.setSingleStep(0.1)
+        self._spin_axes_linewidth.setMaximumWidth(70)
+        chrome_row.addWidget(self._spin_axes_linewidth)
+
+        chrome_row.addSpacing(10)
+        lbl_mx = QLabel()
+        bind_text(lbl_mx, "Margin X:")
+        chrome_row.addWidget(lbl_mx)
+        self._spin_margin_x = QDoubleSpinBox()
+        self._spin_margin_x.setRange(0.0, 0.5)
+        self._spin_margin_x.setSingleStep(0.01)
+        self._spin_margin_x.setDecimals(2)
+        self._spin_margin_x.setValue(0.05)
+        self._spin_margin_x.setMaximumWidth(65)
+        chrome_row.addWidget(self._spin_margin_x)
+
+        lbl_my = QLabel()
+        bind_text(lbl_my, "Margin Y:")
+        chrome_row.addWidget(lbl_my)
+        self._spin_margin_y = QDoubleSpinBox()
+        self._spin_margin_y.setRange(0.0, 0.5)
+        self._spin_margin_y.setSingleStep(0.01)
+        self._spin_margin_y.setDecimals(2)
+        self._spin_margin_y.setValue(0.05)
+        self._spin_margin_y.setMaximumWidth(65)
+        chrome_row.addWidget(self._spin_margin_y)
+        chrome_row.addStretch()
+        display_layout.addLayout(chrome_row)
         layout.addWidget(self.grp_display)
 
         # ───── Typography & Font Sizes ─────
         self.grp_fonts = QGroupBox()
         bind_title(self.grp_fonts, "Typography & Font Sizes (pt):")
-        fonts_layout = QHBoxLayout(self.grp_fonts)
-        fonts_layout.setContentsMargins(8, 8, 8, 8)
+        fonts_outer = QVBoxLayout(self.grp_fonts)
+        fonts_outer.setContentsMargins(8, 8, 8, 8)
+        fonts_outer.setSpacing(6)
+
+        font_fam_row = QHBoxLayout()
+        lbl_ff = QLabel()
+        bind_text(lbl_ff, "Font family:")
+        font_fam_row.addWidget(lbl_ff)
+        self._combo_font_family = QComboBox()
+        bind_combo_items(
+            self._combo_font_family,
+            [
+                ("Default", ""),
+                ("Sans-serif (DejaVu Sans)", "DejaVu Sans"),
+                ("Serif (DejaVu Serif)", "DejaVu Serif"),
+                ("Monospace", "DejaVu Sans Mono"),
+                ("Arial", "Arial"),
+            ],
+        )
+        font_fam_row.addWidget(self._combo_font_family)
+        font_fam_row.addStretch()
+        fonts_outer.addLayout(font_fam_row)
+
+        fonts_layout = QHBoxLayout()
+        fonts_layout.setContentsMargins(0, 0, 0, 0)
         fonts_layout.setSpacing(8)
 
         tooltips_fonts = {
@@ -141,6 +294,7 @@ class TabGeneral(QWidget):
             fonts_layout.addWidget(spin)
 
         fonts_layout.addStretch()
+        fonts_outer.addLayout(fonts_layout)
         layout.addWidget(self.grp_fonts)
 
         # ───── Data Sorting ─────
@@ -185,6 +339,43 @@ class TabGeneral(QWidget):
         layout.addWidget(self._sorting_group)
         layout.addStretch()
 
+    def _pick_facecolor(self) -> None:
+        initial = QColor(self._selected_facecolor or "#FFFFFF")
+        color = QColorDialog.getColor(initial, self, tr("Select Figure Background Color"))
+        if color.isValid():
+            self._selected_facecolor = color.name()
+            self._update_facecolor_button()
+
+    def _clear_facecolor(self) -> None:
+        self._selected_facecolor = None
+        self._update_facecolor_button()
+
+    def _update_facecolor_button(self) -> None:
+        if self._selected_facecolor:
+            c = QColor(self._selected_facecolor)
+            text_col = "#000000" if c.lightness() > 140 else "#ffffff"
+            self._btn_facecolor.setText(self._selected_facecolor)
+            self._btn_facecolor.setStyleSheet(f"background-color: {c.name()}; color: {text_col};")
+        else:
+            self._btn_facecolor.setText(tr("Theme"))
+            self._btn_facecolor.setStyleSheet("")
+
+    def _on_apply_preset_clicked(self) -> None:
+        preset_name = combo_data_or_text(self._combo_style_preset)
+        if not preset_name:
+            return
+        try:
+            preset = get_style_preset(preset_name)
+        except KeyError:
+            return
+        gw = self.graph_widget
+        for key, value in preset.items():
+            setattr(gw, key, value)
+        gw.legend_properties = []
+        self.load_settings()
+        if getattr(gw, "df", None) is not None:
+            gw.plot(gw.df)
+
     def _on_sort_enabled_toggled(self, checked: bool) -> None:
         self._cbb_sort_by.setVisible(checked)
         if hasattr(self, "_lbl_sort_by"):
@@ -200,6 +391,20 @@ class TabGeneral(QWidget):
         )
         self._spin_xlabel_rotation.setValue(getattr(gw, "x_rot", 0))
         self._cb_grid.setChecked(getattr(gw, "grid", False))
+        set_combo_by_data_or_text(self._combo_grid_linestyle, getattr(gw, "grid_linestyle", "--") or "--")
+        self._spin_grid_alpha.setValue(float(getattr(gw, "grid_alpha", 0.5) if getattr(gw, "grid_alpha", None) is not None else 0.5))
+        set_combo_by_data_or_text(self._combo_grid_which, getattr(gw, "grid_which", "major") or "major")
+
+        self._selected_facecolor = getattr(gw, "figure_facecolor", None)
+        self._update_facecolor_button()
+        set_combo_by_data_or_text(self._combo_aspect_ratio, getattr(gw, "aspect_ratio", None) or "")
+        axes_lw = getattr(gw, "axes_linewidth", None)
+        self._spin_axes_linewidth.set_placeholder_value(0.8)
+        self._spin_axes_linewidth.setValue(float(axes_lw) if axes_lw is not None else _UNSET)
+        margins = getattr(gw, "figure_margins", None) or [0.05, 0.05]
+        self._spin_margin_x.setValue(float(margins[0]))
+        self._spin_margin_y.setValue(float(margins[1]))
+        set_combo_by_data_or_text(self._combo_font_family, getattr(gw, "font_family", None) or "")
 
         self._spin_title_fontsize.setValue(getattr(gw, "title_fontsize", None) or _DEFAULT_TITLE_FONTSIZE)
         self._spin_axis_label_fontsize.setValue(
@@ -225,6 +430,18 @@ class TabGeneral(QWidget):
         gw.figure_theme = combo_data_or_text(self._combo_figure_theme)
         gw.x_rot = self._spin_xlabel_rotation.value()
         gw.grid = self._cb_grid.isChecked()
+        gw.grid_linestyle = combo_data_or_text(self._combo_grid_linestyle)
+        gw.grid_alpha = self._spin_grid_alpha.value()
+        gw.grid_which = combo_data_or_text(self._combo_grid_which)
+
+        gw.figure_facecolor = self._selected_facecolor
+        aspect_val = combo_data_or_text(self._combo_aspect_ratio)
+        gw.aspect_ratio = aspect_val or None
+        axlw_val = self._spin_axes_linewidth.value()
+        gw.axes_linewidth = float(axlw_val) if axlw_val != _UNSET else None
+        gw.figure_margins = [self._spin_margin_x.value(), self._spin_margin_y.value()]
+        ff_val = combo_data_or_text(self._combo_font_family)
+        gw.font_family = ff_val or None
 
         gw.title_fontsize = self._spin_title_fontsize.value()
         gw.axis_label_fontsize = self._spin_axis_label_fontsize.value()
@@ -246,6 +463,14 @@ class TabGeneral(QWidget):
             "figure_theme": gw.figure_theme,
             "x_rot": gw.x_rot,
             "grid": gw.grid,
+            "grid_linestyle": gw.grid_linestyle,
+            "grid_alpha": gw.grid_alpha,
+            "grid_which": gw.grid_which,
+            "figure_facecolor": gw.figure_facecolor,
+            "aspect_ratio": gw.aspect_ratio,
+            "axes_linewidth": gw.axes_linewidth,
+            "figure_margins": gw.figure_margins,
+            "font_family": gw.font_family,
             "title_fontsize": gw.title_fontsize,
             "axis_label_fontsize": gw.axis_label_fontsize,
             "tick_label_fontsize": gw.tick_label_fontsize,

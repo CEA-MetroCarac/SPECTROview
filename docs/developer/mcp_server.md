@@ -10,7 +10,7 @@ at `http://127.0.0.1:8765/mcp` unless another port is selected.
 ```mermaid
 flowchart TD
     GUI["PySide6 GUI"] --> VM["Workspace ViewModels"]
-    CHAT["Integrated AI Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 tools, 10 resources, 3 prompts)"]
+    CHAT["Integrated AI Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (72 tools, 10 resources, 3 prompts)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Local MCP Streamable HTTP"] --> TOOLS["Shared FastMCP tools (server.py)"]
@@ -87,7 +87,7 @@ closing SPECTROview stops the endpoint.
 
 ## Tools
 
-The external desktop MCP profile exposes **71 tools** across five domains.
+The external desktop MCP profile exposes **72 tools** across five domains.
 Every desktop application tool returns a predictable JSON envelope:
 
 ```json
@@ -182,24 +182,28 @@ Supported baseline modes: `arpls`, `airpls`, `asls`, `modpoly`,
 
 ### Native Graph workspace and export
 
-All **9 native plot styles** are supported and validated against `MGraph`:
+All **20 native plot styles** are supported and validated against `MGraph` via `plot_registry.py`:
 `point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`,
-`2Dmap`. Every mutable `MGraph` customization field is exposed through the
-typed `GraphPatch` parameter (`other_properties`).
+`2Dmap`, `line_scatter`, `step`, `errorbar`, `violin`, `kde`, `ecdf`, `strip`,
+`hist2d`, `waterfall`, `contour`, `corr_matrix`. Every mutable `MGraph`
+customization field is exposed through the typed `GraphPatch` parameter
+(`other_properties`), and **10 built-in style presets** can be selected via
+`style_preset` or applied across all open graphs via `apply_graph_style(graph_id="all", ...)`.
 
 | Tool | Purpose | Access |
 |---|---|---|
+| `describe_graph_capabilities` | Discover all 20 plot types, axis requirements, 10 style presets, palettes, and customization schema | Read |
 | `list_graphs` | Complete typed `MGraph` configurations | Read |
 | `get_active_graph` | Active graph configuration | Read |
-| `plot_graph` | Validate and create a native graph (`wafer`/`2Dmap` require `z`) | Write |
+| `plot_graph` | Validate and create a native graph (`x`/`y` optional for unary/matrix styles; optional `style_preset`) | Write |
 | `plot_graphs` | Create a batch of graphs; optionally persist `recipe_name` | Write |
-| `update_graph` | Typed partial update covering every mutable `MGraph` field | Write |
+| `update_graph` | Typed partial update covering every mutable `MGraph` field plus optional `style_preset` | Write |
 | `duplicate_graph` | Clone an existing open graph | Write |
 | `delete_graph` | Close specified/all graphs | Destructive write |
 | `undo_graph_action` | Undo last Graphs workspace action | Write |
 | `redo_graph_action` | Redo last undone Graphs workspace action | Write |
-| `list_graph_styles_and_recipes` | Style templates, plot recipes, journal presets, export formats | Read |
-| `apply_graph_style` | Apply saved style template or reset to default | Write |
+| `list_graph_styles_and_recipes` | Built-in presets, saved style templates, palettes, plot recipes, journal presets, export formats | Read |
+| `apply_graph_style` | Apply preset, template, source graph style, or default reset to one graph, `'active'`, or `'all'` | Write |
 | `save_graph_style_template` | Save open graph styling as reusable template | Write |
 | `save_plot_recipe` | Save open graphs (or explicit configs) as plot recipe | Write |
 | `apply_plot_recipe` | Apply saved plot recipe to a DataFrame | Write |
@@ -270,7 +274,7 @@ Both external MCP clients (`LocalMCPRuntime`) and the integrated AI Chat
 (`VMChat` + `VChatPanel`) share the exact same `create_desktop_mcp_server`
 factory (`spectroview/ai_agent/config/servers.yaml`). When `Main` creates
 `VChatPanel`, it attaches `self.application_api`, so `VMChatContext` delegates
-all 71 tools, 10 resources (via `get_context`), and 3 workflow prompts directly
+all 72 tools, 10 resources (via `get_context`), and 3 workflow prompts directly
 to `SpectroviewApplicationAPI`. `MCPHub._submit()` pumps
 `QCoreApplication.processEvents()` when called from the Qt main thread so
 in-process tool calls never deadlock `QtMainThreadDispatcher`, and

@@ -7,6 +7,8 @@ from matplotlib.ticker import FormatStrFormatter, NullLocator
 
 from spectroview import DEFAULT_COLORS, DEFAULT_MARKERS
 from spectroview.i18n import tr
+from spectroview.model.graphs.plot_registry import PLOT_REGISTRY
+from spectroview.model.graphs.style_presets import resolve_series_colors
 from spectroview.viewmodel.common.ui_utils import show_alert
 
 
@@ -30,6 +32,7 @@ class GraphAxesStyleMixin:
                     label = text.get_text()
                     color = DEFAULT_COLORS[idx % len(DEFAULT_COLORS)]
                     marker = DEFAULT_MARKERS[idx % len(DEFAULT_MARKERS)] if DEFAULT_MARKERS else 'o'
+                    linestyle = None
 
                     # Read true color from the matplotlib handle
                     if idx < len(legend_handles):
@@ -71,15 +74,25 @@ class GraphAxesStyleMixin:
                                     marker = str(m)
                         except Exception:
                             pass
+                        try:
+                            if hasattr(handle, 'get_linestyle'):
+                                ls = handle.get_linestyle()
+                                if isinstance(ls, str) and ls in ('-', '--', ':', '-.', 'none'):
+                                    linestyle = ls
+                        except Exception:
+                            pass
 
                     rgba_color = list(mcolors.to_rgba(color))
-                    legend_properties.append({
+                    entry = {
                         'label': label,
                         'marker': marker,
                         'color': color,
                         'rgba': rgba_color
-                    })
-            elif self.plot_style not in ['2Dmap', 'wafer']:
+                    }
+                    if linestyle:
+                        entry['linestyle'] = linestyle
+                    legend_properties.append(entry)
+            elif not getattr(PLOT_REGISTRY.get(self.plot_style), 'supports_colormap', False):
                 color = DEFAULT_COLORS[0] if DEFAULT_COLORS else 'steelblue'
                 rgba_color = list(mcolors.to_rgba(color))
                 legend_properties.append({
@@ -118,54 +131,40 @@ class GraphAxesStyleMixin:
 
     def _plot_primary_axis(self, df):
         """Plots data on the primary axis based on the current plot style."""
-        # Determine number of hue categories
-        n_categories = df[self.z].nunique() if self.z and self.z in df.columns else 0
+        y_list = self.y if isinstance(self.y, list) else ([self.y] if self.y else [])
+        spec = PLOT_REGISTRY.get(self.plot_style)
+        has_hue = bool(spec and spec.supports_hue and self.z and self.z in df.columns)
+        n_hue = int(df[self.z].nunique()) if has_hue else 0
+        n_multi_y = len(y_list) if (spec and spec.supports_multi_y and not has_hue and len(y_list) > 1) else 0
+        n_series = n_hue if n_hue > 0 else (n_multi_y if n_multi_y > 0 else 1)
 
-        # Reset legend_properties if number of categories changed
-        if self.legend_properties and n_categories > 0 and len(self.legend_properties) != n_categories:
+        # Reset legend_properties if number of series changed
+        if self.legend_properties and n_series > 1 and len(self.legend_properties) != n_series:
             self.legend_properties = []
+
+        palette_name = getattr(self, 'color_palette', 'jet')
+        palette_colors = resolve_series_colors(palette_name, max(n_series, len(DEFAULT_COLORS)))
 
         if not self.legend_properties:
             markers = DEFAULT_MARKERS.copy()
-            colors = DEFAULT_COLORS.copy()
+            colors = palette_colors
         else:
-            markers = [str(prop['marker']) for prop in self.legend_properties]
-            colors = [str(prop['color']) for prop in self.legend_properties]
+            markers = [str(prop.get('marker', 'o')) for prop in self.legend_properties]
+            colors = [str(prop.get('color', palette_colors[i % len(palette_colors)]))
+                      for i, prop in enumerate(self.legend_properties)]
 
-        # Extend or trim colors/markers to match actual number of hue categories
-        if n_categories > 0:
-            # Extend by cycling through DEFAULT_COLORS/DEFAULT_MARKERS if needed
-            while len(colors) < n_categories:
+        # Extend or trim colors/markers to match actual number of series
+        if n_series > 0:
+            while len(colors) < n_series:
                 idx = len(colors)
-                colors.append(DEFAULT_COLORS[idx % len(DEFAULT_COLORS)])
+                colors.append(palette_colors[idx % len(palette_colors)])
                 markers.append(DEFAULT_MARKERS[idx % len(DEFAULT_MARKERS)])
-            # Trim if too many
-            colors = colors[:n_categories]
-            markers = markers[:n_categories]
+            if n_hue > 0:
+                colors = colors[:n_hue]
+                markers = markers[:n_hue]
 
-        for y in self.y:
-            c = colors[0] if colors else 'steelblue'
-
-            if self.plot_style == 'point':
-                self.renderer._plot_point(df, y, colors, markers, c)
-            elif self.plot_style == 'scatter':
-                self.renderer._plot_scatter(df, y, colors, c)
-            elif self.plot_style == 'box':
-                self.renderer._plot_box(df, y, colors, c)
-            elif self.plot_style == 'line':
-                self.renderer._plot_line(df, y, colors, c)
-            elif self.plot_style == 'bar':
-                self.renderer._plot_bar(df, y, colors, c)
-            elif self.plot_style == 'trendline':
-                self.renderer._plot_trendline(df, y, colors, c)
-            elif self.plot_style == 'histogram':
-                self.renderer._plot_histogram(df, colors)
-            elif self.plot_style == 'wafer':
-                self.renderer._plot_wafer(df)
-            elif self.plot_style == '2Dmap':
-                self.renderer._plot_2dmap(df, y)
-            else:
-                show_alert(tr("Unsupported plot style"))
+        if not self.renderer.render(df, self.plot_style, y_list, colors, markers):
+            show_alert(tr("Unsupported plot style"))
 
     def _set_legend(self):
         """Sets up and displays the legend for the plot."""
@@ -259,37 +258,39 @@ class GraphAxesStyleMixin:
         x_num = getattr(self, 'x_as_numeric', None)
         if x_num is not None:
             return bool(x_num)
-        if self.plot_style in ('wafer', '2Dmap'):
+        spec = PLOT_REGISTRY.get(self.plot_style)
+        if spec is None:
             return False
-        if self.plot_style in ('point', 'box', 'bar'):
+        if spec.x_axis_kind in ('spatial', 'categorical'):
             return False
-        if self.plot_style in ('scatter', 'line', 'trendline', 'histogram'):
-            if self.df is not None and self.x and self.x in self.df.columns:
-                num_vals = pd.to_numeric(self.df[self.x], errors='coerce')
-                return bool(len(num_vals) > 0 and num_vals.notna().sum() == len(num_vals))
+        if spec.x_axis_kind == 'numeric':
             return True
-        return False
+        if self.df is not None and self.x and self.x in self.df.columns:
+            num_vals = pd.to_numeric(self.df[self.x], errors='coerce')
+            return bool(len(num_vals) > 0 and num_vals.notna().sum() == len(num_vals))
+        return True
 
     def _is_y_numeric(self) -> bool:
         """Return True if Y axis represents numeric values, False otherwise."""
         y_num = getattr(self, 'y_as_numeric', None)
         if y_num is not None:
             return bool(y_num)
-        if self.plot_style in ('wafer', '2Dmap'):
+        spec = PLOT_REGISTRY.get(self.plot_style)
+        if spec is None:
             return False
-        if self.plot_style == 'histogram':
+        if spec.y_axis_kind == 'spatial':
+            return False
+        if spec.y_axis_kind == 'numeric':
             return True
-        if self.plot_style in ('scatter', 'line', 'trendline', 'point', 'box', 'bar'):
-            if self.df is not None and self.y:
-                y_cols = self.y if isinstance(self.y, list) else [self.y]
-                for col in y_cols:
-                    if col and col in self.df.columns:
-                        num_vals = pd.to_numeric(self.df[col], errors='coerce')
-                        if len(num_vals) == 0 or num_vals.notna().sum() != len(num_vals):
-                            return False
-                return True
+        if self.df is not None and self.y:
+            y_cols = self.y if isinstance(self.y, list) else [self.y]
+            for col in y_cols:
+                if col and col in self.df.columns:
+                    num_vals = pd.to_numeric(self.df[col], errors='coerce')
+                    if len(num_vals) == 0 or num_vals.notna().sum() != len(num_vals):
+                        return False
             return True
-        return False
+        return True
 
     def _resolve_minor_ticks(self, side: str) -> bool:
         """Resolve effective visibility of minor ticks on a given side ('bottom', 'left', 'top', 'right')."""
@@ -351,10 +352,20 @@ class GraphAxesStyleMixin:
             self.ax.grid(False)
             return
 
-        self.ax.grid(True, which='major', linestyle='--')
+        grid_ls = getattr(self, 'grid_linestyle', '--') or '--'
+        grid_alpha = float(getattr(self, 'grid_alpha', 0.5) if getattr(self, 'grid_alpha', None) is not None else 0.5)
+        grid_which = getattr(self, 'grid_which', 'major') or 'major'
 
-        if self.xlogscale or self.ylogscale:
-            self.ax.grid(True, which='minor', alpha=0.15, linestyle='--')
+        if grid_which == 'both':
+            self.ax.grid(True, which='major', linestyle=grid_ls, alpha=grid_alpha)
+            self.ax.grid(True, which='minor', linestyle=grid_ls, alpha=min(grid_alpha * 0.4, 0.3))
+        elif grid_which == 'minor':
+            self.ax.grid(False, which='major')
+            self.ax.grid(True, which='minor', linestyle=grid_ls, alpha=grid_alpha)
+        else:
+            self.ax.grid(True, which='major', linestyle=grid_ls, alpha=grid_alpha)
+            if self.xlogscale or self.ylogscale:
+                self.ax.grid(True, which='minor', alpha=min(0.15, grid_alpha * 0.3), linestyle=grid_ls)
 
     def _set_rotation(self):
         """Set rotation of the ticklabels of the x axis."""
@@ -453,7 +464,7 @@ class GraphAxesStyleMixin:
         if df is None:
             return
 
-        if self.xlogscale:
+        if self.xlogscale and self.x and self.x in df.columns:
             x_data = df[self.x]
             if np.issubdtype(x_data.dtype, np.number):
                 self.ax.set_xscale(self.xscale_mode if self.xscale_mode == 'symlog' else 'log')
@@ -462,7 +473,7 @@ class GraphAxesStyleMixin:
         elif reset_linear and self.ax.get_xscale() != 'linear':
             self.ax.set_xscale('linear')
 
-        if self.ylogscale and len(self.y) > 0:
+        if self.ylogscale and len(self.y) > 0 and self.y[0] in df.columns:
             y_data = df[self.y[0]]
             if np.issubdtype(y_data.dtype, np.number):
                 self.ax.set_yscale(self.yscale_mode if self.yscale_mode == 'symlog' else 'log')
@@ -536,38 +547,41 @@ class GraphAxesStyleMixin:
 
     def _set_labels(self):
         """Set titles and labels for axis and plot."""
+        spec = PLOT_REGISTRY.get(self.plot_style)
         if self.plot_style == 'wafer':
             if self.plot_title:
                 self.ax.set_title(self.plot_title)
             else:
                 self.ax.set_title(self._format_axis_label(self.z) if self.z else "")
             self.ax.tick_params(axis='x', labelbottom=False)
-        elif self.plot_style == '2Dmap':
+        elif self.plot_style in ('2Dmap', 'contour'):
             if self.plot_title:
                 self.ax.set_title(self.plot_title)
             else:
                 self.ax.set_title(self._format_axis_label(self.z) if self.z else "")
-            if self.xlabel:
-                self.ax.set_xlabel(self.xlabel)
-            else:
-                self.ax.set_xlabel(self._format_axis_label(self.x))
-            if self.ylabel:
-                self.ax.set_ylabel(self.ylabel)
-            else:
-                self.ax.set_ylabel(self._get_y_label_default(self.y))
+            self.ax.set_xlabel(self.xlabel or self._format_axis_label(self.x))
+            self.ax.set_ylabel(self.ylabel or self._get_y_label_default(self.y))
+        elif self.plot_style == 'corr_matrix':
+            self.ax.set_title(self.plot_title or tr("Correlation Matrix"))
+            self.ax.set_xlabel(self.xlabel or "")
+            self.ax.set_ylabel(self.ylabel or "")
+        elif self.plot_style == 'bar' and getattr(self, 'bar_horizontal', False):
+            self.ax.set_title(self.plot_title)
+            self.ax.set_xlabel(self.xlabel or self._get_y_label_default(self.y))
+            self.ax.set_ylabel(self.ylabel or self._format_axis_label(self.x))
         else:
             self.ax.set_title(self.plot_title)
-            if self.xlabel:
-                self.ax.set_xlabel(self.xlabel)
-            else:
-                self.ax.set_xlabel(self._format_axis_label(self.x))
+            self.ax.set_xlabel(self.xlabel or self._format_axis_label(self.x))
             if self.ylabel:
                 self.ax.set_ylabel(self.ylabel)
+            elif self.plot_style == 'histogram' and getattr(self, 'hist_density', False):
+                self.ax.set_ylabel(tr("Density"))
+            elif self.plot_style == 'histogram' and getattr(self, 'hist_cumulative', False):
+                self.ax.set_ylabel(tr("Cumulative"))
+            elif spec and spec.default_ylabel:
+                self.ax.set_ylabel(tr(spec.default_ylabel))
             else:
-                if self.plot_style == 'histogram':
-                    self.ax.set_ylabel(tr("Frequency"))
-                else:
-                    self.ax.set_ylabel(self._get_y_label_default(self.y))
+                self.ax.set_ylabel(self._get_y_label_default(self.y))
 
         # Applied once here rather than threading fontsize= into every
         # set_title/set_xlabel/set_ylabel call above.
@@ -626,9 +640,39 @@ class GraphAxesStyleMixin:
             self._subtitle_artist = None
 
         spines = self.spines_visible or {}
+        axes_lw = getattr(self, 'axes_linewidth', None)
         for side, visible in spines.items():
             if side in self.ax.spines:
                 self.ax.spines[side].set_visible(visible)
+        if axes_lw is not None:
+            for spine in self.ax.spines.values():
+                spine.set_linewidth(float(axes_lw))
+        else:
+            default_lw = plt.rcParams.get('axes.linewidth', 0.8)
+            for spine in self.ax.spines.values():
+                spine.set_linewidth(default_lw)
+
+        font_family = getattr(self, 'font_family', None)
+        if font_family:
+            self.ax.title.set_fontfamily(font_family)
+            self.ax.xaxis.label.set_fontfamily(font_family)
+            self.ax.yaxis.label.set_fontfamily(font_family)
+            if self._subtitle_artist is not None:
+                self._subtitle_artist.set_fontfamily(font_family)
+            for lbl in self.ax.get_xticklabels() + self.ax.get_yticklabels():
+                lbl.set_fontfamily(font_family)
+
+        aspect = getattr(self, 'aspect_ratio', None)
+        if aspect and self.plot_style not in ('2Dmap', 'corr_matrix'):
+            if aspect == 'equal':
+                self.ax.set_aspect('equal', adjustable='box')
+            elif aspect == 'auto':
+                self.ax.set_aspect('auto')
+            else:
+                try:
+                    self.ax.set_aspect(float(aspect), adjustable='box')
+                except (ValueError, TypeError):
+                    pass
 
         if self.figure_margins:
             x_margin, y_margin = self.figure_margins
@@ -644,12 +688,16 @@ class GraphAxesStyleMixin:
         """
         if self.plot_style == 'line':
             twin_ax.plot(x_vals, y_vals, color=color, label=series_label)
-        elif self.plot_style == 'point':
+        elif self.plot_style == 'line_scatter':
+            twin_ax.plot(x_vals, y_vals, color=color, marker=marker, label=series_label)
+        elif self.plot_style == 'step':
+            twin_ax.step(x_vals, y_vals, where=getattr(self, 'step_where', 'mid'), color=color, label=series_label)
+        elif self.plot_style in ('point', 'errorbar'):
             twin_ax.errorbar(
                 x_vals, y_vals,
                 fmt=marker, color=color, markeredgecolor='black',
                 markeredgewidth=1, capsize=3,
-                linestyle='-' if self.join_for_point_plot else 'none',
+                linestyle='-' if (self.join_for_point_plot or getattr(self, 'errorbar_connect', False)) else 'none',
                 label=series_label
             )
         elif self.plot_style == 'scatter':

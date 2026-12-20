@@ -138,8 +138,10 @@ def register_desktop_extensions(
 
     @mcp.resource("spectroview://capabilities")
     def capabilities_resource() -> str:
-        """Complete inventory of plot styles, fitting models, baseline modes, export formats, and presets."""
+        """Complete inventory of plot styles, style presets, palettes, fitting models, baseline modes, and export presets."""
         from spectroview import PLOT_STYLES
+        from spectroview.model.graphs.plot_registry import plot_capabilities_catalog
+        from spectroview.model.graphs.style_presets import ALL_PALETTES, DISCRETE_PALETTES, list_style_presets
         from spectroview.model.spectra.spectral_parameters import SPECTRAL_PARAMETERS
 
         fitting = application_result("list_fitting_models")
@@ -147,6 +149,12 @@ def register_desktop_extensions(
         return json.dumps(
             {
                 "plot_styles": list(PLOT_STYLES),
+                "plot_capabilities": plot_capabilities_catalog(),
+                "style_presets": list_style_presets(),
+                "color_palettes": {
+                    "all": list(ALL_PALETTES),
+                    "discrete": list(DISCRETE_PALETTES.keys()),
+                },
                 "spectral_parameters": list(SPECTRAL_PARAMETERS),
                 "fitting": fitting.get("result") if fitting.get("ok") else fitting,
                 "styles_and_recipes": styles.get("result") if styles.get("ok") else styles,
@@ -696,17 +704,36 @@ def register_desktop_extensions(
         )
 
     @mcp.tool(annotations=READ_ONLY)
+    def describe_graph_capabilities(plot_style: Optional[str] = None) -> dict:
+        """Discover all 20 supported plot types, 10 built-in style presets, color palettes, and customization options.
+
+        Pass ``plot_style`` to inspect detailed axis requirements, option fields, and schema for one plot type.
+        """
+        return application_result("describe_graph_capabilities", plot_style)
+
+    @mcp.tool(annotations=READ_ONLY)
     def list_graph_styles_and_recipes() -> dict:
-        """List saved graph style templates, plot recipes, journal export presets, and supported export formats."""
+        """List built-in style presets, saved style templates, color palettes, plot recipes, journal presets, and export formats."""
         return application_result("list_graph_styles_and_recipes")
 
     @mcp.tool(annotations=STATE_CHANGE)
     def apply_graph_style(
-        graph_id: int,
+        graph_id: Union[int, str] = "active",
         style_template: Optional[str] = None,
         reset_default: bool = False,
+        style_preset: Optional[str] = None,
+        source_graph_id: Optional[int] = None,
     ) -> dict:
-        """Apply a saved style template (or reset to default style) on an open graph."""
+        """Apply a built-in style preset, saved template, source graph's style, or default reset to one graph, 'active', or 'all' open graphs."""
+        if style_preset is not None or source_graph_id is not None:
+            return application_result(
+                "apply_graph_style",
+                graph_id,
+                style_template,
+                reset_default,
+                style_preset=style_preset,
+                source_graph_id=source_graph_id,
+            )
         return application_result("apply_graph_style", graph_id, style_template, reset_default)
 
     @mcp.tool(annotations=STATE_CHANGE)

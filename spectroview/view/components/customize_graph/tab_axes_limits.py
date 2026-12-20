@@ -29,6 +29,7 @@ from spectroview.i18n import (
     set_combo_by_data_or_text,
     tr,
 )
+from spectroview.model.graphs.plot_registry import PLOT_REGISTRY
 from spectroview.view.components.customize_graph.common import (
     create_scrollable_container,
     highlight_group_style,
@@ -439,11 +440,13 @@ class TabAxesLimits(QWidget):
     def load_settings(self) -> None:
         """Load axis settings and limits from current graph widget."""
         gw = self.graph_widget
-        is_map = getattr(gw, "plot_style", "") in ("wafer", "2Dmap")
-        self.xy_limits_widget.setVisible(not is_map)
-        self.z_scale_widget.setVisible(is_map)
+        spec = PLOT_REGISTRY.get(getattr(gw, "plot_style", ""))
+        hide_xy = bool(spec.hide_xy_limits) if spec else False
+        show_z_scale = bool(spec.supports_colormap) if spec else False
+        self.xy_limits_widget.setVisible(not hide_xy)
+        self.z_scale_widget.setVisible(show_z_scale)
 
-        if is_map:
+        if show_z_scale:
             norm_kind = getattr(gw, "colormap_norm", "linear")
             idx = self.combo_z_scale.findData(norm_kind)
             self.combo_z_scale.setCurrentIndex(idx if idx >= 0 else 0)
@@ -587,7 +590,8 @@ class TabAxesLimits(QWidget):
             "x_inverted": gw.x_inverted, "y_inverted": gw.y_inverted,
         }
 
-        if getattr(gw, "plot_style", "") in ("wafer", "2Dmap"):
+        spec = PLOT_REGISTRY.get(getattr(gw, "plot_style", ""))
+        if spec and spec.supports_colormap:
             gw.colormap_norm = self.combo_z_scale.currentData()
             gw.colormap_center = self.spin_colormap_center.value()
             props["colormap_norm"] = gw.colormap_norm

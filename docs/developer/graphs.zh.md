@@ -43,6 +43,8 @@ graph TD
 | 职责 | 方法 |
 |---|---|
 | **DataFrame 加载** | `load_dataframes(paths)` — 支持 `.xlsx`、`.xls`、`.csv` |
+| **绘图样式** | `spectroview/model/graphs/plot_registry.py`（`PlotTypeSpec`、`PLOT_REGISTRY`） |
+| **样式预设与调色板** | `spectroview/model/graphs/style_presets.py`（10 个内置预设，离散与连续调色板解析） |
 | **DataFrame 管理** | `add_dataframe()`、`remove_dataframe()`、`select_dataframe()`、`refresh_dataframe()` |
 | **图表增删改查 (CRUD)** | `create_graph()`、`get_graph()`、`update_graph()`、`delete_graph()` |
 | **数据筛选** | `apply_filters(df_name, filters)` — 基于 `pd.DataFrame.query()` |
@@ -121,9 +123,9 @@ MDI 区域中的每个图表都是一个 `VGraph` 实例。它持有一个 Matpl
 
 ### **`PlotRenderer` — 绘图引擎** { #plotrenderer-the-plotting-engine }
 
-**文件**：`spectroview/view/components/graphs/v_plot_renderer.py`（与 `v_plot_spatial.py` 中的 `SpatialPlotMixin` 和 `WaferPlot` 组合使用）
+**文件**：`spectroview/view/components/graphs/v_plot_renderer.py`（与 `v_plot_spatial.py` 中的 `SpatialPlotMixin` + `WaferPlot`、`v_plot_statistical.py` 中的 `StatisticalPlotMixin` 以及 `v_plot_scientific.py` 中的 `ScientificPlotMixin` 组合使用）
 
-出于可维护性考虑从 `VGraph` 中拆分独立，该类封装了所有图表样式的纯 Matplotlib 渲染逻辑（例如 `_plot_scatter`、`_plot_histogram` 以及 `WaferPlot` 类）。它接收 `VGraph` 实例的引用（`self.vg`）以读取配置状态（`self.vg.x`、`self.vg.plot_style` 等），并直接在 Matplotlib `Axes` 上绘图。
+出于可维护性考虑从 `VGraph` 中拆分独立，该类通过基于注册表的分发字典（`PlotRenderer.render()`）调度全部 20 种绘图样式，零 Seaborn 依赖。它支持多 Y 轴独立颜色与图例标签、统一的离散/连续调色板解析（`resolve_series_colors()`）、全局线条/标记/透明度默认值，以及函数体内的惰性 `scipy` 导入。
 
 #### 色标归一化 { #colormap-normalization }
 
@@ -160,19 +162,32 @@ MDI 区域中的每个图表都是一个 `VGraph` 实例。它持有一个 Matpl
 
 ## **图表样式** { #plot-styles }
 
-每种图表样式均对应一个 `PlotRenderer._plot_*` 方法，直接使用 Matplotlib 原语进行绘制（不依赖 Seaborn）：
+每种图表样式均通过 `PlotRenderer._dispatch` 和 `spectroview/model/graphs/plot_registry.py` 映射到纯 Matplotlib 原语（按需使用惰性 `scipy.stats`/`scipy.interpolate`）：
 
-| 样式 | Matplotlib 原语 | Hue 分组支持 | 说明 |
+| 样式 | Matplotlib 原语 | Hue / Multi-Y | 说明 |
 |---|---|---|---|
-| `point` | `ax.errorbar()` | ✓ Z 列 | 绘制各分类均值及误差棒；"Join" 开关可用线段连接均值点；唯一支持逐系列 **标记** (Marker) 列的样式 |
-| `scatter` | `ax.scatter()` | ✓ Z 列 | 默认在所有系列间统一标记大小与边框色（见 Unify 复选框） |
-| `box` | `ax.boxplot()` | ✓ Z 列 | 支持调色板；箱体宽度根据分类间距自动计算 |
-| `bar` | `ax.bar()` | ✓ Z 列 | 可选误差棒（标准差 / 95% 置信区间） |
-| `line` | `ax.plot()` | ✓ Z 列 | 标准折线图 |
-| `trendline` | `np.poly1d` 拟合 + `ax.scatter()` / `ax.plot()` / `ax.fill_between()` | ✓ Z 列 | 支持自定义非原点/零截距锚定的多项式回归、解析计算的 95% 置信区间带及方程表导出 |
-| `histogram` | `ax.hist()`（+ `scipy.stats.gaussian_kde`） | ✓ Z 列 | 支持自定义分箱数、可选 KDE 密度曲线叠加，以及阶梯轮廓或实心填充柱 |
-| `wafer` | 自定义 `WaferPlot`（`ax.scatter()`） | — | 带晶粒位点的圆形晶圆可视化；支持色标归一化（线性/对数/居中） |
-| `2Dmap` | `ax.imshow()` | — | 通过 `pivot()` 生成矩形热图；支持与晶圆图相同的色标归一化选项 |
+| `point` | `ax.errorbar()` | ✓ Z 分组 / Multi-Y | 各分类均值与误差棒；"Join" 开关；逐系列标记列 |
+| `scatter` | `ax.scatter()` | ✓ Z 分组 / Multi-Y | 标记大小/边框/形状；遵循 `color_palette` 与 `series_alpha` |
+| `box` | `ax.boxplot()` | ✓ Z 分组 | 可选 `box_notch` 与 `box_show_fliers` |
+| `bar` | `ax.bar()` / `ax.barh()` | ✓ Z 分组 / Multi-Y | 支持 `bar_stacked`、`bar_horizontal`、`bar_width` 及误差棒 |
+| `line` | `ax.plot()` | ✓ Z 分组 / Multi-Y | 独立的多 Y 颜色/标签、`line_width`、`line_style` 与置信带 |
+| `trendline` | `np.poly1d` + `ax.scatter()` / `ax.plot()` | ✓ Z 分组 / Multi-Y | 可选 `trendline_show_ci`、`trendline_show_eq_box`、锚点与方程表 |
+| `histogram` | `ax.hist()`（+ 惰性 `scipy.stats.gaussian_kde`） | ✓ Z 分组 | `hist_bins`、`hist_kde`、`hist_step`、`hist_density`、`hist_stacked`、`hist_cumulative` |
+| `wafer` | `WaferPlot`（`griddata` + `ax.imshow()`） | — | 带统计信息与 `colormap_norm` 的圆形晶圆图 |
+| `2Dmap` | `ax.imshow()` | — | 透视规则热图；要求 `(X, Y)` 配对唯一 |
+| `line_scatter` | `ax.plot(..., marker=...)` | ✓ Z 分组 / Multi-Y | 折线与标记组合图 |
+| `step` | `ax.step()` | ✓ Z 分组 / Multi-Y | `step_where`（`pre`/`mid`/`post`）与 `step_fill` |
+| `errorbar` | `ax.errorbar()` | ✓ Z 分组 / Multi-Y | 显式 `yerr_col`/`xerr_col` 列或 SD/SEM/CI95 统计回退 |
+| `violin` | `ax.violinplot()` | ✓ Z 分组 | 分组小提琴图，可选 `violin_show_box` 四分位框 |
+| `kde` | 惰性 `scipy.stats.gaussian_kde` | ✓ Z 分组 | 平滑单变量密度（`kde_fill`、`kde_bw_adjust`），含常数数据保护 |
+| `ecdf` | `ax.step(..., where='post')` | ✓ Z 分组 | 精确无分箱经验累积分布（`ecdf_complementary`） |
+| `strip` | `ax.scatter()` + 固定种子抖动 | ✓ Z 分组 | 确定性水平抖动（`strip_jitter`） |
+| `hist2d` | `ax.hist2d()` / `ax.hexbin()` | — | 高密度二维分箱（`hist2d_bins`、`hist2d_mode`） |
+| `waterfall` | `ax.plot()` + 偏移 | ✓ Z 分组 / Multi-Y | 垂直堆叠光谱（`waterfall_offset`、`waterfall_fill`） |
+| `contour` | `ax.contour[f]` / `ax.tricontour[f]` | — | 规则网格与散点 `(X, Y, Z)` 等高线（`contour_levels`、`contour_filled`、`contour_labels`） |
+| `corr_matrix` | `ax.imshow()` | Multi-Y 子集 | 带标注的 Pearson/Spearman/Kendall 相关矩阵热图（`corr_method`、`corr_annotate`） |
+
+内置样式预设（`spectroview/model/graphs/style_presets.py`）：`spectroview_light`、`spectroview_dark`、`publication`、`minimal`、`classic_scientific`、`presentation`、`high_contrast`、`grayscale`、`colorblind_safe` 和 `dark_presentation`。每个预设均严格仅包含 `STYLE_FIELD_NAMES` 键。
 
 ### **多坐标轴支持** { #multi-axis-support }
 

@@ -222,4 +222,4 @@ class TestCallsAndErrors:
 
         t1, t2 = asyncio.run(run())
         assert "requires 'z'" in t1
-        assert "non-empty 'y'" in t2
+        assert "requires 'y'" in t2

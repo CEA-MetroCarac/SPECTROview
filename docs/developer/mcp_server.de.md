@@ -11,7 +11,7 @@ ausschließlich an `127.0.0.1` und verwendet MCP Streamable HTTP unter
 ```mermaid
 flowchart TD
     GUI["PySide6-GUI"] --> VM["ViewModels der Arbeitsbereiche"]
-    CHAT["Integrierter KI-Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 Tools, 10 Ressourcen, 3 Prompts)"]
+    CHAT["Integrierter KI-Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (72 Tools, 10 Ressourcen, 3 Prompts)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Lokales MCP Streamable HTTP"] --> TOOLS["Gemeinsame FastMCP-Tools (server.py)"]
@@ -85,7 +85,7 @@ der Anwendung stoppt den Endpunkt.
 
 ## Tools { #tools }
 
-Das externe Desktop-Profil stellt **71 Tools** in fünf Bereichen bereit. Jedes
+Das externe Desktop-Profil stellt **72 Tools** in fünf Bereichen bereit. Jedes
 Anwendungstool liefert einen stabilen JSON-Umschlag:
 
 ```json
@@ -180,24 +180,29 @@ Unterstützte Baseline-Modi: `arpls`, `airpls`, `asls`, `modpoly`,
 
 ### Nativer Graphs-Arbeitsbereich und Export { #native-graph-workspace-and-export }
 
-Alle **9 nativen Diagrammstile** werden unterstützt und gegen `MGraph`
-validiert: `point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`,
-`wafer`, `2Dmap`. Alle veränderlichen `MGraph`-Eigenschaften sind über
-`GraphPatch` (`other_properties`) zugänglich.
+Alle **20 nativen Diagrammstile** werden unterstützt und über `plot_registry.py`
+gegen `MGraph` validiert: `point`, `scatter`, `box`, `bar`, `line`, `trendline`,
+`histogram`, `wafer`, `2Dmap`, `line_scatter`, `step`, `errorbar`, `violin`,
+`kde`, `ecdf`, `strip`, `hist2d`, `waterfall`, `contour`, `corr_matrix`. Alle
+veränderlichen `MGraph`-Eigenschaften sind über `GraphPatch` (`other_properties`)
+zugänglich, und **10 integrierte Stilvoreinstellungen** können über
+`style_preset` gewählt oder per `apply_graph_style(graph_id="all", ...)` auf
+alle offenen Diagramme angewendet werden.
 
 | Tool | Zweck | Zugriff |
 |---|---|---|
+| `describe_graph_capabilities` | Alle 20 Plot-Typen, Achsenanforderungen, 10 Stilvoreinstellungen, Paletten und Anpassungsschema abrufen | Lesen |
 | `list_graphs` | Vollständige typisierte `MGraph`-Konfigurationen | Lesen |
 | `get_active_graph` | Konfiguration des aktiven Diagramms | Lesen |
-| `plot_graph` | Natives Diagramm erstellen (`wafer`/`2Dmap` benötigen `z`) | Schreiben |
+| `plot_graph` | Natives Diagramm erstellen (`x`/`y` optional für unäre/Matrix-Stile; optional `style_preset`) | Schreiben |
 | `plot_graphs` | Mehrere Diagramme als Batch erstellen; optional `recipe_name` speichern | Schreiben |
-| `update_graph` | Typisiertes Teil-Update aller veränderlichen `MGraph`-Felder | Schreiben |
+| `update_graph` | Typisiertes Teil-Update aller veränderlichen `MGraph`-Felder plus optional `style_preset` | Schreiben |
 | `duplicate_graph` | Offenes Diagramm duplizieren | Schreiben |
 | `delete_graph` | Bestimmte oder alle Diagramme schließen | Destruktives Schreiben |
 | `undo_graph_action` | Letzte Aktion in Graphs rückgängig machen | Schreiben |
 | `redo_graph_action` | Rückgängig gemachte Aktion wiederherstellen | Schreiben |
-| `list_graph_styles_and_recipes` | Stilvorlagen, Rezepte, Journal-Presets, Exportformate | Lesen |
-| `apply_graph_style` | Stilvorlage anwenden oder Standard wiederherstellen | Schreiben |
+| `list_graph_styles_and_recipes` | Integrierte Voreinstellungen, Stilvorlagen, Paletten, Rezepte, Journal-Presets, Exportformate | Lesen |
+| `apply_graph_style` | Voreinstellung, Vorlage, Quelldiagramm-Stil oder Standard-Reset auf ein Diagramm, `'active'` oder `'all'` anwenden | Schreiben |
 | `save_graph_style_template` | Stil eines offenen Diagramms als Vorlage speichern | Schreiben |
 | `save_plot_recipe` | Offene Diagramme als Plot-Rezept speichern | Schreiben |
 | `apply_plot_recipe` | Gespeichertes Plot-Rezept auf einen DataFrame anwenden | Schreiben |
@@ -267,7 +272,7 @@ Sowohl externe MCP-Clients (`LocalMCPRuntime`) als auch der integrierte KI-Chat
 (`VMChat` + `VChatPanel`) nutzen exakt dieselbe Factory
 `create_desktop_mcp_server` (`spectroview/ai_agent/config/servers.yaml`).
 `Main` übergibt `self.application_api` an `VChatPanel`, sodass `VMChatContext`
-alle 71 Tools, 10 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
+alle 72 Tools, 10 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
 an `SpectroviewApplicationAPI` delegiert. `MCPHub._submit()` pumpt
 `QCoreApplication.processEvents()` auf dem Qt-Hauptthread, damit In-Process-Aufrufe
 `QtMainThreadDispatcher` nicht blockieren, und `MAX_APP_AGENT_TURNS = 200`

@@ -32,22 +32,34 @@ from spectroview.model.graphs.graph_control import (
     normalize_graph_patch,
 )
 
+from spectroview.model.graphs.plot_registry import validate_plot_axes
+from spectroview.model.graphs.style_presets import BUILTIN_STYLE_PRESETS, get_style_preset
+
 # Spelled out rather than derived from spectroview.PLOT_STYLES: MCP builds each
 # tool's JSON Schema from these annotations, so the literal must be statically
 # analysable. test_ai_agent_schema.py fails if the two ever drift apart.
 PlotStyle = Literal[
     "point", "scatter", "box", "bar", "line",
     "trendline", "histogram", "wafer", "2Dmap",
+    "line_scatter", "step", "errorbar", "violin", "kde", "ecdf", "strip", "hist2d",
+    "waterfall", "contour", "corr_matrix",
 ]
 VALID_PLOT_STYLES = frozenset(PlotStyle.__args__)
+
+StylePresetName = Literal[
+    "spectroview_light", "spectroview_dark", "publication", "minimal",
+    "classic_scientific", "presentation", "high_contrast", "grayscale",
+    "colorblind_safe", "dark_presentation",
+]
 
 
 class SinglePlotConfig(BaseModel):
     """Specification for a single plot within a batch / recipe."""
-    x: str = Field(description="Column name for X-axis. For 'wafer' and '2Dmap', this MUST be the X-coordinate column.")
-    y: Optional[Union[str, List[str]]] = Field(default=None, description="Column name(s) for Y-axis (string or list of strings). For 'wafer' and '2Dmap', Y-coordinate column. For 'histogram', can be omitted.")
-    plot_style: PlotStyle = Field(description="Visual style: 'point', 'scatter', 'box', 'bar', 'line', 'trendline', 'histogram', 'wafer', '2Dmap'.")
-    z: Optional[str] = Field(default=None, description="Grouping / colour (hue) column. For 'wafer' and '2Dmap', the metric value.")
+    x: Optional[str] = Field(default=None, description="Column name for X-axis (optional for 'corr_matrix'). For spatial plots ('wafer', '2Dmap', 'contour'), this MUST be the X-coordinate column.")
+    y: Optional[Union[str, List[str]]] = Field(default=None, description="Column name(s) for Y-axis (string or list of strings). Optional for 'histogram', 'kde', 'ecdf', and 'corr_matrix'.")
+    plot_style: PlotStyle = Field(description="Visual style (20 supported types; call describe_graph_capabilities for details).")
+    z: Optional[str] = Field(default=None, description="Grouping / colour (hue) column. For 'wafer', '2Dmap', and 'contour', the metric value.")
+    style_preset: Optional[StylePresetName] = Field(default=None, description="Optional built-in scientific style preset applied before explicit overrides.")
     filters: Optional[List[str]] = Field(default=None, description="Optional list of pandas query strings to filter data (e.g. [\"Zone != 'Edge'\", \"Slot in [2, 6, 8, 10]\"]).")
     df_name: str = Field(default="", description="Optional target DataFrame name. If empty, uses the active one.")
     grid: Optional[bool] = Field(default=None, description="Show grid lines.")
@@ -670,8 +682,12 @@ def create_mcp_server(
         if filter_error is not None:
             return None, filter_error
 
-        if plot_style in ("wafer", "2Dmap") and not z:
-            return None, f"Error: plot_style {plot_style!r} requires 'z' (the metric column to visualize)."
+        preset_name = d.get("style_preset")
+        preset_fields: dict = {}
+        if preset_name:
+            if preset_name not in BUILTIN_STYLE_PRESETS:
+                return None, f"Error: unknown style_preset {preset_name!r}. Valid: {', '.join(BUILTIN_STYLE_PRESETS)}."
+            preset_fields = get_style_preset(preset_name)
 
         named_keys = (
             "grid", "plot_title", "xlabel", "ylabel", "zlabel",
@@ -680,14 +696,25 @@ def create_mcp_server(
             "scatter_size", "hist_bins", "trendline_order",
         )
         named = {k: d[k] for k in named_keys if k in d and d[k] is not None}
-        config = _merge_properties(other_properties, **named)
-        if not y and plot_style == "histogram":
-            y = x
-        elif not y or (isinstance(y, list) and not any(y)):
-            return None, f"Error: plot_style {plot_style!r} requires a non-empty 'y' column."
+        merged_adv = _merge_properties(other_properties, **named)
+        config = {**preset_fields, **merged_adv}
+
+        y_list = y if isinstance(y, list) else ([y] if y else [])
+        axis_errors = validate_plot_axes(
+            plot_style,
+            list(target_df.columns),
+            x=x,
+            y=y_list,
+            z=z,
+            yerr_col=config.get("yerr_col"),
+            xerr_col=config.get("xerr_col"),
+        )
+        if axis_errors:
+            return None, "Error: " + " ".join(axis_errors)
+
         config.update({
             "x": x,
-            "y": y if isinstance(y, list) else [y],
+            "y": y_list,
             "plot_style": plot_style,
             "z": z,
             "filters": filters or [],
@@ -791,19 +818,23 @@ def create_mcp_server(
 
     @mcp.tool(annotations=STATE_CHANGE)
     def plot_graph(
-        x: str,
-        y: Union[str, List[str]],
         plot_style: PlotStyle,
+        x: Optional[str] = None,
+        y: Optional[Union[str, List[str]]] = None,
         file_path: Annotated[Optional[str], Field(description=(
             "Optional local path to an Excel or CSV file. If specified and the dataset "
             "is not yet loaded in SPECTROview, it will be loaded automatically before plotting."
         ))] = None,
         z: Annotated[Optional[str], Field(description=(
-            "Grouping / colour column. For 'wafer' and '2Dmap' this MUST be the metric "
+            "Grouping / colour column. For 'wafer', '2Dmap', and 'contour' this MUST be the metric "
             "value to visualise. For every OTHER style it is the hue: the data is split "
             "into one coloured series per distinct value of z, while x and y stay "
             "unchanged. Use z — never x — when the user says 'group by', 'colour by', "
             "'split by', 'per', or 'for each' a categorical column."))] = None,
+        style_preset: Annotated[Optional[StylePresetName], Field(description=(
+            "Optional built-in scientific style preset (e.g. 'publication', 'minimal', "
+            "'presentation', 'colorblind_safe', 'grayscale', 'high_contrast'). Applied before explicit overrides."
+        ))] = None,
         filters: Optional[List[str]] = None,
         df_name: str = "",
         grid: Annotated[Optional[bool], Field(description="Show grid lines. Default false — omit unless the user explicitly asks for grid lines.")] = None,
@@ -851,6 +882,7 @@ def create_mcp_server(
 
         d = {
             "x": x, "y": y, "plot_style": plot_style, "file_path": file_path, "z": z,
+            "style_preset": style_preset,
             "filters": filters, "df_name": df_name, "grid": grid, "plot_title": plot_title,
             "xlabel": xlabel, "ylabel": ylabel, "zlabel": zlabel, "xmin": xmin, "xmax": xmax,
             "ymin": ymin, "ymax": ymax, "zmin": zmin, "zmax": zmax, "color_palette": color_palette,
@@ -917,6 +949,7 @@ def create_mcp_server(
         scatter_size: Annotated[Optional[int], Field(description="Marker size for scatter/point plots.")] = None,
         hist_bins: Annotated[Optional[int], Field(description="Number of histogram bins.")] = None,
         trendline_order: Annotated[Optional[int], Field(description="Polynomial order for trendline plots.")] = None,
+        style_preset: Annotated[Optional[StylePresetName], Field(description="Optional built-in scientific style preset applied before explicit overrides.")] = None,
         other_properties: Annotated[Optional[GraphPatch], Field(description=(
             "Typed partial graph patch exposing every mutable Graph workspace property. Use it for "
             "advanced or multi-property changes; omitted fields are preserved and explicit null clears "
@@ -940,13 +973,15 @@ def create_mcp_server(
         if plot_style is not None and plot_style not in VALID_PLOT_STYLES:
             return _invalid_style_message(plot_style) + " This update was NOT applied; please retry."
 
-        update_props = _merge_properties(
+        merged_adv = _merge_properties(
             other_properties,
             grid=grid, plot_title=plot_title, xlabel=xlabel, ylabel=ylabel, zlabel=zlabel,
             xmin=xmin, xmax=xmax, ymin=ymin, ymax=ymax, zmin=zmin, zmax=zmax,
             color_palette=color_palette, xlogscale=xlogscale, ylogscale=ylogscale,
             scatter_size=scatter_size, hist_bins=hist_bins, trendline_order=trendline_order,
         )
+        preset_fields = get_style_preset(style_preset) if style_preset else {}
+        update_props = {**preset_fields, **merged_adv}
         if x is not None:
             update_props["x"] = x
         if y is not None:

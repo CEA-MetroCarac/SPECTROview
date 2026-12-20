@@ -1,6 +1,6 @@
 # Visualisation de données (Graphs)
 
-Le module `spectroview.api.graphs` vous permet de générer par programme des graphiques de qualité publication qui reproduisent au pixel près l'esthétique native de l'espace Graphs de SPECTROview, pour chacun des 9 styles de tracé pris en charge. Il délègue le tracé exactement au même code de rendu que le widget Graphs de l'interface graphique (aucune réimplémentation séparée, aucune approximation), de sorte que les figures produites par script coïncident fidèlement avec celles de l'interface — même cycle de couleurs et de marqueurs, même calcul d'intervalle de confiance à 95 %, mêmes styles de boîtes, points, courbes de tendance, cartes *wafer* et cartes 2D.
+Le module `spectroview.api.graphs` vous permet de générer par programme des graphiques de qualité publication qui reproduisent au pixel près l'esthétique native de l'espace Graphs de SPECTROview, pour chacun des 20 styles de tracé pris en charge. Il délègue le tracé exactement au même code de rendu que le widget Graphs de l'interface graphique (aucune réimplémentation séparée, aucune approximation), de sorte que les figures produites par script coïncident fidèlement avec celles de l'interface — même cycle de couleurs et de marqueurs, même calcul d'intervalle de confiance à 95 %, mêmes préréglages de style et même résolution de palettes.
 
 ---
 
@@ -93,6 +93,37 @@ Carte thermique interpolée sur le contour circulaire d'une plaquette (*wafer*),
 
 ```python
 graphs.plot_wafer(df, x="X", y="Y", z="ampli_Si", wafer_size=300.0, show_stats=True)
+```
+
+---
+
+## Graphiques scientifiques, statistiques et multivariés étendus
+
+Les 11 types de tracés supplémentaires partagent le même moteur `PlotRenderer` et acceptent les arguments optionnels `style_preset=` et `ax=` :
+
+```python
+from spectroview.api import graphs
+
+# Standard / spectroscopy
+graphs.plot_line_scatter(df, x="X", y=["Spec1", "Spec2"], style_preset="publication")
+graphs.plot_step(df, x="X", y="Spec1", where="mid", fill=True)
+graphs.plot_errorbar(df, x="X", y="Spec1", yerr_col="yerr", xerr_col="xerr")
+graphs.plot_waterfall(df, x="X", y=["Spec1", "Spec2"], fill=False)
+
+# Statistical / distribution
+graphs.plot_violin(df, x="Wafer", y="peak_1_fwhm", hue="Zone", show_box=True)
+graphs.plot_kde(df, x="peak_1_fwhm", hue="Wafer", fill=True, bw_adjust=1.0)
+graphs.plot_ecdf(df, x="peak_1_x0", hue="Wafer", complementary=False)
+graphs.plot_strip(df, x="Wafer", y="peak_1_fwhm", jitter=0.2)
+graphs.plot_hist2d(df, x="peak_1_x0", y="peak_1_fwhm", bins=30, mode="hexbin")
+
+# Spatial & multivariate
+graphs.plot_contour(df, x="X", y="Y", z="peak_1_x0", levels=12, filled=True, labels=True)
+graphs.plot_corr_matrix(df, columns=["peak_1_x0", "peak_1_fwhm", "peak_1_ampli"], method="spearman")
+
+# Discovery & built-in style presets
+types = graphs.list_plot_types()
+presets = graphs.list_style_presets()
 ```
 
 ---

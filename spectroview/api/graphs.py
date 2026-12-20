@@ -11,14 +11,16 @@ right config attributes plus a matplotlib Axes), so a plain MGraph instance
 stands in for the widget it normally reads configuration from; no
 QApplication is required to use this module.
 
-All 9 plot styles the Graphs workspace supports are covered here: point,
-scatter, box, line, bar, trendline, histogram, wafer, 2Dmap. Plot recipes
-(named, reusable sets of plot configs) are also exposed via
-`list_plot_recipes`/`load_plot_recipe`/`save_plot_recipe`/
-`delete_plot_recipe`.
+All 20 plot styles the Graphs workspace supports are covered here: point,
+scatter, box, line, bar, trendline, histogram, wafer, 2Dmap, line_scatter,
+step, errorbar, violin, kde, ecdf, strip, hist2d, waterfall, contour, and
+corr_matrix. Built-in style presets and plot recipes are also exposed via
+``list_plot_types``, ``list_style_presets``, ``apply_style_preset``,
+``list_plot_recipes``, ``load_plot_recipe``, ``save_plot_recipe``, and
+``delete_plot_recipe``.
 """
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -27,26 +29,43 @@ from spectroview import DEFAULT_COLORS, DEFAULT_MARKERS
 from spectroview.api.exceptions import TemplateError
 from spectroview.model.graphs.m_graph import MGraph
 from spectroview.model.graphs.m_plot_recipe_store import MPlotRecipeStore
+from spectroview.model.graphs.plot_registry import list_plot_specs
+from spectroview.model.graphs.style_presets import (
+    get_style_preset,
+    list_style_presets as _list_style_presets,
+    resolve_series_colors,
+)
 from spectroview.view.components.graphs.v_plot_renderer import PlotRenderer
 
 
-def _make_renderer(df: pd.DataFrame, x: str, y: Optional[str], hue: Optional[str],
-                    ax: plt.Axes, plot_style: str):
+def _apply_preset_if_given(cfg: MGraph, style_preset: Optional[str]) -> None:
+    if style_preset:
+        for key, value in get_style_preset(style_preset).items():
+            setattr(cfg, key, value)
+
+
+def _make_renderer(df: pd.DataFrame, x: Optional[str], y: Optional[Union[str, List[str]]],
+                   hue: Optional[str], ax: plt.Axes, plot_style: str,
+                   *, style_preset: Optional[str] = None,
+                   color_palette: Optional[str] = None):
     """Build a PlotRenderer bound to a throwaway (non-Qt) MGraph config, and
     compute the (colors, markers, default_color) triplet the same way
     VGraph._plot_primary_axis does before delegating to PlotRenderer."""
     cfg = MGraph()
-    cfg.x, cfg.y, cfg.z, cfg.ax, cfg.plot_style = x, [y], hue, ax, plot_style
+    _apply_preset_if_given(cfg, style_preset)
+    if color_palette is not None:
+        cfg.color_palette = color_palette
+    y_list = y if isinstance(y, list) else ([y] if y else [])
+    cfg.x, cfg.y, cfg.z, cfg.ax, cfg.plot_style = x, y_list, hue, ax, plot_style
     renderer = PlotRenderer(cfg)
 
     n_categories = df[hue].nunique() if hue and hue in df.columns else 0
-    colors = DEFAULT_COLORS.copy()
+    n_series = n_categories if n_categories > 0 else max(len(y_list), 1)
+    colors = resolve_series_colors(cfg.color_palette, max(n_series, len(DEFAULT_COLORS)))
     markers = DEFAULT_MARKERS.copy()
+    while len(markers) < n_series:
+        markers.append(DEFAULT_MARKERS[len(markers) % len(DEFAULT_MARKERS)])
     if n_categories > 0:
-        while len(colors) < n_categories:
-            idx = len(colors)
-            colors.append(DEFAULT_COLORS[idx % len(DEFAULT_COLORS)])
-            markers.append(DEFAULT_MARKERS[idx % len(DEFAULT_MARKERS)])
         colors, markers = colors[:n_categories], markers[:n_categories]
 
     default_color = colors[0] if colors else 'steelblue'
@@ -180,6 +199,218 @@ def plot_wafer(df: pd.DataFrame, x: str, y: str, z: str, title: Optional[str] = 
     if title:
         ax.set_title(title)
     return ax
+
+
+# ── Extended scientific & statistical plot helpers ─────────────────────────
+
+def plot_line_scatter(df: pd.DataFrame, x: str, y: Union[str, List[str]], hue: Optional[str] = None,
+                      title: Optional[str] = None, ax: Optional[plt.Axes] = None,
+                      style_preset: Optional[str] = None, color_palette: Optional[str] = None):
+    """Create a combined line + scatter plot (supports multi-Y or hue)."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    y_list = y if isinstance(y, list) else [y]
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, y_list, hue, ax, 'line_scatter', style_preset=style_preset, color_palette=color_palette
+    )
+    renderer.render(df, 'line_scatter', y_list, colors, markers)
+    _finalize(ax, title)
+    return ax
+
+
+def plot_step(df: pd.DataFrame, x: str, y: Union[str, List[str]], hue: Optional[str] = None,
+              where: str = 'mid', fill: bool = False, title: Optional[str] = None,
+              ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None,
+              color_palette: Optional[str] = None):
+    """Create a piecewise-constant step plot."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    y_list = y if isinstance(y, list) else [y]
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, y_list, hue, ax, 'step', style_preset=style_preset, color_palette=color_palette
+    )
+    renderer.vg.step_where = where
+    renderer.vg.step_fill = fill
+    renderer.render(df, 'step', y_list, colors, markers)
+    _finalize(ax, title)
+    return ax
+
+
+def plot_errorbar(df: pd.DataFrame, x: str, y: Union[str, List[str]], hue: Optional[str] = None,
+                  yerr_col: Optional[str] = None, xerr_col: Optional[str] = None,
+                  connect: bool = True, title: Optional[str] = None,
+                  ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None,
+                  color_palette: Optional[str] = None):
+    """Create an error bar plot using explicit error columns or statistical fallback."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    y_list = y if isinstance(y, list) else [y]
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, y_list, hue, ax, 'errorbar', style_preset=style_preset, color_palette=color_palette
+    )
+    renderer.vg.yerr_col = yerr_col
+    renderer.vg.xerr_col = xerr_col
+    renderer.vg.errorbar_connect = connect
+    renderer.render(df, 'errorbar', y_list, colors, markers)
+    _finalize(ax, title)
+    return ax
+
+
+def plot_violin(df: pd.DataFrame, x: str, y: str, hue: Optional[str] = None,
+                show_box: bool = True, title: Optional[str] = None,
+                ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None,
+                color_palette: Optional[str] = None):
+    """Create a grouped or ungrouped violin distribution plot."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, y, hue, ax, 'violin', style_preset=style_preset, color_palette=color_palette
+    )
+    renderer.vg.violin_show_box = show_box
+    renderer.render(df, 'violin', [y], colors, markers)
+    _finalize(ax, title)
+    return ax
+
+
+def plot_kde(df: pd.DataFrame, x: str, hue: Optional[str] = None,
+             fill: bool = True, bw_adjust: float = 1.0, title: Optional[str] = None,
+             ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None,
+             color_palette: Optional[str] = None):
+    """Create a smooth univariate kernel density estimate (KDE) plot."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, None, hue, ax, 'kde', style_preset=style_preset, color_palette=color_palette
+    )
+    renderer.vg.kde_fill = fill
+    renderer.vg.kde_bw_adjust = bw_adjust
+    renderer.render(df, 'kde', [], colors, markers)
+    _finalize(ax, title)
+    return ax
+
+
+def plot_ecdf(df: pd.DataFrame, x: str, hue: Optional[str] = None,
+              complementary: bool = False, title: Optional[str] = None,
+              ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None,
+              color_palette: Optional[str] = None):
+    """Create an exact empirical cumulative distribution function (ECDF) plot."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, None, hue, ax, 'ecdf', style_preset=style_preset, color_palette=color_palette
+    )
+    renderer.vg.ecdf_complementary = complementary
+    renderer.render(df, 'ecdf', [], colors, markers)
+    _finalize(ax, title)
+    return ax
+
+
+def plot_strip(df: pd.DataFrame, x: str, y: str, hue: Optional[str] = None,
+               jitter: float = 0.2, title: Optional[str] = None,
+               ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None,
+               color_palette: Optional[str] = None):
+    """Create a categorical strip plot with deterministic jitter."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, y, hue, ax, 'strip', style_preset=style_preset, color_palette=color_palette
+    )
+    renderer.vg.strip_jitter = jitter
+    renderer.render(df, 'strip', [y], colors, markers)
+    _finalize(ax, title)
+    return ax
+
+
+def plot_hist2d(df: pd.DataFrame, x: str, y: str, bins: int = 30, mode: str = 'rect',
+                cmap: str = 'viridis', title: Optional[str] = None,
+                ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None):
+    """Create a 2D rectangular histogram or hexbin density plot."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, y, None, ax, 'hist2d', style_preset=style_preset, color_palette=cmap
+    )
+    renderer.vg.hist2d_bins = bins
+    renderer.vg.hist2d_mode = mode
+    renderer.render(df, 'hist2d', [y], colors, markers)
+    if title:
+        ax.set_title(title)
+    return ax
+
+
+def plot_waterfall(df: pd.DataFrame, x: str, y: Union[str, List[str]], hue: Optional[str] = None,
+                   offset: float = 0.0, fill: bool = False, title: Optional[str] = None,
+                   ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None,
+                   color_palette: Optional[str] = None):
+    """Create a vertically stacked/offset waterfall plot of spectral curves."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    y_list = y if isinstance(y, list) else [y]
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, y_list, hue, ax, 'waterfall', style_preset=style_preset, color_palette=color_palette
+    )
+    renderer.vg.waterfall_offset = offset
+    renderer.vg.waterfall_fill = fill
+    renderer.render(df, 'waterfall', y_list, colors, markers)
+    _finalize(ax, title)
+    return ax
+
+
+def plot_contour(df: pd.DataFrame, x: str, y: str, z: str, levels: int = 12,
+                 filled: bool = True, labels: bool = False, cmap: str = 'viridis',
+                 title: Optional[str] = None, ax: Optional[plt.Axes] = None,
+                 style_preset: Optional[str] = None):
+    """Create a filled or line contour plot for regular grids or scattered (X, Y, Z) points."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    renderer, colors, markers, _c = _make_renderer(
+        df, x, y, z, ax, 'contour', style_preset=style_preset, color_palette=cmap
+    )
+    renderer.vg.contour_levels = levels
+    renderer.vg.contour_filled = filled
+    renderer.vg.contour_labels = labels
+    renderer.render(df, 'contour', [y], colors, markers)
+    if title:
+        ax.set_title(title)
+    return ax
+
+
+def plot_corr_matrix(df: pd.DataFrame, columns: Optional[Sequence[str]] = None,
+                     method: str = 'pearson', annotate: bool = True,
+                     cmap: str = 'coolwarm', title: Optional[str] = None,
+                     ax: Optional[plt.Axes] = None, style_preset: Optional[str] = None):
+    """Create an annotated correlation matrix heatmap."""
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 6))
+    y_list = list(columns) if columns else []
+    renderer, colors, markers, _c = _make_renderer(
+        df, None, y_list, None, ax, 'corr_matrix', style_preset=style_preset, color_palette=cmap
+    )
+    renderer.vg.corr_method = method
+    renderer.vg.corr_annotate = annotate
+    renderer.render(df, 'corr_matrix', y_list, colors, markers)
+    if title:
+        ax.set_title(title)
+    return ax
+
+
+def list_plot_types(category: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Return metadata dicts for all supported plot types (optionally filtered by category)."""
+    return [spec.to_dict() for spec in list_plot_specs(category)]
+
+
+def list_style_presets() -> List[Dict[str, Any]]:
+    """Return metadata dicts for all built-in scientific style presets."""
+    return _list_style_presets()
+
+
+def apply_style_preset(graph: MGraph, preset_name: str) -> Dict[str, Any]:
+    """Apply a built-in style preset dict onto an :class:`MGraph` instance."""
+    preset = get_style_preset(preset_name)
+    for key, value in preset.items():
+        setattr(graph, key, value)
+    graph.legend_properties = []
+    return preset
 
 
 # ── Plot recipes (named, reusable sets of plot configs) ────────────────────

@@ -169,6 +169,17 @@ LEGACY_ICON_MAP: dict[str, str] = {
     "scatter.png": "graph_scatter",
     "point": "graph_point",
     "point.png": "graph_point",
+    "line_scatter": "graph_line_scatter",
+    "step": "graph_step",
+    "errorbar": "graph_errorbar",
+    "violin": "graph_violin",
+    "kde": "graph_kde",
+    "ecdf": "graph_ecdf",
+    "strip": "graph_strip",
+    "hist2d": "graph_hist2d",
+    "waterfall": "graph_waterfall",
+    "contour": "graph_contour",
+    "corr_matrix": "graph_corr_matrix",
 
     # Graph Annotations & Scientific
     "vline": "ann_vline",
@@ -509,6 +520,50 @@ class Icons:
     @classmethod
     def graph_point(cls, color: str | None = None, size: int = 16) -> QIcon:
         return svg_icon("graph_point", size=size, color=color)
+
+    @classmethod
+    def graph_line_scatter(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_line_scatter", size=size, color=color)
+
+    @classmethod
+    def graph_step(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_step", size=size, color=color)
+
+    @classmethod
+    def graph_errorbar(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_errorbar", size=size, color=color)
+
+    @classmethod
+    def graph_violin(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_violin", size=size, color=color)
+
+    @classmethod
+    def graph_kde(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_kde", size=size, color=color)
+
+    @classmethod
+    def graph_ecdf(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_ecdf", size=size, color=color)
+
+    @classmethod
+    def graph_strip(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_strip", size=size, color=color)
+
+    @classmethod
+    def graph_hist2d(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_hist2d", size=size, color=color)
+
+    @classmethod
+    def graph_waterfall(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_waterfall", size=size, color=color)
+
+    @classmethod
+    def graph_contour(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_contour", size=size, color=color)
+
+    @classmethod
+    def graph_corr_matrix(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("graph_corr_matrix", size=size, color=color)
 
     # ── Graph Annotations ──
     @classmethod

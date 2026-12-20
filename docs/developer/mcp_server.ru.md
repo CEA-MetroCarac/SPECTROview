@@ -11,7 +11,7 @@ SPECTROview может предоставлять состояние и науч
 ```mermaid
 flowchart TD
     GUI["Интерфейс PySide6"] --> VM["ViewModel рабочих пространств"]
-    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (71 инструмент, 10 ресурсов, 3 промпта)"]
+    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (72 инструмента, 10 ресурсов, 3 промпта)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Локальный MCP Streamable HTTP"] --> TOOLS["Общие инструменты FastMCP (server.py)"]
@@ -84,7 +84,7 @@ SPECTROview должен оставаться запущенным. Отключ
 
 ## Инструменты { #tools }
 
-Внешний настольный профиль предоставляет **71 инструмент** в пяти группах.
+Внешний настольный профиль предоставляет **72 инструмента** в пяти группах.
 Каждый прикладной инструмент возвращает стабильную JSON-обёртку:
 
 ```json
@@ -179,23 +179,29 @@ SPECTROview должен оставаться запущенным. Отключ
 
 ### Нативное пространство Graphs и экспорт { #native-graph-workspace-and-export }
 
-Поддерживаются все **9 нативных стилей графиков**: `point`, `scatter`, `box`,
-`bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`. Все изменяемые поля
-`MGraph` доступны через типизированный `GraphPatch` (`other_properties`).
+Поддерживаются все **20 нативных стилей графиков**, валидируемых через
+`plot_registry.py` и `MGraph`: `point`, `scatter`, `box`, `bar`, `line`,
+`trendline`, `histogram`, `wafer`, `2Dmap`, `line_scatter`, `step`, `errorbar`,
+`violin`, `kde`, `ecdf`, `strip`, `hist2d`, `waterfall`, `contour`,
+`corr_matrix`. Все изменяемые поля `MGraph` доступны через типизированный
+`GraphPatch` (`other_properties`), а **10 встроенных пресетов стилей** можно
+выбрать через `style_preset` или применить ко всем открытым графикам с помощью
+`apply_graph_style(graph_id="all", ...)`.
 
 | Инструмент | Назначение | Доступ |
 |---|---|---|
+| `describe_graph_capabilities` | Просмотр всех 20 типов графиков, требований к осям, 10 пресетов стилей, палитр и схемы настройки | Чтение |
 | `list_graphs` | Полные типизированные конфигурации `MGraph` | Чтение |
 | `get_active_graph` | Конфигурация активного графика | Чтение |
-| `plot_graph` | Создать нативный график (`wafer`/`2Dmap` требуют `z`) | Запись |
+| `plot_graph` | Создать нативный график (`x`/`y` необязательны для унарных/матричных стилей; опционально `style_preset`) | Запись |
 | `plot_graphs` | Пакетное создание графиков; опционально сохранить `recipe_name` | Запись |
-| `update_graph` | Типизированное частичное обновление любых полей `MGraph` | Запись |
+| `update_graph` | Типизированное частичное обновление любых полей `MGraph` плюс опциональный `style_preset` | Запись |
 | `duplicate_graph` | Дублировать открытый график | Запись |
 | `delete_graph` | Закрыть выбранные или все графики | Разрушающая запись |
 | `undo_graph_action` | Отменить последнее действие в Graphs | Запись |
 | `redo_graph_action` | Повторить отменённое действие в Graphs | Запись |
-| `list_graph_styles_and_recipes` | Шаблоны стилей, рецепты, пресеты журналов, форматы экспорта | Чтение |
-| `apply_graph_style` | Применить шаблон стиля или сбросить к умолчанию | Запись |
+| `list_graph_styles_and_recipes` | Встроенные пресеты, шаблоны стилей, палитры, рецепты, пресеты журналов, форматы экспорта | Чтение |
+| `apply_graph_style` | Применить пресет, шаблон, стиль исходного графика или сброс к одному графику, `'active'` или `'all'` | Запись |
 | `save_graph_style_template` | Сохранить стиль графика как шаблон | Запись |
 | `save_plot_recipe` | Сохранить графики как рецепт | Запись |
 | `apply_plot_recipe` | Применить рецепт к DataFrame | Запись |
@@ -265,7 +271,7 @@ HTTP/ASGI-поток никогда не обращается к состоян�
 `VChatPanel`) используют одну и ту же фабрику `create_desktop_mcp_server`
 (`spectroview/ai_agent/config/servers.yaml`). `Main` передаёт
 `self.application_api` в `VChatPanel`, поэтому `VMChatContext` напрямую
-делегирует все 71 инструмент, 10 ресурсов (через `get_context`) и 3 промпта
+делегирует все 72 инструмента, 10 ресурсов (через `get_context`) и 3 промпта
 в `SpectroviewApplicationAPI`. `MCPHub._submit()` вызывает
 `QCoreApplication.processEvents()` в главном потоке Qt, исключая взаимную
 блокировку с `QtMainThreadDispatcher`, а `MAX_APP_AGENT_TURNS = 200`

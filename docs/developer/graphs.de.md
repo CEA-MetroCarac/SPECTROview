@@ -43,6 +43,8 @@ Verwaltet DataFrames, Diagrammmodelle sowie den Undo-/Redo-Verlauf des Arbeitsbe
 | Zuständigkeit | Methoden |
 |---------------|---------|
 | **DataFrame-Laden** | `load_dataframes(paths)` — Unterstützt `.xlsx`, `.xls`, `.csv` |
+| **Plot-Stile** | `spectroview/model/graphs/plot_registry.py` (`PlotTypeSpec`, `PLOT_REGISTRY`) |
+| **Stilvoreinstellungen & Paletten** | `spectroview/model/graphs/style_presets.py` (10 integrierte Voreinstellungen, Auflösung diskreter und kontinuierlicher Paletten) |
 | **DataFrame-Verwaltung** | `add_dataframe()`, `remove_dataframe()`, `select_dataframe()`, `refresh_dataframe()` |
 | **Diagramm-CRUD** | `create_graph()`, `get_graph()`, `update_graph()`, `delete_graph()` |
 | **Filterung** | `apply_filters(df_name, filters)` — basiert auf `pd.DataFrame.query()` |
@@ -121,9 +123,9 @@ Es existieren zwei Rendering-Pfade:
 
 ### **`PlotRenderer` — Die Plotting-Engine** { #plotrenderer-the-plotting-engine }
 
-**Dateien**: `spectroview/view/components/graphs/v_plot_renderer.py` (kombiniert mit `SpatialPlotMixin` und `WaferPlot` in `v_plot_spatial.py`)
+**Dateien**: `spectroview/view/components/graphs/v_plot_renderer.py` (kombiniert mit `SpatialPlotMixin` + `WaferPlot` in `v_plot_spatial.py`, `StatisticalPlotMixin` in `v_plot_statistical.py` und `ScientificPlotMixin` in `v_plot_scientific.py`)
 
-Zur besseren Wartbarkeit von `VGraph` getrennt, kapselt diese Klasse die reine Matplotlib-Rendering-Logik für alle Plot-Stile (z. B. `_plot_scatter`, `_plot_histogram` sowie die Klasse `WaferPlot`). Sie erhält eine Referenz auf die `VGraph`-Instanz (`self.vg`), um auf deren Konfigurationszustand zuzugreifen (`self.vg.x`, `self.vg.plot_style` usw.), und zeichnet direkt auf die Matplotlib-`Axes`.
+Zur besseren Wartbarkeit von `VGraph` getrennt, verteilt diese Klasse alle 20 Plot-Stile über ein registrierungsbasiertes Wörterbuch (`PlotRenderer.render()`), ohne Seaborn-Abhängigkeit. Sie unterstützt unterscheidbare Multi-Y-Farben und Legendenbeschriftungen, eine vereinheitlichte Auflösung diskreter/kontinuierlicher Paletten (`resolve_series_colors()`), globale Linien-/Marker-/Deckkraft-Standardwerte sowie verzögerte `scipy`-Imports innerhalb der Funktionskörper.
 
 #### Farbskalen-Normalisierung { #colormap-normalization }
 
@@ -160,19 +162,32 @@ Dieselbe Zusammenführung mit dem Standardstil gilt auch für `_on_plot_multi_wa
 
 ## **Plot-Stile** { #plot-styles }
 
-Jeder Plot-Stil bildet auf eine Methode `PlotRenderer._plot_*` ab, die direkt mit Matplotlib-Primitiven zeichnet (ohne Seaborn):
+Jeder Plot-Stil bildet über `PlotRenderer._dispatch` und `spectroview/model/graphs/plot_registry.py` auf reine Matplotlib-Primitiven ab (sowie verzögerte `scipy.stats`/`scipy.interpolate`-Imports bei Bedarf):
 
-| Stil | Matplotlib-Primitive | Hue-Unterstützung | Hinweise |
-|-------|---------------------|-------------|-------|
-| `point` | `ax.errorbar()` | ✓ Z-Spalte | Stellt Mittelwerte pro Kategorie mit Fehlerbalken dar; Schalter „Join“ verbindet Punkte mit einer Linie; einziger Stil mit einer Marker-Spalte pro Serie |
-| `scatter` | `ax.scatter()` | ✓ Z-Spalte | Markergröße/-randfarbe standardmäßig serienübergreifend vereinheitlicht (siehe Unify-Kontrollkästchen) |
-| `box` | `ax.boxplot()` | ✓ Z-Spalte | Palettenunterstützung; Boxbreite aus dem Kategorienabstand abgeleitet |
-| `bar` | `ax.bar()` | ✓ Z-Spalte | Optionale Fehlerbalken (SD / **95-%-KI** (95% CI)) |
-| `line` | `ax.plot()` | ✓ Z-Spalte | Standard-Liniendiagramm |
-| `trendline` | `np.poly1d`-Fit + `ax.scatter()` / `ax.plot()` / `ax.fill_between()` | ✓ Z-Spalte | Polynomiale Regression mit benutzerdefinierter Achsenabschnitt-Verankerung, analytischem 95-%-Konfidenzband und Gleichungstabellen-Export |
-| `histogram` | `ax.hist()` (+ `scipy.stats.gaussian_kde`) | ✓ Z-Spalte | Anpassbare Klassenanzahl, optionale KDE-Überlagerung, Stufenumriss vs. gefüllte Balken |
-| `wafer` | Benutzerdefinierter `WaferPlot` (`ax.scatter()`) | — | Kreisförmige Wafer-Visualisierung mit Die-Positionen; Farbskalen-Normalisierung (linear/log/zentriert) |
-| `2Dmap` | `ax.imshow()` | — | Rechteckige Heatmap via `pivot()`; identische Farbskalen-Normalisierungsoptionen wie bei Wafer-Plots |
+| Stil | Matplotlib-Primitive | Hue / Multi-Y | Hinweise |
+|-------|---------------------|---------------|-------|
+| `point` | `ax.errorbar()` | ✓ Z-Hue / Multi-Y | Mittelwerte pro Kategorie mit Fehlerbalken; Schalter „Join“; Marker-Spalte pro Serie |
+| `scatter` | `ax.scatter()` | ✓ Z-Hue / Multi-Y | Markergröße/-rand/-form; berücksichtigt `color_palette` und `series_alpha` |
+| `box` | `ax.boxplot()` | ✓ Z-Hue | Optional `box_notch` und `box_show_fliers` |
+| `bar` | `ax.bar()` / `ax.barh()` | ✓ Z-Hue / Multi-Y | Unterstützt `bar_stacked`, `bar_horizontal`, `bar_width`, Fehlerbalken |
+| `line` | `ax.plot()` | ✓ Z-Hue / Multi-Y | Eindeutige Multi-Y-Farben/-Beschriftungen, `line_width`, `line_style`, Konfidenzband |
+| `trendline` | `np.poly1d` + `ax.scatter()` / `ax.plot()` | ✓ Z-Hue / Multi-Y | Optional `trendline_show_ci`, `trendline_show_eq_box`, Verankerung, Gleichungstabelle |
+| `histogram` | `ax.hist()` (+ verzögertes `scipy.stats.gaussian_kde`) | ✓ Z-Hue | `hist_bins`, `hist_kde`, `hist_step`, `hist_density`, `hist_stacked`, `hist_cumulative` |
+| `wafer` | `WaferPlot` (`griddata` + `ax.imshow()`) | — | Kreisförmige Wafer-Karte mit Statistiken und `colormap_norm` |
+| `2Dmap` | `ax.imshow()` | — | Pivotierte reguläre Heatmap; erfordert eindeutige `(X, Y)`-Paare |
+| `line_scatter` | `ax.plot(..., marker=...)` | ✓ Z-Hue / Multi-Y | Kombinierte Linien- und Marker-Darstellung |
+| `step` | `ax.step()` | ✓ Z-Hue / Multi-Y | `step_where` (`pre`/`mid`/`post`) und `step_fill` |
+| `errorbar` | `ax.errorbar()` | ✓ Z-Hue / Multi-Y | Explizite Spalten `yerr_col`/`xerr_col` oder statistischer SD/SEM/CI95-Fallback |
+| `violin` | `ax.violinplot()` | ✓ Z-Hue | Gruppierte Violin-Plots mit optionalen `violin_show_box`-Quartilen |
+| `kde` | verzögertes `scipy.stats.gaussian_kde` | ✓ Z-Hue | Glatte univariate Dichte (`kde_fill`, `kde_bw_adjust`) mit Schutz für konstante Daten |
+| `ecdf` | `ax.step(..., where='post')` | ✓ Z-Hue | Exakte klassenfreie empirische Verteilungsfunktion (`ecdf_complementary`) |
+| `strip` | `ax.scatter()` + geseedes Jitter | ✓ Z-Hue | Deterministisches horizontales Jitter (`strip_jitter`) |
+| `hist2d` | `ax.hist2d()` / `ax.hexbin()` | — | Hochdichte 2D-Bins (`hist2d_bins`, `hist2d_mode`) |
+| `waterfall` | `ax.plot()` + Offset | ✓ Z-Hue / Multi-Y | Vertikal gestapelte Spektren (`waterfall_offset`, `waterfall_fill`) |
+| `contour` | `ax.contour[f]` / `ax.tricontour[f]` | — | Reguläre Gitter und verstreute `(X, Y, Z)`-Daten (`contour_levels`, `contour_filled`, `contour_labels`) |
+| `corr_matrix` | `ax.imshow()` | Multi-Y-Teilmenge | Annotierte Pearson-/Spearman-/Kendall-Heatmap (`corr_method`, `corr_annotate`) |
+
+Integrierte Stilvoreinstellungen (`spectroview/model/graphs/style_presets.py`): `spectroview_light`, `spectroview_dark`, `publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe` und `dark_presentation`. Jede Voreinstellung enthält ausschließlich `STYLE_FIELD_NAMES`-Schlüssel.
 
 ### **Multi-Achsen-Unterstützung** { #multi-axis-support }
 

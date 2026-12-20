@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1969,7 +1969,7 @@
 <hr />
 <h3 id="1-maplist-et-mapviewer"><strong>1. <code>MapList</code> et <code>MapViewer</code></strong><a class="headerlink" href="#1-maplist-et-mapviewer" title="Permanent link">&para;</a></h3>
 <p><code>MapList</code> et <code>MapViewer</code> sont des composants dédiés à la navigation et à la gestion efficaces de vos jeux de données hyperspectraux. <code>MapList</code> affiche tous les fichiers de cartes chargés, y compris les cartographies de plaquettes (<em>wafer maps</em>) et les cartes 2D standard.</p>
-<p>Les boutons d'action situés à côté de <code>MapList</code> vous permettent de : (1) afficher les données de la carte sélectionnée, (2) supprimer la carte sélectionnée de l'espace de travail, ou (3) exporter directement la carte sélectionnée vers un fichier Excel.</p>
+<p>Les boutons d'action situés à côté de <code>MapList</code> vous permettent de : (1) afficher les données de la carte sélectionnée, (2) supprimer la ou les cartes sélectionnées de l'espace de travail, ou (3) enregistrer toutes les cartes sélectionnées au format CSV dans un dossier choisi.</p>
 <p>Vous pouvez facilement naviguer entre les cartes 2D chargées via <code>MapList</code>, sélectionner plusieurs cartes avec <code>Ctrl+Click</code> ou <code>Shift+Click</code>, et <strong>glisser-déposer</strong> une ou plusieurs cartes sélectionnées dans la liste pour les réordonner (ce qui met à jour l'ordre de comparaison dans <strong>Live Maps</strong> tout en conservant inchangée votre carte principale active). La carte principale sélectionnée (<em>Primary</em>) est affichée dans <code>MapViewer</code>. Lors de l'ouverture ou de la sélection d'une carte, <strong>le premier spectre de la carte est automatiquement sélectionné</strong> et mis en évidence sur la carte thermique ; sa courbe s'affiche immédiatement dans <code>SpectraViewer</code> et la ligne de base, le tableau des pics ainsi que les métadonnées sont synchronisés. Par défaut, <code>MapViewer</code> affiche une carte thermique du signal « Intensity » ou « Area ». Si la carte a été ajustée, vous pouvez sélectionner et visualiser la carte thermique de n'importe quel paramètre ajusté.</p>
 <div align="center">
   <img src="../../../user_manual_images/Spectra_Maps/maps_switching.gif" alt="Changement de carte" width="350"><br>
@@ -2081,6 +2081,10 @@
 <td><img alt="Copy" src="../../../user_manual_images/Spectra_Maps/copy.png" /></td>
 <td><strong>Copy</strong> : Situé à l'extrême droite de la barre d'outils, copie le graphique dans le presse-papiers sous forme d'image haute qualité. Utilisez <code>Ctrl + Click</code> (ou <code>Cmd + Click</code> sous macOS) pour copier à la place les données numériques brutes du graphique dans votre presse-papiers.</td>
 </tr>
+<tr>
+<td><img alt="Échelle Y" src="../../../user_manual_images/Spectra_Maps/log_scale.png" /></td>
+<td><strong>Y-Scale (Linear / Log)</strong> : Situé en haut de la barre d'outils verticale de droite, juste au-dessus du bouton d'effacement des rayons cosmiques, bascule l'échelle de l'axe Y du spectre entre <strong>Linear</strong> (par défaut, décoché) et <strong>Log</strong> (coché). Reste synchronisé avec la liste déroulante <strong>Y-scale</strong> dans <strong>More Options</strong>.</td>
+</tr>
 </tbody>
 </table>
 <h4 id="33-editeur-de-legende-par-lots"><strong>3.3. Éditeur de légende par lots</strong><a class="headerlink" href="#33-editeur-de-legende-par-lots" title="Permanent link">&para;</a></h4>
@@ -2174,6 +2178,7 @@
 <li><strong>Comparer plusieurs profils 1D</strong> : Lorsque la carte principale est un profil linéaire 1D, tous les profils 1D sélectionnés sont superposés ensemble dans chaque sous-panneau de canal avec une épaisseur de trait uniforme (basculez le bouton <strong>Legend</strong> pour identifier chaque courbe sur le canevas).</li>
 <li><strong>Basculer entre plusieurs cartes 2D sélectionnées</strong> : Lorsque la carte principale est une carte 2D, un sélecteur compact <code>◀ [2D Map Selector] ▶</code> apparaît dans l'en-tête de Live Maps pour parcourir les cartes thermiques 2D sélectionnées sans perdre votre sélection.</li>
 <li><strong>Suppression par lots</strong> : Appuyer sur <strong>Delete</strong> alors que plusieurs cartes sont sélectionnées demande confirmation avant de supprimer l'ensemble des cartes sélectionnées.</li>
+<li><strong>Exportation par lots</strong> : Cliquer sur le bouton <strong>Save</strong> alors qu'une ou plusieurs cartes sont sélectionnées ouvre un sélecteur de dossier et exporte chaque carte sélectionnée dans un fichier <code>.csv</code> distinct dans ce dossier.</li>
 </ul>
 <h5 id="visualisation-et-sous-panneaux-de-longlet-live-maps"><strong>Visualisation et sous-panneaux de l'onglet Live Maps</strong><a class="headerlink" href="#visualisation-et-sous-panneaux-de-longlet-live-maps" title="Permanent link">&para;</a></h5>
 <p>L'onglet <strong>Live Maps</strong> est situé dans la barre d'onglets inférieure entre <strong>Fit Results</strong> et <strong>MVA</strong> (avec l'onglet <strong>More</strong> placé en fin de liste).</p>
@@ -2299,6 +2304,7 @@
 <li>Ajoutez des pics directement dans <code>SpectraViewer</code> par clic gauche (assurez-vous que le bouton <strong>Peak</strong> est activé). Vous pouvez ajuster interactivement leurs paramètres initiaux en les faisant glisser à la souris.</li>
 <li>Chaque pic ajouté au graphique est immédiatement répertorié dans <strong><code>PeakTable</code></strong>.</li>
 <li>Les profils de pics pris en charge comprennent : <code>Lorentzian</code>, <code>Gaussian</code>, <code>PseudoVoigt</code>, <code>LorentzianAsym</code>, <code>GaussianAsym</code>, <code>Fano</code>, <code>DecaySingleExp</code> et <code>DecayBiExp</code>.</li>
+<li>Utilisez la liste déroulante <strong>Peak profile</strong> dans le groupe <code>Peaks</code> pour basculer directement entre les préréglages de limites globales des pics (Raman, PL (eV), PL (nm), XRD, etc.), ou cliquez sur le bouton engrenage juste à côté pour ouvrir la section <strong>Global Peak Limits</strong> dans <strong>Fit Settings</strong>.</li>
 </ul>
 <h4 id="42-profils-de-pics-pris-en-charge"><strong>4.2. Profils de pics pris en charge</strong><a class="headerlink" href="#42-profils-de-pics-pris-en-charge" title="Permanent link">&para;</a></h4>
 <p>Le moteur <code>VBF Engine</code> de <strong>SPECTROview</strong> fournit des implémentations hautement optimisées pour les profils mathématiques suivants :</p>
@@ -2582,10 +2588,10 @@ Les opérateurs mathématiques pris en charge sont : <code>+</code>, <code>-</co
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

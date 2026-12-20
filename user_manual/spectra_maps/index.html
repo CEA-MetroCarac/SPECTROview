@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1969,7 +1969,7 @@
 <hr />
 <h3 id="1-maplist-and-mapviewer"><strong>1. <code>MapList</code> and <code>MapViewer</code></strong><a class="headerlink" href="#1-maplist-and-mapviewer" title="Permanent link">&para;</a></h3>
 <p><code>MapList</code> and <code>MapViewer</code> are widgets designed for the efficient navigation and management of your hyperspectral datasets. The <code>MapList</code> displays all loaded map files, including wafer maps and standard 2D maps.</p>
-<p>The action buttons located beside the <code>MapList</code> allow you to: (1) view the selected map data, (2) delete the selected map from the workspace, or (3) export the selected map directly to an Excel file.</p>
+<p>The action buttons located beside the <code>MapList</code> allow you to: (1) view the selected map data, (2) delete the selected map(s) from the workspace, or (3) save all selected map(s) as CSV files into a chosen folder.</p>
 <p>You can easily navigate between loaded 2D maps using the <code>MapList</code>, select multiple maps with <code>Ctrl+Click</code> or <code>Shift+Click</code>, and <strong>drag and drop</strong> one or more selected maps within the list to reorder them (updating Live Maps comparison order while keeping your active Primary map unchanged). The Primary selected map is rendered in the <code>MapViewer</code>. When opening or selecting a map, <strong>the first spectrum in the map is automatically selected</strong> and highlighted on the heatmap plot, immediately rendering its curve in <code>SpectraViewer</code> and synchronizing the baseline, peak table, and metadata. By default, the <code>MapViewer</code> displays a heatmap of signal "Intensity" or "Area". If the map has been fitted, you can select and visualize the heatmap of any fitted parameter.</p>
 <div align="center">
   <img src="../../user_manual_images/Spectra_Maps/maps_switching.gif" alt="Switching Maps" width="350"><br>
@@ -2081,6 +2081,10 @@
 <td><img alt="Copy" src="../../user_manual_images/Spectra_Maps/copy.png" /></td>
 <td><strong>Copy</strong>: Positioned at the far right of the toolbar, copies the plot to your clipboard as a high-quality image. Use <code>Ctrl + Click</code> (or <code>Cmd + Click</code> on macOS) to copy the raw numerical plot data to your clipboard instead.</td>
 </tr>
+<tr>
+<td><img alt="Y-Scale" src="../../user_manual_images/Spectra_Maps/log_scale.png" /></td>
+<td><strong>Y-Scale (Linear / Log)</strong>: Located at the top of the right-side vertical toolbar directly above the <strong>Cosmic Ray Eraser</strong>, toggles the spectrum Y-axis between <strong>Linear</strong> (default, unchecked) and <strong>Log</strong> (checked). Stays synchronized with the <strong>Y-scale</strong> dropdown inside <strong>More Options</strong>.</td>
+</tr>
 </tbody>
 </table>
 <h4 id="33-batch-legend-editor"><strong>3.3. Batch Legend Editor</strong><a class="headerlink" href="#33-batch-legend-editor" title="Permanent link">&para;</a></h4>
@@ -2174,6 +2178,7 @@
 <li><strong>Comparing Multiple 1D Profiles</strong>: When the Primary map is a 1D line scan, all selected 1D profiles are overlaid together inside each channel subpanel with uniform line thickness (toggle the <strong>Legend</strong> button to identify individual curves on the canvas).</li>
 <li><strong>Switching Between Selected 2D Maps</strong>: When the Primary map is a 2D map, a compact <code>◀ [2D Map Selector] ▶</code> switcher appears in the Live Maps header so you can cycle through selected 2D heatmaps without losing your selection.</li>
 <li><strong>Batch Deletion</strong>: Pressing <strong>Delete</strong> while multiple maps are selected prompts for confirmation before removing all selected maps together.</li>
+<li><strong>Batch Export</strong>: Clicking the <strong>Save</strong> button while one or multiple maps are selected opens a folder selector and exports each selected map as an individual <code>.csv</code> file in that folder.</li>
 </ul>
 <h5 id="live-maps-tab-visualization-subpanels"><strong>Live Maps Tab Visualization &amp; Subpanels</strong><a class="headerlink" href="#live-maps-tab-visualization-subpanels" title="Permanent link">&para;</a></h5>
 <p>The <strong>Live Maps</strong> tab is located on the bottom tab bar between <strong>Fit Results</strong> and <strong>MVA</strong> (with the <strong>More</strong> tab positioned at the end of the tabs list).</p>
@@ -2299,6 +2304,7 @@
 <li>Add peaks directly inside the <code>SpectraViewer</code> by left-clicking (ensure the Peak toggle button is active). You can interactively adjust their initial guesses by dragging them with the mouse.</li>
 <li>Every peak added to the plot is immediately listed in the <strong><code>PeakTable</code></strong>.</li>
 <li>Supported peak profiles include: <code>Lorentzian</code>, <code>Gaussian</code>, <code>PseudoVoigt</code>, <code>LorentzianAsym</code>, <code>GaussianAsym</code>, <code>Fano</code>, <code>DecaySingleExp</code>, and <code>DecayBiExp</code>.</li>
+<li>Use the <strong>Peak profile</strong> dropdown in the <code>Peaks</code> group to switch directly between global peak limit presets (e.g., Raman, PL (eV), PL (nm), XRD), or click the gear button next to it to jump straight to the <strong>Global Peak Limits</strong> section of <strong>Fit Settings</strong>.</li>
 </ul>
 <h4 id="42-supported-peak-profiles"><strong>4.2. Supported Peak Profiles</strong><a class="headerlink" href="#42-supported-peak-profiles" title="Permanent link">&para;</a></h4>
 <p><strong>SPECTROview</strong>'s <code>VBF Engine</code> provides heavily optimized implementations for the following mathematical peak profiles:</p>
@@ -2582,10 +2588,10 @@ Supported mathematical operations include: <code>+</code>, <code>-</code>, <code
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../javascripts/mathjax.js"></script>
       

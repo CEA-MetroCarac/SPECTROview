@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1863,7 +1863,7 @@
 </blockquote>
 <hr />
 <h3 id="1-spectroview-working-folder-preferences-general-tab"><strong>1. SPECTROview 工作目录与偏好设置</strong> <em>(常规标签页)</em><a class="headerlink" href="#1-spectroview-working-folder-preferences-general-tab" title="Permanent link">&para;</a></h3>
-<p>指定一个统一的总根目录，用于集中存放 SPECTROview 的所有模板、配方、样式、AI 对话历史以及配置备份。设置完成后，系统将在该目录下自动创建五个子文件夹和一个便携式配置文件：</p>
+<p>指定一个统一的总根目录，用于集中存放 SPECTROview 的所有模板、峰位配置方案、配方、样式、AI 对话历史以及配置备份。设置完成后，系统将在该目录下自动创建六个子文件夹和一个便携式配置文件：</p>
 <table>
 <thead>
 <tr>
@@ -1875,6 +1875,10 @@
 <tr>
 <td><code>fit_model/</code></td>
 <td>自定义拟合模型（JSON）。<code>Fit Model Builder</code> 会扫描此文件夹并列出其中的所有模型，实现一键复用。</td>
+</tr>
+<tr>
+<td><code>peak_profile/</code></td>
+<td>自定义全局峰限制配置方案（JSON），按表征技术保存 <code>maxshift</code>、<code>minfwhm</code> 和 <code>maxfwhm</code> 预设。</td>
 </tr>
 <tr>
 <td><code>plot_recipe/</code></td>
@@ -1963,7 +1967,7 @@
 <td><code>coef_noise</code></td>
 <td>0.0</td>
 <td>0.0 – 10.0</td>
-<td>自动估算噪声水平的乘数系数（<code>coef_noise</code> × 估算噪声幅值），用于屏蔽高噪声数据并抑制鬼峰。<br>• <strong>0.0</strong>：禁用（默认）<br>• <strong>0.5–1.0</strong>：保守<br>• <strong>1.0–2.0</strong>：适中<br>• <strong>3.0+</strong>：激进<br><br><em>说明：您可以参考工具栏中显示的噪声水平，或在 <code>SpectraViewer</code> 的 <code>View Options</code> 中勾选“</em><em>显示噪声水平</em><em> (Show noise level)”复选框，直接在光谱图上查看噪声水平。</em></td>
+<td>自动估算噪声水平的乘数系数（<code>coef_noise</code> × 估算噪声幅值），用于屏蔽高噪声数据并抑制鬼峰。<br>• <strong>0.0</strong>：禁用（默认）<br>• <strong>0.5–1.0</strong>：保守<br>• <strong>1.0–2.0</strong>：适中<br>• <strong>3.0+</strong>：激进<br><br><em>说明：您可以参考工具栏中显示的噪声水平，或在 <code>SpectraViewer</code> 的 <code>View Options</code> 中勾选“<strong>显示噪声水平</strong> (Show noise level)”复选框，直接在光谱图上查看噪声水平。</em></td>
 </tr>
 <tr>
 <td><strong>损失函数</strong> (Loss Function)</td>
@@ -1994,7 +1998,11 @@
 </blockquote>
 <hr />
 <h3 id="3-global-peak-limits-fit-settings-tab"><strong>3. 全局峰参数限制</strong> <em>(拟合设置标签页)</em><a class="headerlink" href="#3-global-peak-limits-fit-settings-tab" title="Permanent link">&para;</a></h3>
-<p>这些参数定义了全局应用于整个应用程序中所有峰的<strong>绝对边界条件</strong>。当您向拟合模型添加新峰时，系统会自动使用这些限制来初始化其参数上下界。</p>
+<p>这些参数定义了全局应用于整个应用程序中所有峰的<strong>绝对边界条件</strong>。当您向拟合模型添加新峰时，系统会自动使用这些限制来初始化其参数上下界。您也可以在 <code>Fit Model Builder</code> 的 <code>Peaks</code> 分组中点击齿轮按钮直接跳转到此区域。</p>
+<ul>
+<li><strong>峰位配置方案</strong> (Peak profile:)：可在内置表征技术预设（<strong>Raman (cm⁻¹)</strong>、<strong>PL (eV)</strong>、<strong>PL (nm)</strong>、<strong>XRD (°)</strong>）或您自己保存的配置方案之间快速切换。</li>
+<li><strong>保存 / 删除配置方案</strong>：点击<strong>峰位配置方案</strong>下拉框旁的保存图标，即可将当前 <code>Max peak shift</code>、<code>Min peak FWHM</code>、<code>Max peak FWHM</code> 和 <code>Default peak FWHM</code> 以自定义名称保存到 <code>&lt;工作目录&gt;/peak_profile/</code> 中；选择自定义配置方案后点击垃圾桶图标即可删除。手动修改任意限值后，下拉框会自动切换为<strong>自定义</strong> (Custom)。</li>
+</ul>
 <blockquote>
 <p><strong>注意</strong>：您可以勾选 <code>PeakTable</code> 下方的“<strong>限制范围</strong> (Limits)”复选框，以显示每个峰的实际约束边界。</p>
 </blockquote>
@@ -2011,26 +2019,32 @@
 <tr>
 <td><strong>最大峰位偏移</strong> (Max Peak Shift)</td>
 <td>20</td>
-<td>0 – 100</td>
+<td>0 – 10,000</td>
 <td>允许峰中心位置（<code>x0</code>）相对于其初始值的最大位移量。<br><i>x</i><sub>0</sub> - maxshift &le; <i>x</i><sub>0</sub><sup>fitted</sup> &le; <i>x</i><sub>0</sub> + maxshift</td>
 </tr>
 <tr>
 <td><strong>最小峰半高宽</strong> (Min Peak FWHM)</td>
 <td>0.1</td>
-<td>0.01 – 500</td>
+<td>0.0001 – 10,000</td>
 <td>允许的最小半高全宽（<code>FWHM</code>），防止峰退化坍缩为脉冲状伪影（δ 函数）。</td>
 </tr>
 <tr>
 <td><strong>最大峰半高宽</strong> (Max Peak FWHM)</td>
 <td>200</td>
-<td>1 – 1,000</td>
+<td>0.001 – 10,000</td>
 <td>允许的最大半高全宽（<code>FWHM</code>），防止峰过度展宽为平坦的基线。</td>
+</tr>
+<tr>
+<td><strong>默认峰半高宽</strong> (Default peak FWHM:)</td>
+<td>5.0</td>
+<td>0.0001 – 10,000</td>
+<td>在 <code>SpectraViewer</code> 中点击添加新峰时赋予的初始 <code>FWHM</code>（例如 Raman 为 <code>5.0</code>，PL (eV) 为 <code>0.05</code>）。</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h3 id="4-ai-settings-ai-settings-tab"><strong>4. AI 设置</strong> <em>(AI 设置标签页)</em><a class="headerlink" href="#4-ai-settings-ai-settings-tab" title="Permanent link">&para;</a></h3>
-<p><strong>AI 设置</strong>标签页用于配置 <a href="../ai_agent/">AI 智能体</a>。此处的配置并非必需，不设置也不影响 SPECTROview 其他功能的正常使用。</p>
+<p><strong>AI 设置</strong>标签页同时用于配置<strong>内置 AI 对话</strong>与供外部 AI 宿主连接的<strong>本地 MCP 服务器</strong>（详见 <a href="../ai_agent/">AI 智能体与 MCP</a>）。此处的配置并非必需，不设置也不影响 SPECTROview 其他功能的正常使用。</p>
 <h4 id="api-keys"><strong>API 密钥</strong><a class="headerlink" href="#api-keys" title="Permanent link">&para;</a></h4>
 <p>默认情况下会显示<strong>自定义</strong> (Custom)（OpenAI 兼容）端点的配置字段：</p>
 <table>
@@ -2093,7 +2107,7 @@ macOS 系统为 <code>~/Library/Preferences</code>，Linux 系统为 <code>~/.co
 </tr>
 </tbody>
 </table>
-<p>绑定地址固定为本地回环地址（<code>127.0.0.1</code>），不会暴露给局域网或互联网。客户端连接期间，请保持 SPECTROview 处于运行状态。</p>
+<p>绑定地址固定为本地回环地址（<code>127.0.0.1</code>），不会暴露给局域网或互联网。客户端连接期间，请保持 SPECTROview 处于运行状态。常用客户端配置示例请参阅 <a href="../ai_agent/#3-connecting-external-ai-harnesses-mcp">连接外部 AI 宿主 (MCP)</a>。</p>
 <hr />
 <h3 id="5-about-environment-about-tab"><strong>5. 关于与运行环境</strong> <em>(关于标签页)</em><a class="headerlink" href="#5-about-environment-about-tab" title="Permanent link">&para;</a></h3>
 <p><strong>关于</strong>标签页提供了全面的运行时信息与参考详情：</p>
@@ -2240,10 +2254,10 @@ macOS 系统为 <code>~/Library/Preferences</code>，Linux 系统为 <code>~/.co
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

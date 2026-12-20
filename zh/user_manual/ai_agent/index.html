@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -102,7 +102,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#ai-chat-agent" class="md-skip">
+        <a href="#ai-agent-mcp-integration" class="md-skip">
           跳转至
         </a>
       
@@ -1019,22 +1019,22 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#ai-chat-agent" class="md-nav__link">
+  <a href="#ai-agent-mcp-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
-        AI 对话助手
+        AI 智能体与 MCP 集成
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="AI 对话助手">
+    <nav class="md-nav" aria-label="AI 智能体与 MCP 集成">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-opening-the-ai-chat-agent" class="md-nav__link">
+  <a href="#1-capabilities-across-all-workspaces" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. 打开 AI 对话助手
+        1. 覆盖全部工作区的核心能力
       
     </span>
   </a>
@@ -1042,55 +1042,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-supported-providers" class="md-nav__link">
+  <a href="#2-integrated-ai-chat" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. 支持的服务商
+        2. 内置 AI 对话
       
     </span>
   </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#3-configuring-a-provider-and-model" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. 配置服务商与模型
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#4-automatic-small-model-optimization" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. 自动小模型优化
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#5-modern-chat-composer-interface-overview" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. 现代化对话输入器与界面概览
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="5. 现代化对话输入器与界面概览">
+    <nav class="md-nav" aria-label="2. 内置 AI 对话">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#conversation-history-dialog" class="md-nav__link">
+  <a href="#opening-the-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        对话历史对话框
+        打开面板
       
     </span>
   </a>
@@ -1098,10 +1065,43 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#voice-dictation-optional" class="md-nav__link">
+  <a href="#supported-llm-providers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        🎤 语音听写（可选）
+        支持的 LLM 服务商
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuring-a-provider-and-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        配置服务商与模型
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interface-history-voice-dictation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        界面、历史记录与语音听写
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#autonomous-execution-small-model-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        自主多步执行与小模型优化
       
     </span>
   </a>
@@ -1114,33 +1114,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#6-what-the-ai-agent-can-do" class="md-nav__link">
+  <a href="#3-connecting-external-ai-harnesses-mcp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. AI 助手的功能
+        3. 连接外部 AI 宿主 (MCP)
       
     </span>
   </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#7-prompt-examples" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        7. 提示词示例
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="7. 提示词示例">
+    <nav class="md-nav" aria-label="3. 连接外部 AI 宿主 (MCP)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#complex-combined-prompts" class="md-nav__link">
+  <a href="#step-1-enable-the-local-mcp-server" class="md-nav__link">
     <span class="md-ellipsis">
       
-        🚀 复杂 / 组合提示词
+        步骤 1：启用本地 MCP 服务器
       
     </span>
   </a>
@@ -1148,10 +1137,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#simple-single-action-prompts" class="md-nav__link">
+  <a href="#step-2-configure-your-external-ai-client" class="md-nav__link">
     <span class="md-ellipsis">
       
-        🧩 简单 / 单一操作提示词
+        步骤 2：配置外部 AI 客户端
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-external-ai-harnesses-receive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        外部 AI 宿主可获取的能力
       
     </span>
   </a>
@@ -1164,10 +1164,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#8-conversation-history" class="md-nav__link">
+  <a href="#4-end-to-end-scientific-workflow-examples" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8. 对话历史
+        4. 端到端科研工作流示例
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 端到端科研工作流示例">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multi-wafer-hyperspectral-fitting-analysis-graphing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        多晶圆高光谱拟合、分析与绘图
       
     </span>
   </a>
@@ -1175,10 +1187,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#9-tips-best-practices" class="md-nav__link">
+  <a href="#single-spectrum-fitting-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
-        9. 实用技巧与最佳实践
+        单谱拟合与质量诊断
       
     </span>
   </a>
@@ -1186,10 +1198,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#10-troubleshooting-a-connection-error" class="md-nav__link">
+  <a href="#unknown-material-guided-inspection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. 排查“Connection error.”连接错误
+        未知材料的引导式检查
       
     </span>
   </a>
@@ -1197,10 +1209,98 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#11-keyboard-shortcuts" class="md-nav__link">
+  <a href="#multivariate-analysis-pca-nmf-spatial-profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        11. 键盘快捷键
+        多元分析 (PCA / NMF) 与空间剖面
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphs-workspace-multi-plot-styling-publication-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        图表工作区：多图绘制、样式定制与出版导出
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-turn-follow-up-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        多轮对话记忆
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-tips-best-practices-troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 使用技巧、最佳实践与故障排除
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. 使用技巧、最佳实践与故障排除">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        最佳实践
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#troubleshooting-integrated-ai-chat-connection-error" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        故障排除：内置 AI 对话（“Connection error.”）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#troubleshooting-external-mcp-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        故障排除：外部 MCP 服务器
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-keyboard-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 快捷键
       
     </span>
   </a>
@@ -1849,27 +1949,111 @@
 
   <h1>AI 智能体</h1>
 
-<h2 id="ai-chat-agent"><strong>AI 对话助手</strong><a class="headerlink" href="#ai-chat-agent" title="Permanent link">&para;</a></h2>
-<p><strong>SPECTROview AI 助手</strong> (SPECTROview AI Agent) 是一款内置的 AI 助手，让您无需编写代码，即可使用自然语言查询、筛选、可视化和修改数据。</p>
-<blockquote>
-<p>AI 对话助手为<strong>可选</strong>功能。即使不配置它，SPECTROview 的所有核心功能仍可完整使用；仅当您希望使用 AI 辅助功能时才需要进行配置。</p>
-</blockquote>
+<h2 id="ai-agent-mcp-integration"><strong>AI 智能体与 MCP 集成</strong><a class="headerlink" href="#ai-agent-mcp-integration" title="Permanent link">&para;</a></h2>
+<p>SPECTROview 内置了一套完整且<strong>可选</strong>的 AI 能力层，让您能够通过自然语言直接驱动所有工作区 —— <strong>光谱</strong> (Spectra)、<strong>二维图谱</strong> (Maps) 与 <strong>图表</strong> (Graphs)，无需反复点击界面或编写脚本。</p>
+<p>两个统一入口共享完全相同的 <strong>71 个桌面端 MCP 工具</strong>、<strong>10 个只读资源</strong> 与 <strong>3 个工作流提示</strong>：</p>
+<ol>
+<li><strong>内置 AI 对话</strong> —— 停靠在 SPECTROview 界面右侧的聊天面板（<code>Ctrl + Shift + A</code>），可连接本地（Ollama）或云端大语言模型。</li>
+<li><strong>外部 AI 宿主（本地 MCP 服务器）</strong> —— 本地 <a href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</a> 端点（<code>http://127.0.0.1:8765/mcp</code>），供外部 AI 客户端与编程智能体直接操控正在运行的 SPECTROview 会话。</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">可选功能</p>
+<p>内置 AI 对话与本地 MCP 服务器均为完全可选功能。即使不配置任何 LLM 服务商或关闭 MCP 端点，SPECTROview 的全部核心功能仍可完整使用。</p>
+</div>
+<pre class="mermaid"><code>flowchart LR
+    CHAT["内置 AI 对话&lt;br/&gt;(Ctrl+Shift+A · Ollama / 云端 LLM)"] --&gt; MCP["统一桌面端 MCP 目录&lt;br/&gt;(71 个工具 · 10 个资源 · 3 个提示)"]
+    EXT["外部 AI 宿主&lt;br/&gt;(Claude · Cursor · VS Code · Antigravity)"] --&gt; MCP
+    MCP --&gt; SPEC["光谱工作区&lt;br/&gt;(加载、预处理、拟合)"]
+    MCP --&gt; MAPS["二维图谱工作区&lt;br/&gt;(晶圆/2D 成像、VBF 批拟合、热力图)"]
+    MCP --&gt; GRAPHS["图表工作区&lt;br/&gt;(9 种样式、定制、导出)"]</code></pre>
+<table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>内置 AI 对话</th>
+<th>外部 AI 宿主 (MCP)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>运行位置</strong></td>
+<td>SPECTROview 内部（右侧停靠面板）</td>
+<td>任意支持 MCP 的外部客户端或 IDE</td>
+</tr>
+<tr>
+<td><strong>配置方式</strong></td>
+<td>选择服务商与模型（云端需 API 密钥）</td>
+<td>在设置中开启 <strong>启用本地 MCP 端点</strong></td>
+</tr>
+<tr>
+<td><strong>模型选择</strong></td>
+<td>Ollama、OpenAI、DeepSeek、Gemini、Mistral、Anthropic、Custom</td>
+<td>由外部 AI 宿主自行管理</td>
+</tr>
+<tr>
+<td><strong>工作区权限</strong></td>
+<td>光谱、二维图谱、图表（71 个工具 + <code>get_context</code>）</td>
+<td>光谱、二维图谱、图表（71 个工具、10 个资源、3 个提示）</td>
+</tr>
+<tr>
+<td><strong>适用场景</strong></td>
+<td>不离开 SPECTROview 的交互式日常分析</td>
+<td>多文件自动化流程、编程智能体、外部工具链协作</td>
+</tr>
+</tbody>
+</table>
 <div align="center">
-  <img src="../../../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI 对话助手演示" width="900"><br>
-  <em>使用自然语言与 SPECTROview 对话，即可筛选数据并创建或自定义图表。</em>
+  <img src="../../../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
+  <em>在 SPECTROview 中用自然语言检查光谱、执行批量拟合、分析结果并生成或定制出版级图表。</em>
 </div>
 
 <hr />
-<h3 id="1-opening-the-ai-chat-agent"><strong>1. 打开 AI 对话助手</strong><a class="headerlink" href="#1-opening-the-ai-chat-agent" title="Permanent link">&para;</a></h3>
-<p>您可以通过以下两种方式打开或关闭嵌入式 AI 对话面板：</p>
-<ul>
-<li>点击顶部菜单栏右侧的 <strong>AI Chat Agent</strong> 按钮（位于 <strong>检查更新</strong> (Check for updates) 之前）。</li>
-<li>使用键盘快捷键 <strong><code>Ctrl + Shift + A</code></strong>。</li>
-</ul>
-<p>该面板直接嵌入主界面最右侧，紧邻工作区标签栏（<strong>光谱</strong> (Spectra)、<strong>二维图谱</strong> (Maps)、<strong>图表</strong> (Graphs)）。您可以自由拖动分隔条调整面板宽度，或点击面板标题栏中的关闭按钮（<code>✕</code>）将其隐藏，从而为工作区恢复完整显示宽度。</p>
+<h3 id="1-capabilities-across-all-workspaces"><strong>1. 覆盖全部工作区的核心能力</strong><a class="headerlink" href="#1-capabilities-across-all-workspaces" title="Permanent link">&para;</a></h3>
+<p>内置 AI 对话与外部 MCP 客户端均直接调用 SPECTROview 原生引擎（不重复实现算法，也无需手动导出 CSV/Excel），能够端到端执行完整的科研工作流：</p>
+<table>
+<thead>
+<tr>
+<th>领域</th>
+<th>AI 智能体可执行的操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>应用、数据集与工作区</strong></td>
+<td>加载单谱、2D/晶圆成像、DataFrame 与原生归档（<code>TXT</code>、<code>CSV</code>、<code>WDF</code>、<code>SPC</code>、<code>L6S</code>/<code>L6M</code>、<code>NGS</code>/<code>NGC</code>、<code>.spectra</code>/<code>.maps</code>/<code>.graphs</code>、<code>.xlsx</code>/<code>.xls</code>）；查看数据形状、范围、元数据与当前选择；切换工作区；启用或排除光谱；从 Maps 提取空间 ROI 至 Spectra；保存工作区；导出光谱与结果表。</td>
+</tr>
+<tr>
+<td><strong>光谱预处理</strong></td>
+<td>裁剪光谱范围；光谱归一化；按 Si 参考峰（<code>520.7 cm⁻¹</code>）校准 X 轴；配置并扣除全部 <strong>7 种基线模式</strong>（<code>arpls</code>、<code>airpls</code>、<code>asls</code>、<code>modpoly</code>、<code>sonneveld_vesser</code>、支持自动端点锚定的 <code>Linear</code> 以及 <code>Polynomial</code>）；一键重置预处理。</td>
+</tr>
+<tr>
+<td><strong>寻峰与 VBF 批量拟合</strong></td>
+<td>支持窗口寻峰（<code>xmin</code>/<code>xmax</code>）并输出基线、噪声与 SNR 估计，避免强基底峰或尖峰掩盖弱信号；配置全部 <strong>8 种 VBF 峰/衰减模型</strong>（<code>Lorentzian</code>、<code>Gaussian</code>、<code>PseudoVoigt</code>、<code>GaussianAsym</code>、<code>LorentzianAsym</code>、<code>Fano</code>、<code>DecaySingleExp</code>、<code>DecayBiExp</code>）；读写 JSON 拟合模板；执行单谱或多晶圆批拟合（<code>run_batch_fit_workflow</code> 默认扣除基线并返回紧凑参数摘要与 <code>fit_quality</code> 诊断）；计算衍生列；将拟合结果<strong>内存直传</strong>至 <strong>图表</strong> 工作区。</td>
+</tr>
+<tr>
+<td><strong>数据分析、MVA 与空间工具</strong></td>
+<td>查询与筛选 DataFrame；计算描述性统计、分位数、分组对比与 Pearson/Spearman 相关性；运行原生 <strong>PCA</strong> 与 <strong>NMF</strong>；计算 8 种光谱波段指标与强度比；生成<strong>按晶圆隔离</strong>的 2D 热力图与 <code>Zone</code>/<code>Quadrant</code> 统计；提取空间剖面曲线；调用 4 种光谱计算器（<code>spot_size</code>、<code>penetration_depth</code>、<code>absolute_units</code>、<code>raman_shift</code>）。</td>
+</tr>
+<tr>
+<td><strong>原生图表工作区与导出</strong></td>
+<td>创建并编辑全部 <strong>9 种原生图表样式</strong>（<code>point</code>、<code>scatter</code>、<code>box</code>、<code>bar</code>、<code>line</code>、<code>trendline</code>、<code>histogram</code>、<code>wafer</code>、<code>2Dmap</code>）；定制全部可变 <code>MGraph</code> 属性（<code>other_properties</code>）、坐标轴缩放/范围、标注、插图、断轴与配色；应用样式模板与绘图配方；撤销/重做；导出出版级图像（<code>PNG</code>、<code>TIFF</code>、<code>SVG</code>、<code>PDF</code>、<code>EPS</code>，72–1200 DPI、透明背景、主题覆写、期刊预设）；拼装带共享坐标轴与子图编号的多面板图。</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">无需提前准备 Graphs DataFrame</p>
+<p>您<strong>不需要</strong>先手动拟合光谱或导出 CSV/Excel 再请 AI 分析。只要光谱或晶圆图谱已加载到 <strong>光谱</strong> 或 <strong>二维图谱</strong> 工作区，智能体就会直接检查数据、运行 VBF 拟合、在内存中汇总结果至 <strong>图表</strong> 工作区，并自动生成原生图表。</p>
+</div>
 <hr />
-<h3 id="2-supported-providers"><strong>2. 支持的服务商</strong><a class="headerlink" href="#2-supported-providers" title="Permanent link">&para;</a></h3>
-<p>AI 助手开箱即支持多种大语言模型（LLM）后端，无需额外安装其他软件包：</p>
+<h3 id="2-integrated-ai-chat"><strong>2. 内置 AI 对话</strong><a class="headerlink" href="#2-integrated-ai-chat" title="Permanent link">&para;</a></h3>
+<p><strong>内置 AI 对话</strong>停靠在主窗口右侧，与 <strong>光谱</strong>、<strong>二维图谱</strong> 和 <strong>图表</strong> 工作区并排显示。</p>
+<h4 id="opening-the-panel"><strong>打开面板</strong><a class="headerlink" href="#opening-the-panel" title="Permanent link">&para;</a></h4>
+<ul>
+<li>点击顶部菜单栏右侧的 <strong>SPECTROview AI 助手</strong> (AI Chat Agent) 按钮（位于 <strong>检查更新</strong> 之前）。</li>
+<li>或按下快捷键 <strong><code>Ctrl + Shift + A</code></strong>。</li>
+</ul>
+<p>拖动分隔条可自由调整面板宽度，点击标题栏 <strong><code>✕</code></strong> 即可隐藏面板。</p>
+<h4 id="supported-llm-providers"><strong>支持的 LLM 服务商</strong><a class="headerlink" href="#supported-llm-providers" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -1880,18 +2064,18 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Ollama（本地）</strong> (Ollama (local))</td>
-<td>完全本地运行，无需联网，无需 API 密钥</td>
-<td>已安装并运行 <a href="https://ollama.com">Ollama</a></td>
+<td><strong>Ollama (本地)</strong></td>
+<td>完全本地化、隐私离线、无需 API 密钥</td>
+<td>安装并运行 <a href="https://ollama.com">Ollama</a></td>
 </tr>
 <tr>
 <td><strong>OpenAI</strong></td>
-<td>GPT-4o、GPT-4o-mini 等</td>
-<td>API 密钥</td>
+<td>GPT-4o、GPT-4o-mini 及兼容模型</td>
+<td>OpenAI API 密钥</td>
 </tr>
 <tr>
 <td><strong>DeepSeek</strong></td>
-<td>高性价比、高质量推理模型</td>
+<td>高性价比、响应快的推理与工具调用</td>
 <td>DeepSeek API 密钥</td>
 </tr>
 <tr>
@@ -1911,173 +2095,214 @@
 </tr>
 <tr>
 <td><strong>自定义</strong> (Custom)</td>
-<td>任何兼容 OpenAI 接口的服务端点（例如内部或机构服务器）</td>
-<td>Base URL + API 密钥</td>
+<td>任意 OpenAI 兼容端点（内部或实验室服务）</td>
+<td>基础 URL + API 密钥</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>注意：</strong> DeepSeek、Gemini 及其他兼容 OpenAI 的服务商均使用 <code>openai</code> Python 包作为通用网络客户端。您并<strong>不会</strong>将数据发送至 OpenAI——该软件包仅作为通用 API 通信工具被复用。</p>
-</blockquote>
-<hr />
-<h3 id="3-configuring-a-provider-and-model"><strong>3. 配置服务商与模型</strong><a class="headerlink" href="#3-configuring-a-provider-and-model" title="Permanent link">&para;</a></h3>
+<div class="admonition note">
+<p class="admonition-title">隐私与凭据安全</p>
+<p>DeepSeek、Gemini、Mistral 等云端服务商仅复用 <code>openai</code> Python 包作为通用 HTTP 客户端 —— 您的数据只会发送给您选择的服务商。API 密钥保存在操作系统当前用户配置存储中（绝不会写入项目目录或 <code>config.json</code>）。</p>
+</div>
+<h4 id="configuring-a-provider-and-model"><strong>配置服务商与模型</strong><a class="headerlink" href="#configuring-a-provider-and-model" title="Permanent link">&para;</a></h4>
 <ol>
-<li>在面板底部的 <strong>Chat Composer</strong> 中，从 <strong>AI Provider</strong> 下拉菜单中选择服务商（<code>Ollama (local)</code>、<code>OpenAI</code>、<code>Anthropic</code>、<code>Mistral</code>、<code>Gemini</code>、<code>DeepSeek</code> 或 <code>Custom</code>）。</li>
-<li>对于云端服务商，请在 <strong>设置</strong> (Settings) 对话框（<code>Ctrl + Shift + S</code> → <strong>AI 设置</strong> (AI Settings) 标签页）中配置您的 <strong>API 密钥</strong>：</li>
-<li>默认会直接显示 <strong>自定义</strong> 服务商的 <strong>Custom API Key</strong>、<strong>Base URL</strong> 和 <strong>Model Name(s)</strong> 字段。</li>
-<li>其他云端服务商的密钥均收纳在折叠区域 <strong>▸ Other cloud providers</strong> 下。</li>
-<li>您可以直接在 <strong>AI 设置</strong> 标签页中点击 <strong>测试连接</strong> (Test Connection) 按钮来验证身份认证、主机连通性与模型可用性，并获得即时视觉反馈（<code>✓ Connection successful</code> 或详细错误信息）。</li>
-<li>在输入栏工具条中服务商右侧的可编辑 <strong>模型</strong> (Model) 下拉框中选择一个模型。如果列表中未显示所需模型，可以直接输入其模型标识符。</li>
-<li>点击模型下拉框旁的 <strong>⟳ refresh</strong> 按钮，以刷新可用模型列表。</li>
+<li>在面板底部的对话输入工具栏中选择服务商（<code>Ollama (local)</code>、<code>OpenAI</code>、<code>Anthropic</code>、<code>Mistral</code>、<code>Gemini</code>、<code>DeepSeek</code> 或 <code>Custom</code>）。</li>
+<li>
+<p>如使用云端或自定义端点，打开 <strong>设置</strong> (Settings，<code>Ctrl + Shift + S</code> → <strong>AI 设置</strong> 标签页，详见 <a href="../settings/#4-ai-settings-ai-settings-tab">设置</a>)：</p>
+</li>
+<li>
+<p><strong>自定义</strong> 字段（<strong>自定义 API 密钥</strong>、<strong>基础 URL</strong>、<strong>模型名称</strong> 与 <strong>显示标签</strong>）默认展开显示。</p>
+</li>
+<li>其他内置云端服务商位于可折叠的 <strong>▸ 其他云端服务商</strong> 区域内。</li>
+<li>
+<p>点击 <strong>测试连接</strong> (Test Connection) 可在保存前验证网络连通性、密钥与模型可用性。</p>
+</li>
+<li>
+<p>在服务商右侧的可编辑下拉框中选择 <strong>模型</strong>（也可直接输入模型 ID）。</p>
+</li>
+<li>点击 <strong>⟳ 刷新</strong> 按钮重新获取可用模型列表。</li>
 </ol>
 <blockquote>
-<p><strong>模型名称与显示标签：</strong> 某些服务端点（尤其是自定义服务）不提供模型列表查询 API。您可以在 <strong>设置</strong> → <strong>AI 设置</strong> 标签页 → <strong>Model Name(s)</strong> 中以逗号分隔的形式输入所用模型名称（例如 <code>model-a, model-b</code>）。您还可以指定自定义的 <strong>Display Label</strong>（例如 <code>ABC</code> 或 <code>Lab Model</code>），这样在输入区的服务商下拉菜单中就会显示该自定义名称，而非通用的 <code>Custom</code>。所有设置更改都会立即生效于当前打开的对话面板。</p>
+<p><strong>自定义端点提示：</strong> 若内部服务器不提供模型列表接口，可在 <strong>设置 → AI 设置 → 模型名称</strong> 中填写逗号分隔列表（例如 <code>model-a, model-b</code>），并设置友好的 <strong>显示标签</strong>。系统会按服务商与模型自动限制 <code>max_tokens</code>，避免触发 HTTP 400 错误。</p>
 </blockquote>
-<hr />
-<h3 id="4-automatic-small-model-optimization"><strong>4. 自动小模型优化</strong><a class="headerlink" href="#4-automatic-small-model-optimization" title="Permanent link">&para;</a></h3>
-<p>参数量较小的本地模型（通常约 100 亿参数以下，如 <code>qwen2.5:7b</code>、<code>gemma2:2b</code>、<code>phi3:mini</code>）对过长的系统提示词会明显更敏感。SPECTROview 会自动检测本地 Ollama 模型的参数规模，并自动启用精简提示词层级、聚焦的对话上下文窗口以及经过调优的生成参数。</p>
-<hr />
-<h3 id="5-modern-chat-composer-interface-overview"><strong>5. 现代化对话输入器与界面概览</strong><a class="headerlink" href="#5-modern-chat-composer-interface-overview" title="Permanent link">&para;</a></h3>
-<p>对话界面采用直观统一的布局设计：</p>
+<h4 id="interface-history-voice-dictation"><strong>界面、历史记录与语音听写</strong><a class="headerlink" href="#interface-history-voice-dictation" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>顶部标题栏</strong>：简洁的单行标题栏，左侧为可编辑的<strong>对话标题</strong>（占据可用宽度），右侧为快捷操作图标按钮：<strong>对话历史</strong> (Chat History)、<strong>新建对话</strong> (New Chat)、<strong>清空对话</strong> (Clear Chat) 和 <strong>Close Panel (<code>✕</code>)</strong>。</li>
-<li><strong>对话消息流</strong>：显示按颜色区分的消息卡片（用户消息、支持 Markdown/表格/公式排版的 AI 回复，以及错误提示）。</li>
-<li><strong>嵌入式输入卡片</strong>：位于底部的圆角输入区，包含：</li>
-<li>可自动扩展高度的多行文本输入框（按 <code>Enter</code> 发送，按 <code>Shift + Enter</code> 换行）。</li>
-<li>嵌入式底部工具条，包含 <strong>AI Provider</strong> 选择器、<strong>模型</strong>选择器、<strong>Refresh</strong> 按钮、<strong>语音听写麦克风 (<code>🎤</code>)</strong> 以及 <strong>发送 (Send) ▶ / 停止 (Stop) ■</strong> 按钮。</li>
+<li><strong>顶部标题栏</strong>：可编辑的<strong>对话标题</strong>以及 <strong>历史记录</strong>、<strong>新建对话</strong>、<strong>清空对话</strong> 和 <strong>关闭面板 (<code>✕</code>)</strong> 按钮。</li>
+<li><strong>彩色消息气泡</strong>：🔵 <strong>蓝色</strong>（用户消息）、🟢 <strong>绿色</strong>（AI 回复，支持 Markdown/表格/公式）、🔴 <strong>红色</strong>（错误提示，会写入历史记录且不清除已有进度）。每条气泡均显示时间戳（<code>YY-MM-DD HH:MM</code>）、<strong>📋 复制</strong> 和 <strong>↩ 回复</strong>（AI 消息）。</li>
+<li><strong>输入卡片</strong>：自适应多行输入框（<code>Enter</code> 发送，<code>Shift + Enter</code> 换行）、服务商/模型选择器、刷新按钮、可选语音麦克风（<strong>🎤</strong>）以及 <strong>发送 ▶ / 停止 ■</strong> 按钮。</li>
+<li><strong>历史记录对话框</strong>：实时搜索标题、<strong>已置顶</strong> 分组及按时间分类（<strong>今天</strong>、<strong>昨天</strong>、<strong>本周</strong>、<strong>更早</strong>），显示精确时间戳与消息数，支持置顶/重命名/复制/删除以及保留置顶项的 <strong>全部删除</strong>。</li>
 </ul>
-<h4 id="conversation-history-dialog"><strong>对话历史对话框</strong><a class="headerlink" href="#conversation-history-dialog" title="Permanent link">&para;</a></h4>
-<p>点击 <strong>对话历史</strong> 图标按钮即可打开受 PLUME 启发的对话管理窗口：</p>
-<ul>
-<li><strong>搜索筛选</strong>：在对话标题中进行实时文本搜索。</li>
-<li><strong>分组管理</strong>：置顶对话会固定显示在顶部的 <strong>PINNED</strong> 分组下；其余对话按时间顺序分组（<strong>TODAY</strong>、<strong>YESTERDAY</strong>、<strong>THIS WEEK</strong>、<strong>OLDER</strong>）。</li>
-<li><strong>精确时间戳与消息计数</strong>：每张对话卡片均会显示精确时间戳（<code>YYYY-MM-DD HH:MM:SS</code>）及消息数量。</li>
-<li><strong>快捷操作</strong>：可通过每行专用的操作按钮或右键上下文菜单对对话进行置顶/取消置顶、重命名、创建副本及删除操作。</li>
-<li><strong>安全全部删除</strong>：点击 <strong>全部删除</strong> (Delete All) 按钮可清理所有未置顶对话，同时安全保留已置顶条目。</li>
-</ul>
-<p>对话面板按时间顺序显示消息，并使用颜色鲜明的气泡进行区分：</p>
-<ul>
-<li>🔵 <strong>蓝色气泡</strong> — 您的消息（用户）</li>
-<li>🟢 <strong>绿色气泡</strong> — AI 助手回复</li>
-<li>🔴 <strong>红色气泡</strong> — 错误信息</li>
-</ul>
-<p>每个气泡均包含<strong>时间戳</strong>（<code>YY-MM-DD HH:MM</code>）及操作按钮：</p>
-<ul>
-<li><strong>📋 复制</strong> (Copy) — 将消息文本复制到剪贴板</li>
-<li><strong>↩ 回复</strong> (Reply)（仅限 AI 消息）— 针对该条 AI 消息进行专门回复</li>
-</ul>
-<h4 id="voice-dictation-optional">🎤 语音听写（可选）<a class="headerlink" href="#voice-dictation-optional" title="Permanent link">&para;</a></h4>
-<p>您可以使用输入栏中的麦克风按钮直接语音听写提问，而无需手动输入。该功能需要安装可选依赖项：</p>
+<p>语音听写为可选功能，需安装：</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>SpeechRecognition<span class="w"> </span>pyaudio
 </code></pre></div>
-<p>如果尚未安装这些依赖项，麦克风按钮仍会显示，但点击时会弹出错误提示，指导您完成安装。</p>
-<hr />
-<h3 id="6-what-the-ai-agent-can-do"><strong>6. AI 助手的功能</strong><a class="headerlink" href="#6-what-the-ai-agent-can-do" title="Permanent link">&para;</a></h3>
-<p>AI 助手能够全面感知您已加载的 DataFrame 和已打开的图表，可执行以下操作：</p>
+<h4 id="autonomous-execution-small-model-optimization"><strong>自主多步执行与小模型优化</strong><a class="headerlink" href="#autonomous-execution-small-model-optimization" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>筛选数据</strong>：显示满足任意条件的数据行</li>
-<li><strong>计算统计量</strong>：均值、标准差、最小值、最大值、百分位数</li>
-<li><strong>创建图表</strong>：生成任意一种受支持的 9 类图表样式</li>
-<li><strong>修改图表</strong>：更新坐标轴范围、标题、颜色、筛选条件</li>
-<li><strong>删除图表</strong>：移除指定图表或全部已打开的图表</li>
-<li><strong>解答问题</strong>：解释各列数据含义并提供分析步骤建议</li>
-</ul>
-<p>助手始终掌握所有 DataFrame 的名称以及每一列的名称和数据类型；仅当具体问题需要时，才会进一步读取列的示例值或某张图表的当前详细配置，从而确保日常请求始终保持快速响应。</p>
-<hr />
-<h3 id="7-prompt-examples"><strong>7. 提示词示例</strong><a class="headerlink" href="#7-prompt-examples" title="Permanent link">&para;</a></h3>
-<h4 id="complex-combined-prompts">🚀 复杂 / 组合提示词<a class="headerlink" href="#complex-combined-prompts" title="Permanent link">&para;</a></h4>
-<p>AI 助手真正的优势在于能够在<strong>单条消息</strong>中处理复杂的跨步骤请求——一次性完成数据分析、创建多张图表并精细调整图表外观。</p>
-<p><strong>先分析，再绘图：</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Compute the mean and std of center_Si per Zone, then create a bar plot of the
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>per-Zone mean with error bars from the std, sorted from highest to lowest.
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Find the wafer with the highest average FWHM_Si, filter to just that wafer, and
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>plot a wafer map of its FWHM_Si.
-</code></pre></div>
-<p><strong>一条指令生成多张图表：</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Create three graphs: a scatter of Slot vs center_Si colored by Zone, a box plot
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>of center_Si grouped by Zone, and a histogram of center_Si with 40 bins.
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>For each of FWHM_Si, center_Si and intensity_Si, plot a point plot vs Slot
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>colored by wafer.
-</code></pre></div>
-<p><strong>在同一请求中完成绘图与样式自定义：</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Make a scatter plot of Slot vs center_Si colored by Zone, set the title to
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>&quot;Si peak position&quot;, label the Y-axis &quot;Raman shift (cm⁻¹)&quot;, set the Y range to
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>[520, 522], use the viridis palette, and turn on the grid.
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Plot FWHM_Si vs temperature as a trendline, filter to Zone == &quot;center&quot;, move the
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>legend to the upper right, and use a log scale on the X-axis.
-</code></pre></div>
-<p><strong>一站式组合操作：</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Filter the data to R_squared &gt; 0.95, then create a scatter plot and a box plot
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>of center_Si vs Zone side by side, colored by wafer, both with the title
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>&quot;High-quality fits only&quot; and the grid enabled.
-</code></pre></div>
-<hr />
-<h4 id="simple-single-action-prompts">🧩 简单 / 单一操作提示词<a class="headerlink" href="#simple-single-action-prompts" title="Permanent link">&para;</a></h4>
-<p>这些指令每次只完成一项任务（筛选、汇总、绘图、微调或查询），非常适合作为入门起点，也可以自由组合成上述复杂提示词。</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Show rows where FWHM_Si &gt; 5 and R_squared &gt; 0.95
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Give me statistics for center_Si and FWHM_Si by Zone
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Create a scatter plot of Slot vs center_Si colored by Zone
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Plot a wafer map of fwhm_Si for Slot 11
-</code></pre></div>
-<p><em>(注：</em><em>晶圆图</em><em> (wafer) 与</em><em>二维图谱</em><em> (2Dmap) 图表要求您的数据集中包含空间 X、Y 坐标列。)</em></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>Set the Y-axis range of graph 3 to [3.5, 4.2] and use the viridis palette
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Delete graph 3
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>What columns are available in my data?
-</code></pre></div>
-<hr />
-<h3 id="8-conversation-history"><strong>8. 对话历史</strong><a class="headerlink" href="#8-conversation-history" title="Permanent link">&para;</a></h3>
-<p>AI 助手会在多轮交互中<strong>持续记住您的上下文对话</strong>：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>User: Show rows where FWHM &gt; 5
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>AI:   Found 42 rows...
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>User: Now create a scatter plot of Slot vs center_Si for those rows
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>AI:   (creates scatter plot with FWHM &gt; 5 filter applied)
-</code></pre></div>
-<ul>
-<li>当您加载新文件或切换数据集时，当前对话历史会被<strong>保留</strong>；仅当点击 <strong>➕ 新建对话</strong> 时才会开启全新会话。</li>
-<li>历史对话会自动保存，您可随时从 <strong>History</strong> 面板（📋 按钮）中重新打开。</li>
-<li>点击任意 AI 消息上的 <strong>↩ 回复</strong>，即可针对该轮回答进行专门回复。</li>
+<li><strong>多步科研智能体循环</strong>：连接实时桌面应用时，单次请求最多可执行 <strong>20 轮连续工具调用</strong>，后续步骤立即可见前序创建的数据集、拟合结果与图表。</li>
+<li><strong>智能上下文管理</strong>：系统自动注入实时工作区状态（当前工作区、活动图谱与 <code>map_type</code>、已加载光谱/图谱的 X 范围与空间边界、拟合数量，以及 DataFrame 列模式与图表 ID）。长流程中较早的大体积数组/行数据会在发送给 LLM 前自动压缩，而磁盘保存的 JSON 对话日志保持无损。</li>
+<li><strong>科研严谨性</strong>：当用户未指明材料时，智能体会先检查光谱与候选峰位，清晰区分观察事实与科学假设，并提出针对性的确认问题，而非盲目拟合。</li>
+<li><strong>小模型自动优化</strong>：对于参数量低于约 10B 的本地 Ollama 模型（如 <code>qwen2.5-coder:7b</code>、<code>gemma3:4b</code>），SPECTROview 会自动切换至精简提示词层级并优化上下文预算。</li>
 </ul>
 <hr />
-<h3 id="9-tips-best-practices"><strong>9. 实用技巧与最佳实践</strong><a class="headerlink" href="#9-tips-best-practices" title="Permanent link">&para;</a></h3>
+<h3 id="3-connecting-external-ai-harnesses-mcp"><strong>3. 连接外部 AI 宿主 (MCP)</strong><a class="headerlink" href="#3-connecting-external-ai-harnesses-mcp" title="Permanent link">&para;</a></h3>
+<p>启用 <strong>本地 MCP 服务器</strong> 后，即可通过 <strong>Streamable HTTP</strong> 将任意支持 MCP 的外部 AI 智能体、IDE 或自动化脚本连接到当前运行的 SPECTROview 桌面会话。</p>
+<h4 id="step-1-enable-the-local-mcp-server"><strong>步骤 1：启用本地 MCP 服务器</strong><a class="headerlink" href="#step-1-enable-the-local-mcp-server" title="Permanent link">&para;</a></h4>
+<ol>
+<li>打开 <strong>设置</strong>（<code>Ctrl + Shift + S</code>），进入 <strong>AI 设置</strong> 标签页。</li>
+<li>在 <strong>本地 MCP 服务器</strong> 下开启 <strong>启用本地 MCP 端点</strong>。</li>
+<li>保留默认端口 <strong><code>8765</code></strong>（或在 <code>1024–65535</code> 中选择空闲端口）。</li>
+<li>点击 <strong>保存</strong> —— 端点将立即在以下地址启动：</li>
+</ol>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>http://127.0.0.1:8765/mcp
+</code></pre></div>
+<p>外部 AI 宿主连接期间请保持 SPECTROview 处于打开状态。</p>
+<h4 id="step-2-configure-your-external-ai-client"><strong>步骤 2：配置外部 AI 客户端</strong><a class="headerlink" href="#step-2-configure-your-external-ai-client" title="Permanent link">&para;</a></h4>
+<p>将 SPECTROview 的 Streamable HTTP 端点添加到您的客户端配置中（如修改了端口请同步调整）：</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Claude Desktop / Antigravity / Cursor</label><label for="__tabbed_1_3">VS Code (MCP)</label><label for="__tabbed_1_4">通用 Streamable HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>spectroview<span class="w"> </span>http://127.0.0.1:8765/mcp
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">"spectroview"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8765/mcp"</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"servers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">"spectroview"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http"</span><span class="p">,</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8765/mcp"</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Transport: Streamable HTTP
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>URL:       http://127.0.0.1:8765/mcp
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Host:      127.0.0.1 or localhost only
+</code></pre></div>
+</div>
+</div>
+</div>
+<h4 id="what-external-ai-harnesses-receive"><strong>外部 AI 宿主可获取的能力</strong><a class="headerlink" href="#what-external-ai-harnesses-receive" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>明确指定列名</strong> — AI 助手已知晓所有列名，但在提问中使用精确的列名可有效避免歧义。</li>
-<li><strong>指明图表 ID</strong> — 修改或删除图表时，请先查看图表标题栏中显示的图表 ID 编号。</li>
-<li><strong>由简入繁</strong> — 可以先要求生成基础图表，再在后续追问中逐步细化样式。</li>
-<li><strong>一次生成多种图表</strong> — 可在一条提示词中同时请求多种图表样式：<em>"Create a box and scatter plot of X vs Y"</em>。</li>
-<li><strong>留意状态指示灯</strong> — 若出现 🔴 红色指示灯，表示连接异常。请检查<strong>设置</strong>中的 API 密钥，或确认 Ollama 是否正在运行。</li>
-<li><strong>本地模型表现不佳？</strong> — 请参阅<a href="#4-automatic-small-model-optimization">第 4 节</a>，建议每条消息只请求绘制一到两张图表，并优先选用明确标注支持工具/函数调用（tool/function calling）的模型。</li>
+<li><strong>71 个类型化工具</strong>：统一返回可预测的 JSON 封装（<code>{"ok": true, "result": ...}</code> 或 <code>{"ok": false, "error": {"code": "...", "message": "..."}}</code>）。</li>
+<li><strong>10 个只读资源</strong>：<code>spectroview://application/state</code>、<code>workspace/current</code>、<code>datasets</code>、<code>dataframes/detail</code>、<code>graphs/detail</code>、<code>graphs/current</code>、<code>fit/current</code>、<code>fit/results</code>、<code>capabilities</code>、<code>styles_and_recipes</code>。</li>
+<li><strong>3 个可复用工作流提示</strong>：<code>spectrum_fitting_workflow</code>、<code>hyperspectral_map_workflow</code>、<code>publication_plotting_workflow</code>。</li>
 </ul>
-<hr />
-<h3 id="10-troubleshooting-a-connection-error"><strong>10. 排查“Connection error.”连接错误</strong><a class="headerlink" href="#10-troubleshooting-a-connection-error" title="Permanent link">&para;</a></h3>
-<p>如果云端或自定义服务商返回 <strong>"Connection error."</strong>，则表明应用程序根本未能建立网络连接（这<em>并非</em>模型名称错误或密钥过期——此类错误会有不同的提示信息）。常见原因如下：</p>
+<p>完整的工具参数模式、线程安全机制与扩展开发指南请参阅 <a href="../../developer/mcp_server/">开发者指南 — 本地 MCP 服务器</a>。</p>
+<div class="admonition warning">
+<p class="admonition-title">本地安全与防护机制</p>
 <ul>
-<li><strong>Base URL 填写错误</strong> — 对于<strong>自定义</strong>服务商，请仔细核对<strong>设置</strong>中的 <strong>Base URL</strong>。该地址必须是服务端点兼容 OpenAI 的根路径（例如 <code>https://host/v1</code> 或 <code>https://host/openai/</code>），而<strong>不是</strong>完整的 <code>.../chat/completions</code> 路径。</li>
-<li><strong>使用私有证书的企业/内网服务端点</strong> — 本地部署的内网端点（例如 <code>https://…intra.company…/</code>）通常采用企业私有证书颁发机构签发的证书，而 Python 默认不信任该证书，从而引发底层的 <em>certificate verify failed</em> 错误。SPECTROview 已通过默认安装的 <code>truststore</code> 软件包自动信任<strong>操作系统的证书存储</strong>来处理此问题。如果仍然失败，请在启动软件前将环境变量 <strong><code>SSL_CERT_FILE</code></strong> 指向贵机构的 <code>.pem</code> 证书链文件（例如 <code>chain_bundle.pem</code>）。</li>
-<li><strong>未接入内网或 VPN</strong> — 内部服务端点通常仅能通过企业内网或 VPN 访问。</li>
+<li>MCP 服务器严格绑定到 <strong><code>127.0.0.1</code></strong>，绝不会暴露至局域网或互联网。</li>
+<li>每个工具都带有明确的 <code>ToolAnnotations</code>，区分只读查询、状态变更、破坏性操作与磁盘写入。</li>
+<li>写盘工具（<code>export_results</code>、<code>export_spectral_data</code>、<code>export_graph</code>、<code>compose_multipanel_figure</code>、<code>save_workspace</code>、<code>save_fit_model_template</code>、<code>convert_renishaw_map</code>）绝不隐式创建父目录，且仅在显式传入 <code>overwrite=true</code> 时才允许覆盖已有文件。</li>
 </ul>
-<p>错误提示卡片现在会在摘要下方显示底层具体原因（例如 <code>CERTIFICATE_VERIFY_FAILED</code>、<code>getaddrinfo failed</code>），方便您快速判断属于上述哪种情况。</p>
+</div>
 <hr />
-<h3 id="11-keyboard-shortcuts"><strong>11. 键盘快捷键</strong><a class="headerlink" href="#11-keyboard-shortcuts" title="Permanent link">&para;</a></h3>
+<h3 id="4-end-to-end-scientific-workflow-examples"><strong>4. 端到端科研工作流示例</strong><a class="headerlink" href="#4-end-to-end-scientific-workflow-examples" title="Permanent link">&para;</a></h3>
+<p>以下自然语言指令在 <strong>内置 AI 对话</strong> 与已连接的 <strong>外部 AI 宿主</strong> 中均可直接执行。</p>
+<h4 id="multi-wafer-hyperspectral-fitting-analysis-graphing"><strong>多晶圆高光谱拟合、分析与绘图</strong><a class="headerlink" href="#multi-wafer-hyperspectral-fitting-analysis-graphing" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>分析当前已加载的所有不同晶圆的 MoS₂ 拉曼高光谱数据集。识别 E¹₂g 与 A₁g 拉曼模式，配置合适的拟合模型，对全部光谱执行批量拟合，收集并对比最佳拟合参数，分析其统计与空间分布，并在 SPECTROview 原生图表工作区中生成对比图（晶圆图、箱线图、按 Zone 分组的点图、相关性散点图和 R² 直方图）。</p>
+</blockquote>
+<h4 id="single-spectrum-fitting-diagnostics"><strong>单谱拟合与质量诊断</strong><a class="headerlink" href="#single-spectrum-fitting-diagnostics" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>在当前活动光谱的 330 至 490 cm⁻¹ 窗口内检测主要拉曼峰，配置 Linear 基线与 Lorentzian 峰并执行拟合，汇报峰位、半高宽、面积、R² 及任何拟合质量警告。</p>
+</blockquote>
+<h4 id="unknown-material-guided-inspection"><strong>未知材料的引导式检查</strong><a class="headerlink" href="#unknown-material-guided-inspection" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>检查所有已加载的光谱，列出最强的检测峰位与光谱范围，区分观察结果与可能的材料假设，并在执行任何批量拟合前向我确认材料和拟合窗口。</p>
+</blockquote>
+<h4 id="multivariate-analysis-pca-nmf-spatial-profiles"><strong>多元分析 (PCA / NMF) 与空间剖面</strong><a class="headerlink" href="#multivariate-analysis-pca-nmf-spatial-profiles" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>对当前活动晶圆图谱运行 3 主成分 PCA 并将得分发送到 Graphs，随后沿 Y = 0 提取主峰位置的水平剖面曲线并绘图。</p>
+</blockquote>
+<h4 id="graphs-workspace-multi-plot-styling-publication-export"><strong>图表工作区：多图绘制、样式定制与出版导出</strong><a class="headerlink" href="#graphs-workspace-multi-plot-styling-publication-export" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>将拟合结果筛选为 R2 &gt; 0.95，然后同时创建 center_Si 随 Zone 变化的散点图和箱线图，按晶圆着色，并开启网格线。</p>
+<p>将图表 2 更新为 viridis 配色方案，Y 轴范围设为 [520, 522]，Y 轴标签设为“Raman shift (cm⁻¹)”，并将图表 1 和 2 合并导出为多面板 PDF 图。</p>
+</blockquote>
+<h4 id="multi-turn-follow-up-memory"><strong>多轮对话记忆</strong><a class="headerlink" href="#multi-turn-follow-up-memory" title="Permanent link">&para;</a></h4>
+<p>内置 AI 对话与 MCP 会话均在多轮交互中保留实时状态：</p>
+<blockquote>
+<p><strong>用户：</strong> 显示 fwhm_Si &gt; 5 且 R2 &gt; 0.95 的行。</p>
+<p><strong>AI：</strong> 共找到 42 行匹配记录...</p>
+<p><strong>用户：</strong> 现在用这些数据绘制 Slot 与 center_Si 的散点图，并再加一张 fwhm_Si 的直方图。</p>
+</blockquote>
+<p>加载新文件或切换数据集时对话历史会被保留，仅在点击 <strong>新建对话</strong> 时重置。</p>
+<hr />
+<h3 id="5-tips-best-practices-troubleshooting"><strong>5. 使用技巧、最佳实践与故障排除</strong><a class="headerlink" href="#5-tips-best-practices-troubleshooting" title="Permanent link">&para;</a></h3>
+<h4 id="best-practices"><strong>最佳实践</strong><a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h4>
+<ul>
+<li><strong>已知时注明材料或光谱窗口</strong> —— 帮助智能体直接锁定 <code>detect_peaks(xmin=..., xmax=...)</code> 窗口，避免强基底峰干扰。</li>
+<li><strong>使用准确的列名与图表 ID</strong> —— 智能体能够看到实时数据结构，精确名称可消除歧义。</li>
+<li><strong>使用较小的本地 Ollama 模型？</strong> —— 每次请求尽量控制在 1–2 个操作，优先选择明确支持工具调用的模型，并配置足够的 <code>num_ctx</code>。</li>
+<li><strong>使用外部 MCP 客户端时保持 SPECTROview 运行</strong> —— 外部宿主连接的是当前桌面会话。</li>
+</ul>
+<h4 id="troubleshooting-integrated-ai-chat-connection-error"><strong>故障排除：内置 AI 对话（“Connection error.”）</strong><a class="headerlink" href="#troubleshooting-integrated-ai-chat-connection-error" title="Permanent link">&para;</a></h4>
+<p>如果云端或自定义服务商返回 <strong>“Connection error.”</strong>，表示完全无法建立网络连接（密钥或模型错误会返回其他提示）。请检查：</p>
+<ul>
+<li><strong>基础 URL</strong>：对于 <strong>自定义</strong> 端点，必须填写 OpenAI 兼容根路径（例如 <code>https://host/v1</code> 或 <code>https://host/openai/</code>），<strong>不要</strong>包含完整的 <code>.../chat/completions</code>。</li>
+<li><strong>企业 / 私有 CA 证书</strong>：SPECTROview 通过 <code>truststore</code> 自动信任操作系统证书库。若内部服务器仍报 <code>CERTIFICATE_VERIFY_FAILED</code>，请在启动前将环境变量 <strong><code>SSL_CERT_FILE</code></strong> 指向您的 <code>.pem</code> 证书包。</li>
+<li><strong>网络 / VPN</strong>：内部端点通常需要企业内网或 VPN 连接。</li>
+</ul>
+<h4 id="troubleshooting-external-mcp-server"><strong>故障排除：外部 MCP 服务器</strong><a class="headerlink" href="#troubleshooting-external-mcp-server" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因与解决方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>连接被拒绝</strong></td>
+<td>在 <strong>设置 → AI 设置</strong> 中开启 <strong>本地 MCP 服务器 → 启用本地 MCP 端点</strong>，点击 <strong>保存</strong> 并保持 SPECTROview 运行。</td>
+</tr>
+<tr>
+<td><strong>HTTP 421 Misdirected Request</strong></td>
+<td>请使用 <code>http://127.0.0.1:&lt;port&gt;/mcp</code> 或 <code>http://localhost:&lt;port&gt;/mcp</code> 连接（不要使用局域网 IP 或自定义主机名）。</td>
+</tr>
+<tr>
+<td><strong><code>APPLICATION_NOT_READY</code></strong></td>
+<td>SPECTROview 正在启动或关闭；请等待主窗口就绪后重试。</td>
+</tr>
+<tr>
+<td><strong><code>MAIN_THREAD_TIMEOUT</code></strong></td>
+<td>模态对话框（如文件选择或确认框）阻塞了 Qt 事件循环；请先关闭该对话框后重试。</td>
+</tr>
+<tr>
+<td><strong><code>OVERWRITE_REQUIRED</code></strong></td>
+<td>目标导出文件已存在；请显式传入 <code>overwrite=true</code> 或更换路径。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="6-keyboard-shortcuts"><strong>6. 快捷键</strong><a class="headerlink" href="#6-keyboard-shortcuts" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
 <th>快捷键</th>
-<th>操作</th>
+<th>功能</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>Ctrl + Shift + A</code></td>
-<td>打开 AI 对话助手</td>
+<td>显示 / 隐藏内置 AI 对话面板</td>
+</tr>
+<tr>
+<td><code>Ctrl + Shift + S</code></td>
+<td>打开 <strong>设置</strong>（<strong>AI 设置</strong> 与 <strong>本地 MCP 服务器</strong>）</td>
 </tr>
 <tr>
 <td><code>Enter</code></td>
@@ -2219,10 +2444,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

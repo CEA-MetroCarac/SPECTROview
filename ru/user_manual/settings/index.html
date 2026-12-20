@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1863,7 +1863,7 @@
 </blockquote>
 <hr />
 <h3 id="1-spectroview-working-folder-preferences-general-tab"><strong>1. Рабочая папка SPECTROview и общие параметры</strong> <em>(вкладка Общие)</em><a class="headerlink" href="#1-spectroview-working-folder-preferences-general-tab" title="Permanent link">&para;</a></h3>
-<p>Укажите единую универсальную корневую папку для всех шаблонов, рецептов, стилей, истории диалогов с ИИ и резервного копирования конфигурации SPECTROview. После выбора папки внутри неё автоматически создаются пять подпапок и файл переносимой конфигурации:</p>
+<p>Укажите единую универсальную корневую папку для всех шаблонов, профилей пиков, рецептов, стилей, истории диалогов с ИИ и резервного копирования конфигурации SPECTROview. После выбора папки внутри неё автоматически создаются шесть подпапок и файл переносимой конфигурации:</p>
 <table>
 <thead>
 <tr>
@@ -1875,6 +1875,10 @@
 <tr>
 <td><code>fit_model/</code></td>
 <td>Пользовательские модели аппроксимации (JSON). Инструмент <strong>Модель аппроксимации</strong> (<code>Fit Model Builder</code>) сканирует эту папку и отображает все находящиеся здесь модели для повторного использования в один клик.</td>
+</tr>
+<tr>
+<td><code>peak_profile/</code></td>
+<td>Пользовательские профили глобальных ограничений пиков (JSON), сохраняющие значения <code>maxshift</code>, <code>minfwhm</code> и <code>maxfwhm</code> для выбранных методов.</td>
 </tr>
 <tr>
 <td><code>plot_recipe/</code></td>
@@ -1963,7 +1967,7 @@
 <td><code>coef_noise</code></td>
 <td>0.0</td>
 <td>0.0 – 10.0</td>
-<td>Множитель для автоматически оцениваемого уровня шума (<code>coef_noise</code> × оценённая амплитуда шума). Маскирует зашумлённые данные и подавляет ложные («фантомные») пики.<br>• <strong>0.0</strong>: отключено (по умолчанию)<br>• <strong>0.5–1.0</strong>: консервативный<br>• <strong>1.0–2.0</strong>: умеренный<br>• <strong>3.0+</strong>: агрессивный<br><br><em>Примечание: вы можете ориентироваться на уровень шума, отображаемый на панели инструментов, или установить флажок </em><em>Уровень шума</em><em> (Show noise level) в панели <code>View Options</code> окна <code>SpectraViewer</code>, чтобы видеть порог шума непосредственно на графике спектров.</em></td>
+<td>Множитель для автоматически оцениваемого уровня шума (<code>coef_noise</code> × оценённая амплитуда шума). Маскирует зашумлённые данные и подавляет ложные («фантомные») пики.<br>• <strong>0.0</strong>: отключено (по умолчанию)<br>• <strong>0.5–1.0</strong>: консервативный<br>• <strong>1.0–2.0</strong>: умеренный<br>• <strong>3.0+</strong>: агрессивный<br><br><em>Примечание: вы можете ориентироваться на уровень шума, отображаемый на панели инструментов, или установить флажок <strong>Уровень шума</strong> (Show noise level) в панели <code>View Options</code> окна <code>SpectraViewer</code>, чтобы видеть порог шума непосредственно на графике спектров.</em></td>
 </tr>
 <tr>
 <td><strong>Функция потерь</strong></td>
@@ -1994,7 +1998,11 @@
 </blockquote>
 <hr />
 <h3 id="3-global-peak-limits-fit-settings-tab"><strong>3. Глобальные ограничения пиков</strong> <em>(вкладка Настройки фитинга)</em><a class="headerlink" href="#3-global-peak-limits-fit-settings-tab" title="Permanent link">&para;</a></h3>
-<p>Эти параметры задают <strong>абсолютные граничные условия</strong>, которые применяются глобально ко всем пикам во всём приложении. При добавлении нового пика в модель аппроксимации эти ограничения используются для автоматической установки начальных границ параметров.</p>
+<p>Эти параметры задают <strong>абсолютные граничные условия</strong>, которые применяются глобально ко всем пикам во всём приложении. При добавлении нового пика в модель аппроксимации эти ограничения используются для автоматической установки начальных границ параметров. Вы можете быстро перейти к этому разделу из группы <code>Peaks</code> панели <code>Fit Model Builder</code>, нажав кнопку с шестерёнкой.</p>
+<ul>
+<li><strong>Профиль пиков</strong> (Peak profile:): переключайтесь между встроенными предустановками методов (<strong>Raman (cm⁻¹)</strong>, <strong>PL (eV)</strong>, <strong>PL (nm)</strong>, <strong>XRD (°)</strong>) или собственными сохранёнными профилями.</li>
+<li><strong>Сохранение / удаление профиля</strong>: нажмите значок сохранения рядом со списком <strong>Профиль пиков</strong>, чтобы сохранить текущие значения <code>Max peak shift</code>, <code>Min peak FWHM</code>, <code>Max peak FWHM</code> и <code>Default peak FWHM</code> под выбранным именем в <code>&lt;Рабочая папка&gt;/peak_profile/</code>. Выберите пользовательский профиль и нажмите значок корзины для удаления. При ручном изменении ограничений список переключается на <strong>Пользовательский</strong> (Custom).</li>
+</ul>
 <blockquote>
 <p><strong>Примечание</strong>: вы можете установить флажок <strong>Пределы</strong> (Limits) под таблицей <code>PeakTable</code>, чтобы отобразить фактические границы каждого пика.</p>
 </blockquote>
@@ -2011,26 +2019,32 @@
 <tr>
 <td><strong>Макс. сдвиг пика</strong></td>
 <td>20</td>
-<td>0 – 100</td>
+<td>0 – 10 000</td>
 <td>Максимально допустимое смещение центра пика (<code>x0</code>) относительно его исходного значения. <br><i>x</i><sub>0</sub> - maxshift &le; <i>x</i><sub>0</sub><sup>fitted</sup> &le; <i>x</i><sub>0</sub> + maxshift</td>
 </tr>
 <tr>
 <td><strong>Мин. FWHM пика</strong></td>
 <td>0.1</td>
-<td>0.01 – 500</td>
+<td>0.0001 – 10 000</td>
 <td>Минимально допустимая ширина на полувысоте (<code>FWHM</code>). Предотвращает вырождение пиков в артефакты типа дельта-функции.</td>
 </tr>
 <tr>
 <td><strong>Макс. FWHM пика</strong></td>
 <td>200</td>
-<td>1 – 1 000</td>
+<td>0.001 – 10 000</td>
 <td>Максимально допустимая ширина <code>FWHM</code>. Предотвращает чрезмерное уширение пиков и их слияние с плоской базовой линией.</td>
+</tr>
+<tr>
+<td><strong>FWHM пика по умолчанию</strong> (Default peak FWHM:)</td>
+<td>5.0</td>
+<td>0.0001 – 10 000</td>
+<td>Начальная ширина <code>FWHM</code> при добавлении нового пика щелчком в <code>SpectraViewer</code> (например, <code>5.0</code> для Raman, <code>0.05</code> для PL (eV)).</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h3 id="4-ai-settings-ai-settings-tab"><strong>4. Настройки ИИ</strong> <em>(вкладка Настройки ИИ)</em><a class="headerlink" href="#4-ai-settings-ai-settings-tab" title="Permanent link">&para;</a></h3>
-<p>Вкладка <strong>Настройки ИИ</strong> служит для настройки <a href="../ai_agent/">ИИ-чат-агента</a>. Заполнение параметров на этой вкладке не требуется для работы с остальными функциями SPECTROview.</p>
+<p>Вкладка <strong>Настройки ИИ</strong> настраивает как <strong>встроенный ИИ-чат</strong>, так и <strong>локальный MCP-сервер</strong> для внешних ИИ-клиентов (см. <a href="../ai_agent/">ИИ-агент и MCP</a>). Заполнение параметров на этой вкладке не требуется для работы с остальными функциями SPECTROview.</p>
 <h4 id="api-keys"><strong>API-ключи</strong><a class="headerlink" href="#api-keys" title="Permanent link">&para;</a></h4>
 <p>По умолчанию отображаются поля для конечной точки <strong>Пользовательский</strong> (Custom; OpenAI-совместимой):</p>
 <table>
@@ -2098,7 +2112,7 @@
 </tbody>
 </table>
 <p>Адрес привязки жёстко ограничен локальным хостом (<code>127.0.0.1</code>); сервер не доступен ни по локальной сети,
-ни из интернета. Не закрывайте SPECTROview, пока клиент подключён.</p>
+ни из интернета. Не закрывайте SPECTROview, пока клиент подключён. Готовые примеры настройки клиентов приведены в разделе <a href="../ai_agent/#3-connecting-external-ai-harnesses-mcp">Подключение внешних ИИ-клиентов (MCP)</a>.</p>
 <hr />
 <h3 id="5-about-environment-about-tab"><strong>5. О программе и среда выполнения</strong> <em>(вкладка О программе)</em><a class="headerlink" href="#5-about-environment-about-tab" title="Permanent link">&para;</a></h3>
 <p>Вкладка <strong>О программе</strong> содержит подробную справочную информацию и сведения о среде выполнения:</p>
@@ -2245,10 +2259,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

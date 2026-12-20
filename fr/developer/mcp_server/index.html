@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1398,10 +1398,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#securite-et-autorisations" class="md-nav__link">
+  <a href="#securite-et-permissions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Sécurité et autorisations
+        Sécurité et permissions
       
     </span>
   </a>
@@ -1417,9 +1417,82 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Outils">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#application-espace-de-travail-et-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Application, espace de travail et sélection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jeux-de-donnees-spectres-cartes-et-persistance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jeux de données, spectres, cartes et persistance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pretraitement-modeles-et-ajustement-vbf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prétraitement, modèles et ajustement VBF
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#analyse-de-donnees-mva-et-calculateurs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analyse de données, MVA et calculateurs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#espace-graphs-natif-et-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Espace Graphs natif et export
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
+  <a href="#ressources-et-invites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ressources et invites
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Ressources et invites">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
   <a href="#ressources" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1429,12 +1502,39 @@
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
-  <a href="#surete-des-threads" class="md-nav__link">
+        
+          <li class="md-nav__item">
+  <a href="#invites" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Sûreté des threads
+        Invites
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exemple-de-flux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exemple de flux
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#surete-multi-thread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sûreté multi-thread
       
     </span>
   </a>
@@ -1475,10 +1575,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#limites-intentionnelles-de-la-premiere-version" class="md-nav__link">
+  <a href="#limites-restantes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Limites intentionnelles de la première version
+        Limites restantes
       
     </span>
   </a>
@@ -1823,25 +1923,40 @@
 
 
 <h1 id="serveur-mcp-local">Serveur MCP local<a class="headerlink" href="#serveur-mcp-local" title="Permanent link">&para;</a></h1>
-<p>SPECTROview peut exposer l'état de l'application de bureau en cours d'exécution à des clients MCP de confiance situés sur la même machine. Le serveur est <strong>désactivé par défaut</strong>, écoute uniquement sur <code>127.0.0.1</code> et utilise le transport MCP Streamable HTTP à l'adresse <code>http://127.0.0.1:8765/mcp</code> sauf si un autre port est choisi.</p>
+<p>SPECTROview peut exposer l'état et les flux scientifiques de l'application de
+bureau en cours d'exécution à des clients MCP de confiance sur la même machine.
+Le serveur est <strong>désactivé par défaut</strong>, écoute uniquement sur <code>127.0.0.1</code> et
+utilise MCP Streamable HTTP à l'adresse <code>http://127.0.0.1:8765/mcp</code> sauf si un
+autre port est sélectionné.</p>
 <h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
     GUI["Interface PySide6"] --&gt; VM["ViewModels d'espaces de travail"]
-    CHAT["Chat IA existant"] --&gt; CTX["Contexte instantané du chat"]
-    CTX --&gt; TOOLS["Définitions partagées d'outils FastMCP"]
-    CHAT --&gt; CMD["Commandes graphiques typées"]
-    CMD --&gt; API["SpectroviewApplicationAPI"]
-    HTTP["MCP Streamable HTTP local"] --&gt; TOOLS
+    CHAT["Chat IA intégré (VMChat + MCPHub)"] --&gt; DESK["create_desktop_mcp_server (71 outils, 10 ressources, 3 invites)"]
+    CHAT --&gt; CTX["VMChatContext -&gt; SpectroviewApplicationAPI"]
+    CTX --&gt; API["SpectroviewApplicationAPI"]
+    HTTP["MCP Streamable HTTP local"] --&gt; TOOLS["Outils FastMCP partagés (server.py)"]
+    HTTP --&gt; DESK
     TOOLS --&gt; API
-    API --&gt; DISPATCH["Répartiteur sur thread principal Qt"]
+    DESK --&gt; API
+    API --&gt; MIXINS["Mixins : datasets / fitting / analysis / graphs"]
+    MIXINS --&gt; DISPATCH["Répartiteur sur thread principal Qt"]
     DISPATCH --&gt; VM
-    VM --&gt; STORE["SpectraStore / MGraph / moteur VBF"]</code></pre>
+    VM --&gt; STORE["SpectraStore / MGraph / moteur VBF / MMVA"]
+    MIXINS --&gt; COMPOSE["VGraph &amp; compose_multipanel_figure_from_widgets"]</code></pre>
 <p>Deux API complémentaires coexistent :</p>
 <ul>
 <li><code>spectroview.api</code> crée des espaces de travail indépendants sans interface graphique pour les scripts Python.</li>
-<li><code>spectroview.application.SpectroviewApplicationAPI</code> pilote la session de bureau actuellement ouverte. C'est la frontière applicative en direct utilisée par MCP.</li>
+<li><code>spectroview.application.SpectroviewApplicationAPI</code> pilote la session de bureau
+  en cours. Elle est composée de quatre mixins métier (<code>service_datasets.py</code>,
+  <code>service_fitting.py</code>, <code>service_analysis.py</code>, <code>service_graphs.py</code>) et forme
+  l'unique frontière temps réel utilisée par MCP.</li>
 </ul>
-<p>La couche MCP ne contient aucun algorithme d'ajustement, de prétraitement ou de rendu. Elle s'appuie sur l'orchestration des ViewModels existants, <code>SpectraStore</code>, <code>graph_control</code> et le moteur Vectorized Batch Fit. Le rendu des graphiques demeure une responsabilité de la couche View.</p>
+<p>La couche MCP ne contient aucun algorithme d'ajustement, de prétraitement ou de
+rendu. Elle réutilise les ViewModels existants, <code>SpectraStore</code>, <code>graph_control</code>,
+<code>MPlotRecipeStore</code>, <code>MStyleTemplateStore</code>, <code>MMVA</code>, <code>spectral_parameters</code>,
+<code>m_quick_calculators</code> et le moteur Vectorized Batch Fit. Le rendu et la
+composition multi-panneaux réutilisent <code>VGraph</code>, <code>export_with_theme_override</code> et
+<code>compose_multipanel_figure_from_widgets</code>.</p>
 <h3 id="pourquoi-un-serveur-http-streamable-embarque">Pourquoi un serveur HTTP Streamable embarqué<a class="headerlink" href="#pourquoi-un-serveur-http-streamable-embarque" title="Permanent link">&para;</a></h3>
 <p>Trois architectures d'exécution ont été évaluées :</p>
 <table>
@@ -1853,144 +1968,411 @@
 </thead>
 <tbody>
 <tr>
-<td>Serveur embarqué dans le processus de l'application bureau</td>
+<td>Serveur embarqué dans le processus de bureau</td>
 <td>Retenue. Accède directement à l'état courant et ne nécessite qu'une seule frontière de répartition Qt.</td>
 </tr>
 <tr>
 <td>Service localhost séparé avec IPC personnalisé</td>
-<td>Écartée pour la première itération. Ajouterait un protocole, une synchronisation d'état et un mode de panne supplémentaires.</td>
+<td>Écartée. Ajouterait un protocole, une synchronisation d'état et un mode de panne supplémentaires.</td>
 </tr>
 <tr>
 <td>Processus MCP stdio séparé avec pont IPC</td>
-<td>Écartée pour l'état live de l'application. Stdio convient lorsque le client possède le serveur, mais l'interface SPECTROview est déjà propriétaire de l'état.</td>
+<td>Écartée pour l'état live. Stdio convient lorsque le client possède le serveur, mais l'interface SPECTROview est déjà propriétaire de l'état.</td>
 </tr>
 </tbody>
 </table>
-<p>Le transport Streamable HTTP remplace l'ancien transport SSE obsolète. Uvicorn tourne dans un thread démon ; <code>LocalMCPRuntime.stop()</code> assure un arrêt déterministe. L'application ASGI FastMCP conserve les vérifications localhost Host/Origin du SDK.</p>
+<p>Streamable HTTP remplace l'ancien transport SSE obsolète. Uvicorn tourne dans
+un thread démon ; <code>LocalMCPRuntime.stop()</code> assure un arrêt déterministe.
+L'application ASGI FastMCP conserve les vérifications localhost Host/Origin du SDK.</p>
 <h2 id="activer-et-se-connecter">Activer et se connecter<a class="headerlink" href="#activer-et-se-connecter" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Ouvrez <strong>Settings → AI → Local MCP Server</strong>.</li>
 <li>Cochez <strong>Enable local MCP endpoint</strong>.</li>
 <li>Conservez le port par défaut ou choisissez un port libre entre 1024 et 65535.</li>
-<li>Validez par <strong>OK</strong>. Le serveur démarre immédiatement ; aucun redémarrage de l'application n'est requis.</li>
-<li>Configurez votre client MCP avec l'URL Streamable HTTP affichée, normalement :</li>
+<li>Validez par <strong>OK</strong>. Le serveur démarre immédiatement sans redémarrage.</li>
+<li>Configurez un client MCP avec l'URL Streamable HTTP affichée, normalement :</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>http://127.0.0.1:8765/mcp
 </code></pre></div>
-<p>L'application de bureau SPECTROview doit rester ouverte. Désactiver le réglage ou fermer SPECTROview arrête le serveur.</p>
-<h2 id="securite-et-autorisations">Sécurité et autorisations<a class="headerlink" href="#securite-et-autorisations" title="Permanent link">&para;</a></h2>
+<p>L'application SPECTROview doit rester ouverte. Désactiver le réglage ou fermer
+l'application arrête le serveur.</p>
+<h2 id="securite-et-permissions">Sécurité et permissions<a class="headerlink" href="#securite-et-permissions" title="Permanent link">&para;</a></h2>
 <ul>
-<li>L'adresse d'écoute est figée en dur sur la boucle locale IPv4 et n'est pas modifiable dans l'interface. SPECTROview n'écoute jamais sur une interface LAN ou publique.</li>
-<li>Aucune authentification n'est présente dans cette première version strictement locale. Ne mettez pas ce port derrière un proxy ou une redirection de port.</li>
-<li>Les outils de lecture et d'écriture sont distincts et leurs descriptions indiquent explicitement toute mutation.</li>
-<li>Les annotations MCP <code>read_only_hint</code>, <code>destructive_hint</code>, <code>idempotent_hint</code> et <code>open_world_hint</code> classifient les outils pour les clients appliquant des politiques d'approbation.</li>
-<li><code>export_results</code> exige un chemin fourni par l'appelant, ne crée jamais de dossier parent et refuse d'écraser un fichier existant sauf si <code>overwrite=true</code> est passé.</li>
-<li>La suppression de jeux de données ou de graphiques n'est jamais déclenchée implicitement lors d'une lecture. <code>delete_graph</code> est un outil explicite modifiant l'état.</li>
+<li>L'adresse d'écoute est figée sur la boucle locale IPv4. SPECTROview n'écoute
+  jamais sur une interface réseau publique.</li>
+<li>Aucune authentification n'est active dans cette version strictement locale. Ne
+  relayez et ne redirigez jamais le port.</li>
+<li>Les outils de lecture et d'écriture sont séparés et annotés
+  (<code>read_only_hint</code>, <code>destructive_hint</code>, <code>idempotent_hint</code>, <code>open_world_hint</code>).</li>
+<li>Les outils d'écriture disque (<code>export_results</code>, <code>export_spectral_data</code>,
+  <code>export_graph</code>, <code>compose_multipanel_figure</code>, <code>save_workspace</code>,
+  <code>save_fit_model_template</code>, <code>convert_renishaw_map</code>) exigent un chemin explicite,
+  ne créent jamais de dossier parent implicitement et refusent d'écraser un
+  fichier existant sans <code>overwrite=true</code>.</li>
+<li>La suppression de jeux de données ou de graphiques n'est jamais implicite.</li>
 </ul>
-<p>Cette séparation fournit à un futur harnais d'agents suffisamment d'informations pour soumettre à approbation modifications de graphiques, traitements, ajustements, suppressions et exports.</p>
 <h2 id="outils">Outils<a class="headerlink" href="#outils" title="Permanent link">&para;</a></h2>
+<p>Le profil bureau externe expose <strong>71 outils</strong> répartis en cinq domaines. Chaque
+outil applicatif retourne une enveloppe JSON prévisible :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">"ok"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{}}</span>
+</code></pre></div>
+<p>ou un code d'erreur stable et son message :</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span><span class="nt">"ok"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"NO_ACTIVE_GRAPH"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"No graph is active."</span><span class="p">}}</span>
+</code></pre></div>
+<h3 id="application-espace-de-travail-et-selection">Application, espace de travail et sélection<a class="headerlink" href="#application-espace-de-travail-et-selection" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
 <th>Outil</th>
-<th>Rôle</th>
+<th>Objectif</th>
 <th>Accès</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>get_application_state</code></td>
-<td>Espace actif, sélection, compteurs d'objets, activité d'ajustement</td>
+<td>Espace actif, sélection, dossier de travail, compteurs, avancement du fit, état MCP</td>
 <td>Lecture</td>
 </tr>
 <tr>
 <td><code>get_active_workspace</code></td>
-<td>Espace de travail visible</td>
+<td>Onglet d'espace de travail visible</td>
 <td>Lecture</td>
+</tr>
+<tr>
+<td><code>set_active_workspace</code></td>
+<td>Basculer vers <code>spectra</code>, <code>maps</code> ou <code>graphs</code></td>
+<td>Écriture</td>
 </tr>
 <tr>
 <td><code>get_current_selection</code></td>
-<td>Sélection propre à l'espace actif</td>
+<td>Sélection courante de l'espace actif</td>
 <td>Lecture</td>
 </tr>
 <tr>
+<td><code>show_graph</code></td>
+<td>Mettre la fenêtre au premier plan sur un graphique</td>
+<td>Lecture</td>
+</tr>
+</tbody>
+</table>
+<h3 id="jeux-de-donnees-spectres-cartes-et-persistance">Jeux de données, spectres, cartes et persistance<a class="headerlink" href="#jeux-de-donnees-spectres-cartes-et-persistance" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Outil</th>
+<th>Objectif</th>
+<th>Accès</th>
+</tr>
+</thead>
+<tbody>
+<tr>
 <td><code>list_datasets</code></td>
-<td>Catalogue des spectres, cartes et DataFrames avec IDs stables</td>
+<td>Catalogue des spectres, cartes et DataFrames avec identifiants stables</td>
 <td>Lecture</td>
 </tr>
 <tr>
 <td><code>get_dataset_info</code></td>
-<td>Dimensions, plage, métadonnées de traitement et d'ajustement</td>
+<td>Forme, plage X, état prétraitement/fit, bornes spatiales, métadonnées</td>
+<td>Lecture</td>
+</tr>
+<tr>
+<td><code>list_spectra</code></td>
+<td>Liste paginée des spectres (état actif, coordonnées, convergence)</td>
 <td>Lecture</td>
 </tr>
 <tr>
 <td><code>get_spectrum</code></td>
-<td>Valeurs X/Y brutes ou traitées bornées/sous-échantillonnées</td>
+<td>X/Y bruts ou traités plus baseline, meilleur ajustement, pics, résidus, paramètres</td>
 <td>Lecture</td>
 </tr>
 <tr>
 <td><code>get_current_spectrum</code></td>
-<td>Valeurs X/Y sélectionnées dans Spectra/Maps</td>
+<td>Spectre sélectionné dans Spectra/Maps</td>
 <td>Lecture</td>
 </tr>
 <tr>
+<td><code>load_files</code></td>
+<td>Charger spectres, cartes, DataFrames ou archives <code>.spectra</code>/<code>.maps</code>/<code>.graphs</code></td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>load_dataframe</code></td>
+<td>Charger un CSV/TSV/Excel directement dans Graphs</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>select_spectra</code></td>
+<td>Sélectionner par nom, indice, tout, ou région spatiale (<code>region</code>)</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>select_map</code></td>
+<td>Choisir la carte active, <code>map_type</code> et les cartes de comparaison</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>select_dataframe</code></td>
+<td>Choisir le DataFrame actif dans Graphs</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>set_spectra_active</code></td>
+<td>Inclure/exclure des spectres du traitement et de l'ajustement par lots</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>extract_map_spectra</code></td>
+<td>Copier des spectres sélectionnés/ROI de la carte vers Spectra</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>remove_dataset</code></td>
+<td>Supprimer un jeu de données par <code>dataset_id</code></td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>clear_workspace</code></td>
+<td>Vider un espace de travail</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>save_workspace</code></td>
+<td>Sauvegarder une archive native <code>.spectra</code>, <code>.maps</code> ou <code>.graphs</code></td>
+<td>Écriture disque</td>
+</tr>
+<tr>
+<td><code>export_spectral_data</code></td>
+<td>Exporter la matrice X/Y en CSV, TXT ou TSV</td>
+<td>Écriture disque</td>
+</tr>
+<tr>
+<td><code>export_results</code></td>
+<td>Exporter les résultats de fit (ou DataFrame Graphs) en CSV/Excel</td>
+<td>Écriture disque</td>
+</tr>
+<tr>
+<td><code>convert_renishaw_map</code></td>
+<td>Convertir un export TXT long Renishaw InVia en matrice large</td>
+<td>Écriture disque</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pretraitement-modeles-et-ajustement-vbf">Prétraitement, modèles et ajustement VBF<a class="headerlink" href="#pretraitement-modeles-et-ajustement-vbf" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Outil</th>
+<th>Objectif</th>
+<th>Accès</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crop_spectrum</code></td>
+<td>Recadrer la plage spectrale</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>normalize_spectrum</code></td>
+<td>Diviser par un <code>factor</code> explicite ou <code>mode="max"</code></td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>configure_baseline</code></td>
+<td>Configurer (et soustraire) l'un des 7 modes (<code>Linear</code> s'ancre aux extrémités si <code>points</code> est omis)</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>subtract_baseline</code></td>
+<td>Soustraire une ligne de base déjà configurée</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>apply_x_correction</code></td>
+<td>Aligner un pic Si mesuré sur 520,7 cm⁻¹ (ou annuler)</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>reset_preprocessing</code></td>
+<td>Réinitialiser <code>all</code>, <code>baseline</code>, <code>normalization</code> ou <code>x_correction</code></td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>detect_peaks</code></td>
+<td>Détecter pics candidats, SNR, baseline estimée et FWHM (fenêtre <code>xmin</code>/<code>xmax</code> optionnelle ; <code>scipy.signal</code> différé)</td>
+<td>Lecture</td>
+</tr>
+<tr>
+<td><code>list_fitting_models</code></td>
+<td>Lister les 8 modèles VBF, leurs paramètres, 7 baselines et options par défaut</td>
+<td>Lecture</td>
+</tr>
+<tr>
+<td><code>get_fit_configuration</code></td>
+<td>Lire le modèle d'ajustement courant</td>
+<td>Lecture</td>
+</tr>
+<tr>
+<td><code>set_fit_configuration</code></td>
+<td>Construire un modèle VBF validé (pics, bornes, contraintes, plage, baseline, optimiseur)</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>run_batch_fit_workflow</code></td>
+<td>Orchestrer réinitialisation, config, fit VBF batch, collecte, colonnes dérivées et transfert Graphs</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>delete_peaks</code></td>
+<td>Supprimer les pics configurés</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>list_fit_model_templates</code></td>
+<td>Lister les modèles JSON enregistrés</td>
+<td>Lecture</td>
+</tr>
+<tr>
+<td><code>load_fit_model_template</code></td>
+<td>Charger un modèle JSON (et lancer le fit en option)</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>save_fit_model_template</code></td>
+<td>Sauvegarder le modèle actif en JSON</td>
+<td>Écriture disque</td>
+</tr>
+<tr>
+<td><code>fit_spectrum</code></td>
+<td>Démarrer VBF (<code>scope</code>: <code>auto</code>, <code>selected</code>, <code>active_map</code>, <code>all</code>; <code>wait=true</code> optionnel)</td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>get_fit_status</code></td>
+<td>État d'avancement, %, message, temps, nombre de spectres convergés</td>
+<td>Lecture</td>
+</tr>
+<tr>
+<td><code>cancel_fit</code></td>
+<td>Arrêter un ajustement en cours via <code>stop_fit()</code></td>
+<td>Écriture destructive</td>
+</tr>
+<tr>
+<td><code>get_fit_results</code></td>
+<td>Collecter/paginer, filtrer par convergence, <code>r2_summary</code>, envoi vers Graphs</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>enrich_fit_results</code></td>
+<td>Ajouter une colonne par expression ou découpage du nom de fichier</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>send_results_to_graphs</code></td>
+<td>Envoyer les résultats de fit vers Graphs</td>
+<td>Écriture</td>
+</tr>
+</tbody>
+</table>
+<p>Modèles VBF pris en charge : <code>Lorentzian</code>, <code>Gaussian</code>, <code>PseudoVoigt</code>,
+<code>GaussianAsym</code>, <code>LorentzianAsym</code>, <code>Fano</code>, <code>DecaySingleExp</code>, <code>DecayBiExp</code>.</p>
+<p>Modes de ligne de base pris en charge : <code>arpls</code>, <code>airpls</code>, <code>asls</code>, <code>modpoly</code>,
+<code>sonneveld_vesser</code>, <code>Linear</code>, <code>Polynomial</code>.</p>
+<h3 id="analyse-de-donnees-mva-et-calculateurs">Analyse de données, MVA et calculateurs<a class="headerlink" href="#analyse-de-donnees-mva-et-calculateurs" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Outil</th>
+<th>Objectif</th>
+<th>Accès</th>
+</tr>
+</thead>
+<tbody>
+<tr>
 <td><code>query_dataframe</code></td>
-<td>Requête/expression DataFrame validée</td>
+<td>Requête/agrégation pandas validée</td>
 <td>Lecture</td>
 </tr>
 <tr>
 <td><code>get_statistics</code></td>
-<td>Statistiques descriptives pour les colonnes nommées</td>
+<td>Statistiques descriptives sur des colonnes</td>
 <td>Lecture</td>
 </tr>
 <tr>
-<td><code>crop_spectrum</code></td>
-<td>Recadrage des données courantes ou applicables selon la logique de l'espace</td>
-<td>Écriture</td>
-</tr>
-<tr>
-<td><code>normalize_spectrum</code></td>
-<td>Applique un diviseur d'intensité explicite</td>
-<td>Écriture</td>
-</tr>
-<tr>
-<td><code>subtract_baseline</code></td>
-<td>Soustrait une ligne de base déjà configurée</td>
-<td>Écriture</td>
-</tr>
-<tr>
-<td><code>get_fit_configuration</code></td>
-<td>Modèle d'ajustement et paramètres courants</td>
+<td><code>analyze_dataframe</code></td>
+<td>Statistiques, quantiles, <code>group_by</code>, corrélations Pearson/Spearman</td>
 <td>Lecture</td>
 </tr>
 <tr>
-<td><code>fit_spectrum</code></td>
-<td>Démarre le chemin d'ajustement VBF existant</td>
+<td><code>transform_dataframe</code></td>
+<td>Filtrer et/ou créer une colonne calculée</td>
 <td>Écriture</td>
 </tr>
 <tr>
-<td><code>get_fit_results</code></td>
-<td>Collecte/lit les lignes structurées et bornées de résultats</td>
-<td>Lecture/Écriture si <code>collect=true</code></td>
+<td><code>run_pca</code></td>
+<td>ACP via <code>MMVA</code> natif, envoi optionnel vers Graphs</td>
+<td>Écriture</td>
 </tr>
+<tr>
+<td><code>run_nmf</code></td>
+<td>NMF via <code>MMVA</code> natif, envoi optionnel vers Graphs</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>compute_spectral_parameters</code></td>
+<td>8 métriques de bande natives et ratio d'intensité</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>get_map_heatmap</code></td>
+<td>Grille 2D interpolée (filtrée par <code>dataset_id</code>) et stats par zones/quadrants wafer</td>
+<td>Lecture</td>
+</tr>
+<tr>
+<td><code>extract_map_profile</code></td>
+<td>Profil le long d'un segment sur la carte (<code>dataset_id</code> optionnel ; <code>RegularGridInterpolator</code> différé)</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>spectroscopy_calculator</code></td>
+<td><code>spot_size</code>, <code>penetration_depth</code>, <code>absolute_units</code>, <code>raman_shift</code></td>
+<td>Lecture</td>
+</tr>
+</tbody>
+</table>
+<h3 id="espace-graphs-natif-et-export">Espace Graphs natif et export<a class="headerlink" href="#espace-graphs-natif-et-export" title="Permanent link">&para;</a></h3>
+<p>Les <strong>9 styles natifs</strong> sont pris en charge et validés via <code>MGraph</code> : <code>point</code>,
+<code>scatter</code>, <code>box</code>, <code>bar</code>, <code>line</code>, <code>trendline</code>, <code>histogram</code>, <code>wafer</code>, <code>2Dmap</code>.
+Chaque propriété mutable de <code>MGraph</code> est exposée via le patch typé
+<code>GraphPatch</code> (<code>other_properties</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Outil</th>
+<th>Objectif</th>
+<th>Accès</th>
+</tr>
+</thead>
+<tbody>
 <tr>
 <td><code>list_graphs</code></td>
-<td>Configurations typées <code>MGraph</code> complètes</td>
+<td>Configurations complètes <code>MGraph</code></td>
 <td>Lecture</td>
 </tr>
 <tr>
 <td><code>get_active_graph</code></td>
-<td>Configuration complète du graphique actif</td>
+<td>Configuration du graphique actif</td>
 <td>Lecture</td>
 </tr>
 <tr>
 <td><code>plot_graph</code></td>
-<td>Valide et crée un graphique</td>
+<td>Valider et créer un graphique natif (<code>wafer</code>/<code>2Dmap</code> exigent <code>z</code>)</td>
 <td>Écriture</td>
 </tr>
 <tr>
 <td><code>plot_graphs</code></td>
-<td>Valide et crée plusieurs graphiques simultanément (mode recette / lots)</td>
+<td>Créer un lot de graphiques et sauvegarder <code>recipe_name</code> en option</td>
 <td>Écriture</td>
 </tr>
 <tr>
@@ -1999,30 +2381,64 @@
 <td>Écriture</td>
 </tr>
 <tr>
+<td><code>duplicate_graph</code></td>
+<td>Dupliquer un graphique ouvert</td>
+<td>Écriture</td>
+</tr>
+<tr>
 <td><code>delete_graph</code></td>
-<td>Ferme les graphiques spécifiés ou tous les graphiques</td>
+<td>Fermer les graphiques sélectionnés ou tous</td>
 <td>Écriture destructive</td>
 </tr>
 <tr>
-<td><code>get_active_map</code></td>
-<td>Configuration et sélection de la carte active</td>
+<td><code>undo_graph_action</code></td>
+<td>Annuler la dernière action dans Graphs</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>redo_graph_action</code></td>
+<td>Rétablir la dernière action annulée</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>list_graph_styles_and_recipes</code></td>
+<td>Modèles de style, recettes, préréglages revues, formats d'export</td>
 <td>Lecture</td>
 </tr>
 <tr>
-<td><code>export_results</code></td>
-<td>Export CSV/Excel des résultats d'ajustement avec garde anti-écrasement</td>
+<td><code>apply_graph_style</code></td>
+<td>Appliquer un modèle de style ou réinitialiser</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>save_graph_style_template</code></td>
+<td>Sauvegarder le style d'un graphique</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>save_plot_recipe</code></td>
+<td>Sauvegarder les graphiques ouverts comme recette</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>apply_plot_recipe</code></td>
+<td>Appliquer une recette à un DataFrame</td>
+<td>Écriture</td>
+</tr>
+<tr>
+<td><code>export_graph</code></td>
+<td>Exporter PNG/TIFF/SVG/PDF/EPS (DPI 72–1200, transparence, thème, taille, préréglage revue)</td>
+<td>Écriture disque</td>
+</tr>
+<tr>
+<td><code>compose_multipanel_figure</code></td>
+<td>Composer plusieurs graphiques en grille avec étiquettes partagées et exporter</td>
 <td>Écriture disque</td>
 </tr>
 </tbody>
 </table>
-<p>Chaque nouvel outil applicatif renvoie une enveloppe JSON :</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">&quot;ok&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;result&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}}</span>
-</code></pre></div>
-<p>ou un code d'erreur stable accompagné d'un message :</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span><span class="nt">&quot;ok&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;error&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;code&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;NO_ACTIVE_GRAPH&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;message&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;No graph is active.&quot;</span><span class="p">}}</span>
-</code></pre></div>
-<p>La version installée du SDK MCP restitue ce JSON en contenu texte. Les clients doivent l'analyser en JSON plutôt que de s'appuyer sur des correspondances sur les messages textuels.</p>
-<h2 id="ressources">Ressources<a class="headerlink" href="#ressources" title="Permanent link">&para;</a></h2>
+<h2 id="ressources-et-invites">Ressources et invites<a class="headerlink" href="#ressources-et-invites" title="Permanent link">&para;</a></h2>
+<h3 id="ressources">Ressources<a class="headerlink" href="#ressources" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2033,7 +2449,7 @@
 <tbody>
 <tr>
 <td><code>spectroview://application/state</code></td>
-<td>Résumé application/espace</td>
+<td>Résumé application/espace et avancement du fit</td>
 </tr>
 <tr>
 <td><code>spectroview://workspace/current</code></td>
@@ -2049,7 +2465,7 @@
 </tr>
 <tr>
 <td><code>spectroview://graphs/detail</code></td>
-<td>Toutes les configurations graphiques</td>
+<td>Configurations de tous les graphiques</td>
 </tr>
 <tr>
 <td><code>spectroview://graphs/current</code></td>
@@ -2059,41 +2475,107 @@
 <td><code>spectroview://fit/current</code></td>
 <td>Configuration d'ajustement active ou erreur typée</td>
 </tr>
+<tr>
+<td><code>spectroview://fit/results</code></td>
+<td>Aperçu des résultats collectés Spectra et Maps</td>
+</tr>
+<tr>
+<td><code>spectroview://capabilities</code></td>
+<td>Styles, paramètres spectraux, modèles de fit, baselines, préréglages</td>
+</tr>
+<tr>
+<td><code>spectroview://styles_and_recipes</code></td>
+<td>Modèles de style, recettes, préréglages revues, formats d'export</td>
+</tr>
 </tbody>
 </table>
-<p>Les ressources constituent un contexte en lecture seule. Les actions restent des outils.</p>
-<h2 id="surete-des-threads">Sûreté des threads<a class="headerlink" href="#surete-des-threads" title="Permanent link">&para;</a></h2>
-<p>Le thread HTTP/ASGI ne lit ni ne modifie jamais directement un état appartenant à Qt. <code>QtMainThreadDispatcher</code> émet un signal en file portant un objet appelable et attend le résultat côté serveur. L'objet appelable s'exécute sur le thread <code>QApplication</code> (les appels déjà sur ce thread s'exécutent directement). Les requêtes durant l'arrêt échouent avec <code>APPLICATION_NOT_READY</code> ; les appels bloqués dépassant le délai expirent avec <code>MAIN_THREAD_TIMEOUT</code> au lieu de bloquer indéfiniment.</p>
-<p>L'ajustement lui-même reste asynchrone et continue d'utiliser <code>VBFthread</code>. <code>fit_spectrum</code> signale que le calcul a démarré ; les clients interrogent <code>get_application_state</code> avant de collecter les résultats.</p>
+<h3 id="invites">Invites<a class="headerlink" href="#invites" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Invite</th>
+<th>Flux</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spectrum_fitting_workflow</code></td>
+<td>Spectre unique : chargement → détection → baseline → fit → résidus</td>
+</tr>
+<tr>
+<td><code>hyperspectral_map_workflow</code></td>
+<td>Carte : chargement → baseline → fit batch → analyse → ACP → cartes → export</td>
+</tr>
+<tr>
+<td><code>publication_plotting_workflow</code></td>
+<td>Inspection DataFrame → multi-panneaux → style → export revue</td>
+</tr>
+</tbody>
+</table>
+<h2 id="exemple-de-flux">Exemple de flux<a class="headerlink" href="#exemple-de-flux" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// 1. Configure and run a single-spectrum fit</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="p">{</span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"configure_baseline"</span><span class="p">,</span><span class="w"> </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"workspace"</span><span class="p">:</span><span class="w"> </span><span class="s2">"spectra"</span><span class="p">,</span><span class="w"> </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arpls"</span><span class="p">,</span><span class="w"> </span><span class="nt">"coef"</span><span class="p">:</span><span class="w"> </span><span class="mf">5.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"subtract"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">{</span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"set_fit_configuration"</span><span class="p">,</span><span class="w"> </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">"workspace"</span><span class="p">:</span><span class="w"> </span><span class="s2">"spectra"</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">"peaks"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Lorentzian"</span><span class="p">,</span><span class="w"> </span><span class="nt">"x0"</span><span class="p">:</span><span class="w"> </span><span class="mf">520.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"fwhm"</span><span class="p">:</span><span class="w"> </span><span class="mf">4.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"min_fwhm"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"max_fwhm"</span><span class="p">:</span><span class="w"> </span><span class="mf">20.0</span><span class="p">}]</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">}}</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">{</span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fit_spectrum"</span><span class="p">,</span><span class="w"> </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"workspace"</span><span class="p">:</span><span class="w"> </span><span class="s2">"spectra"</span><span class="p">,</span><span class="w"> </span><span class="nt">"wait"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"timeout"</span><span class="p">:</span><span class="w"> </span><span class="mf">30.0</span><span class="p">}}</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">{</span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"get_fit_results"</span><span class="p">,</span><span class="w"> </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"workspace"</span><span class="p">:</span><span class="w"> </span><span class="s2">"spectra"</span><span class="p">,</span><span class="w"> </span><span class="nt">"collect"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"send_to_graphs_as"</span><span class="p">:</span><span class="w"> </span><span class="s2">"si_fit"</span><span class="p">}}</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1">// 2. Plot in native Graph workspace and export for publication</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="p">{</span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"plot_graph"</span><span class="p">,</span><span class="w"> </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">  </span><span class="nt">"df_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"map_fit"</span><span class="p">,</span><span class="w"> </span><span class="nt">"x"</span><span class="p">:</span><span class="w"> </span><span class="s2">"X"</span><span class="p">,</span><span class="w"> </span><span class="nt">"y"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Y"</span><span class="p">,</span><span class="w"> </span><span class="nt">"z"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Peak1_x0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"plot_style"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2Dmap"</span><span class="p">,</span><span class="w"> </span><span class="nt">"color_palette"</span><span class="p">:</span><span class="w"> </span><span class="s2">"viridis"</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">}}</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="p">{</span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"export_graph"</span><span class="p">,</span><span class="w"> </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">  </span><span class="nt">"graph_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"output_path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/tmp/si_map.pdf"</span><span class="p">,</span><span class="w"> </span><span class="nt">"fmt"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pdf"</span><span class="p">,</span><span class="w"> </span><span class="nt">"journal_preset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Nature - single column (89 mm)"</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="p">}}</span>
+</code></pre></div>
+<h2 id="surete-multi-thread">Sûreté multi-thread<a class="headerlink" href="#surete-multi-thread" title="Permanent link">&para;</a></h2>
+<p>Le thread HTTP/ASGI ne lit ni ne modifie jamais l'état Qt directement.
+<code>QtMainThreadDispatcher</code> exécute chaque appel sur le thread principal
+<code>QApplication</code> et échoue avec <code>MAIN_THREAD_TIMEOUT</code> en cas de blocage.</p>
+<p>L'ajustement s'exécute sur <code>VBFthread</code>. Les clients peuvent utiliser
+<code>fit_spectrum(..., wait=true)</code> ou interroger <code>get_fit_status</code> (et annuler avec
+<code>cancel_fit</code>). Dans Maps, <code>scope="auto"</code> ajuste tous les pixels actifs de la
+carte active plutôt qu'un seul pixel sélectionné.</p>
 <h2 id="compatibilite-avec-le-chat-ia-existant">Compatibilité avec le chat IA existant<a class="headerlink" href="#compatibilite-avec-le-chat-ia-existant" title="Permanent link">&para;</a></h2>
-<p>Le chat interne n'est pas converti en client HTTP. Son hub MCP, sa boucle ReAct, ses adaptateurs de fournisseurs, sa gestion des conversations et sa file de commandes graphiques typées demeurent inchangés. Il conserve délibérément le profil compact à cinq outils (<code>query_dataframe</code>, <code>get_statistics</code>, <code>plot_graph</code>, <code>update_graph</code>, <code>delete_graph</code>) afin de préserver la fiabilité des petits modèles locaux. Les commandes produites passent toutefois par <code>SpectroviewApplicationAPI</code>, la même frontière applicative que le serveur externe.</p>
-<p>Les lectures de DataFrames et graphiques du chat conservent leurs instantanés par tour afin d'éviter tout interblocage synchrone sur le thread GUI.</p>
+<p>Les clients MCP externes (<code>LocalMCPRuntime</code>) et le chat IA intégré (<code>VMChat</code> +
+<code>VChatPanel</code>) partagent exactement la même fabrique <code>create_desktop_mcp_server</code>
+(<code>spectroview/ai_agent/config/servers.yaml</code>). Lorsque <code>Main</code> crée
+<code>VChatPanel</code>, il lui attache <code>self.application_api</code>, ce qui permet à
+<code>VMChatContext</code> de déléguer directement les 71 outils, 10 ressources (via
+<code>get_context</code>) et 3 invites à <code>SpectroviewApplicationAPI</code>. <code>MCPHub._submit()</code>
+alimente <code>QCoreApplication.processEvents()</code> lorsqu'il est appelé depuis le
+thread principal Qt afin d'éviter tout interblocage avec
+<code>QtMainThreadDispatcher</code>, et <code>MAX_APP_AGENT_TURNS = 20</code> autorise les flux
+multi-étapes complets. La fabrique compacte à six outils
+<code>create_mcp_server(..., include_application_tools=False)</code> reste disponible pour
+les tests unitaires isolés.</p>
 <h2 id="ajouter-une-capacite">Ajouter une capacité<a class="headerlink" href="#ajouter-une-capacite" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Réutilisez ou ajoutez une opération métier dans un Model/ViewModel ou dans l'API headless <code>spectroview.api</code> ; n'implémentez jamais de logique scientifique dans le gestionnaire MCP.</li>
-<li>Ajoutez une méthode métier dans <code>SpectroviewApplicationAPI</code>. Gardez recherches de widgets, listes déroulantes, dialogues et câblages de signaux confinés à l'adaptateur.</li>
-<li>Enregistrez un outil typé dans <code>create_mcp_server(..., include_application_tools=True)</code> avec contraintes <code>Literal</code>/<code>Field</code> et enveloppe <code>{ok, result|error}</code>.</li>
-<li>Définissez explicitement s'il s'agit d'une opération en lecture seule, d'écriture d'état, destructive ou d'écriture disque, avec drapeaux d'écrasement/suppression appropriés.</li>
-<li>Ajoutez des tests de service, de schéma généré, d'appels MCP valides/invalides et un test de frontière de thread si l'état Qt est sollicité.</li>
-<li>Mettez à jour les tableaux d'outils et de ressources sur cette page.</li>
+<li>Réutiliser ou ajouter l'opération métier dans un Model/ViewModel ou <code>spectroview.api</code>.</li>
+<li>Ajouter la méthode correspondante dans le mixin approprié de
+   <code>spectroview/application/service_*.py</code> (imports lourds différés).</li>
+<li>Enregistrer l'outil/ressource/invite typé dans <code>spectroview/ai_agent/mcp/desktop_tools.py</code>
+   (ou <code>server.py</code> pour les outils partagés) avec ses <code>ToolAnnotations</code>.</li>
+<li>Ajouter les tests unitaires et les tests de flux MCP bout-en-bout.</li>
+<li>Mettre à jour <code>hidden_imports</code> dans <code>main.spec</code> et les cinq langues de cette page.</li>
 </ol>
 <h2 id="depannage">Dépannage<a class="headerlink" href="#depannage" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Connexion refusée :</strong> activez le serveur, laissez SPECTROview ouvert et utilisez exactement le point d'accès affiché dans Settings.</li>
-<li><strong>Échec du serveur / port déjà utilisé :</strong> choisissez un autre port puis cliquez sur OK. La barre d'état signale les échecs de démarrage.</li>
-<li><strong>HTTP 421 :</strong> connectez-vous via <code>127.0.0.1</code> ou <code>localhost</code>. Le SDK rejette volontairement les en-têtes Host inattendus pour éviter le <em>DNS rebinding</em>.</li>
-<li><strong><code>APPLICATION_NOT_READY</code> :</strong> SPECTROview démarre ou s'arrête, ou bien le profil interne compact a été appelé sans façade applicative live.</li>
-<li><strong><code>MAIN_THREAD_TIMEOUT</code> :</strong> une boîte de dialogue modale ou une longue opération GUI a empêché la boucle événementielle principale de traiter la requête. Fermez le dialogue et réessayez.</li>
-<li><strong>Aucun résultat d'ajustement :</strong> attendez la fin de l'ajustement puis appelez une fois <code>get_fit_results</code> avec <code>collect=true</code> avant d'exporter.</li>
+<li><strong>Connexion refusée :</strong> activez le serveur dans Settings et laissez SPECTROview ouvert.</li>
+<li><strong>HTTP 421 :</strong> utilisez <code>127.0.0.1</code> ou <code>localhost</code>.</li>
+<li><strong><code>APPLICATION_NOT_READY</code> :</strong> l'application démarre/s'arrête ou le profil interne compact a été utilisé.</li>
+<li><strong><code>MAIN_THREAD_TIMEOUT</code> :</strong> une boîte de dialogue modale bloque la boucle d'événements Qt.</li>
+<li><strong><code>OVERWRITE_REQUIRED</code> :</strong> passez explicitement <code>overwrite=true</code> pour remplacer un fichier existant.</li>
 </ul>
-<h2 id="limites-intentionnelles-de-la-premiere-version">Limites intentionnelles de la première version<a class="headerlink" href="#limites-intentionnelles-de-la-premiere-version" title="Permanent link">&para;</a></h2>
+<h2 id="limites-restantes">Limites restantes<a class="headerlink" href="#limites-restantes" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Aucun outil d'export d'image graphique pour l'instant ; seul l'export de résultats d'ajustement est exposé.</li>
-<li>Aucun outil de lissage exposé car aucune opération d'espace unique ne porte actuellement de contrat de lissage stable.</li>
-<li>MCP ne peut pas encore créer/éditer de modèles d'ajustement ni de points de ligne de base ; il peut inspecter un modèle configuré et lancer le moteur existant.</li>
-<li>La personnalisation du visualiseur de carte et l'export d'image de carte ne sont pas exposés.</li>
-<li>Aucune authentification, écoute distante, TLS, échantillonnage initié par le serveur ou élicitation.</li>
-<li>Aucune notification d'avancement MCP pour VBF ; la progression s'interroge pour l'instant via l'état de l'application.</li>
+<li>Aucun outil générique de lissage n'est exposé faute de contrat unique dans l'espace de travail.</li>
+<li>L'effacement interactif des rayons cosmiques et le glissement manuel des points de baseline restent propres à l'interface (les points manuels peuvent être passés à <code>configure_baseline</code> pour <code>Linear</code>/<code>Polynomial</code>).</li>
+<li>Aucune authentification, écoute réseau distante, TLS, échantillonnage MCP ni élicitation.</li>
+<li>Aucune notification MCP de progression en continu pendant VBF ; utilisez <code>fit_spectrum(wait=true)</code> ou interrogez <code>get_fit_status</code>.</li>
+<li>Les réglages visuels du visualiseur Maps et l'export direct de son canevas ne sont pas exposés ; les cartes sont exportées via l'espace Graphs natif (<code>wafer</code>/<code>2Dmap</code>).</li>
 </ul>
 
 
@@ -2225,10 +2707,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

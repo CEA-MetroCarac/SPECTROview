@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2227,13 +2227,13 @@
 </table>
 <p>由于底层的<a href="../spectra_store/#mapdata-the-tensor-block">张量模型</a>完全一致，因此适用于 1 条光谱的向量化拟合同样可以直接处理 100 000 条光谱，引擎代码无需任何改动。</p>
 <h3 id="mapdata-in-maps-context">Maps 上下文中的 <code>MapData</code><a class="headerlink" href="#mapdata-in-maps-context" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>MapData (&quot;wafer_300mm&quot;) — 50×50 wafer (2500 spectra, 1000 wavenumbers)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>MapData ("wafer_300mm") — 50×50 wafer (2500 spectra, 1000 wavenumbers)
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── x0:          float64[1000]          1 shared wavenumber axis
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── Y0:          float32[2500, 1000]    raw intensities — 10 MB
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── x:           float64[800]           after spectral crop
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── Y:           float32[2500, 800]     after crop + baseline sub — 8 MB
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── coords:      float64[2500, 2]       (X, Y) stage positions in µm
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── fnames:      list[str] × 2500       &quot;wafer_300mm_(x_pos, y_pos)&quot;
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── fnames:      list[str] × 2500       "wafer_300mm_(x_pos, y_pos)"
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── is_active:   bool[2500]             checkbox state
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── peak_params: float64[2500, K]       after VBF fit — all 2500 at once
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── fit_success: bool[2500]
@@ -2354,7 +2354,7 @@
 </tr>
 <tr>
 <td><strong>导出</strong></td>
-<td><code>save_current_map_to_csv(file_path)</code></td>
+<td><code>save_selected_maps_to_csv(dir_path)</code>, <code>save_current_map_to_csv(file_path)</code></td>
 </tr>
 <tr>
 <td><strong>拟合</strong> (Fit)</td>
@@ -2409,7 +2409,7 @@
 </ul>
 <h3 id="vmapslist-the-maps-list-actions-panel"><code>VMapsList</code> — 图谱列表与操作面板<a class="headerlink" href="#vmapslist-the-maps-list-actions-panel" title="Permanent link">&para;</a></h3>
 <p><strong>文件</strong>：<a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/lists/v_map_list.py"><code>v_map_list.py</code></a></p>
-<p>在内部的 <code>_ReorderableMapsList(QListWidget)</code> 中展示已加载的图谱名称（支持通过 <code>Shift+Click</code> / <code>Ctrl+Click</code> 进行 <code>ExtendedSelection</code> 多选，并通过 <code>maps_selection_changed(selected_names, primary_name)</code> 跟踪主图谱焦点；同时支持 <code>InternalMove</code> 拖放重排并发射 <code>maps_order_changed(new_order)</code> 信号，同时忽略外部 URL MIME 拖放以便文件拖放能够传递至父窗口）。在内部拖放时，系统会保留当前选区与主图谱焦点而不会产生瞬时选择抖动，并将新顺序转发至 <code>VMWorkspaceMaps.reorder_maps()</code>，从而更新 <code>self.maps</code>、<code>SpectraStore.reorder_maps()</code> 与 <code>selected_map_names</code>，并同步刷新 <code>VMapsList</code> 和实时图谱，而无需重置 <code>VMapViewer</code>。同时配备快捷管理按钮（View、<strong>删除</strong> (Delete)——在删除多幅所选图谱时会弹出确认提示、Export CSV）以及统一的光谱操作按钮（<strong>全选</strong> (Select All)、Reinitialize、Fitting Statistics、Send to Spectra Workspace），针对主图谱及其空间选中的光谱执行对应操作。</p>
+<p>在内部的 <code>_ReorderableMapsList(QListWidget)</code> 中展示已加载的图谱名称（支持通过 <code>Shift+Click</code> / <code>Ctrl+Click</code> 进行 <code>ExtendedSelection</code> 多选，并通过 <code>maps_selection_changed(selected_names, primary_name)</code> 跟踪主图谱焦点；同时支持 <code>InternalMove</code> 拖放重排并发射 <code>maps_order_changed(new_order)</code> 信号，同时忽略外部 URL MIME 拖放以便文件拖放能够传递至父窗口）。在内部拖放时，系统会保留当前选区与主图谱焦点而不会产生瞬时选择抖动，并将新顺序转发至 <code>VMWorkspaceMaps.reorder_maps()</code>，从而更新 <code>self.maps</code>、<code>SpectraStore.reorder_maps()</code> 与 <code>selected_map_names</code>，并同步刷新 <code>VMapsList</code> 和实时图谱，而无需重置 <code>VMapViewer</code>。同时配备快捷管理按钮（View、<strong>删除</strong> (Delete)——在删除多幅所选图谱时会弹出确认提示、Export CSV——将所有所选图谱保存至指定目录）以及统一的光谱操作按钮（<strong>全选</strong> (Select All)、Reinitialize、Fitting Statistics、Send to Spectra Workspace），针对主图谱及其空间选中的光谱执行对应操作。</p>
 <h3 id="vmapviewerdialog-detachable-window"><code>VMapViewerDialog</code> — 可分离独立窗口<a class="headerlink" href="#vmapviewerdialog-detachable-window" title="Permanent link">&para;</a></h3>
 <p><strong>文件</strong>：<a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/map_viewer/v_map_viewer_dialog.py"><code>v_map_viewer_dialog.py</code></a></p>
 <p>围绕第二个 <code>VMapViewer</code> 实例构建的 <code>QDialog</code> 包装器。它启用了 <code>Qt.WindowStaysOnTopHint</code>，使用户在浮动窗口中挑选像素点的同时，主窗口仍能持续展示对应的光谱。支持同时打开多个独立弹窗，各自在同一份空间数据上展示不同的 Z 参数。底层数据以引用方式共享，不存在任何数据复制开销。</p>
@@ -2420,15 +2420,15 @@
 <li><strong><code>self.maps[map_name]</code></strong> —— 包含 <code>X, Y, w1, w2, ...</code> 列的 <code>pd.DataFrame</code>（每行对应一条光谱）。这是加载阶段由文件解析器填充的历史兼容存储结构。</li>
 <li><strong><code>self.store.get_map_data(map_name)</code></strong> —— 包含全部处理状态的 <code>MapData</code> 张量数据块。</li>
 </ol>
-<p>DataFrame 用于<strong>热图输入</strong>（数据透视表 → <code>imshow</code>）和 <strong>CSV 导出</strong>；张量数据块则用于<strong>所有分析运算</strong>（基线处理、拟合、结果汇总）。将已处理数据保存为 CSV 时，<code>save_current_map_to_csv()</code> 会从 <code>md.x</code> / <code>md.Y</code>（已处理数据）而非原始 DataFrame 中读取。</p>
+<p>DataFrame 用于<strong>热图输入</strong>（数据透视表 → <code>imshow</code>）和 <strong>CSV 导出</strong>；张量数据块则用于<strong>所有分析运算</strong>（基线处理、拟合、结果汇总）。将已处理数据保存为 CSV 时，<code>save_selected_maps_to_csv()</code> 和 <code>save_current_map_to_csv()</code> 会从 <code>md.x</code> / <code>md.Y</code>（已处理数据）而非原始 DataFrame 中读取。</p>
 <blockquote>
 <p>[!IMPORTANT]
 当新开发者疑惑“数据究竟存在哪里？”时，答案是：<strong>两处均有存储，但各自承担不同职责</strong>。DataFrame 是文件加载器的入口以及热图流水线的输入源；张量数据块则是所有分析运算的唯一事实来源。各类预处理修改（基线、裁剪）仅作用于张量数据块——不会回写更新 DataFrame。</p>
 </blockquote>
 <h3 id="filename-convention">文件命名约定<a class="headerlink" href="#filename-convention" title="Permanent link">&para;</a></h3>
 <p><code>MapData</code> 数据块中的每一行光谱都会根据其空间坐标生成唯一的 <code>fname</code>：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">fname</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">map_name</span><span class="si">}</span><span class="s2">_(</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">x_pos</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">y_pos</span><span class="p">)</span><span class="si">}</span><span class="s2">)&quot;</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># Example: &quot;wafer_300mm_(12.5, -7.0)&quot;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">fname</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">map_name</span><span class="si">}</span><span class="s2">_(</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">x_pos</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">y_pos</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># Example: "wafer_300mm_(12.5, -7.0)"</span>
 </code></pre></div>
 <p>该命名约定贯穿整个代码库，用于实现以下功能：</p>
 <ul>
@@ -2584,12 +2584,12 @@
 <h3 id="_on_map_data_changedmd-action"><code>_on_map_data_changed(md, action)</code><a class="headerlink" href="#_on_map_data_changedmd-action" title="Permanent link">&para;</a></h3>
 <p>在批量操作循环中，<strong>每当单个 <code>MapData</code> 被修改后</strong>调用。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Maps workspace override:</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">def</span> <span class="nf">_on_map_data_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">md</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;reinit_spectra&quot;</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">_on_map_data_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">md</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"reinit_spectra"</span><span class="p">:</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">clear_preprocess</span><span class="p">(</span><span class="n">md</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="k">elif</span> <span class="n">action</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;delete_baseline&quot;</span><span class="p">,</span> <span class="s2">&quot;subtract_baseline&quot;</span><span class="p">,</span> <span class="s2">&quot;apply_spectral_range&quot;</span><span class="p">):</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="k">elif</span> <span class="n">action</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"delete_baseline"</span><span class="p">,</span> <span class="s2">"subtract_baseline"</span><span class="p">,</span> <span class="s2">"apply_spectral_range"</span><span class="p">):</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">batch_preprocess</span><span class="p">(</span><span class="n">md</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">md</span><span class="o">.</span><span class="n">baseline_config</span><span class="p">,</span> <span class="n">md</span><span class="o">.</span><span class="n">range_min</span><span class="p">,</span> <span class="n">md</span><span class="o">.</span><span class="n">range_max</span><span class="p">)</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;paste_peaks&quot;</span><span class="p">:</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"paste_peaks"</span><span class="p">:</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_reconstruct_y_peaks</span><span class="p">(</span><span class="n">md</span><span class="p">)</span>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="c1"># Always invalidate heatmap cache</span>
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">clear_map_cache_requested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">md</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
@@ -2600,10 +2600,10 @@
 <p>Maps 的覆写实现构建 <code>"type": "tensor"</code> 负载（共享 X 轴批次），而非 Spectra 工作区的 <code>"type": "tensor_list"</code>（每条光谱各自独立的数组）：</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Maps workspace:</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">batch_data</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="s1">&#39;type&#39;</span><span class="p">:</span> <span class="s1">&#39;tensor&#39;</span><span class="p">,</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="s1">&#39;x&#39;</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span>             <span class="c1"># shared float64[M_proc]</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="s1">&#39;y&#39;</span><span class="p">:</span> <span class="n">Y</span><span class="p">,</span>             <span class="c1"># float32[n_selected, M_proc]</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="s1">&#39;indices&#39;</span><span class="p">:</span> <span class="n">indices</span><span class="p">,</span> <span class="c1"># which rows within the map</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="s1">'type'</span><span class="p">:</span> <span class="s1">'tensor'</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="s1">'x'</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span>             <span class="c1"># shared float64[M_proc]</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="s1">'y'</span><span class="p">:</span> <span class="n">Y</span><span class="p">,</span>             <span class="c1"># float32[n_selected, M_proc]</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="s1">'indices'</span><span class="p">:</span> <span class="n">indices</span><span class="p">,</span> <span class="c1"># which rows within the map</span>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="o">...</span>
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p">}</span>
 </code></pre></div>
@@ -2611,7 +2611,7 @@
 <hr />
 <h2 id="cross-workspace-communication">跨工作区通信<a class="headerlink" href="#cross-workspace-communication" title="Permanent link">&para;</a></h2>
 <h3 id="maps-spectra-workspace">Maps → 光谱工作区<a class="headerlink" href="#maps-spectra-workspace" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># User selects spectra in Maps workspace and clicks &quot;Send to Spectra&quot;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># User selects spectra in Maps workspace and clicks "Send to Spectra"</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">vm</span><span class="o">.</span><span class="n">send_selected_spectra_to_spectra_workspace</span><span class="p">()</span>
 </code></pre></div>
 <p>对于每条所选光谱：</p>
@@ -2867,10 +2867,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

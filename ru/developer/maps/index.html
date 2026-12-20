@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2227,13 +2227,13 @@
 </table>
 <p>Поскольку базовая <a href="../spectra_store/#mapdata-the-tensor-block">тензорная модель</a> полностью идентична, одна и та же векторизованная аппроксимация, работающая для 1 спектра, работает и для 100 000 без каких-либо изменений в движке.</p>
 <h3 id="mapdata-in-maps-context">MapData в контексте Maps<a class="headerlink" href="#mapdata-in-maps-context" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>MapData (&quot;wafer_300mm&quot;) — 50×50 wafer (2500 spectra, 1000 wavenumbers)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>MapData ("wafer_300mm") — 50×50 wafer (2500 spectra, 1000 wavenumbers)
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── x0:          float64[1000]          1 shared wavenumber axis
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── Y0:          float32[2500, 1000]    raw intensities — 10 MB
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── x:           float64[800]           after spectral crop
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── Y:           float32[2500, 800]     after crop + baseline sub — 8 MB
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── coords:      float64[2500, 2]       (X, Y) stage positions in µm
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── fnames:      list[str] × 2500       &quot;wafer_300mm_(x_pos, y_pos)&quot;
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── fnames:      list[str] × 2500       "wafer_300mm_(x_pos, y_pos)"
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── is_active:   bool[2500]             checkbox state
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── peak_params: float64[2500, K]       after VBF fit — all 2500 at once
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── fit_success: bool[2500]
@@ -2354,7 +2354,7 @@
 </tr>
 <tr>
 <td><strong>Экспорт</strong></td>
-<td><code>save_current_map_to_csv(file_path)</code></td>
+<td><code>save_selected_maps_to_csv(dir_path)</code>, <code>save_current_map_to_csv(file_path)</code></td>
 </tr>
 <tr>
 <td><strong>Аппроксимация</strong></td>
@@ -2409,7 +2409,7 @@
 </ul>
 <h3 id="vmapslist-the-maps-list-actions-panel"><code>VMapsList</code> — панель списка карт и действий<a class="headerlink" href="#vmapslist-the-maps-list-actions-panel" title="Permanent link">&para;</a></h3>
 <p><strong>Файл</strong>: <a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/lists/v_map_list.py"><code>v_map_list.py</code></a></p>
-<p>Отображает имена загруженных карт во внутреннем списке <code>_ReorderableMapsList(QListWidget)</code> (<code>ExtendedSelection</code> для множественного выбора с помощью <code>Shift+Click</code> / <code>Ctrl+Click</code> с отслеживанием основного фокуса через <code>maps_selection_changed(selected_names, primary_name)</code>, а также переупорядочивание перетаскиванием <code>InternalMove</code>, которое испускает сигнал <code>maps_order_changed(new_order)</code> и игнорирует перетаскивание внешних URL MIME, чтобы перетаскивание файлов передавалось родительским окнам). При внутреннем перетаскивании выделение и основной фокус сохраняются без лишнего мелькания выбора и передаются в <code>VMWorkspaceMaps.reorder_maps()</code>, который переупорядочивает <code>self.maps</code>, <code>SpectraStore.reorder_maps()</code> и <code>selected_map_names</code>, обновляя <code>VMapsList</code> и Live-карты без сброса <code>VMapViewer</code>. Дополняется кнопками быстрого управления (View, <strong>Удалить</strong> (Delete) — с запросом подтверждения при удалении нескольких выбранных карт, Export CSV) и унифицированными кнопками действий со спектрами (<strong>Выбрать все</strong> (Select All), Reinitialize, Fitting Statistics, Send to Spectra Workspace), которые применяются к основной карте и её пространственно выбранным спектрам.</p>
+<p>Отображает имена загруженных карт во внутреннем списке <code>_ReorderableMapsList(QListWidget)</code> (<code>ExtendedSelection</code> для множественного выбора с помощью <code>Shift+Click</code> / <code>Ctrl+Click</code> с отслеживанием основного фокуса через <code>maps_selection_changed(selected_names, primary_name)</code>, а также переупорядочивание перетаскиванием <code>InternalMove</code>, которое испускает сигнал <code>maps_order_changed(new_order)</code> и игнорирует перетаскивание внешних URL MIME, чтобы перетаскивание файлов передавалось родительским окнам). При внутреннем перетаскивании выделение и основной фокус сохраняются без лишнего мелькания выбора и передаются в <code>VMWorkspaceMaps.reorder_maps()</code>, который переупорядочивает <code>self.maps</code>, <code>SpectraStore.reorder_maps()</code> и <code>selected_map_names</code>, обновляя <code>VMapsList</code> и Live-карты без сброса <code>VMapViewer</code>. Дополняется кнопками быстрого управления (View, <strong>Удалить</strong> (Delete) — с запросом подтверждения при удалении нескольких выбранных карт, Export CSV — сохранение всех выбранных карт в выбранную папку) и унифицированными кнопками действий со спектрами (<strong>Выбрать все</strong> (Select All), Reinitialize, Fitting Statistics, Send to Spectra Workspace), которые применяются к основной карте и её пространственно выбранным спектрам.</p>
 <h3 id="vmapviewerdialog-detachable-window"><code>VMapViewerDialog</code> — открепляемое окно<a class="headerlink" href="#vmapviewerdialog-detachable-window" title="Permanent link">&para;</a></h3>
 <p><strong>Файл</strong>: <a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/map_viewer/v_map_viewer_dialog.py"><code>v_map_viewer_dialog.py</code></a></p>
 <p>Обёртка <code>QDialog</code> вокруг второго экземпляра <code>VMapViewer</code>. Использует флаг <code>Qt.WindowStaysOnTopHint</code>, позволяющий пользователю выбирать пиксели в плавающем окне, пока основное окно отображает соответствующий спектр. Одновременно может быть открыто несколько диалоговых окон, каждое из которых отображает отдельный Z-параметр на одних и тех же пространственных данных. Данные передаются по ссылке — без дублирования.</p>
@@ -2420,15 +2420,15 @@
 <li><strong><code>self.maps[map_name]</code></strong> — объект <code>pd.DataFrame</code> со столбцами <code>X, Y, w1, w2, ...</code> (по одной строке на спектр). Это устаревшее хранилище, заполняемое при загрузке парсером файлов.</li>
 <li><strong><code>self.store.get_map_data(map_name)</code></strong> — тензорный блок <code>MapData</code> со всем состоянием обработки.</li>
 </ol>
-<p>DataFrame используется как <strong>входные данные для тепловой карты</strong> (сводная таблица → imshow) и для <strong>экспорта в CSV</strong>. Тензорный блок применяется во <strong>всех аналитических операциях</strong> (базовая линия, аппроксимация, сбор результатов). При сохранении обработанных данных в CSV метод <code>save_current_map_to_csv()</code> читает из <code>md.x</code> / <code>md.Y</code> (обработанных данных), а не из исходного DataFrame.</p>
+<p>DataFrame используется как <strong>входные данные для тепловой карты</strong> (сводная таблица → imshow) и для <strong>экспорта в CSV</strong>. Тензорный блок применяется во <strong>всех аналитических операциях</strong> (базовая линия, аппроксимация, сбор результатов). При сохранении обработанных данных в CSV методы <code>save_selected_maps_to_csv()</code> и <code>save_current_map_to_csv()</code> читают из <code>md.x</code> / <code>md.Y</code> (обработанных данных), а не из исходного DataFrame.</p>
 <blockquote>
 <p>[!IMPORTANT]
 Когда новый разработчик задаётся вопросом «где находятся данные?», ответ таков: <strong>в обоих местах, для разных задач</strong>. DataFrame является входной точкой от загрузчика файлов и входом для конвейера тепловой карты. Тензорный блок является источником истины для всего анализа. Модификации (базовая линия, обрезка) затрагивают только тензорный блок — они не обновляют DataFrame.</p>
 </blockquote>
 <h3 id="filename-convention">Соглашение об именовании файлов<a class="headerlink" href="#filename-convention" title="Permanent link">&para;</a></h3>
 <p>Каждая строка спектра в блоке <code>MapData</code> получает уникальное имя <code>fname</code>, сформированное из её координат:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">fname</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">map_name</span><span class="si">}</span><span class="s2">_(</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">x_pos</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">y_pos</span><span class="p">)</span><span class="si">}</span><span class="s2">)&quot;</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># Example: &quot;wafer_300mm_(12.5, -7.0)&quot;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">fname</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">map_name</span><span class="si">}</span><span class="s2">_(</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">x_pos</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">y_pos</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># Example: "wafer_300mm_(12.5, -7.0)"</span>
 </code></pre></div>
 <p>Это соглашение используется по всей кодовой базе для:</p>
 <ul>
@@ -2584,12 +2584,12 @@
 <h3 id="_on_map_data_changedmd-action"><code>_on_map_data_changed(md, action)</code><a class="headerlink" href="#_on_map_data_changedmd-action" title="Permanent link">&para;</a></h3>
 <p>Вызывается <strong>после изменения каждого отдельного объекта <code>MapData</code></strong> в цикле массовой обработки.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Maps workspace override:</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">def</span> <span class="nf">_on_map_data_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">md</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;reinit_spectra&quot;</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">_on_map_data_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">md</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">if</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"reinit_spectra"</span><span class="p">:</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">clear_preprocess</span><span class="p">(</span><span class="n">md</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="k">elif</span> <span class="n">action</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;delete_baseline&quot;</span><span class="p">,</span> <span class="s2">&quot;subtract_baseline&quot;</span><span class="p">,</span> <span class="s2">&quot;apply_spectral_range&quot;</span><span class="p">):</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="k">elif</span> <span class="n">action</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"delete_baseline"</span><span class="p">,</span> <span class="s2">"subtract_baseline"</span><span class="p">,</span> <span class="s2">"apply_spectral_range"</span><span class="p">):</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">batch_preprocess</span><span class="p">(</span><span class="n">md</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">md</span><span class="o">.</span><span class="n">baseline_config</span><span class="p">,</span> <span class="n">md</span><span class="o">.</span><span class="n">range_min</span><span class="p">,</span> <span class="n">md</span><span class="o">.</span><span class="n">range_max</span><span class="p">)</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">&quot;paste_peaks&quot;</span><span class="p">:</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">elif</span> <span class="n">action</span> <span class="o">==</span> <span class="s2">"paste_peaks"</span><span class="p">:</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_reconstruct_y_peaks</span><span class="p">(</span><span class="n">md</span><span class="p">)</span>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="c1"># Always invalidate heatmap cache</span>
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">clear_map_cache_requested</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">md</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
@@ -2600,10 +2600,10 @@
 <p>Переопределение в Maps формирует полезную нагрузку с <code>"type": "tensor"</code> (пакет с общей осью X) вместо формата <code>"type": "tensor_list"</code> (независимые массивы для каждого спектра), используемого в рабочей области Spectra:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Maps workspace:</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">batch_data</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="s1">&#39;type&#39;</span><span class="p">:</span> <span class="s1">&#39;tensor&#39;</span><span class="p">,</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="s1">&#39;x&#39;</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span>             <span class="c1"># shared float64[M_proc]</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="s1">&#39;y&#39;</span><span class="p">:</span> <span class="n">Y</span><span class="p">,</span>             <span class="c1"># float32[n_selected, M_proc]</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="s1">&#39;indices&#39;</span><span class="p">:</span> <span class="n">indices</span><span class="p">,</span> <span class="c1"># which rows within the map</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="s1">'type'</span><span class="p">:</span> <span class="s1">'tensor'</span><span class="p">,</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="s1">'x'</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span>             <span class="c1"># shared float64[M_proc]</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="s1">'y'</span><span class="p">:</span> <span class="n">Y</span><span class="p">,</span>             <span class="c1"># float32[n_selected, M_proc]</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="s1">'indices'</span><span class="p">:</span> <span class="n">indices</span><span class="p">,</span> <span class="c1"># which rows within the map</span>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="o">...</span>
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p">}</span>
 </code></pre></div>
@@ -2611,7 +2611,7 @@
 <hr />
 <h2 id="cross-workspace-communication">Межмодульное взаимодействие рабочих областей<a class="headerlink" href="#cross-workspace-communication" title="Permanent link">&para;</a></h2>
 <h3 id="maps-spectra-workspace">Maps → рабочая область Spectra<a class="headerlink" href="#maps-spectra-workspace" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># User selects spectra in Maps workspace and clicks &quot;Send to Spectra&quot;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># User selects spectra in Maps workspace and clicks "Send to Spectra"</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">vm</span><span class="o">.</span><span class="n">send_selected_spectra_to_spectra_workspace</span><span class="p">()</span>
 </code></pre></div>
 <p>Для каждого выбранного спектра выполняются следующие шаги:</p>
@@ -2867,10 +2867,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

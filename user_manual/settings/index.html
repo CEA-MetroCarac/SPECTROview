@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1863,7 +1863,7 @@
 </blockquote>
 <hr />
 <h3 id="1-spectroview-working-folder-preferences-general-tab"><strong>1. SPECTROview Working Folder &amp; Preferences</strong> <em>(General tab)</em><a class="headerlink" href="#1-spectroview-working-folder-preferences-general-tab" title="Permanent link">&para;</a></h3>
-<p>Specify a single universal root folder for all of SPECTROview's templates, recipes, styles, AI chat history, and configuration backup. When you set it, five subfolders and a portable configuration file are created automatically inside it:</p>
+<p>Specify a single universal root folder for all of SPECTROview's templates, recipes, styles, peak profiles, AI chat history, and configuration backup. When you set it, six subfolders and a portable configuration file are created automatically inside it:</p>
 <table>
 <thead>
 <tr>
@@ -1875,6 +1875,10 @@
 <tr>
 <td><code>fit_model/</code></td>
 <td>Custom fit models (JSON). The <code>Fit Model Builder</code> scans this folder and lists every model here for one-click reuse.</td>
+</tr>
+<tr>
+<td><code>peak_profile/</code></td>
+<td>Custom global peak limit profiles (JSON) storing <code>maxshift</code>, <code>minfwhm</code>, and <code>maxfwhm</code> presets per technique.</td>
 </tr>
 <tr>
 <td><code>plot_recipe/</code></td>
@@ -1994,7 +1998,11 @@
 </blockquote>
 <hr />
 <h3 id="3-global-peak-limits-fit-settings-tab"><strong>3. Global Peak Limits</strong> <em>(Fit Settings tab)</em><a class="headerlink" href="#3-global-peak-limits-fit-settings-tab" title="Permanent link">&para;</a></h3>
-<p>These parameters define <strong>absolute boundary conditions</strong> that are applied globally to all peaks across the application. When you add a new peak to a fit model, these limits are used to set the initial parameter bounds automatically.</p>
+<p>These parameters define <strong>absolute boundary conditions</strong> that are applied globally to all peaks across the application. When you add a new peak to a fit model, these limits are used to set the initial parameter bounds automatically. You can quickly jump to this section from the <code>Peaks</code> panel in <code>Fit Model Builder</code> by clicking its gear button.</p>
+<ul>
+<li><strong>Peak Profile</strong>: Switch between built-in technique presets (<strong>Raman (cm⁻¹)</strong>, <strong>PL (eV)</strong>, <strong>PL (nm)</strong>, <strong>XRD (°)</strong>) or your own saved custom profiles.</li>
+<li><strong>Save / Delete Profile</strong>: Click the save icon next to the <strong>Peak profile</strong> selector to store the current <code>Max peak shift</code>, <code>Min peak FWHM</code>, <code>Max peak FWHM</code>, and <code>Default peak FWHM</code> values under a custom name inside <code>&lt;Working Folder&gt;/peak_profile/</code>. Select a custom profile and click the trash icon to remove it. Editing any limit manually switches the selector to <strong>Custom</strong>.</li>
+</ul>
 <blockquote>
 <p><strong>Note</strong>: You can check the "Limits" checkbox under the <code>PeakTable</code> to display the actual bounds of each peak.</p>
 </blockquote>
@@ -2011,26 +2019,32 @@
 <tr>
 <td><strong>Max Peak Shift</strong></td>
 <td>20</td>
-<td>0 – 100</td>
+<td>0 – 10,000</td>
 <td>Maximum allowed displacement of a peak center (<code>x0</code>) from its initial value. <br><i>x</i><sub>0</sub> - maxshift &le; <i>x</i><sub>0</sub><sup>fitted</sup> &le; <i>x</i><sub>0</sub> + maxshift</td>
 </tr>
 <tr>
 <td><strong>Min Peak FWHM</strong></td>
 <td>0.1</td>
-<td>0.01 – 500</td>
+<td>0.0001 – 10,000</td>
 <td>Minimum allowed Full Width at Half Maximum (<code>FWHM</code>). Prevents peaks from collapsing into delta-function artifacts.</td>
 </tr>
 <tr>
 <td><strong>Max Peak FWHM</strong></td>
 <td>200</td>
-<td>1 – 1,000</td>
+<td>0.001 – 10,000</td>
 <td>Maximum allowed <code>FWHM</code>. Prevents peaks from broadening into flat baselines.</td>
+</tr>
+<tr>
+<td><strong>Default Peak FWHM</strong></td>
+<td>5.0</td>
+<td>0.0001 – 10,000</td>
+<td>Initial <code>FWHM</code> assigned when adding a new peak by clicking in <code>SpectraViewer</code> (e.g. <code>5.0</code> for Raman, <code>0.05</code> for PL (eV)).</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h3 id="4-ai-settings-ai-settings-tab"><strong>4. AI Settings</strong> <em>(AI Settings tab)</em><a class="headerlink" href="#4-ai-settings-ai-settings-tab" title="Permanent link">&para;</a></h3>
-<p>The <strong>AI Settings</strong> tab configures the <a href="../ai_agent/">AI Chat Agent</a>. Nothing here is required to use the rest of SPECTROview.</p>
+<p>The <strong>AI Settings</strong> tab configures both the <strong>Integrated AI Chat</strong> and the <strong>Local MCP Server</strong> for external AI harnesses (see <a href="../ai_agent/">AI Agent &amp; MCP</a>). Nothing here is required to use the rest of SPECTROview.</p>
 <h4 id="api-keys"><strong>API Keys</strong><a class="headerlink" href="#api-keys" title="Permanent link">&para;</a></h4>
 <p>The fields for a <strong>Custom</strong> (OpenAI-compatible) endpoint are shown by default:</p>
 <table>
@@ -2098,7 +2112,9 @@ to the currently running SPECTROview session. The default endpoint is
 </tbody>
 </table>
 <p>The bind address is fixed to localhost (<code>127.0.0.1</code>); it is not exposed to the
-LAN or internet. Keep SPECTROview running while the client is connected.</p>
+LAN or internet. Keep SPECTROview running while the client is connected. See
+<a href="../ai_agent/#3-connecting-external-ai-harnesses-mcp">Connecting External AI Harnesses (MCP)</a>
+for ready-to-use client configuration examples.</p>
 <hr />
 <h3 id="5-about-environment-about-tab"><strong>5. About &amp; Environment</strong> <em>(About tab)</em><a class="headerlink" href="#5-about-environment-about-tab" title="Permanent link">&para;</a></h3>
 <p>The <strong>About</strong> tab provides comprehensive runtime and reference information:</p>
@@ -2245,10 +2261,10 @@ LAN or internet. Keep SPECTROview running while the client is connected.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../javascripts/mathjax.js"></script>
       

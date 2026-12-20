@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1863,7 +1863,7 @@
 </blockquote>
 <hr />
 <h3 id="1-spectroview-working-folder-preferences-general-tab"><strong>1. SPECTROview-Arbeitsordner &amp; Präferenzen</strong> <em>(Tab Allgemein)</em><a class="headerlink" href="#1-spectroview-working-folder-preferences-general-tab" title="Permanent link">&para;</a></h3>
-<p>Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Rezepte, Stile, KI-Chat-Verläufe und Konfigurationssicherungen von SPECTROview fest. Sobald Sie ihn angeben, werden automatisch fünf Unterordner und eine portable Konfigurationsdatei darin erstellt:</p>
+<p>Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak-Profile, Rezepte, Stile, KI-Chat-Verläufe und Konfigurationssicherungen von SPECTROview fest. Sobald Sie ihn angeben, werden automatisch sechs Unterordner und eine portable Konfigurationsdatei darin erstellt:</p>
 <table>
 <thead>
 <tr>
@@ -1875,6 +1875,10 @@
 <tr>
 <td><code>fit_model/</code></td>
 <td>Benutzerdefinierte Fit-Modelle (JSON). Der <strong>Fit-Modell-Editor</strong> (<code>Fit Model Builder</code>) durchsucht diesen Ordner und listet jedes Modell zur Wiederverwendung per Klick auf.</td>
+</tr>
+<tr>
+<td><code>peak_profile/</code></td>
+<td>Benutzerdefinierte globale Peak-Grenzprofile (JSON) mit gespeicherten <code>maxshift</code>-, <code>minfwhm</code>- und <code>maxfwhm</code>-Vorgaben je Messtechnik.</td>
 </tr>
 <tr>
 <td><code>plot_recipe/</code></td>
@@ -1963,7 +1967,7 @@
 <td><code>coef_noise</code></td>
 <td>0.0</td>
 <td>0.0 – 10.0</td>
-<td>Multiplikator für das automatisch geschätzte Rauschniveau (<code>coef_noise</code> × geschätzte Rauschamplitude). Maskiert verrauschte Daten und unterdrückt Geister-Peaks.<br>• <strong>0.0</strong>: Deaktiviert (Standard)<br>• <strong>0.5–1.0</strong>: Konservativ<br>• <strong>1.0–2.0</strong>: Moderat<br>• <strong>3.0+</strong>: Aggressiv<br><br><em>Hinweis: Sie können das in der Symbolleiste angezeigte Rauschniveau ablesen oder das Kontrollkästchen </em><em>Rauschpegel anzeigen</em><em> (Show noise level) in den <code>View Options</code> des <code>SpectraViewer</code> aktivieren, um den Rauschpegel direkt im Spektren-Plot anzuzeigen.</em></td>
+<td>Multiplikator für das automatisch geschätzte Rauschniveau (<code>coef_noise</code> × geschätzte Rauschamplitude). Maskiert verrauschte Daten und unterdrückt Geister-Peaks.<br>• <strong>0.0</strong>: Deaktiviert (Standard)<br>• <strong>0.5–1.0</strong>: Konservativ<br>• <strong>1.0–2.0</strong>: Moderat<br>• <strong>3.0+</strong>: Aggressiv<br><br><em>Hinweis: Sie können das in der Symbolleiste angezeigte Rauschniveau ablesen oder das Kontrollkästchen <strong>Rauschpegel anzeigen</strong> (Show noise level) in den <code>View Options</code> des <code>SpectraViewer</code> aktivieren, um den Rauschpegel direkt im Spektren-Plot anzuzeigen.</em></td>
 </tr>
 <tr>
 <td><strong>Verlustfunktion</strong></td>
@@ -1994,7 +1998,11 @@
 </blockquote>
 <hr />
 <h3 id="3-global-peak-limits-fit-settings-tab"><strong>3. Globale Peak-Grenzen</strong> <em>(Tab Fit-Einstellungen)</em><a class="headerlink" href="#3-global-peak-limits-fit-settings-tab" title="Permanent link">&para;</a></h3>
-<p>Diese Parameter legen <strong>absolute Randbedingungen</strong> fest, die anwendungsweit für alle Peaks gelten. Wenn Sie einem Fit-Modell einen neuen Peak hinzufügen, werden diese Grenzwerte automatisch zur Initialisierung der Parameterbereiche verwendet.</p>
+<p>Diese Parameter legen <strong>absolute Randbedingungen</strong> fest, die anwendungsweit für alle Peaks gelten. Wenn Sie einem Fit-Modell einen neuen Peak hinzufügen, werden diese Grenzwerte automatisch zur Initialisierung der Parameterbereiche verwendet. Über das Zahnrad-Symbol in der Gruppe <code>Peaks</code> von <code>Fit Model Builder</code> können Sie direkt in diesen Bereich springen.</p>
+<ul>
+<li><strong>Peak-Profil</strong> (Peak profile:): Wechseln Sie zwischen integrierten Technik-Voreinstellungen (<strong>Raman (cm⁻¹)</strong>, <strong>PL (eV)</strong>, <strong>PL (nm)</strong>, <strong>XRD (°)</strong>) oder Ihren eigenen gespeicherten Profilen.</li>
+<li><strong>Profil speichern / löschen</strong>: Klicken Sie auf das Speichern-Symbol neben <strong>Peak-Profil</strong>, um die aktuellen Werte für <code>Max peak shift</code>, <code>Min peak FWHM</code>, <code>Max peak FWHM</code> und <code>Default peak FWHM</code> unter einem eigenen Namen in <code>&lt;Arbeitsordner&gt;/peak_profile/</code> zu speichern. Wählen Sie ein benutzerdefiniertes Profil aus und klicken Sie auf das Papierkorb-Symbol, um es zu löschen. Eine manuelle Änderung der Grenzwerte schaltet die Auswahl auf <strong>Benutzerdefiniert</strong> (Custom).</li>
+</ul>
 <blockquote>
 <p><strong>Hinweis</strong>: Sie können das Kontrollkästchen <strong>Grenzen</strong> (Limits) unterhalb von <code>PeakTable</code> aktivieren, um die tatsächlichen Grenzen jedes Peaks anzuzeigen.</p>
 </blockquote>
@@ -2011,26 +2019,32 @@
 <tr>
 <td><strong>Max. Peak-Verschiebung</strong></td>
 <td>20</td>
-<td>0 – 100</td>
+<td>0 – 10 000</td>
 <td>Maximal zulässige Verschiebung der Peak-Mitte (<code>x0</code>) gegenüber ihrem Startwert. <br><i>x</i><sub>0</sub> - maxshift &le; <i>x</i><sub>0</sub><sup>fitted</sup> &le; <i>x</i><sub>0</sub> + maxshift</td>
 </tr>
 <tr>
 <td><strong>Min. Peak-FWHM</strong></td>
 <td>0.1</td>
-<td>0.01 – 500</td>
+<td>0.0001 – 10 000</td>
 <td>Minimal zulässige Halbwertsbreite (<code>FWHM</code>). Verhindert, dass Peaks zu Delta-Funktions-Artefakten kollabieren.</td>
 </tr>
 <tr>
 <td><strong>Max. Peak-FWHM</strong></td>
 <td>200</td>
-<td>1 – 1 000</td>
+<td>0.001 – 10 000</td>
 <td>Maximal zulässige <code>FWHM</code>. Verhindert, dass sich Peaks zu flachen Basislinien verbreitern.</td>
+</tr>
+<tr>
+<td><strong>Standard-Peak-FWHM</strong> (Default peak FWHM:)</td>
+<td>5.0</td>
+<td>0.0001 – 10 000</td>
+<td>Anfängliche <code>FWHM</code> beim Hinzufügen eines neuen Peaks per Klick im <code>SpectraViewer</code> (z. B. <code>5.0</code> für Raman, <code>0.05</code> für PL (eV)).</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h3 id="4-ai-settings-ai-settings-tab"><strong>4. KI-Einstellungen</strong> <em>(Tab KI-Einstellungen)</em><a class="headerlink" href="#4-ai-settings-ai-settings-tab" title="Permanent link">&para;</a></h3>
-<p>Der Tab <strong>KI-Einstellungen</strong> konfiguriert den <a href="../ai_agent/">KI-Chat-Agenten</a>. Für die Nutzung der übrigen Funktionen von SPECTROview ist hier keine Eingabe erforderlich.</p>
+<p>Der Tab <strong>KI-Einstellungen</strong> konfiguriert sowohl den <strong>integrierten KI-Chat</strong> als auch den <strong>lokalen MCP-Server</strong> für externe KI-Harnesses (siehe <a href="../ai_agent/">KI-Agent &amp; MCP</a>). Für die Nutzung der übrigen Funktionen von SPECTROview ist hier keine Eingabe erforderlich.</p>
 <h4 id="api-keys"><strong>API-Schlüssel</strong><a class="headerlink" href="#api-keys" title="Permanent link">&para;</a></h4>
 <p>Standardmäßig werden die Felder für einen Endpunkt vom Typ <strong>Benutzerdefiniert</strong> (Custom; OpenAI-kompatibel) angezeigt:</p>
 <table>
@@ -2095,7 +2109,7 @@ versehentlich in ein Git-Repository committet werden.</p>
 </tr>
 </tbody>
 </table>
-<p>Die Bind-Adresse ist fest auf Localhost (<code>127.0.0.1</code>) eingestellt; der Server wird weder im lokalen Netzwerk noch im Internet freigegeben. Lassen Sie SPECTROview geöffnet, solange der Client verbunden ist.</p>
+<p>Die Bind-Adresse ist fest auf Localhost (<code>127.0.0.1</code>) eingestellt; der Server wird weder im lokalen Netzwerk noch im Internet freigegeben. Lassen Sie SPECTROview geöffnet, solange der Client verbunden ist. Konfigurationsbeispiele finden Sie unter <a href="../ai_agent/#3-connecting-external-ai-harnesses-mcp">Externe KI-Harnesses verbinden (MCP)</a>.</p>
 <hr />
 <h3 id="5-about-environment-about-tab"><strong>5. Über &amp; Umgebung</strong> <em>(Tab Über)</em><a class="headerlink" href="#5-about-environment-about-tab" title="Permanent link">&para;</a></h3>
 <p>Der Tab <strong>Über</strong> bietet umfassende Laufzeit- und Referenzinformationen:</p>
@@ -2242,10 +2256,10 @@ versehentlich in ein Git-Repository committet werden.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "In Zwischenablage kopiert", "clipboard.copy": "In Zwischenablage kopieren", "search.result.more.one": "1 weiteres Suchergebnis auf dieser Seite", "search.result.more.other": "# weitere Suchergebnisse auf dieser Seite", "search.result.none": "Keine Suchergebnisse", "search.result.one": "1 Suchergebnis", "search.result.other": "# Suchergebnisse", "search.result.placeholder": "Suchbegriff eingeben", "search.result.term.missing": "Es fehlt", "select.version": "Version ausw\u00e4hlen"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

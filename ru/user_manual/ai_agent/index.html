@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -102,7 +102,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#ai-chat-agent" class="md-skip">
+        <a href="#ai-agent-mcp-integration" class="md-skip">
           Перейти к содержанию
         </a>
       
@@ -1019,22 +1019,22 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#ai-chat-agent" class="md-nav__link">
+  <a href="#ai-agent-mcp-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ИИ-чат-агент
+        ИИ-агент и интеграция MCP
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="ИИ-чат-агент">
+    <nav class="md-nav" aria-label="ИИ-агент и интеграция MCP">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-opening-the-ai-chat-agent" class="md-nav__link">
+  <a href="#1-capabilities-across-all-workspaces" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Открытие ИИ-чат-агента
+        1. Возможности во всех рабочих областях
       
     </span>
   </a>
@@ -1042,55 +1042,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-supported-providers" class="md-nav__link">
+  <a href="#2-integrated-ai-chat" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Поддерживаемые провайдеры
+        2. Встроенный ИИ-чат
       
     </span>
   </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#3-configuring-a-provider-and-model" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3. Настройка провайдера и модели
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#4-automatic-small-model-optimization" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. Автоматическая оптимизация для небольших моделей
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#5-modern-chat-composer-interface-overview" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        5. Современный редактор сообщений и обзор интерфейса
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="5. Современный редактор сообщений и обзор интерфейса">
+    <nav class="md-nav" aria-label="2. Встроенный ИИ-чат">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#conversation-history-dialog" class="md-nav__link">
+  <a href="#opening-the-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Окно истории диалогов
+        Открытие панели
       
     </span>
   </a>
@@ -1098,10 +1065,43 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#voice-dictation-optional" class="md-nav__link">
+  <a href="#supported-llm-providers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        🎤 Голосовой ввод (опционально)
+        Поддерживаемые провайдеры LLM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuring-a-provider-and-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Настройка провайдера и модели
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interface-history-voice-dictation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Интерфейс, история и голосовой ввод
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#autonomous-execution-small-model-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Автономное выполнение и оптимизация малых моделей
       
     </span>
   </a>
@@ -1114,33 +1114,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#6-what-the-ai-agent-can-do" class="md-nav__link">
+  <a href="#3-connecting-external-ai-harnesses-mcp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Возможности ИИ-агента
+        3. Подключение внешних ИИ-клиентов (MCP)
       
     </span>
   </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#7-prompt-examples" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        7. Примеры запросов (промптов)
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="7. Примеры запросов (промптов)">
+    <nav class="md-nav" aria-label="3. Подключение внешних ИИ-клиентов (MCP)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#complex-combined-prompts" class="md-nav__link">
+  <a href="#step-1-enable-the-local-mcp-server" class="md-nav__link">
     <span class="md-ellipsis">
       
-        🚀 Сложные / комбинированные запросы
+        Шаг 1: Включите локальный MCP-сервер
       
     </span>
   </a>
@@ -1148,10 +1137,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#simple-single-action-prompts" class="md-nav__link">
+  <a href="#step-2-configure-your-external-ai-client" class="md-nav__link">
     <span class="md-ellipsis">
       
-        🧩 Простые одношаговые запросы
+        Шаг 2: Настройте внешний ИИ-клиент
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-external-ai-harnesses-receive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Что получают внешние ИИ-клиенты
       
     </span>
   </a>
@@ -1164,10 +1164,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#8-conversation-history" class="md-nav__link">
+  <a href="#4-end-to-end-scientific-workflow-examples" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8. История диалогов
+        4. Примеры сквозных научных сценариев
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Примеры сквозных научных сценариев">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#multi-wafer-hyperspectral-fitting-analysis-graphing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Мультипластинная гиперспектральная подгонка, анализ и графики
       
     </span>
   </a>
@@ -1175,10 +1187,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#9-tips-best-practices" class="md-nav__link">
+  <a href="#single-spectrum-fitting-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
-        9. Советы и рекомендации
+        Подгонка одиночного спектра и диагностика
       
     </span>
   </a>
@@ -1186,10 +1198,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#10-troubleshooting-a-connection-error" class="md-nav__link">
+  <a href="#unknown-material-guided-inspection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Устранение ошибки «Connection error.»
+        Инспекция неизвестного материала
       
     </span>
   </a>
@@ -1197,10 +1209,98 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#11-keyboard-shortcuts" class="md-nav__link">
+  <a href="#multivariate-analysis-pca-nmf-spatial-profiles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        11. Горячие клавиши
+        Многомерный анализ (PCA / NMF) и пространственные профили
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphs-workspace-multi-plot-styling-publication-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Область «Графики»: несколько графиков, стили и экспорт
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-turn-follow-up-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Контекст в многошаговом диалоге
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-tips-best-practices-troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Советы, лучшие практики и устранение неполадок
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Советы, лучшие практики и устранение неполадок">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#best-practices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Лучшие практики
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#troubleshooting-integrated-ai-chat-connection-error" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Устранение неполадок: встроенный ИИ-чат («Connection error.»)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#troubleshooting-external-mcp-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Устранение неполадок: внешний MCP-сервер
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-keyboard-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Горячие клавиши
       
     </span>
   </a>
@@ -1849,27 +1949,111 @@
 
   <h1>ИИ-агент</h1>
 
-<h2 id="ai-chat-agent"><strong>ИИ-чат-агент</strong><a class="headerlink" href="#ai-chat-agent" title="Permanent link">&para;</a></h2>
-<p><strong>ИИ-ассистент SPECTROview</strong> (SPECTROview AI Agent) — это встроенный интеллектуальный помощник, который позволяет выполнять запросы, фильтровать, визуализировать и изменять данные на обычном естественном языке без программирования.</p>
-<blockquote>
-<p>ИИ-чат-агент является <strong>дополнительной функцией</strong>. SPECTROview полноценно работает и без него — настраивать его нужно только в том случае, если вы планируете использовать возможности ИИ.</p>
-</blockquote>
+<h2 id="ai-agent-mcp-integration"><strong>ИИ-агент и интеграция MCP</strong><a class="headerlink" href="#ai-agent-mcp-integration" title="Permanent link">&para;</a></h2>
+<p>SPECTROview включает полноценный <strong>необязательный</strong> ИИ-уровень, который позволяет управлять всеми рабочими областями — <strong>Спектры</strong> (Spectra), <strong>Карты</strong> (Maps) и <strong>Графики</strong> (Graphs) — на естественном языке без ручных кликов и скриптов.</p>
+<p>Два единых интерфейса предоставляют доступ к одним и тем же <strong>71 настольному инструменту MCP</strong>, <strong>10 ресурсам только для чтения</strong> и <strong>3 промптам рабочих процессов</strong>:</p>
+<ol>
+<li><strong>Встроенный ИИ-чат</strong> — боковая панель внутри SPECTROview (<code>Ctrl + Shift + A</code>), подключаемая к локальной (Ollama) или облачной LLM.</li>
+<li><strong>Внешние ИИ-клиенты (локальный MCP-сервер)</strong> — локальная конечная точка <a href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</a> (<code>http://127.0.0.1:8765/mcp</code>), позволяющая внешним ИИ-агентам и IDE управлять активным сеансом SPECTROview.</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">Необязательная функция</p>
+<p>И встроенный ИИ-чат, и локальный MCP-сервер полностью опциональны. SPECTROview полноценно работает без настройки LLM и без запуска MCP-сервера.</p>
+</div>
+<pre class="mermaid"><code>flowchart LR
+    CHAT["Встроенный ИИ-чат&lt;br/&gt;(Ctrl+Shift+A · Ollama / Облачные LLM)"] --&gt; MCP["Единый каталог MCP&lt;br/&gt;(71 инструмент · 10 ресурсов · 3 промпта)"]
+    EXT["Внешние ИИ-клиенты&lt;br/&gt;(Claude · Cursor · VS Code · Antigravity)"] --&gt; MCP
+    MCP --&gt; SPEC["Область «Спектры»&lt;br/&gt;(загрузка, предобработка, подгонка)"]
+    MCP --&gt; MAPS["Область «Карты»&lt;br/&gt;(2D/wafer-карты, VBF-подгонка, тепловые карты)"]
+    MCP --&gt; GRAPHS["Область «Графики»&lt;br/&gt;(9 стилей, оформление, экспорт)"]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Параметр</th>
+<th>Встроенный ИИ-чат</th>
+<th>Внешние ИИ-клиенты (MCP)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Где работает</strong></td>
+<td>Внутри SPECTROview (правая боковая панель)</td>
+<td>Любой внешний клиент или IDE с поддержкой MCP</td>
+</tr>
+<tr>
+<td><strong>Настройка</strong></td>
+<td>Выбрать провайдера и модель (плюс API-ключ для облака)</td>
+<td>Включить <strong>Включить локальную конечную точку MCP</strong> в настройках</td>
+</tr>
+<tr>
+<td><strong>Выбор LLM</strong></td>
+<td>Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom</td>
+<td>Управляется внешним ИИ-клиентом</td>
+</tr>
+<tr>
+<td><strong>Доступ к областям</strong></td>
+<td>Спектры, Карты и Графики (71 инструмент + <code>get_context</code>)</td>
+<td>Спектры, Карты и Графики (71 инструмент, 10 ресурсов, 3 промпта)</td>
+</tr>
+<tr>
+<td><strong>Лучше всего подходит для</strong></td>
+<td>Интерактивного анализа прямо в SPECTROview</td>
+<td>Автоматизированных многофайловых сценариев и внешних агентов</td>
+</tr>
+</tbody>
+</table>
 <div align="center">
-  <img src="../../../user_manual_images/AI-agent/demo_ai_agent.gif" alt="Демонстрация работы ИИ-чат-агента" width="900"><br>
-  <em>Общайтесь со SPECTROview на естественном языке, чтобы фильтровать данные, а также создавать или настраивать графики.</em>
+  <img src="../../../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
+  <em>Общайтесь со SPECTROview на естественном языке, чтобы анализировать спектры, запускать пакетную подгонку, изучать результаты и создавать графики для публикаций.</em>
 </div>
 
 <hr />
-<h3 id="1-opening-the-ai-chat-agent"><strong>1. Открытие ИИ-чат-агента</strong><a class="headerlink" href="#1-opening-the-ai-chat-agent" title="Permanent link">&para;</a></h3>
-<p>Переключать отображение встроенной панели ИИ-чата можно двумя способами:</p>
-<ul>
-<li>Нажмите кнопку <strong>AI Chat Agent</strong> в правой части верхней строки меню (непосредственно перед кнопкой <strong>Проверить обновления</strong> (Check for updates)).</li>
-<li>Используйте сочетание клавиш <strong><code>Ctrl + Shift + A</code></strong>.</li>
-</ul>
-<p>Панель встроена непосредственно в правую часть главного графического интерфейса, рядом с вкладками рабочих областей (<strong>Спектры</strong> (Spectra), <strong>Карты</strong> (Maps), <strong>Графики</strong> (Graphs)). Вы можете свободно изменять её ширину с помощью разделителя или нажать кнопку закрытия (<code>✕</code>) в заголовке панели, чтобы скрыть её и вернуть рабочим областям всю ширину окна.</p>
+<h3 id="1-capabilities-across-all-workspaces"><strong>1. Возможности во всех рабочих областях</strong><a class="headerlink" href="#1-capabilities-across-all-workspaces" title="Permanent link">&para;</a></h3>
+<p>Поскольку и встроенный ИИ-чат, и внешние клиенты MCP напрямую вызывают нативные движки SPECTROview (без дублирования алгоритмов и ручного экспорта CSV/Excel), ИИ-агенты способны выполнять полные научные сценарии от начала до конца:</p>
+<table>
+<thead>
+<tr>
+<th>Область</th>
+<th>Что умеет ИИ-агент</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Приложение, наборы данных и области</strong></td>
+<td>Загружать спектры, 2D-/wafer-карты, DataFrame и нативные архивы (<code>TXT</code>, <code>CSV</code>, <code>WDF</code>, <code>SPC</code>, <code>L6S</code>/<code>L6M</code>, <code>NGS</code>/<code>NGC</code>, <code>.spectra</code>/<code>.maps</code>/<code>.graphs</code>, <code>.xlsx</code>/<code>.xls</code>); проверять размеры, диапазоны, метаданные и выделение; переключать вкладки; включать/исключать спектры; извлекать ROI из Maps в Spectra; сохранять области и экспортировать данные.</td>
+</tr>
+<tr>
+<td><strong>Предобработка спектров</strong></td>
+<td>Обрезать спектральный диапазон; нормировать спектры; калибровать ось X по пику Si (<code>520,7 см⁻¹</code>); настраивать и вычитать все <strong>7 режимов базовой линии</strong> (<code>arpls</code>, <code>airpls</code>, <code>asls</code>, <code>modpoly</code>, <code>sonneveld_vesser</code>, <code>Linear</code> с автопривязкой к краям и <code>Polynomial</code>); полностью сбрасывать предобработку.</td>
+</tr>
+<tr>
+<td><strong>Поиск пиков и VBF-подгонка</strong></td>
+<td>Искать пики в окне (<code>xmin</code>/<code>xmax</code>) с оценкой базовой линии, шума и SNR, чтобы мощный пик подложки не скрывал слабые моды; настраивать все <strong>8 моделей VBF</strong> (<code>Lorentzian</code>, <code>Gaussian</code>, <code>PseudoVoigt</code>, <code>GaussianAsym</code>, <code>LorentzianAsym</code>, <code>Fano</code>, <code>DecaySingleExp</code>, <code>DecayBiExp</code>); загружать/сохранять JSON-шаблоны; выполнять одиночную и пакетную подгонку (<code>run_batch_fit_workflow</code> вычитает базовую линию по умолчанию и возвращает компактную сводку параметров и <code>fit_quality</code>); вычислять производные столбцы; передавать результаты <strong>в памяти</strong> прямо в <strong>Графики</strong>.</td>
+</tr>
+<tr>
+<td><strong>Анализ данных, MVA и пространственные инструменты</strong></td>
+<td>Выполнять запросы и фильтрацию DataFrame; считать описательную статистику, квантили, групповые сравнения и корреляции Пирсона/Спирмена; запускать нативные <strong>PCA</strong> и <strong>NMF</strong>; вычислять 8 спектральных метрик и отношения интенсивностей; строить <strong>изолированные по пластинам</strong> 2D тепловые карты со статистикой <code>Zone</code>/<code>Quadrant</code>; извлекать профили; запускать все 4 калькулятора (<code>spot_size</code>, <code>penetration_depth</code>, <code>absolute_units</code>, <code>raman_shift</code>).</td>
+</tr>
+<tr>
+<td><strong>Нативные «Графики» и экспорт</strong></td>
+<td>Создавать и редактировать графики во всех <strong>9 стилях</strong> (<code>point</code>, <code>scatter</code>, <code>box</code>, <code>bar</code>, <code>line</code>, <code>trendline</code>, <code>histogram</code>, <code>wafer</code>, <code>2Dmap</code>); настраивать любое изменяемое свойство <code>MGraph</code> (<code>other_properties</code>), шкалы, пределы, аннотации, врезки, разрывы осей и палитры; применять шаблоны стилей и рецепты; отменять/повторять действия; экспортировать рисунки (<code>PNG</code>, <code>TIFF</code>, <code>SVG</code>, <code>PDF</code>, <code>EPS</code>, 72–1200 DPI, прозрачность, тема, пресеты журналов) и собирать многопанельные фигуры.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">Для старта не нужен DataFrame в «Графиках»</p>
+<p>Вам <strong>не</strong> требуется вручную подгонять спектры или экспортировать CSV/Excel перед обращением к ИИ. Если спектры или карты пластин уже загружены в <strong>Спектры</strong> или <strong>Карты</strong>, агент напрямую анализирует их, запускает VBF-подгонку, передаёт результаты в памяти в <strong>Графики</strong> и строит нативные графики.</p>
+</div>
 <hr />
-<h3 id="2-supported-providers"><strong>2. Поддерживаемые провайдеры</strong><a class="headerlink" href="#2-supported-providers" title="Permanent link">&para;</a></h3>
-<p>ИИ-агент «из коробки» поддерживает несколько LLM-бэкендов — устанавливать дополнительные пакеты не требуется:</p>
+<h3 id="2-integrated-ai-chat"><strong>2. Встроенный ИИ-чат</strong><a class="headerlink" href="#2-integrated-ai-chat" title="Permanent link">&para;</a></h3>
+<p><strong>Встроенный ИИ-чат</strong> закреплён в правой части главного окна рядом с рабочими областями <strong>Спектры</strong>, <strong>Карты</strong> и <strong>Графики</strong>.</p>
+<h4 id="opening-the-panel"><strong>Открытие панели</strong><a class="headerlink" href="#opening-the-panel" title="Permanent link">&para;</a></h4>
+<ul>
+<li>Нажмите кнопку <strong>ИИ-ассистент SPECTROview</strong> (AI Chat Agent) в правой части верхней строки меню (перед <strong>Проверить обновления</strong>).</li>
+<li>Или нажмите <strong><code>Ctrl + Shift + A</code></strong>.</li>
+</ul>
+<p>Перетаскивайте разделитель для изменения ширины панели или нажмите <strong><code>✕</code></strong> в заголовке, чтобы скрыть её.</p>
+<h4 id="supported-llm-providers"><strong>Поддерживаемые провайдеры LLM</strong><a class="headerlink" href="#supported-llm-providers" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -1880,18 +2064,18 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Ollama (локально)</strong> (Ollama (local))</td>
-<td>Полностью локальная работа, без интернета и API-ключа</td>
+<td><strong>Ollama (локально)</strong></td>
+<td>Полностью локально, приватно, офлайн, без API-ключа</td>
 <td>Установленный и запущенный <a href="https://ollama.com">Ollama</a></td>
 </tr>
 <tr>
 <td><strong>OpenAI</strong></td>
-<td>GPT-4o, GPT-4o-mini и др.</td>
-<td>API-ключ</td>
+<td>GPT-4o, GPT-4o-mini и совместимые модели</td>
+<td>API-ключ OpenAI</td>
 </tr>
 <tr>
 <td><strong>DeepSeek</strong></td>
-<td>Экономичные модели с высоким качеством логического вывода</td>
+<td>Быстрые и доступные модели с поддержкой вызова инструментов</td>
 <td>API-ключ DeepSeek</td>
 </tr>
 <tr>
@@ -1911,183 +2095,214 @@
 </tr>
 <tr>
 <td><strong>Пользовательский</strong> (Custom)</td>
-<td>Любой OpenAI-совместимый сервер (например, внутренний или корпоративный)</td>
+<td>Любая OpenAI-совместимая конечная точка (корпоративная/лабораторная)</td>
 <td>Базовый URL + API-ключ</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Примечание:</strong> DeepSeek, Gemini и другие OpenAI-совместимые провайдеры используют Python-пакет <code>openai</code> исключительно как универсальный сетевой клиент. Вы <strong>не</strong> отправляете свои данные в OpenAI — сам пакет лишь переиспользуется как стандартный клиентский инструмент для работы с API.</p>
-</blockquote>
-<hr />
-<h3 id="3-configuring-a-provider-and-model"><strong>3. Настройка провайдера и модели</strong><a class="headerlink" href="#3-configuring-a-provider-and-model" title="Permanent link">&para;</a></h3>
+<div class="admonition note">
+<p class="admonition-title">Конфиденциальность и хранение ключей</p>
+<p>Облачные провайдеры (DeepSeek, Gemini, Mistral) используют пакет Python <code>openai</code> только как универсальный HTTP-клиент — ваши данные отправляются исключительно выбранному провайдеру. API-ключи хранятся в пользовательском хранилище ОС (никогда в папках проектов или <code>config.json</code>).</p>
+</div>
+<h4 id="configuring-a-provider-and-model"><strong>Настройка провайдера и модели</strong><a class="headerlink" href="#configuring-a-provider-and-model" title="Permanent link">&para;</a></h4>
 <ol>
-<li>В нижней части панели, в области <strong>Chat Composer</strong>, выберите <strong>AI Provider</strong> из выпадающего списка (<code>Ollama (local)</code>, <code>OpenAI</code>, <code>Anthropic</code>, <code>Mistral</code>, <code>Gemini</code>, <code>DeepSeek</code> или <code>Custom</code>).</li>
+<li>На панели ввода внизу чата выберите провайдера (<code>Ollama (local)</code>, <code>OpenAI</code>, <code>Anthropic</code>, <code>Mistral</code>, <code>Gemini</code>, <code>DeepSeek</code> или <code>Custom</code>).</li>
 <li>
-<p>Для облачных провайдеров укажите ваш <strong>API-ключ</strong> в диалоговом окне <strong>Настройки</strong> (Settings) (<code>Ctrl + Shift + S</code> → вкладка <strong>Настройки ИИ</strong> (AI Settings)):</p>
-<ul>
-<li>Поля <strong>Пользовательский API-ключ</strong> (Custom API Key), <strong>Базовый URL</strong> (Base URL) и <strong>Название модели</strong> (Model Name(s)) для провайдера <strong>Пользовательский</strong> отображаются по умолчанию.</li>
-<li>Ключи других облачных провайдеров сгруппированы в свёрнутом разделе <strong>▸ Другие облачные провайдеры</strong> (Other cloud providers).</li>
-<li>Нажмите кнопку <strong>Проверить подключение</strong> (Test Connection) прямо во вкладке <strong>Настройки ИИ</strong>, чтобы проверить аутентификацию, доступность сервера и наличие модели с мгновенной визуальной индикацией (<code>✓ Connection successful</code> или подробным сообщением об ошибке).</li>
-</ul>
+<p>Для облачных или пользовательских конечных точек откройте <strong>Настройки</strong> (Settings, <code>Ctrl + Shift + S</code> → вкладка <strong>Настройки ИИ</strong>, см. <a href="../settings/#4-ai-settings-ai-settings-tab">Настройки</a>):</p>
 </li>
 <li>
-<p>Выберите <strong>Модель</strong> (Model) из редактируемого выпадающего списка моделей рядом с выбором провайдера на панели ввода. Если нужной модели нет в списке, вы можете ввести её идентификатор вручную.</p>
+<p>Поля <strong>Custom</strong> (<strong>Пользовательский API-ключ</strong>, <strong>Базовый URL</strong>, <strong>Название модели</strong> и <strong>Отображаемое имя</strong>) отображаются сразу.</p>
 </li>
-<li>Нажмите кнопку <strong>⟳ refresh</strong> рядом со списком моделей, чтобы обновить перечень доступных моделей.</li>
+<li>Ключи встроенных облачных провайдеров находятся в разделе <strong>▸ Другие облачные провайдеры</strong>.</li>
+<li>
+<p>Нажмите <strong>Проверить подключение</strong> (Test Connection), чтобы проверить доступность сервера, ключи и модель до сохранения.</p>
+</li>
+<li>
+<p>Выберите <strong>Модель</strong> в редактируемом списке (или введите её идентификатор вручную).</p>
+</li>
+<li>Нажмите <strong>⟳ Обновить</strong>, чтобы заново загрузить список доступных моделей.</li>
 </ol>
 <blockquote>
-<p><strong>Название модели и отображаемое имя:</strong> Некоторые серверы (особенно пользовательские) не предоставляют API для получения списка моделей. Укажите названия используемых моделей в окне <strong>Настройки</strong> → вкладка <strong>Настройки ИИ</strong> → <strong>Название модели</strong> через запятую (например, <code>model-a, model-b</code>). Вы также можете задать собственное <strong>Отображаемое имя</strong> (Display Label) (например, <code>ABC</code> или <code>Lab Model</code>), чтобы ваш сервер отображался в выпадающем списке провайдеров под этим именем вместо стандартного <code>Custom</code>. Изменения настроек сразу применяются ко всем открытым панелям чата.</p>
+<p><strong>Совет для пользовательских серверов:</strong> если внутренний сервер не предоставляет список моделей через API, укажите их через запятую в <strong>Настройки → Настройки ИИ → Название модели</strong> (например, <code>model-a, model-b</code>) и задайте удобное <strong>Отображаемое имя</strong>. Ограничения <code>max_tokens</code> автоматически подстраиваются под провайдера и модель во избежание ошибок HTTP 400.</p>
 </blockquote>
-<hr />
-<h3 id="4-automatic-small-model-optimization"><strong>4. Автоматическая оптимизация для небольших моделей</strong><a class="headerlink" href="#4-automatic-small-model-optimization" title="Permanent link">&para;</a></h3>
-<p>Небольшие локальные модели (примерно до ~10 млрд параметров — такие как <code>qwen2.5:7b</code>, <code>gemma2:2b</code>, <code>phi3:mini</code>) заметно чувствительнее к длинным системным промптам. SPECTROview автоматически определяет число параметров локальных моделей Ollama и включает компактный уровень системного промпта, сфокусированное окно контекста диалога и адаптированные параметры генерации.</p>
-<hr />
-<h3 id="5-modern-chat-composer-interface-overview"><strong>5. Современный редактор сообщений и обзор интерфейса</strong><a class="headerlink" href="#5-modern-chat-composer-interface-overview" title="Permanent link">&para;</a></h3>
-<p>Интерфейс чата имеет продуманную и единую компоновку:</p>
+<h4 id="interface-history-voice-dictation"><strong>Интерфейс, история и голосовой ввод</strong><a class="headerlink" href="#interface-history-voice-dictation" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Верхняя панель заголовка</strong>: компактная однострочная панель с редактируемым <strong>названием диалога</strong> слева (занимает всю доступную ширину) и кнопками быстрых действий справа: <strong>История диалогов</strong> (Chat History), <strong>Новый чат</strong> (New Chat), <strong>Очистить чат</strong> (Clear Chat) и <strong>Close Panel (<code>✕</code>)</strong>.</li>
-<li><strong>Лента диалога</strong>: отображает карточки сообщений с цветовым кодированием (сообщения пользователя, ответы ИИ с форматированием Markdown, таблицами и формулами, а также уведомления об ошибках).</li>
-<li>
-<p><strong>Встроенный блок ввода</strong>: скруглённая область в нижней части панели, включающая:</p>
-<ul>
-<li>Многострочное текстовое поле с автоматическим изменением высоты (<code>Enter</code> — отправка сообщения, <code>Shift + Enter</code> — перенос строки).</li>
-<li>Встроенную нижнюю панель инструментов с селектором <strong>AI Provider</strong>, селектором <strong>Модель</strong>, кнопкой <strong>Refresh</strong>, <strong>микрофоном голосового ввода (<code>🎤</code>)</strong> и кнопкой <strong>Отправить</strong> (Send) ▶ / <strong>Стоп</strong> (Stop) ■.</li>
+<li><strong>Верхняя панель</strong>: редактируемый <strong>заголовок диалога</strong>, а также кнопки <strong>История чата</strong>, <strong>Новый чат</strong>, <strong>Очистить чат</strong> и <strong>Закрыть (<code>✕</code>)</strong>.</li>
+<li><strong>Цветовая индикация сообщений</strong>: 🔵 <strong>Синий</strong> (ваши сообщения), 🟢 <strong>Зелёный</strong> (ответы ИИ с Markdown, таблицами и формулами), 🔴 <strong>Красный</strong> (ошибки, сохраняемые в истории без удаления промежуточного прогресса). В каждом блоке есть время (<code>YY-MM-DD HH:MM</code>), <strong>📋 Копировать</strong> и <strong>↩ Ответить</strong> (для ответов ИИ).</li>
+<li><strong>Карточка ввода</strong>: автоматически расширяемое поле (<code>Enter</code> — отправка, <code>Shift + Enter</code> — новая строка), селекторы провайдера/модели, кнопка обновления, микрофон (<strong>🎤</strong>) и <strong>Отправить ▶ / Стоп ■</strong>.</li>
+<li><strong>Диалог истории</strong>: мгновенный поиск по заголовкам, раздел <strong>ЗАКРЕПЛЁННЫЕ</strong> и хронологические группы (<strong>СЕГОДНЯ</strong>, <strong>ВЧЕРА</strong>, <strong>НА ЭТОЙ НЕДЕЛЕ</strong>, <strong>РАНЕЕ</strong>), точные метки времени, число сообщений, закрепление/переименование/дублирование/удаление и безопасное <strong>Удалить все</strong> (сохраняет закреплённые диалоги).</li>
 </ul>
-</li>
-</ul>
-<h4 id="conversation-history-dialog"><strong>Окно истории диалогов</strong><a class="headerlink" href="#conversation-history-dialog" title="Permanent link">&para;</a></h4>
-<p>При нажатии на кнопку <strong>История диалогов</strong> открывается окно управления диалогами в стиле PLUME:</p>
-<ul>
-<li><strong>Фильтр поиска</strong>: мгновенный текстовый поиск по названиям диалогов в реальном времени.</li>
-<li><strong>Группировка по разделам</strong>: закреплённые диалоги отображаются вверху в разделе <strong>Закреплённые</strong> (PINNED); остальные группируются хронологически (<strong>Сегодня</strong> (TODAY), <strong>Вчера</strong> (YESTERDAY), <strong>На этой неделе</strong> (THIS WEEK), <strong>Ранее</strong> (OLDER)).</li>
-<li><strong>Точные метки времени и число сообщений</strong>: каждая карточка диалога показывает точное время (<code>YYYY-MM-DD HH:MM:SS</code>) и количество сообщений.</li>
-<li><strong>Действия</strong>: закрепление/открепление, переименование, дублирование и удаление диалогов с помощью кнопок на строке диалога или через контекстное меню по правому щелчку мыши.</li>
-<li><strong>Безопасное удаление всех диалогов</strong>: кнопка <strong>Удалить все</strong> (Delete All) очищает незакреплённые диалоги, надёжно сохраняя закреплённые.</li>
-</ul>
-<p>Сообщения в панели чата выводятся в хронологическом порядке в виде наглядных блоков с цветовым кодированием:</p>
-<ul>
-<li>🔵 <strong>Синий блок</strong> — ваши сообщения (пользователь)</li>
-<li>🟢 <strong>Зелёный блок</strong> — ответы ИИ-агента</li>
-<li>🔴 <strong>Красный блок</strong> — сообщения об ошибках</li>
-</ul>
-<p>Для каждого сообщения отображается <strong>метка времени</strong> (<code>YY-MM-DD HH:MM</code>) и кнопки действий:</p>
-<ul>
-<li><strong>📋 Копировать</strong> (Copy) — скопировать текст сообщения в буфер обмена</li>
-<li><strong>↩ Ответить</strong> (Reply) (только для сообщений ИИ) — ответить конкретно на это сообщение ИИ</li>
-</ul>
-<h4 id="voice-dictation-optional">🎤 Голосовой ввод (опционально)<a class="headerlink" href="#voice-dictation-optional" title="Permanent link">&para;</a></h4>
-<p>Вы можете использовать кнопку микрофона на панели ввода, чтобы диктовать запросы голосом вместо набора текста. Для этой функции требуются дополнительные зависимости:</p>
+<p>Голосовая диктовка опциональна и требует установки:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>SpeechRecognition<span class="w"> </span>pyaudio
 </code></pre></div>
-<p>Если эти пакеты не установлены, кнопка микрофона всё равно будет отображаться, но при нажатии на неё появится сообщение с инструкцией по их установке.</p>
-<hr />
-<h3 id="6-what-the-ai-agent-can-do"><strong>6. Возможности ИИ-агента</strong><a class="headerlink" href="#6-what-the-ai-agent-can-do" title="Permanent link">&para;</a></h3>
-<p>ИИ-агент имеет полное представление о загруженных вами DataFrame и открытых графиках. Он умеет:</p>
+<h4 id="autonomous-execution-small-model-optimization"><strong>Автономное выполнение и оптимизация малых моделей</strong><a class="headerlink" href="#autonomous-execution-small-model-optimization" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Фильтровать данные</strong>: выводить строки, удовлетворяющие любым условиям</li>
-<li><strong>Вычислять статистику</strong>: среднее, стандартное отклонение, минимум, максимум, процентили</li>
-<li><strong>Строить графики</strong>: создавать графики в любом из 9 поддерживаемых стилей</li>
-<li><strong>Изменять графики</strong>: обновлять пределы осей, заголовки, цвета и фильтры</li>
-<li><strong>Удалять графики</strong>: удалять отдельные или все открытые графики</li>
-<li><strong>Отвечать на вопросы</strong>: пояснять содержимое столбцов, предлагать дальнейшие шаги анализа</li>
-</ul>
-<p>Агент всегда знает названия всех ваших DataFrame, а также имена и типы каждого столбца. Остальные сведения — например, примеры значений в столбце или точные текущие настройки конкретного графика — он запрашивает только тогда, когда это необходимо для ответа, благодаря чему обычные запросы выполняются максимально быстро.</p>
-<hr />
-<h3 id="7-prompt-examples"><strong>7. Примеры запросов (промптов)</strong><a class="headerlink" href="#7-prompt-examples" title="Permanent link">&para;</a></h3>
-<h4 id="complex-combined-prompts">🚀 Сложные / комбинированные запросы<a class="headerlink" href="#complex-combined-prompts" title="Permanent link">&para;</a></h4>
-<p>Главная сила агента заключается в выполнении сложных многошаговых задач за <strong>одно сообщение</strong> — он может проанализировать данные, построить несколько графиков и сразу настроить их оформление.</p>
-<p><strong>Анализ с последующим построением:</strong></p>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Compute the mean and std of center_Si per Zone, then create a bar plot of the
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>per-Zone mean with error bars from the std, sorted from highest to lowest.
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Find the wafer with the highest average FWHM_Si, filter to just that wafer, and
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>plot a wafer map of its FWHM_Si.
-</code></pre></div></p>
-<p><strong>Несколько графиков в одном запросе:</strong></p>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Create three graphs: a scatter of Slot vs center_Si colored by Zone, a box plot
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>of center_Si grouped by Zone, and a histogram of center_Si with 40 bins.
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>For each of FWHM_Si, center_Si and intensity_Si, plot a point plot vs Slot
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>colored by wafer.
-</code></pre></div></p>
-<p><strong>Построение и настройка оформления в одном запросе:</strong></p>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Make a scatter plot of Slot vs center_Si colored by Zone, set the title to
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>&quot;Si peak position&quot;, label the Y-axis &quot;Raman shift (cm⁻¹)&quot;, set the Y range to
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>[520, 522], use the viridis palette, and turn on the grid.
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Plot FWHM_Si vs temperature as a trendline, filter to Zone == &quot;center&quot;, move the
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>legend to the upper right, and use a log scale on the X-axis.
-</code></pre></div></p>
-<p><strong>Всё вместе:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Filter the data to R_squared &gt; 0.95, then create a scatter plot and a box plot
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>of center_Si vs Zone side by side, colored by wafer, both with the title
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>&quot;High-quality fits only&quot; and the grid enabled.
-</code></pre></div>
-<hr />
-<h4 id="simple-single-action-prompts">🧩 Простые одношаговые запросы<a class="headerlink" href="#simple-single-action-prompts" title="Permanent link">&para;</a></h4>
-<p>Удобные базовые примеры, каждый из которых выполняет одну операцию — фильтрацию, сводку, построение графика, правку параметров или ответ на вопрос. Их можно свободно объединять в сложные запросы, показанные выше.</p>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Show rows where FWHM_Si &gt; 5 and R_squared &gt; 0.95
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Give me statistics for center_Si and FWHM_Si by Zone
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Create a scatter plot of Slot vs center_Si colored by Zone
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Plot a wafer map of fwhm_Si for Slot 11
-</code></pre></div></p>
-<p><em>(Примечание: для графиков <code>wafer</code> (карта пластины) и <code>2Dmap</code> (2D-карта) в вашем наборе данных должны присутствовать столбцы пространственных координат X и Y.)</em></p>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>Set the Y-axis range of graph 3 to [3.5, 4.2] and use the viridis palette
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Delete graph 3
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>What columns are available in my data?
-</code></pre></div></p>
-<hr />
-<h3 id="8-conversation-history"><strong>8. История диалогов</strong><a class="headerlink" href="#8-conversation-history" title="Permanent link">&para;</a></h3>
-<p>ИИ-агент <strong>помнит контекст беседы</strong> на протяжении нескольких реплик:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>User: Show rows where FWHM &gt; 5
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>AI:   Found 42 rows...
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>User: Now create a scatter plot of Slot vs center_Si for those rows
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>AI:   (creates scatter plot with FWHM &gt; 5 filter applied)
-</code></pre></div>
-<ul>
-<li>История чата <strong>сохраняется</strong> при загрузке новых файлов или переключении наборов данных — она сбрасывается только при нажатии кнопки <strong>➕ Новый чат</strong>.</li>
-<li>Предыдущие диалоги автоматически сохраняются, и их можно повторно открыть через панель <strong>History</strong> (кнопка 📋).</li>
-<li>Используйте кнопку <strong>↩ Ответить</strong> под любым сообщением ИИ, чтобы ответить именно на эту реплику.</li>
+<li><strong>Многошаговый научный цикл</strong>: до <strong>20 последовательных вызовов инструментов</strong> за один запрос в живом приложении; наборы данных, результаты подгонки и графики сразу доступны следующим шагам.</li>
+<li><strong>Умное управление контекстом</strong>: живое состояние (активная область, карта и <code>map_type</code>, диапазоны X, пространственные границы, число подогнанных спектров, схемы DataFrame и ID графиков) всегда передаётся модели. Старые объёмные массивы и таблицы автоматически сжимаются для LLM, но сохраняются в JSON-журнале без потерь.</li>
+<li><strong>Научная аккуратность</strong>: если материал образца не указан, агент сначала осматривает спектр и пики, отделяет факты от гипотез и задаёт уточняющий вопрос вместо слепой подгонки.</li>
+<li><strong>Автооптимизация малых моделей</strong>: для локальных моделей Ollama объёмом менее ~10 млрд параметров (например, <code>qwen2.5-coder:7b</code> или <code>gemma3:4b</code>) автоматически включается компактный уровень промптов и настроенное окно контекста.</li>
 </ul>
 <hr />
-<h3 id="9-tips-best-practices"><strong>9. Советы и рекомендации</strong><a class="headerlink" href="#9-tips-best-practices" title="Permanent link">&para;</a></h3>
+<h3 id="3-connecting-external-ai-harnesses-mcp"><strong>3. Подключение внешних ИИ-клиентов (MCP)</strong><a class="headerlink" href="#3-connecting-external-ai-harnesses-mcp" title="Permanent link">&para;</a></h3>
+<p>Включите <strong>Локальный MCP-сервер</strong>, чтобы подключать внешние ИИ-агенты, IDE или скрипты автоматизации к запущенному сеансу SPECTROview по протоколу <strong>Streamable HTTP</strong>.</p>
+<h4 id="step-1-enable-the-local-mcp-server"><strong>Шаг 1: Включите локальный MCP-сервер</strong><a class="headerlink" href="#step-1-enable-the-local-mcp-server" title="Permanent link">&para;</a></h4>
+<ol>
+<li>Откройте <strong>Настройки</strong> (<code>Ctrl + Shift + S</code>) и перейдите на вкладку <strong>Настройки ИИ</strong>.</li>
+<li>В разделе <strong>Локальный MCP-сервер</strong> включите <strong>Включить локальную конечную точку MCP (Model Context Protocol)</strong>.</li>
+<li>Оставьте порт по умолчанию <strong><code>8765</code></strong> (или выберите свободный порт в диапазоне <code>1024–65535</code>).</li>
+<li>Нажмите <strong>Сохранить</strong> — сервер сразу станет доступен по адресу:</li>
+</ol>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>http://127.0.0.1:8765/mcp
+</code></pre></div>
+<p>Не закрывайте SPECTROview, пока внешний ИИ-клиент подключён.</p>
+<h4 id="step-2-configure-your-external-ai-client"><strong>Шаг 2: Настройте внешний ИИ-клиент</strong><a class="headerlink" href="#step-2-configure-your-external-ai-client" title="Permanent link">&para;</a></h4>
+<p>Добавьте Streamable HTTP конечную точку SPECTROview в конфигурацию клиента (укажите ваш порт, если вы его меняли):</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Claude Desktop / Antigravity / Cursor</label><label for="__tabbed_1_3">VS Code (MCP)</label><label for="__tabbed_1_4">Универсальный Streamable HTTP</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>spectroview<span class="w"> </span>http://127.0.0.1:8765/mcp
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">"spectroview"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8765/mcp"</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"servers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">"spectroview"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http"</span><span class="p">,</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8765/mcp"</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Transport: Streamable HTTP
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>URL:       http://127.0.0.1:8765/mcp
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Host:      127.0.0.1 or localhost only
+</code></pre></div>
+</div>
+</div>
+</div>
+<h4 id="what-external-ai-harnesses-receive"><strong>Что получают внешние ИИ-клиенты</strong><a class="headerlink" href="#what-external-ai-harnesses-receive" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Указывайте точные названия столбцов</strong> — ИИ знает имена всех столбцов, но точное написание исключает неоднозначность.</li>
-<li><strong>Указывайте ID графиков</strong> — при изменении или удалении графика сверьтесь с его номером (ID) в строке заголовка окна.</li>
-<li><strong>Начинайте с простого</strong> — сначала запросите базовый график, а затем уточняйте оформление в последующих сообщениях.</li>
-<li><strong>Несколько графиков сразу</strong> — запрашивайте разные типы визуализации в одном сообщении: <em>«Create a box and scatter plot of X vs Y»</em>.</li>
-<li><strong>Следите за строкой состояния</strong> — красный индикатор 🔴 означает отсутствие подключения. Проверьте API-ключ в окне <strong>Настройки</strong> или убедитесь, что Ollama запущен.</li>
-<li><strong>Локальная модель не справляется?</strong> — см. <a href="#4-automatic-small-model-optimization">раздел 4</a>, ограничивайте запрос одним-двумя графиками за сообщение и отдавайте предпочтение моделям с официально заявленной поддержкой вызова инструментов (<em>tool/function calling</em>).</li>
+<li><strong>71 типизированный инструмент</strong> с предсказуемыми JSON-ответами (<code>{"ok": true, "result": ...}</code> или <code>{"ok": false, "error": {"code": "...", "message": "..."}}</code>).</li>
+<li><strong>10 ресурсов только для чтения</strong> (<code>spectroview://application/state</code>, <code>workspace/current</code>, <code>datasets</code>, <code>dataframes/detail</code>, <code>graphs/detail</code>, <code>graphs/current</code>, <code>fit/current</code>, <code>fit/results</code>, <code>capabilities</code>, <code>styles_and_recipes</code>).</li>
+<li><strong>3 готовых промпта рабочих процессов</strong>: <code>spectrum_fitting_workflow</code>, <code>hyperspectral_map_workflow</code> и <code>publication_plotting_workflow</code>.</li>
 </ul>
-<hr />
-<h3 id="10-troubleshooting-a-connection-error"><strong>10. Устранение ошибки «Connection error.»</strong><a class="headerlink" href="#10-troubleshooting-a-connection-error" title="Permanent link">&para;</a></h3>
-<p>Если облачный или пользовательский провайдер возвращает ошибку <strong>«Connection error.»</strong>, приложению вообще не удалось установить сетевое соединение (это <em>не</em> ошибка неверного названия модели и <em>не</em> истёкший API-ключ — для них выводятся другие сообщения). Основные причины:</p>
+<p>Полные схемы инструментов, потокобезопасность и руководство по расширению описаны в <a href="../../developer/mcp_server/">Руководстве разработчика — Локальный MCP-сервер</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Локальная безопасность и ограничения</p>
 <ul>
-<li><strong>Неверный базовый URL</strong> — для провайдера <strong>Пользовательский</strong> проверьте поле <strong>Базовый URL</strong> в окне <strong>Настройки</strong>. Там должен быть указан корневой OpenAI-совместимый адрес сервиса (например, <code>https://host/v1</code> или <code>https://host/openai/</code>), а <strong>не</strong> полный путь <code>.../chat/completions</code>.</li>
-<li><strong>Корпоративный или внутренний сервер с частным сертификатом</strong> — локальный сервер в интрасети (например, <code>https://…intra.company…/</code>) часто защищён корпоративным центром сертификации, которому Python по умолчанию не доверяет, из-за чего возникает скрытая ошибка <em>certificate verify failed</em>. SPECTROview решает эту проблему автоматически, доверяя <strong>системному хранилищу сертификатов вашей ОС</strong> (через пакет <code>truststore</code>, предустановленный по умолчанию). Если ошибка всё же сохраняется, перед запуском программы укажите путь к цепочке сертификатов вашей организации в формате <code>.pem</code> (например, <code>chain_bundle.pem</code>) через переменную окружения <strong><code>SSL_CERT_FILE</code></strong>.</li>
-<li><strong>Отсутствие доступа к сети / VPN</strong> — внутренний сервер может быть доступен только из корпоративной сети или при подключённом VPN.</li>
+<li>MCP-сервер привязан строго к <strong><code>127.0.0.1</code></strong> — он никогда не доступен из локальной сети или интернета.</li>
+<li>Каждый инструмент имеет явные аннотации <code>ToolAnnotations</code> (чтение, изменение, разрушающее действие, запись на диск).</li>
+<li>Инструменты записи файлов (<code>export_results</code>, <code>export_spectral_data</code>, <code>export_graph</code>, <code>compose_multipanel_figure</code>, <code>save_workspace</code>, <code>save_fit_model_template</code>, <code>convert_renishaw_map</code>) никогда не создают родительские каталоги неявно и не перезаписывают файлы без <code>overwrite=true</code>.</li>
 </ul>
-<p>Теперь карточка ошибки отображает под основным сообщением первопричину сбоя (например, <code>CERTIFICATE_VERIFY_FAILED</code>, <code>getaddrinfo failed</code>), что позволяет сразу определить, какой из перечисленных случаев имеет место.</p>
+</div>
 <hr />
-<h3 id="11-keyboard-shortcuts"><strong>11. Горячие клавиши</strong><a class="headerlink" href="#11-keyboard-shortcuts" title="Permanent link">&para;</a></h3>
+<h3 id="4-end-to-end-scientific-workflow-examples"><strong>4. Примеры сквозных научных сценариев</strong><a class="headerlink" href="#4-end-to-end-scientific-workflow-examples" title="Permanent link">&para;</a></h3>
+<p>Эти запросы на естественном языке работают и во <strong>встроенном ИИ-чате</strong>, и во <strong>внешних ИИ-клиентах</strong> по MCP.</p>
+<h4 id="multi-wafer-hyperspectral-fitting-analysis-graphing"><strong>Мультипластинная гиперспектральная подгонка, анализ и графики</strong><a class="headerlink" href="#multi-wafer-hyperspectral-fitting-analysis-graphing" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>Проанализируй все загруженные гиперспектральные наборы КР MoS₂ по всем пластинам. Найди моды E¹₂g и A₁g, настрой подходящие модели, выполни пакетную подгонку всех спектров, собери и сравни лучшие параметры, проанализируй их статистическое и пространственное распределение и построй графики сравнения (карты пластин, диаграммы размаха, point plot по Zone, диаграмму рассеяния и гистограмму R²) в нативной области Graphs.</p>
+</blockquote>
+<h4 id="single-spectrum-fitting-diagnostics"><strong>Подгонка одиночного спектра и диагностика</strong><a class="headerlink" href="#single-spectrum-fitting-diagnostics" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>Найди основные пики КР в диапазоне 330–490 см⁻¹ в активном спектре, настрой базовую линию Linear и пики Lorentzian, запусти подгонку и выведи положения центров, FWHM, площади, R² и возможные предупреждения.</p>
+</blockquote>
+<h4 id="unknown-material-guided-inspection"><strong>Инспекция неизвестного материала</strong><a class="headerlink" href="#unknown-material-guided-inspection" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>Изучи все загруженные спектры, перечисли самые сильные найденные пики и спектральные диапазоны, отдели наблюдаемые факты от возможных гипотез и попроси меня подтвердить материал и окно перед пакетной подгонкой.</p>
+</blockquote>
+<h4 id="multivariate-analysis-pca-nmf-spatial-profiles"><strong>Многомерный анализ (PCA / NMF) и пространственные профили</strong><a class="headerlink" href="#multivariate-analysis-pca-nmf-spatial-profiles" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>Выполни PCA с 3 компонентами для активной карты пластины и отправь оценки (scores) в Graphs, затем извлеки горизонтальный профиль при Y = 0 для положения главного пика и построй его график.</p>
+</blockquote>
+<h4 id="graphs-workspace-multi-plot-styling-publication-export"><strong>Область «Графики»: несколько графиков, стили и экспорт</strong><a class="headerlink" href="#graphs-workspace-multi-plot-styling-publication-export" title="Permanent link">&para;</a></h4>
+<blockquote>
+<p>Отфильтруй результаты по R2 &gt; 0.95, затем создай scatter plot и box plot для center_Si от Zone с расцветкой по пластинам и включённой сеткой.</p>
+<p>Обнови график 2: примени палитру viridis, установи диапазон оси Y [520, 522], подпиши ось Y как «Raman shift (cm⁻¹)» и экспортируй графики 1 и 2 в один многопанельный PDF.</p>
+</blockquote>
+<h4 id="multi-turn-follow-up-memory"><strong>Контекст в многошаговом диалоге</strong><a class="headerlink" href="#multi-turn-follow-up-memory" title="Permanent link">&para;</a></h4>
+<p>И встроенный чат, и MCP-сессия сохраняют состояние между сообщениями:</p>
+<blockquote>
+<p><strong>Вы:</strong> Покажи строки, где fwhm_Si &gt; 5 и R2 &gt; 0.95.</p>
+<p><strong>ИИ:</strong> Найдено 42 подходящие строки...</p>
+<p><strong>Вы:</strong> Теперь построй scatter plot Slot vs center_Si для этих строк и добавь гистограмму fwhm_Si.</p>
+</blockquote>
+<p>История чата сохраняется при загрузке новых файлов и смене наборов данных — сбрасывается только кнопкой <strong>Новый чат</strong>.</p>
+<hr />
+<h3 id="5-tips-best-practices-troubleshooting"><strong>5. Советы, лучшие практики и устранение неполадок</strong><a class="headerlink" href="#5-tips-best-practices-troubleshooting" title="Permanent link">&para;</a></h3>
+<h4 id="best-practices"><strong>Лучшие практики</strong><a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h4>
+<ul>
+<li><strong>Указывайте материал или окно, если они известны</strong> — агент сразу выберет нужный диапазон <code>detect_peaks(xmin=..., xmax=...)</code> без влияния сильных пиков подложки.</li>
+<li><strong>Используйте точные имена столбцов и ID графиков</strong> — агент видит живые схемы, а точные имена исключают двусмысленность.</li>
+<li><strong>Малая локальная модель Ollama?</strong> — формулируйте 1–2 действия за запрос, выбирайте модели с поддержкой вызова инструментов и задавайте достаточный <code>num_ctx</code>.</li>
+<li><strong>Держите SPECTROview открытым для внешних MCP-клиентов</strong> — они подключаются к активному настольному окну.</li>
+</ul>
+<h4 id="troubleshooting-integrated-ai-chat-connection-error"><strong>Устранение неполадок: встроенный ИИ-чат («Connection error.»)</strong><a class="headerlink" href="#troubleshooting-integrated-ai-chat-connection-error" title="Permanent link">&para;</a></h4>
+<p>Если облачный или пользовательский провайдер сообщает <strong>«Connection error.»</strong>, не удалось установить сетевое соединение (ошибки ключа или модели сообщаются иначе). Проверьте:</p>
+<ul>
+<li><strong>Базовый URL</strong>: для <strong>Custom</strong> указывайте корневой OpenAI-совместимый URL (например, <code>https://host/v1</code> или <code>https://host/openai/</code>), а <strong>не</strong> полный путь <code>.../chat/completions</code>.</li>
+<li><strong>Корпоративные сертификаты / приватный CA</strong>: SPECTROview автоматически доверяет системному хранилищу через <code>truststore</code>. Если ошибка <code>CERTIFICATE_VERIFY_FAILED</code> сохраняется, задайте переменную <strong><code>SSL_CERT_FILE</code></strong>, указав путь к <code>.pem</code>-связке.</li>
+<li><strong>Сеть / VPN</strong>: внутренние серверы доступны только из корпоративной сети или VPN.</li>
+</ul>
+<h4 id="troubleshooting-external-mcp-server"><strong>Устранение неполадок: внешний MCP-сервер</strong><a class="headerlink" href="#troubleshooting-external-mcp-server" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
-<th>Сочетание клавиш</th>
+<th>Симптом</th>
+<th>Причина и решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Отказ в соединении</strong></td>
+<td>Включите <strong>Локальный MCP-сервер → Включить локальную конечную точку MCP</strong> в <strong>Настройки → Настройки ИИ</strong>, нажмите <strong>Сохранить</strong> и оставьте SPECTROview открытым.</td>
+</tr>
+<tr>
+<td><strong>HTTP 421 Misdirected Request</strong></td>
+<td>Подключайтесь по <code>http://127.0.0.1:&lt;port&gt;/mcp</code> или <code>http://localhost:&lt;port&gt;/mcp</code> (не по IP локальной сети).</td>
+</tr>
+<tr>
+<td><strong><code>APPLICATION_NOT_READY</code></strong></td>
+<td>SPECTROview ещё запускается или закрывается; повторите попытку после готовности главного окна.</td>
+</tr>
+<tr>
+<td><strong><code>MAIN_THREAD_TIMEOUT</code></strong></td>
+<td>Модальный диалог блокирует цикл событий Qt; закройте его и повторите вызов.</td>
+</tr>
+<tr>
+<td><strong><code>OVERWRITE_REQUIRED</code></strong></td>
+<td>Целевой файл уже существует; явно укажите <code>overwrite=true</code> или выберите другой путь.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="6-keyboard-shortcuts"><strong>6. Горячие клавиши</strong><a class="headerlink" href="#6-keyboard-shortcuts" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Сочетание</th>
 <th>Действие</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>Ctrl + Shift + A</code></td>
-<td>Открыть ИИ-чат-агент</td>
+<td>Открыть / скрыть встроенный ИИ-чат</td>
+</tr>
+<tr>
+<td><code>Ctrl + Shift + S</code></td>
+<td>Открыть <strong>Настройки</strong> (<strong>Настройки ИИ</strong> и <strong>Локальный MCP-сервер</strong>)</td>
 </tr>
 <tr>
 <td><code>Enter</code></td>
@@ -2095,7 +2310,7 @@
 </tr>
 <tr>
 <td><code>Shift + Enter</code></td>
-<td>Перенос строки в поле ввода</td>
+<td>Перевод строки в поле ввода</td>
 </tr>
 </tbody>
 </table>
@@ -2229,10 +2444,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

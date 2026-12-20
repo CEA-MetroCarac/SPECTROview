@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2237,7 +2237,7 @@
 </ol>
 <p>布局采用水平分割器：<strong>左侧</strong>（上方为 <code>SpectraViewer</code>，下方为带标签页的控制面板）与<strong>右侧</strong>（光谱列表侧边栏）。</p>
 <p><strong>关键模式 — <code>Ctrl</code> 修饰的批量操作：</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">def</span> <span class="nf">_apply_with_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fn</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">_apply_with_ctrl</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fn</span><span class="p">):</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">apply_all</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">QApplication</span><span class="o">.</span><span class="n">keyboardModifiers</span><span class="p">()</span> <span class="o">&amp;</span> <span class="n">Qt</span><span class="o">.</span><span class="n">ControlModifier</span><span class="p">)</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">fn</span><span class="p">(</span><span class="n">apply_all</span><span class="p">)</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
@@ -2252,14 +2252,14 @@
 <li><strong>数据对齐与非规则网格插值</strong>：当所选光谱拥有不同的或非对齐的波数网格时，<code>_plot_heatmap()</code> 会通过 <code>scipy.interpolate.interp1d</code> 将所有光谱行对齐到公共的光谱范围内。</li>
 <li><strong>Y 轴字段提取</strong>：使用正则表达式自动解析文件名中嵌入的数值参数（例如 <code>_100C_</code>、<code>_250K_</code>），若未匹配到则默认回退为按索引顺序排列（<code>0..N-1</code>）。</li>
 <li><strong>平滑垂直插值</strong>：当 <code>spin_heatmap_interp &gt; 0</code>（默认 300 点）时，支持沿垂直轴执行一维三次或线性插值。</li>
-<li><strong>动态工具栏适配</strong>：激活热图模式会切换工具栏控件的可见状态：标准一维工具（<code>btn_peak</code>、<code>btn_baseline</code>、<code>btn_eraser</code>、<code>btn_norm</code>、<code>btn_bestfit</code> 以及 <code>shift_panel</code>）通过 <code>setVisible(False)</code> 隐藏，同时显示热图专属控件（<code>cbb_heatmap_yaxis</code>、<code>le_heatmap_ylabel</code>、<code>spin_heatmap_interp</code>）。取消勾选该模式后，一维工具会立即恢复显示。</li>
+<li><strong>动态工具栏适配</strong>：激活热图模式会切换工具栏控件的可见状态：标准一维工具（<code>btn_peak</code>、<code>btn_baseline</code>、<code>btn_yscale_log</code>、<code>btn_eraser</code>、<code>btn_norm</code>、<code>btn_bestfit</code> 以及 <code>shift_panel</code>）通过 <code>setVisible(False)</code> 隐藏，同时显示热图专属控件（<code>cbb_heatmap_yaxis</code>、<code>le_heatmap_ylabel</code>、<code>spin_heatmap_interp</code>）。取消勾选该模式后，一维工具会立即恢复显示。（<code>btn_yscale_log</code> 位于 <code>shift_panel</code> 顶部、<code>btn_eraser</code> 上方，并与选项菜单中的 <code>cbb_yscale</code> 保持双向同步。）</li>
 </ul>
 <h3 id="vspectraviewer-interactive-3d-view-mode"><code>VSpectraViewer</code> — 交互式 3D 视图模式<a class="headerlink" href="#vspectraviewer-interactive-3d-view-mode" title="Permanent link">&para;</a></h3>
 <p><code>VSpectraViewer</code> 提供了直接基于 Matplotlib <code>mpl_toolkits.mplot3d.Axes3D</code> 构建的交互式 <strong>3D 视图</strong>（<code>btn_3d</code>、<code>_3d_mode</code>，渲染逻辑位于 <code>_plot_3d()</code>），无需任何额外的外部依赖，并与二维视图共享 <code>PLOT_POLICY_LIGHT</code>/<code>PLOT_POLICY_DARK</code> 主题样式、剪贴板图像导出以及工作区选项同步（<code>get_options_state()</code>/<code>set_options_state()</code> 中的 <code>view_3d</code>）：</p>
 <ul>
 <li><strong>投影切换与回调清理 (<code>_ensure_axes_projection</code>)</strong>：仅在进入或退出 3D 模式时才在二维直角坐标系与 <code>Axes3D</code> 之间切换 <code>self.ax</code>；在调用 <code>figure.delaxes()</code> 之前会先断开 <code>Axes3D</code> 画布回调并禁用 3D 鼠标事件绑定，从而避免在多次模式切换后出现回调函数累积的问题。</li>
 <li><strong>向量化 3D 渲染 (<code>FastLine3DCollection</code>)</strong>：继承 <code>Line3DCollection</code>，通过单次向量化的 <code>proj3d._proj_trans_points()</code> 调用一次性投影统一 <code>(N, M, 3)</code> 张量或异构 <code>tensor_list</code> 选区中的所有三维点，并在交互式旋转相机视角时原地更新 <code>Path._vertices</code>；全面支持 <code>"line"</code> 和 <code>"dot"</code> 绘图样式、归一化、原始数据叠加、最佳拟合曲线、Z 轴对数刻度以及图例/色标模式。</li>
-<li><strong>鼠标旋转与模式互斥 (<code>_sync_mode_toolbar_state</code>)</strong>：<code>btn_3d</code> 与 <code>btn_heatmap</code> 彼此互斥。激活 3D 模式会自动关闭 <code>NoDoubleClickZoomToolbar</code> 的二维缩放功能（<code>_set_zoom_tool_active(False)</code>），隐藏不兼容的一维工具（<code>btn_zoom</code>、<code>btn_peak</code>、<code>btn_baseline</code>、<code>btn_eraser</code>、<code>shift_panel</code>），并共享 <code>cbb_heatmap_yaxis</code> / <code>le_heatmap_ylabel</code> 以利用文件名数值字段进行 Y 轴定位；此时左键拖拽可旋转视角 <code>(elev, azim)</code>，中键拖拽可平移视图，右键拖拽或滚轮可缩放 Z 轴，点击 <code>Rescale</code>（<code>Ctrl+R</code>）则可将相机视角（<code>25°</code>, <code>-60°</code>）与数据范围重置为默认状态。</li>
+<li><strong>鼠标旋转与模式互斥 (<code>_sync_mode_toolbar_state</code>)</strong>：<code>btn_3d</code> 与 <code>btn_heatmap</code> 彼此互斥。激活 3D 模式会自动关闭 <code>NoDoubleClickZoomToolbar</code> 的二维缩放功能（<code>_set_zoom_tool_active(False)</code>），隐藏不兼容的一维工具（<code>btn_zoom</code>、<code>btn_peak</code>、<code>btn_baseline</code>、<code>btn_yscale_log</code>、<code>btn_eraser</code>、<code>shift_panel</code>），并共享 <code>cbb_heatmap_yaxis</code> / <code>le_heatmap_ylabel</code> 以利用文件名数值字段进行 Y 轴定位；此时左键拖拽可旋转视角 <code>(elev, azim)</code>，中键拖拽可平移视图，右键拖拽或滚轮可缩放 Z 轴，点击 <code>Rescale</code>（<code>Ctrl+R</code>）则可将相机视角（<code>25°</code>, <code>-60°</code>）与数据范围重置为默认状态。</li>
 </ul>
 <h3 id="interactive-spectral-mapping-live-maps">交互式光谱映射与实时图谱<a class="headerlink" href="#interactive-spectral-mapping-live-maps" title="Permanent link">&para;</a></h3>
 <p>交互式光谱映射子系统允许用户在一维光谱查看器上最多选取三个相互独立的光谱波段，并实时查看随选区变化的参数可视化结果：</p>
@@ -2381,18 +2381,18 @@
 </table>
 <h4 id="template-method-hooks">模板方法钩子<a class="headerlink" href="#template-method-hooks" title="Permanent link">&para;</a></h4>
 <p>该 ViewModel 采用<strong>模板方法模式（Template Method pattern）</strong>，使 <a href="../maps/#template-method-overrides">Maps 子类</a> 能够定制批量操作行为，而无需重复实现操作逻辑：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span> <span class="nf">_get_target_mds</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">apply_all</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">MapData</span><span class="p">]:</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Which MapData blocks to operate on.&quot;&quot;&quot;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">_get_target_mds</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">apply_all</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">MapData</span><span class="p">]:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="sd">"""Which MapData blocks to operate on."""</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="c1"># Spectra workspace: selected spectra → their MapData objects</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="c1"># Maps workspace (override): the current map, or all maps</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">def</span> <span class="nf">_on_map_data_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">md</span><span class="p">:</span> <span class="n">MapData</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Hook after each individual MapData is modified.&quot;&quot;&quot;</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">_on_map_data_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">md</span><span class="p">:</span> <span class="n">MapData</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="sd">"""Hook after each individual MapData is modified."""</span>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="c1"># Spectra workspace: no-op</span>
 <a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="c1"># Maps workspace (override): clears heatmap cache, re-runs batch_preprocess</span>
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="k">def</span> <span class="nf">_post_bulk_action</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">apply_all</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Hook after all target MapData objects have been processed.&quot;&quot;&quot;</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">_post_bulk_action</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">apply_all</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="sd">"""Hook after all target MapData objects have been processed."""</span>
 <a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="c1"># Spectra workspace: re-emits list and selection</span>
 <a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    <span class="c1"># Maps workspace (override): also refreshes fit results and map view</span>
 </code></pre></div>
@@ -2518,9 +2518,9 @@
 </ol>
 <p><code>m_io</code> 模块会根据文件扩展名自动检测文件格式。所有加载器均返回统一格式的字典：</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;spectra&quot;</span><span class="p">,</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="s2">&quot;items&quot;</span><span class="p">:</span> <span class="p">[</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>        <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="s2">&quot;x0&quot;</span><span class="p">:</span> <span class="n">ndarray</span><span class="p">,</span> <span class="s2">&quot;y0&quot;</span><span class="p">:</span> <span class="n">ndarray</span><span class="p">,</span> <span class="s2">&quot;metadata&quot;</span><span class="p">:</span> <span class="nb">dict</span><span class="p">},</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"spectra"</span><span class="p">,</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="s2">"x0"</span><span class="p">:</span> <span class="n">ndarray</span><span class="p">,</span> <span class="s2">"y0"</span><span class="p">:</span> <span class="n">ndarray</span><span class="p">,</span> <span class="s2">"metadata"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">},</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="o">...</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="p">]</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
@@ -2758,10 +2758,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

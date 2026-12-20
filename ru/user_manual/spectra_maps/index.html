@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1969,7 +1969,7 @@
 <hr />
 <h3 id="1-maplist-and-mapviewer"><strong>1. <code>MapList</code> и <code>MapViewer</code></strong><a class="headerlink" href="#1-maplist-and-mapviewer" title="Permanent link">&para;</a></h3>
 <p><code>MapList</code> и <code>MapViewer</code> — это виджеты, предназначенные для удобной навигации и управления гиперспектральными наборами данных. В <code>MapList</code> отображаются все загруженные файлы карт, включая карты пластин (<em>wafer maps</em>) и стандартные 2D-карты.</p>
-<p>Кнопки действий, расположенные рядом с <code>MapList</code>, позволяют: (1) просмотреть данные выбранной карты, (2) удалить выбранную карту из рабочей области или (3) экспортировать выбранную карту напрямую в файл Excel.</p>
+<p>Кнопки действий, расположенные рядом с <code>MapList</code>, позволяют: (1) просмотреть данные выбранной карты, (2) удалить выбранную карту (или несколько карт) из рабочей области или (3) сохранить все выбранные карты в виде файлов CSV в выбранную папку.</p>
 <p>Вы можете легко переключаться между загруженными 2D-картами с помощью <code>MapList</code>, выбирать несколько карт с помощью <code>Ctrl+Click</code> или <code>Shift+Click</code>, а также <strong>перетаскивать</strong> одну или несколько выбранных карт внутри списка для изменения их порядка (это обновляет порядок сравнения во вкладке <strong>Live-карты</strong> (Live Maps), оставляя вашу активную основную карту неизменной). Основная выбранная карта (<em>Primary</em>) отображается в <code>MapViewer</code>. При открытии или выборе карты <strong>автоматически выбирается первый спектр карты</strong> и подсвечивается на тепловой карте: его кривая сразу же отображается в <code>SpectraViewer</code>, а базовая линия, таблица пиков и метаданные синхронизируются. По умолчанию <code>MapViewer</code> отображает тепловую карту сигнала «<strong>Интенсивность</strong>» (Intensity) или «<strong>Площадь</strong>» (Area). Если для карты уже выполнена аппроксимация, вы можете выбрать и визуализировать тепловую карту любого подогнанного параметра.</p>
 <div align="center">
   <img src="../../../user_manual_images/Spectra_Maps/maps_switching.gif" alt="Переключение карт" width="350"><br>
@@ -2081,6 +2081,10 @@
 <td><img alt="Copy" src="../../../user_manual_images/Spectra_Maps/copy.png" /></td>
 <td><strong>Копировать</strong>: расположена на правом краю панели инструментов; копирует график в буфер обмена в виде высококачественного изображения. Используйте <code>Ctrl + Click</code> (или <code>Cmd + Click</code> в macOS), чтобы вместо изображения скопировать в буфер обмена исходные числовые данные графика.</td>
 </tr>
+<tr>
+<td><img alt="Масштаб Y" src="../../../user_manual_images/Spectra_Maps/log_scale.png" /></td>
+<td><strong>Масштаб Y (Линейный / Log)</strong> (Y-Scale): расположена в верхней части правой вертикальной панели инструментов прямо над кнопкой удаления космических выбросов; переключает ось Y спектра между <strong>Линейный</strong> (по умолчанию, отжата) и <strong>Log</strong> (нажата). Синхронизируется со списком <strong>Масштаб Y</strong> (Y-scale) в меню <strong>Доп. настройки</strong> (More Options).</td>
+</tr>
 </tbody>
 </table>
 <h4 id="33-batch-legend-editor"><strong>3.3. Пакетный редактор легенды</strong><a class="headerlink" href="#33-batch-legend-editor" title="Permanent link">&para;</a></h4>
@@ -2174,6 +2178,7 @@
 <li><strong>Сравнение нескольких 1D-профилей</strong>: когда основная карта представляет собой 1D-линейный скан, все выбранные 1D-профили накладываются друг на друга в каждой подпанели канала с одинаковой толщиной линий (переключите кнопку <strong>Legend</strong>, чтобы различать отдельные кривые на холсте).</li>
 <li><strong>Переключение между выбранными 2D-картами</strong>: когда основная карта является 2D-картой, в заголовке <strong>Live-карт</strong> появляется компактный переключатель <code>◀ [2D Map Selector] ▶</code>, позволяющий пролистывать выбранные 2D-тепловые карты без потери выделения.</li>
 <li><strong>Пакетное удаление</strong>: нажатие клавиши <strong>Delete</strong> (или кнопки <strong>Удалить</strong> (Delete)) при выборе нескольких карт запрашивает подтверждение перед совместным удалением всех выбранных карт.</li>
+<li><strong>Пакетный экспорт</strong>: нажатие кнопки <strong>Save</strong> при выборе одной или нескольких карт открывает окно выбора папки и экспортирует каждую выбранную карту в отдельный файл <code>.csv</code> в этой папке.</li>
 </ul>
 <h5 id="live-maps-tab-visualization-subpanels"><strong>Визуализация и подпанели вкладки Live-карты</strong><a class="headerlink" href="#live-maps-tab-visualization-subpanels" title="Permanent link">&para;</a></h5>
 <p>Вкладка <strong>Live-карты</strong> расположена на нижней панели вкладок между <strong>Результаты аппроксимации</strong> (Fit Results) и <strong>MVA</strong> (а вкладка <strong>Ещё</strong> (More) размещена в конце списка вкладок).</p>
@@ -2299,6 +2304,7 @@
 <li>Добавляйте пики непосредственно в <code>SpectraViewer</code> щелчком левой кнопки мыши (убедитесь, что кнопка-переключатель <strong>Пик</strong> активна). Вы можете интерактивно корректировать их начальные приближения, перетаскивая их мышью.</li>
 <li>Каждый добавленный на график пик сразу же заносится в таблицу <strong><code>PeakTable</code></strong>.</li>
 <li>Поддерживаются следующие профили пиков: <code>Lorentzian</code>, <code>Gaussian</code>, <code>PseudoVoigt</code>, <code>LorentzianAsym</code>, <code>GaussianAsym</code>, <code>Fano</code>, <code>DecaySingleExp</code> и <code>DecayBiExp</code>.</li>
+<li>Используйте выпадающий список <strong>Профиль пиков</strong> (Peak profile:) в группе <code>Peaks</code>, чтобы напрямую переключаться между предустановками глобальных ограничений пиков (Raman, PL (eV), PL (nm), XRD и т. д.), или нажмите кнопку с шестерёнкой рядом с ним, чтобы сразу перейти к разделу <strong>Глобальные ограничения пиков</strong> (Global Peak Limits) в <strong>Настройках фитинга</strong> (Fit Settings).</li>
 </ul>
 <h4 id="42-supported-peak-profiles"><strong>4.2. Поддерживаемые профили пиков</strong><a class="headerlink" href="#42-supported-peak-profiles" title="Permanent link">&para;</a></h4>
 <p>Движок <code>VBF Engine</code> в <strong>SPECTROview</strong> предоставляет высокооптимизированные реализации следующих математических профилей пиков:</p>
@@ -2582,10 +2588,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

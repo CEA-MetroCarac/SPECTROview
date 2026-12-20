@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1969,7 +1969,7 @@
 <hr />
 <h3 id="1-maplist-and-mapviewer"><strong>1. <code>MapList</code> 与 <code>MapViewer</code></strong><a class="headerlink" href="#1-maplist-and-mapviewer" title="Permanent link">&para;</a></h3>
 <p><code>MapList</code> 与 <code>MapViewer</code> 是专为高效浏览与管理高光谱数据集而设计的组件。<code>MapList</code> 会列出所有已加载的二维图谱文件，包括晶圆图（wafer maps）与常规二维图谱。</p>
-<p><code>MapList</code> 旁边的操作按钮可用于：(1) 查看所选图谱的数据，(2) 从工作区中删除所选图谱，或 (3) 将所选图谱直接导出为 Excel 文件。</p>
+<p><code>MapList</code> 旁边的操作按钮可用于：(1) 查看所选图谱的数据，(2) 从工作区中删除所选图谱，或 (3) 将所有所选图谱保存为 CSV 文件到指定目录中。</p>
 <p>您可以通过 <code>MapList</code> 轻松在已加载的二维图谱之间切换，使用 <code>Ctrl+Click</code> 或 <code>Shift+Click</code> 多选图谱，并在列表中<strong>拖放</strong>一个或多个所选图谱来调整其排列顺序（这会更新<strong>实时图谱</strong> (Live Maps) 中的对比顺序，同时保持当前活动的主图谱不变）。选中的主图谱（Primary）会渲染在 <code>MapViewer</code> 中。打开或选中一幅图谱时，<strong>系统会自动选中该图谱中的第一条光谱</strong>并在热图上高亮标记，同时立即在 <code>SpectraViewer</code> 中绘制其光谱曲线，并同步基线、峰表与元数据。默认情况下，<code>MapViewer</code> 显示信号的<strong>强度</strong> (Intensity) 或<strong>面积</strong> (Area) 热图；如果该图谱已完成拟合，您还可以选择并可视化任意拟合参数的热图。</p>
 <div align="center">
   <img src="../../../user_manual_images/Spectra_Maps/maps_switching.gif" alt="切换二维图谱" width="350"><br>
@@ -2081,6 +2081,10 @@
 <td><img alt="Copy" src="../../../user_manual_images/Spectra_Maps/copy.png" /></td>
 <td><strong>复制</strong>：位于工具栏最右侧，可将当前图表以高质量图像形式复制到剪贴板。使用 <code>Ctrl + Click</code>（macOS 上为 <code>Cmd + Click</code>）则可将图表的原始数值数据复制到剪贴板。</td>
 </tr>
+<tr>
+<td><img alt="Y 轴刻度" src="../../../user_manual_images/Spectra_Maps/log_scale.png" /></td>
+<td><strong>Y 轴刻度（线性 / 对数）</strong> (Y-Scale)：位于右侧竖向工具栏顶部、宇宙射线去除按钮正上方，用于将光谱 Y 轴在<strong>线性</strong>（默认未按下）与<strong>对数</strong>（按下）之间切换，并与 <strong>More Options</strong> 中的 <strong>Y 轴刻度</strong> (Y-scale) 下拉框保持双向同步。</td>
+</tr>
 </tbody>
 </table>
 <h4 id="33-batch-legend-editor"><strong>3.3. 批量图例编辑器</strong><a class="headerlink" href="#33-batch-legend-editor" title="Permanent link">&para;</a></h4>
@@ -2174,6 +2178,7 @@
 <li><strong>多条一维剖面对比</strong>：当主图谱为一维线扫描时，所有选中的一维剖面会以统一的线宽共同叠加显示在各通道子面板中（切换 <strong>Legend</strong> 按钮可在画布上识别每条曲线）。</li>
 <li><strong>在所选二维图谱间切换</strong>：当主图谱为二维图谱时，实时图谱顶部栏会出现紧凑的 <code>◀ [2D Map Selector] ▶</code> 切换器，让您在不丢失多选状态的前提下依次浏览所选二维热图。</li>
 <li><strong>批量删除</strong>：当选中多幅图谱时按下<strong>删除</strong> (Delete) 键，系统会弹出确认提示后再统一移除所有选中的图谱。</li>
+<li><strong>批量导出</strong>：在选中一幅或多幅图谱时点击 <strong>Save</strong> 按钮，会弹出目录选择框，并将每幅所选图谱分别导出为该目录中的独立 <code>.csv</code> 文件。</li>
 </ul>
 <h5 id="live-maps-tab-visualization-subpanels"><strong>实时图谱标签页可视化与子面板</strong><a class="headerlink" href="#live-maps-tab-visualization-subpanels" title="Permanent link">&para;</a></h5>
 <p><strong>实时图谱</strong>标签页位于底部标签栏的<strong>拟合结果</strong> (Fit Results) 与 <strong>MVA</strong> 之间，而<strong>更多</strong> (More) 标签页位于标签栏末尾。</p>
@@ -2299,6 +2304,7 @@
 <li>在确保<strong>峰</strong>切换按钮开启的前提下，直接在 <code>SpectraViewer</code> 中左键点击添加峰，并可通过鼠标拖动交互式调整峰的初始猜测参数。</li>
 <li>添加到图中的每个峰都会立即显示在 <strong><code>PeakTable</code></strong> 中。</li>
 <li>支持的峰型轮廓包括：<code>Lorentzian</code>、<code>Gaussian</code>、<code>PseudoVoigt</code>、<code>LorentzianAsym</code>、<code>GaussianAsym</code>、<code>Fano</code>、<code>DecaySingleExp</code> 和 <code>DecayBiExp</code>。</li>
+<li>使用 <code>Peaks</code> 分组中的<strong>峰位配置方案</strong> (Peak profile:) 下拉框可直接切换全局峰限制预设（如 Raman、PL (eV)、PL (nm)、XRD），或点击其旁的齿轮按钮直接跳转到<strong>拟合设置</strong> (Fit Settings) 中的<strong>全局峰限制</strong> (Global Peak Limits) 区域。</li>
 </ul>
 <h4 id="42-supported-peak-profiles"><strong>4.2. 支持的峰型轮廓</strong><a class="headerlink" href="#42-supported-peak-profiles" title="Permanent link">&para;</a></h4>
 <p><strong>SPECTROview</strong> 的 <code>VBF Engine</code> 为以下数学峰型轮廓提供了高度优化的实现：</p>
@@ -2582,10 +2588,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

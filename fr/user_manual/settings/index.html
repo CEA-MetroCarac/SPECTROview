@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -43,10 +43,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1863,7 +1863,7 @@
 </blockquote>
 <hr />
 <h3 id="1-dossier-de-travail-spectroview-et-preferences-onglet-general"><strong>1. Dossier de travail SPECTROview et préférences</strong> <em>(onglet General)</em><a class="headerlink" href="#1-dossier-de-travail-spectroview-et-preferences-onglet-general" title="Permanent link">&para;</a></h3>
-<p>Définissez un dossier racine unique pour l'ensemble des modèles, recettes, styles, historiques de discussion IA et sauvegardes de configuration de SPECTROview. Lors de sa définition, cinq sous-dossiers et un fichier de configuration portable y sont créés automatiquement :</p>
+<p>Définissez un dossier racine unique pour l'ensemble des modèles, profils de pics, recettes, styles, historiques de discussion IA et sauvegardes de configuration de SPECTROview. Lors de sa définition, six sous-dossiers et un fichier de configuration portable y sont créés automatiquement :</p>
 <table>
 <thead>
 <tr>
@@ -1875,6 +1875,10 @@
 <tr>
 <td><code>fit_model/</code></td>
 <td>Modèles d'ajustement personnalisés (JSON). <code>Fit Model Builder</code> scanne ce dossier et liste chaque modèle pour une réutilisation en un clic.</td>
+</tr>
+<tr>
+<td><code>peak_profile/</code></td>
+<td>Profils personnalisés de limites globales des pics (JSON) enregistrant <code>maxshift</code>, <code>minfwhm</code> et <code>maxfwhm</code> par technique.</td>
 </tr>
 <tr>
 <td><code>plot_recipe/</code></td>
@@ -1994,7 +1998,11 @@
 </blockquote>
 <hr />
 <h3 id="3-limites-globales-des-pics-onglet-fit-settings"><strong>3. Limites globales des pics</strong> <em>(onglet Fit Settings)</em><a class="headerlink" href="#3-limites-globales-des-pics-onglet-fit-settings" title="Permanent link">&para;</a></h3>
-<p>Ces paramètres définissent des <strong>conditions aux limites absolues</strong> appliquées globalement à tous les pics dans l'application. Lorsque vous ajoutez un pic à un modèle d'ajustement, ces limites initialisent automatiquement ses bornes de paramètres.</p>
+<p>Ces paramètres définissent des <strong>conditions aux limites absolues</strong> appliquées globalement à tous les pics dans l'application. Lorsque vous ajoutez un pic à un modèle d'ajustement, ces limites initialisent automatiquement ses bornes de paramètres. Vous pouvez ouvrir directement cette section depuis le groupe <code>Peaks</code> de <code>Fit Model Builder</code> via le bouton engrenage.</p>
+<ul>
+<li><strong>Peak Profile</strong> : Basculez entre les préréglages intégrés (<strong>Raman (cm⁻¹)</strong>, <strong>PL (eV)</strong>, <strong>PL (nm)</strong>, <strong>XRD (°)</strong>) ou vos propres profils personnalisés.</li>
+<li><strong>Enregistrer / Supprimer un profil</strong> : Cliquez sur l'icône d'enregistrement à côté du sélecteur <strong>Peak profile</strong> pour sauvegarder les valeurs actuelles (<code>Max peak shift</code>, <code>Min peak FWHM</code>, <code>Max peak FWHM</code>, <code>Default peak FWHM</code>) sous un nom personnalisé dans <code>&lt;Dossier de travail&gt;/peak_profile/</code>. Sélectionnez un profil personnalisé et cliquez sur la corbeille pour le supprimer. Modifier manuellement une limite bascule le sélecteur sur <strong>Custom</strong>.</li>
+</ul>
 <blockquote>
 <p><strong>Remarque</strong> : Vous pouvez cocher l'option « Limits » sous <code>PeakTable</code> pour afficher les bornes effectives de chaque pic.</p>
 </blockquote>
@@ -2011,26 +2019,32 @@
 <tr>
 <td><strong>Max Peak Shift</strong></td>
 <td>20</td>
-<td>0 – 100</td>
+<td>0 – 10 000</td>
 <td>Déplacement maximal autorisé pour le centre d'un pic (<code>x0</code>) par rapport à sa valeur initiale.<br><i>x</i><sub>0</sub> - maxshift &le; <i>x</i><sub>0</sub><sup>fitted</sup> &le; <i>x</i><sub>0</sub> + maxshift</td>
 </tr>
 <tr>
 <td><strong>Min Peak FWHM</strong></td>
 <td>0.1</td>
-<td>0.01 – 500</td>
+<td>0.0001 – 10 000</td>
 <td>Largeur à mi-hauteur minimale autorisée (<code>FWHM</code>). Empêche les pics de s'effondrer en fonctions de Dirac.</td>
 </tr>
 <tr>
 <td><strong>Max Peak FWHM</strong></td>
 <td>200</td>
-<td>1 – 1 000</td>
+<td>0.001 – 10 000</td>
 <td>Largeur à mi-hauteur maximale autorisée (<code>FWHM</code>). Empêche les pics de s'étaler en lignes de base plates.</td>
+</tr>
+<tr>
+<td><strong>Default Peak FWHM</strong></td>
+<td>5.0</td>
+<td>0.0001 – 10 000</td>
+<td><code>FWHM</code> initiale attribuée lors de l'ajout d'un pic par clic dans <code>SpectraViewer</code> (ex. <code>5.0</code> pour Raman, <code>0.05</code> pour PL (eV)).</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h3 id="4-parametres-ia-onglet-ai-settings"><strong>4. Paramètres IA</strong> <em>(onglet AI Settings)</em><a class="headerlink" href="#4-parametres-ia-onglet-ai-settings" title="Permanent link">&para;</a></h3>
-<p>L'onglet <strong>AI Settings</strong> configure l'<a href="../ai_agent/">agent conversationnel IA</a>. Rien n'y est obligatoire pour utiliser le reste de SPECTROview.</p>
+<p>L'onglet <strong>AI Settings</strong> configure à la fois le <strong>Chat IA intégré</strong> et le <strong>Serveur MCP local</strong> pour les harnais IA externes (voir <a href="../ai_agent/">Agent IA et MCP</a>). Rien n'y est obligatoire pour utiliser le reste de SPECTROview.</p>
 <h4 id="cles-api"><strong>Clés API</strong><a class="headerlink" href="#cles-api" title="Permanent link">&para;</a></h4>
 <p>Les champs correspondant à un point d'accès <strong>Custom</strong> (compatible OpenAI) sont affichés par défaut :</p>
 <table>
@@ -2094,7 +2108,7 @@ ajoutées par erreur à un dépôt Git.</p>
 </tr>
 </tbody>
 </table>
-<p>L'adresse d'écoute est strictement fixée sur localhost (<code>127.0.0.1</code>) ; le serveur n'est pas exposé sur le réseau local ni sur Internet. Laissez SPECTROview ouvert pendant que le client est connecté.</p>
+<p>L'adresse d'écoute est strictement fixée sur localhost (<code>127.0.0.1</code>) ; le serveur n'est pas exposé sur le réseau local ni sur Internet. Laissez SPECTROview ouvert pendant que le client est connecté. Voir <a href="../ai_agent/#3-connecting-external-ai-harnesses-mcp">Connecter des harnais IA externes (MCP)</a> pour des exemples de configuration prêts à l'emploi.</p>
 <hr />
 <h3 id="5-a-propos-et-environnement-onglet-about"><strong>5. À propos et environnement</strong> <em>(onglet About)</em><a class="headerlink" href="#5-a-propos-et-environnement-onglet-about" title="Permanent link">&para;</a></h3>
 <p>L'onglet <strong>About</strong> fournit des informations complètes d'exécution et de référence :</p>
@@ -2241,10 +2255,10 @@ ajoutées par erreur à un dépôt Git.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       

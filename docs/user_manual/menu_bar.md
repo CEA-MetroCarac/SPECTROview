@@ -9,7 +9,7 @@ A horizontal toolbar located at the top of the application provides quick access
 | ![Save](../user_manual_images/menu_bar/save.png) | **Save**: Saves the active workspace to a dedicated file (`.maps`, `.spectra`, or `.graphs`), allowing you to pause and resume your work effortlessly. |
 | ![Clear](../user_manual_images/menu_bar/clear.png) | **Clear**: Clears the currently active workspace, resetting loaded data, viewers, fitted peak models, fit results, and multivariate analysis state to start a fresh session. |
 | ![Calculation](../user_manual_images/menu_bar/quick_calculation.png) | **Calculators**: Opens the `Quick Calculators` tool (`Ctrl + Shift + C`, see below for details). |
-| ![AI Agent](../user_manual_images/menu_bar/ai_agent.png) | **SPECTROview AI Agent**: Opens the AI Chat Agent panel (`Ctrl + Shift + A`) to query, filter, and plot your data in natural language. See the "AI Chat Agent" section. |
+| ![AI Agent](../user_manual_images/menu_bar/ai_agent.png) | **SPECTROview AI Agent**: Opens the Integrated AI Chat panel (`Ctrl + Shift + A`) to inspect, fit, analyze, and plot data across **Spectra**, **Maps**, and **Graphs** in natural language. See the [AI Agent & MCP](ai_agent.md) guide. |
 | ![Settings](../user_manual_images/menu_bar/settings.png) | **Settings**: Opens the `Settings Panel` (`Ctrl + Shift + S`, see below for details). |
 | ![Check for updates](../user_manual_images/menu_bar/check_update.png) | **Check for updates**: Manually checks the GitHub Releases page for a newer version. |
 | ![Theme](../user_manual_images/menu_bar/theme.png) | **Theme**: Opens a dropdown to choose the interface theme — **Modern Dark**, **Modern Gray**, **Modern Light**, **Classic Dark**, or **Classic Light**. |

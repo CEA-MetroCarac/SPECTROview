@@ -104,7 +104,7 @@ Diese Parameter legen **absolute Randbedingungen** fest, die anwendungsweit für
 
 ### **4. KI-Einstellungen** *(Tab KI-Einstellungen)* { #4-ai-settings-ai-settings-tab }
 
-Der Tab **KI-Einstellungen** konfiguriert den [KI-Chat-Agenten](ai_agent.md). Für die Nutzung der übrigen Funktionen von SPECTROview ist hier keine Eingabe erforderlich.
+Der Tab **KI-Einstellungen** konfiguriert sowohl den **integrierten KI-Chat** als auch den **lokalen MCP-Server** für externe KI-Harnesses (siehe [KI-Agent & MCP](ai_agent.md)). Für die Nutzung der übrigen Funktionen von SPECTROview ist hier keine Eingabe erforderlich.
 
 #### **API-Schlüssel** { #api-keys }
 
@@ -138,7 +138,7 @@ Aktivieren Sie diese Option nur, wenn ein vertrauenswürdiger MCP-Client auf dem
 | **Lokalen Model-Context-Protocol-(MCP)-Endpunkt aktivieren** (Enable local MCP endpoint) | Aus | Startet oder stoppt den integrierten MCP-Server. |
 | **Port** | 8765 | Lokaler Streamable-HTTP-Port (1024–65535). Wählen Sie einen anderen Port, falls dieser belegt ist. |
 
-Die Bind-Adresse ist fest auf Localhost (`127.0.0.1`) eingestellt; der Server wird weder im lokalen Netzwerk noch im Internet freigegeben. Lassen Sie SPECTROview geöffnet, solange der Client verbunden ist.
+Die Bind-Adresse ist fest auf Localhost (`127.0.0.1`) eingestellt; der Server wird weder im lokalen Netzwerk noch im Internet freigegeben. Lassen Sie SPECTROview geöffnet, solange der Client verbunden ist. Konfigurationsbeispiele finden Sie unter [Externe KI-Harnesses verbinden (MCP)](ai_agent.md#3-connecting-external-ai-harnesses-mcp).
 
 ---
 

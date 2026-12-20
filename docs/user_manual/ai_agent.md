@@ -1,245 +1,267 @@
-## **AI Chat Agent**
+## **AI Agent & MCP Integration**
 
-The **SPECTROview AI Agent** is a built-in AI assistant that lets you query, filter, visualize, and modify your data using plain natural language — no coding required.
+SPECTROview includes a complete, **optional** AI layer that lets you drive every workspace — **Spectra**, **Maps**, and **Graphs** — through natural language instead of manual clicking or custom scripting.
 
-> The AI Chat Agent is **optional**. SPECTROview works fully without it. You only need to set it up if you want to use AI-powered features.
+Two unified interfaces expose the exact same **71 Desktop MCP tools**, **10 read-only resources**, and **3 workflow prompts**:
+
+1. **Integrated AI Chat** — a built-in side panel inside SPECTROview (`Ctrl + Shift + A`) connected to your choice of local (Ollama) or cloud LLM provider.
+2. **External AI Harnesses (Local MCP Server)** — a localhost [Model Context Protocol (MCP)](https://modelcontextprotocol.io) endpoint (`http://127.0.0.1:8765/mcp`) that lets external AI clients and coding agents control a live SPECTROview desktop session.
+
+!!! note "Optional Feature"
+    Both the Integrated AI Chat and the Local MCP Server are completely optional. SPECTROview works identically without configuring any LLM provider or starting the MCP endpoint.
+
+```mermaid
+flowchart LR
+    CHAT["Integrated AI Chat<br/>(Ctrl+Shift+A · Ollama / Cloud LLMs)"] --> MCP["Unified Desktop MCP Catalog<br/>(71 tools · 10 resources · 3 prompts)"]
+    EXT["External AI Harnesses<br/>(Claude · Cursor · VS Code · Antigravity)"] --> MCP
+    MCP --> SPEC["Spectra Workspace<br/>(load, preprocess, fit)"]
+    MCP --> MAPS["Maps Workspace<br/>(2D/wafer maps, VBF batch fit, heatmaps)"]
+    MCP --> GRAPHS["Graphs Workspace<br/>(9 plot styles, styling, export)"]
+```
+
+| Aspect | Integrated AI Chat | External AI Harnesses (MCP) |
+|---|---|---|
+| **Where it runs** | Inside SPECTROview (docked right-hand panel) | Any external MCP-compatible client or IDE |
+| **Setup** | Select provider/model (and API key for cloud) | Toggle **Enable local MCP endpoint** in Settings |
+| **LLM choice** | Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom | Managed by your external AI harness |
+| **Workspace access** | Spectra, Maps, and Graphs (71 tools + `get_context`) | Spectra, Maps, and Graphs (71 tools, 10 resources, 3 prompts) |
+| **Best for** | Interactive everyday analysis without leaving SPECTROview | Automated multi-file workflows, coding agents, external tool chains |
 
 <div align="center">
   <img src="../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
-  <em>Talk to SPECTROview in plain language to filter data and create or customize plots.</em>
+  <em>Use natural language in SPECTROview to inspect spectra, run batch fits, analyze results, and build or customize publication-ready graphs.</em>
 </div>
 
 ---
 
-### **1. Opening the AI Chat Agent**
+### **1. Capabilities Across All Workspaces**
 
-You can toggle the embedded AI Chat panel in two ways:
+Because both the Integrated AI Chat and external MCP clients call SPECTROview's native engines directly (no duplicated algorithms and no manual CSV/Excel round-trips), AI agents can execute complete scientific workflows end to end:
 
-- Click the **AI Chat Agent** button on the right side of the top menu bar (placed right before **Check for updates**).
-- Use the keyboard shortcut **`Ctrl + Shift + A`**.
+| Domain | What the AI Agent Can Do |
+|---|---|
+| **Application, Datasets & Workspaces** | Load spectra, 2D/wafer maps, DataFrames, and native archives (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`, `.spectra`/`.maps`/`.graphs`, `.xlsx`/`.xls`); inspect shapes, ranges, metadata, and active selections; switch workspaces; include/exclude spectra; extract spatial ROIs from Maps to Spectra; save workspaces; export spectra and result tables. |
+| **Spectral Preprocessing** | Crop spectral ranges; normalize spectra; calibrate the X axis using the Si reference peak (`520.7 cm⁻¹`); configure and subtract all **7 baseline modes** (`arpls`, `airpls`, `asls`, `modpoly`, `sonneveld_vesser`, `Linear` with automatic endpoint anchoring, and `Polynomial`); reset preprocessing cleanly. |
+| **Peak Detection & VBF Fitting** | Run windowed peak detection (`xmin`/`xmax`) with baseline, noise, and SNR estimates so strong substrate peaks or spikes do not drown out weak signals; configure all **8 VBF peak/decay models** (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `GaussianAsym`, `LorentzianAsym`, `Fano`, `DecaySingleExp`, `DecayBiExp`); load/save reusable JSON fit templates; run single-spectrum or multi-wafer batch fitting (`run_batch_fit_workflow` subtracts baselines by default and returns compact parameter summaries plus `fit_quality` diagnostics); compute derived columns; transfer results **in-memory** directly to **Graphs**. |
+| **Data Analysis, MVA & Spatial Tools** | Query and filter DataFrames; compute descriptive statistics, quantiles, group comparisons, and Pearson/Spearman correlations; run native **PCA** and **NMF**; compute 8 spectral band metrics and intensity ratios; build **per-wafer isolated** 2D heatmaps with `Zone`/`Quadrant` statistics; extract spatial line profiles; invoke all 4 spectroscopy calculators (`spot_size`, `penetration_depth`, `absolute_units`, `raman_shift`). |
+| **Native Graphs Workspace & Export** | Create and edit graphs in all **9 native plot styles** (`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`); customize every mutable `MGraph` property (`other_properties`), axis scale/limit, annotation, inset, broken axis, and palette; apply style templates and plot recipes; undo/redo; export publication figures (`PNG`, `TIFF`, `SVG`, `PDF`, `EPS` with DPI 72–1200, transparency, theme override, and journal presets); compose multi-panel figures with shared axes and panel labels. |
 
-The panel is embedded directly on the far right side of the main GUI, next to the workspace tab widget (Spectra, Maps, Graphs). You can drag the splitter handle to adjust its width freely, or click the close button (`✕`) in the panel header to hide it and give full width back to the workspaces.
+!!! tip "No Graphs DataFrame Required to Start"
+    You do **not** need to fit spectra manually or export CSV/Excel before asking the AI to analyze them. If spectra or wafer maps are loaded in **Spectra** or **Maps**, the agent inspects them directly, runs VBF fitting, collects the results in-memory into **Graphs**, analyzes them, and generates native plots automatically.
 
 ---
 
-### **2. Supported Providers**
+### **2. Integrated AI Chat**
 
-The AI Agent supports multiple LLM backends out of the box — no extra packages to install:
+The **Integrated AI Chat** docks on the right side of the main window next to your **Spectra**, **Maps**, and **Graphs** workspaces.
+
+#### **Opening the Panel**
+
+- Click the **AI Chat Agent** button on the right side of the top menu bar (just before **Check for updates**).
+- Or press **`Ctrl + Shift + A`**.
+
+Drag the splitter handle to resize the panel, or click **`✕`** in the header bar to hide it and reclaim full workspace width.
+
+#### **Supported LLM Providers**
 
 | Provider | Description | Requires |
-|----------|-------------|----------|
-| **Ollama (local)** | Fully local, no internet, no API key | [Ollama](https://ollama.com) installed and running |
-| **OpenAI** | GPT-4o, GPT-4o-mini, etc. | API key |
-| **DeepSeek** | Cost-effective, high-quality reasoning | DeepSeek API key |
+|---|---|---|
+| **Ollama (local)** | Fully local, private, offline, no API key | [Ollama](https://ollama.com) installed and running |
+| **OpenAI** | GPT-4o, GPT-4o-mini, and compatible models | OpenAI API key |
+| **DeepSeek** | Fast, cost-effective reasoning and tool calling | DeepSeek API key |
 | **Gemini** | Google Gemini models | Gemini API key |
 | **Mistral** | Mistral AI models | Mistral API key |
 | **Anthropic** | Claude models | Anthropic API key |
-| **Custom** | Any OpenAI-compatible endpoint (e.g. an internal/institutional server) | Base URL + API key |
+| **Custom** | Any OpenAI-compatible endpoint (internal or lab server) | Base URL + API key |
 
-> **Note:** DeepSeek, Gemini, and other OpenAI-compatible providers all use the `openai` Python package as a generic networking client. You are **not** sending data to OpenAI — only the package is reused as a universal API tool.
+!!! note "Privacy & Credential Storage"
+    Cloud providers such as DeepSeek, Gemini, and Mistral reuse the `openai` Python package strictly as a generic HTTP client — your data is sent only to the provider you select. API keys are stored in your operating system's per-user settings store (never inside project folders or `config.json`).
 
----
+#### **Configuring a Provider and Model**
 
-### **3. Configuring a Provider and Model**
+1. In the **Chat Composer** toolbar at the bottom of the panel, pick a provider from the dropdown (`Ollama (local)`, `OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, or `Custom`).
+2. For cloud or custom endpoints, open **Settings** (`Ctrl + Shift + S` → **AI Settings** tab, see [Settings](settings.md#4-ai-settings-ai-settings-tab)):
 
-1. Inside the **Chat Composer** at the bottom of the panel, select an **AI Provider** from the dropdown (`Ollama (local)`, `OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, or `Custom`).
-2. For cloud providers, configure your **API key** in the **Settings** dialog (`Ctrl + Shift + S` → **AI Settings** tab):
-   - The **Custom** provider's **Custom API Key**, **Base URL**, and **Model Name(s)** fields are shown by default.
-   - Other cloud provider keys are organized under the collapsed **▸ Other cloud providers** section.
-   - Use the **Test Connection** button directly in the **AI Settings** tab to verify authentication, host connectivity, and model availability with immediate visual feedback (`✓ Connection successful` or detailed error messages).
-3. Choose a **Model** from the editable model dropdown right next to the provider in the composer toolbar. If your model is not listed, you can type its identifier directly.
-4. Click the **⟳ refresh** button next to the model dropdown to refresh available models.
+   - **Custom** fields (**Custom API Key**, **Base URL**, **Model Name(s)**, and **Display Label**) are shown directly.
+   - Built-in cloud providers are grouped under **▸ Other cloud providers**.
+   - Click **Test Connection** to verify reachability, credentials, and model access before saving.
 
-> **Model Name & Label:** Some endpoints (custom ones especially) do not expose a model-listing API. Enter the model names you use in **Settings** → **AI Settings** tab → **Model Name(s)** as a comma-separated list (e.g. `model-a, model-b`). You can also specify a custom **Display Label** (e.g. `ABC` or `Lab Model`) so that your endpoint appears by name in the composer's provider dropdown instead of generic `Custom`. Settings changes are applied immediately to any open chat panel.
+3. Select a **Model** from the editable dropdown next to the provider (or type any model ID directly).
+4. Click the **⟳ refresh** button to reload available models from the endpoint.
 
----
+> **Tip for Custom Endpoints:** If an internal server does not expose a model-listing API, enter a comma-separated list under **Settings → AI Settings → Model Name(s)** (for example `model-a, model-b`) and set a friendly **Display Label** so it appears by name in the composer. Output token limits (`max_tokens`) are clamped automatically per provider/model to prevent HTTP 400 errors.
 
-### **4. Automatic Small-Model Optimization**
+#### **Interface, History & Voice Dictation**
 
-Small local models (roughly under ~10 billion parameters — such as `qwen2.5:7b`, `gemma2:2b`, `phi3:mini`) are noticeably more sensitive to long system prompts. SPECTROview automatically inspects the parameter size of local Ollama models and activates a compact prompt tier, a targeted conversation window, and tuned generation parameters.
+- **Top Header Bar**: Editable **Conversation Title** plus **Chat History**, **New Chat**, **Clear Chat**, and **Close Panel (`✕`)**.
+- **Color-Coded Message Thread**: 🔵 **Blue** (Your messages), 🟢 **Green** (AI replies with Markdown, tables, and equations), 🔴 **Red** (Error messages, also preserved in saved logs without erasing partial progress). Each bubble displays its timestamp (`YY-MM-DD HH:MM`), **📋 Copy**, and **↩ Reply** (on AI messages).
+- **Embedded Composer Card**: Auto-expanding multi-line input (`Enter` to send, `Shift + Enter` for a newline) with provider/model selectors, refresh button, optional voice dictation microphone (**🎤**), and **Send ▶ / Stop ■**.
+- **Conversation History Dialog**: Real-time title search, **PINNED** section plus chronological groups (**TODAY**, **YESTERDAY**, **THIS WEEK**, **OLDER**), exact timestamps and message counts, pin/rename/duplicate/delete actions, and a safe **Delete All** that keeps pinned conversations.
 
----
+Voice dictation is optional and requires:
 
-### **5. Modern Chat Composer & Interface Overview**
-
-The chat interface features an intuitive, unified layout:
-
-- **Top Header Bar**: A clean, single-row header bar containing the editable **Conversation Title** on the left (takes available width) and quick-action icon buttons on the right: **Chat History**, **New Chat**, **Clear Chat**, and **Close Panel (`✕`)**.
-- **Conversation Thread**: Displays color-coded message cards (User, AI replies with formatted Markdown/tables/equations, and error alerts).
-- **Embedded Composer Card**: A rounded composer box at the bottom containing:
-  - An auto-expanding multi-line text input (press `Enter` to send, `Shift + Enter` for new lines).
-  - An embedded bottom toolbar hosting the **AI Provider selector**, **Model selector**, **Refresh button**, **Voice dictation mic (`🎤`)**, and **Send ▶ / Stop ■ button**.
-
-#### **Conversation History Dialog**
-Clicking the **Chat History** icon button opens a management dialog inspired by PLUME:
-
-- **Search filter**: Real-time text search across conversation titles.
-- **Section organization**: Pinned conversations are organized at the top under a **PINNED** section; others are grouped chronologically (**TODAY**, **YESTERDAY**, **THIS WEEK**, **OLDER**).
-- **Exact Timestamps & Message Counts**: Each conversation card displays precise timestamping (`YYYY-MM-DD HH:MM:SS`) and message counts.
-- **Actions**: Pin/Unpin, Rename, Duplicate, and Delete conversations via dedicated row action buttons or right-click context menu.
-- **Safe Delete All**: The **Delete All** button cleans up unpinned conversations while safely keeping pinned items.
-
-The chat panel shows messages in chronological order with clear color-coded bubbles:
-
-- 🔵 **Blue bubble** — Your messages (User)
-- 🟢 **Green bubble** — AI Agent replies
-- 🔴 **Red bubble** — Error messages
-
-Each bubble shows the **timestamp** (`YY-MM-DD HH:MM`) and action buttons:
-
-- **📋 Copy** — Copy the message text to clipboard
-- **↩ Reply** (AI messages only) — Reply specifically to that AI message
-
-#### 🎤 Voice Dictation (Optional)
-
-You can use the microphone button in the input bar to dictate your queries instead of typing them. This feature requires optional dependencies:
 ```bash
 pip install SpeechRecognition pyaudio
 ```
-If these are not installed, the microphone button will still appear but will show an error message when clicked instructing you to install them.
+
+#### **Autonomous Execution & Small-Model Optimization**
+
+- **Multi-Step Scientific Agent Loop**: Runs up to **20 chained tool turns** per request when attached to the live desktop application, automatically seeing datasets, fits, and graphs created during earlier steps of the same turn.
+- **Smart Context Management**: Always injects live workspace context (active workspace, active map and `map_type`, loaded spectra/maps with X ranges, spatial bounds, and fit counts, plus DataFrame column schemas and open Graph IDs). During long workflows, older bulky tool arrays/rows are compacted automatically before being sent to the LLM while your saved on-disk JSON conversation log stays lossless.
+- **Scientific Discipline**: When a sample material is omitted, the agent inspects the spectrum and candidate peaks first, separates observed facts from hypotheses, and asks one targeted clarification question instead of blindly fitting an assumed model.
+- **Automatic Small-Model Optimization**: For local Ollama models under roughly 10B parameters (such as `qwen2.5-coder:7b` or `gemma3:4b`), SPECTROview automatically switches to a compact prompt tier and tuned context budget.
 
 ---
 
-### **6. What the AI Agent Can Do**
+### **3. Connecting External AI Harnesses (MCP)** { #3-connecting-external-ai-harnesses-mcp }
 
-The AI Agent shares the complete Desktop MCP tool catalog (**71 tools**, **10 resources**, and **3 workflow prompts**) with full awareness of your Spectra, Maps, and Graphs workspaces. It can:
+Enable the **Local MCP Server** to connect any external MCP-capable AI agent, IDE, or automation script to your currently running SPECTROview desktop session over **Streamable HTTP**.
 
-- **Load & manage spectroscopic datasets**: Import spectra and 2D/wafer maps (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`), inspect metadata, and manage selections across workspaces
-- **Preprocess & fit spectra (VBF)**: Crop, normalize, subtract baselines (`arpls`, `Linear`, `Polynomial`, `Gaussian`), detect peaks, configure peak models (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `Fano`, etc.), run single-spectrum or batch hyperspectral map fitting, and send fit results to Graphs
-- **Filter, analyze & run MVA**: Filter DataFrames, compute descriptive statistics and correlations, run PCA/NMF, extract spatial map heatmaps and line profiles, and invoke spectroscopy calculators (e.g. Raman strain, unit conversions)
-- **Create, customize & export publication graphs**: Generate any of the 9 native Graph workspace plot styles (`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`), customize every `MGraph` setting or style template, export single graphs (`PNG`, `SVG`, `PDF`, `TIFF`, `EPS`), and compose multi-panel publication figures
-- **Manage & delete graphs**: Duplicate, undo/redo, focus, or remove specific or all open graphs
-- **Answer questions**: Explain column contents, fitted parameters, and suggest analysis steps
+#### **Step 1: Enable the Local MCP Server**
 
-The agent always knows your DataFrame names and every column name and type. It
-looks up the rest — example values from a column, or a graph's exact current
-settings — only when a question needs them, so ordinary requests stay fast.
+1. Open **Settings** (`Ctrl + Shift + S`) and select the **AI Settings** tab.
+2. Under **Local MCP Server**, toggle **Enable local MCP endpoint** on.
+3. Keep the default port **`8765`** (or pick another free port in `1024–65535`).
+4. Click **Save** — the endpoint starts immediately at:
+
+```text
+http://127.0.0.1:8765/mcp
+```
+
+Keep SPECTROview open while your external AI harness is connected.
+
+#### **Step 2: Configure Your External AI Client**
+
+Add SPECTROview's Streamable HTTP endpoint to your client configuration (adjust the port if you changed it in Settings):
+
+=== "Claude Code"
+
+    ```bash
+    claude mcp add --transport http spectroview http://127.0.0.1:8765/mcp
+    ```
+
+=== "Claude Desktop / Antigravity / Cursor"
+
+    ```json
+    {
+      "mcpServers": {
+        "spectroview": {
+          "url": "http://127.0.0.1:8765/mcp"
+        }
+      }
+    }
+    ```
+
+=== "VS Code (MCP)"
+
+    ```json
+    {
+      "servers": {
+        "spectroview": {
+          "type": "http",
+          "url": "http://127.0.0.1:8765/mcp"
+        }
+      }
+    }
+    ```
+
+=== "Generic Streamable HTTP"
+
+    ```text
+    Transport: Streamable HTTP
+    URL:       http://127.0.0.1:8765/mcp
+    Host:      127.0.0.1 or localhost only
+    ```
+
+#### **What External AI Harnesses Receive**
+
+- **71 typed tools** returning predictable JSON envelopes (`{"ok": true, "result": ...}` or `{"ok": false, "error": {"code": "...", "message": "..."}}`).
+- **10 read-only resources** (`spectroview://application/state`, `workspace/current`, `datasets`, `dataframes/detail`, `graphs/detail`, `graphs/current`, `fit/current`, `fit/results`, `capabilities`, `styles_and_recipes`).
+- **3 reusable workflow prompts**: `spectrum_fitting_workflow`, `hyperspectral_map_workflow`, and `publication_plotting_workflow`.
+
+For complete tool-by-tool schemas, envelopes, thread-safety details, and developer extension instructions, see [Developer Guide — Local MCP Server](../developer/mcp_server.md).
+
+!!! warning "Local Security & Safety Guardrails"
+    - The MCP server binds strictly to **`127.0.0.1`** — it is never exposed to your LAN or the internet.
+    - Every tool carries explicit MCP `ToolAnnotations` distinguishing read-only calls, state updates, destructive operations, and filesystem writes.
+    - File-writing tools (`export_results`, `export_spectral_data`, `export_graph`, `compose_multipanel_figure`, `save_workspace`, `save_fit_model_template`, `convert_renishaw_map`) never create parent folders implicitly and refuse to overwrite existing files unless `overwrite=true` is supplied explicitly.
 
 ---
 
-### **7. Prompt Examples**
+### **4. End-to-End Scientific Workflow Examples**
 
-#### 🚀 Complex / Combined Prompts
+These natural-language prompts work seamlessly in both the **Integrated AI Chat** and connected **external AI harnesses**.
 
-The real strength of the agent is handling rich, multi-step requests in a
-**single message** — analyze the data, create several graphs, and fine-tune
-their appearance all at once.
+#### **Multi-Wafer Hyperspectral Fitting, Analysis & Graphing**
 
-**Analyze, then plot:**
-```
-Compute the mean and std of center_Si per Zone, then create a bar plot of the
-per-Zone mean with error bars from the std, sorted from highest to lowest.
-```
-```
-Find the wafer with the highest average FWHM_Si, filter to just that wafer, and
-plot a wafer map of its FWHM_Si.
-```
+> Analyze all currently loaded MoS₂ Raman hyperspectral datasets across the different wafers. Identify the E¹₂g and A₁g Raman modes, configure appropriate fitting models, perform batch fitting across all available spectra, collect and compare the best-fit parameters, analyze their statistical and spatial distributions, and generate comparison graphs (wafer maps, box plots, point plots grouped by Zone, correlation scatter, and R² histogram) using SPECTROview's native Graph workspace.
 
-**Multiple graphs in one prompt:**
-```
-Create three graphs: a scatter of Slot vs center_Si colored by Zone, a box plot
-of center_Si grouped by Zone, and a histogram of center_Si with 40 bins.
-```
-```
-For each of FWHM_Si, center_Si and intensity_Si, plot a point plot vs Slot
-colored by wafer.
-```
+#### **Single-Spectrum Fitting & Diagnostics**
 
-**Plot and customize in the same request:**
-```
-Make a scatter plot of Slot vs center_Si colored by Zone, set the title to
-"Si peak position", label the Y-axis "Raman shift (cm⁻¹)", set the Y range to
-[520, 522], use the viridis palette, and turn on the grid.
-```
-```
-Plot FWHM_Si vs temperature as a trendline, filter to Zone == "center", move the
-legend to the upper right, and use a log scale on the X-axis.
-```
+> Detect the main Raman peaks between 330 and 490 cm⁻¹ in the active spectrum, configure a Linear baseline and Lorentzian peaks, run the fit, and report peak centers, FWHM, areas, R², and any poor-fit warnings.
 
-**Everything together:**
-```
-Filter the data to R_squared > 0.95, then create a scatter plot and a box plot
-of center_Si vs Zone side by side, colored by wafer, both with the title
-"High-quality fits only" and the grid enabled.
-```
+#### **Unknown-Material Guided Inspection**
+
+> Inspect all currently loaded spectra, list the strongest detected peaks and spectral ranges, separate what you observe from possible material hypotheses, and ask me to confirm the material and fit window before running any batch fit.
+
+#### **Multivariate Analysis (PCA / NMF) & Spatial Profiles**
+
+> Run PCA with 3 components on the active wafer map and send the scores to Graphs, then extract a horizontal line profile across Y = 0 for the main peak position and plot it.
+
+#### **Graphs Workspace: Multi-Plot, Styling & Publication Export**
+
+> Filter the fit results to R2 > 0.95, then create a scatter plot and a box plot of center_Si vs Zone colored by wafer, both with grid enabled.
+
+> Update graph 2 to use the viridis palette, set the Y-axis range to [520, 522], label the Y-axis "Raman shift (cm⁻¹)", and export graphs 1 and 2 as a combined multi-panel PDF figure.
+
+#### **Multi-Turn Follow-Up Memory**
+
+Both the Integrated AI Chat and MCP sessions retain live workspace state across turns:
+
+> **You:** Show rows where fwhm_Si > 5 and R2 > 0.95.
+>
+> **AI:** Found 42 matching rows...
+>
+> **You:** Now create a scatter plot of Slot vs center_Si for those rows, and also add a histogram of fwhm_Si.
+
+Chat history is preserved when loading new files or switching datasets — it only resets when you click **New Chat**.
 
 ---
 
-#### 🧩 Simple / Single-Action Prompts
+### **5. Tips, Best Practices & Troubleshooting**
 
-Good starting points that each do one thing — filter, summarize, plot, tweak, or
-ask. Combine them freely into the complex prompts above.
+#### **Best Practices**
 
-```
-Show rows where FWHM_Si > 5 and R_squared > 0.95
-```
-```
-Give me statistics for center_Si and FWHM_Si by Zone
-```
-```
-Create a scatter plot of Slot vs center_Si colored by Zone
-```
-```
-Plot a wafer map of fwhm_Si for Slot 11
-```
-*(Note: Wafer and 2Dmap plots require your dataset to have spatial X and Y coordinate columns).*
-```
-Set the Y-axis range of graph 3 to [3.5, 4.2] and use the viridis palette
-```
-```
-Delete graph 3
-```
-```
-What columns are available in my data?
-```
+- **State the material or spectral window when known** — this helps the agent target the right `detect_peaks(xmin=..., xmax=...)` window immediately, avoiding interference from intense substrate peaks or spikes.
+- **Use exact column names and Graph IDs** — the agent sees your live schema, and using exact names/IDs eliminates ambiguity.
+- **Using a smaller local Ollama model?** — keep requests to one or two actions per prompt, prefer models documented for tool/function calling, and ensure sufficient context (`num_ctx`) for the full tool catalog.
+- **Keep SPECTROview open for external MCP clients** — external harnesses connect to the live desktop session rather than launching a headless copy.
 
----
+#### **Troubleshooting: Integrated AI Chat ("Connection error.")**
 
-### **8. Conversation History**
+If a cloud or custom provider displays **"Connection error."**, SPECTROview could not reach the server at all (wrong API keys or model names report different errors). Check:
 
-The AI Agent **remembers your conversation** across multiple turns:
+- **Base URL**: For a **Custom** endpoint, provide the OpenAI-compatible root URL (for example `https://host/v1` or `https://host/openai/`), **not** the full `.../chat/completions` path.
+- **Corporate / private CA certificates**: SPECTROview automatically trusts your OS certificate store via `truststore`. If an internal server still fails with `CERTIFICATE_VERIFY_FAILED`, set the **`SSL_CERT_FILE`** environment variable to your organization's `.pem` CA bundle before launching.
+- **Network / VPN**: Internal endpoints require corporate network or VPN access.
 
-```
-User: Show rows where FWHM > 5
-AI:   Found 42 rows...
+#### **Troubleshooting: External MCP Server**
 
-User: Now create a scatter plot of Slot vs center_Si for those rows
-AI:   (creates scatter plot with FWHM > 5 filter applied)
-```
-
-- The chat history is **preserved** when you load new files or switch datasets — it only resets when you click **➕ New Chat**.
-- Past conversations are automatically saved and can be reopened from the **History** panel (📋 button).
-- Use **↩ Reply** on any AI message to specifically respond to that turn.
+| Symptom | Cause & Fix |
+|---|---|
+| **Connection refused** | Enable **Local MCP Server → Enable local MCP endpoint** in **Settings → AI Settings**, click **Save**, and keep SPECTROview open. |
+| **HTTP 421 Misdirected Request** | Connect using `http://127.0.0.1:<port>/mcp` or `http://localhost:<port>/mcp` (not a LAN IP or custom hostname). |
+| **`APPLICATION_NOT_READY`** | SPECTROview is still starting up or shutting down; retry once the main window is ready. |
+| **`MAIN_THREAD_TIMEOUT`** | A modal dialog (such as a file picker or confirmation box) is blocking the Qt event loop; close it and retry. |
+| **`OVERWRITE_REQUIRED`** | The target export file already exists; pass `overwrite=true` explicitly or choose a new path. |
 
 ---
 
-### **9. Tips & Best Practices**
-
-- **Be specific about column names** — the AI knows your column names, but using the exact name avoids confusion.
-- **Reference graph IDs** — when modifying or deleting graphs, check the graph ID shown in its title bar.
-- **Start simple** — ask for a basic plot first, then refine it in follow-up messages.
-- **Multiple plots at once** — request several styles in one prompt: *"Create a box and scatter plot of X vs Y"*.
-- **Check the status bar** — a 🔴 red indicator means the connection is not working. Check your API key in Settings or verify Ollama is running.
-- **Struggling local model?** — see [section 4](#4-automatic-small-model-optimization), keep requests to one or two plots per message, and prefer models that are explicitly documented as supporting tool/function calling.
-
----
-
-### **10. Troubleshooting a "Connection error."**
-
-If a cloud/custom provider replies with **"Connection error."**, the app couldn't establish the network connection at all (it is *not* a wrong model name or an expired key — those report differently). Common causes:
-
-- **Wrong Base URL** — for a **Custom** provider, double-check the **Base URL** in Settings. It must be the endpoint's OpenAI-compatible root (e.g. `https://host/v1` or `https://host/openai/`), **not** the full `.../chat/completions` path.
-- **Corporate / internal endpoint with a private certificate** — an on-premise endpoint (e.g. `https://…intra.company…/`) is often secured by a company certificate authority that Python doesn't trust by default, producing a hidden *certificate verify failed* error. SPECTROview handles this automatically by trusting your **operating system's certificate store** (via the `truststore` package, installed by default). If it still fails, point the app at your organization's certificate bundle by setting the environment variable **`SSL_CERT_FILE`** to your `.pem` file (e.g. `chain_bundle.pem`) before launching.
-- **Off the network / VPN** — an internal endpoint is only reachable from the corporate network or VPN.
-
-The error card now shows the underlying cause (e.g. `CERTIFICATE_VERIFY_FAILED`, `getaddrinfo failed`) beneath the summary, which tells you which of the above applies.
-
----
-
-### **11. Keyboard Shortcuts**
+### **6. Keyboard Shortcuts**
 
 | Shortcut | Action |
-|----------|--------|
-| `Ctrl + Shift + A` | Open AI Chat Agent |
-| `Enter` | Send message |
-| `Shift + Enter` | New line in input box |
+|---|---|
+| `Ctrl + Shift + A` | Toggle Integrated AI Chat panel |
+| `Ctrl + Shift + S` | Open Settings (**AI Settings** & **Local MCP Server**) |
+| `Enter` | Send message in Chat Composer |
+| `Shift + Enter` | Insert newline in Chat Composer |

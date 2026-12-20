@@ -57,11 +57,11 @@ hide:
 
     Espace dédié pour générer rapidement des graphiques prêts pour la publication, ainsi que des cartes thermiques 2D pour les séries spectrales.
 
--   :material-robot-happy-outline: __Agent conversationnel IA__
+-   :material-robot-happy-outline: __Agent IA et intégration MCP__
 
     ---
 
-    Dialoguez avec SPECTROview en langage naturel pour filtrer vos données, lancer des analyses et créer ou personnaliser plusieurs graphiques — propulsé par votre propre LLM local (Ollama) ou cloud.
+    Pilotez **Spectra**, **Maps** et **Graphs** en langage naturel via le Chat IA intégré (Ollama local ou LLM cloud) ou connectez des harnais IA externes au serveur MCP local (71 outils, 10 ressources, 3 invites).
 
 </div>
 
@@ -93,9 +93,9 @@ hide:
     ![Démonstration de tracé et de visualisation](assets/graphs.gif){ loading=lazy width="90%" }
     </div>
 
-=== ":material-robot-happy-outline: Agent conversationnel IA"
+=== ":material-robot-happy-outline: Agent IA et MCP"
 
-    <p align="center">Dialoguez avec SPECTROview en langage naturel pour filtrer les données et créer ou personnaliser des graphiques.</p>
+    <p align="center">Pilotez Spectra, Maps et Graphs en langage naturel via le Chat IA intégré ou des harnais MCP externes.</p>
 
     <div align="center" markdown>
     ![Démonstration de l'agent IA](assets/ai_agent.gif){ loading=lazy width="90%" }
@@ -112,6 +112,9 @@ hide:
 
 -   [:material-account-hard-hat: **Manuel utilisateur**](user_manual/index.md)
     <br> Guides étape par étape couvrant toutes les fonctionnalités, du chargement des données jusqu'à l'ajustement et la visualisation avancés.
+
+-   [:material-robot-happy-outline: **Agent IA et MCP**](user_manual/ai_agent.md)
+    <br> Pilotez chaque espace de travail via le Chat IA intégré (LLM locaux ou cloud) ou connectez des harnais IA externes au serveur MCP local.
 
 -   [:material-code-tags: **Guide développeur**](developer/index.md)
     <br> Vue d'ensemble de l'architecture, fonctionnement interne du pipeline de données et recommandations pour les contributeurs.

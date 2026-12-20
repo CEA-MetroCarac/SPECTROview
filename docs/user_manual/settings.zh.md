@@ -104,7 +104,7 @@
 
 ### **4. AI 设置** *(AI 设置标签页)* { #4-ai-settings-ai-settings-tab }
 
-**AI 设置**标签页用于配置 [AI 智能体](ai_agent.md)。此处的配置并非必需，不设置也不影响 SPECTROview 其他功能的正常使用。
+**AI 设置**标签页同时用于配置**内置 AI 对话**与供外部 AI 宿主连接的**本地 MCP 服务器**（详见 [AI 智能体与 MCP](ai_agent.md)）。此处的配置并非必需，不设置也不影响 SPECTROview 其他功能的正常使用。
 
 #### **API 密钥** { #api-keys }
 
@@ -136,7 +136,7 @@
 | **启用本地 MCP 端点** (Enable local MCP endpoint) | 关闭 | 启动或停止内置 MCP 服务器。 |
 | **端口** (Port) | 8765 | 本地流式 HTTP（Streamable HTTP）端口（1024–65535）。若该端口已被占用，请更换其他端口。 |
 
-绑定地址固定为本地回环地址（`127.0.0.1`），不会暴露给局域网或互联网。客户端连接期间，请保持 SPECTROview 处于运行状态。
+绑定地址固定为本地回环地址（`127.0.0.1`），不会暴露给局域网或互联网。客户端连接期间，请保持 SPECTROview 处于运行状态。常用客户端配置示例请参阅 [连接外部 AI 宿主 (MCP)](ai_agent.md#3-connecting-external-ai-harnesses-mcp)。
 
 ---
 

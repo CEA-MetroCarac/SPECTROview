@@ -104,7 +104,7 @@ These parameters define **absolute boundary conditions** that are applied global
 
 ### **4. AI Settings** *(AI Settings tab)*
 
-The **AI Settings** tab configures the [AI Chat Agent](ai_agent.md). Nothing here is required to use the rest of SPECTROview.
+The **AI Settings** tab configures both the **Integrated AI Chat** and the **Local MCP Server** for external AI harnesses (see [AI Agent & MCP](ai_agent.md)). Nothing here is required to use the rest of SPECTROview.
 
 #### **API Keys**
 
@@ -141,7 +141,9 @@ to the currently running SPECTROview session. The default endpoint is
 | **Port** | 8765 | Local Streamable HTTP port (1024–65535). Choose another if the port is busy. |
 
 The bind address is fixed to localhost (`127.0.0.1`); it is not exposed to the
-LAN or internet. Keep SPECTROview running while the client is connected.
+LAN or internet. Keep SPECTROview running while the client is connected. See
+[Connecting External AI Harnesses (MCP)](ai_agent.md#3-connecting-external-ai-harnesses-mcp)
+for ready-to-use client configuration examples.
 
 ---
 

@@ -104,7 +104,7 @@ Ces paramètres définissent des **conditions aux limites absolues** appliquées
 
 ### **4. Paramètres IA** *(onglet AI Settings)*
 
-L'onglet **AI Settings** configure l'[agent conversationnel IA](ai_agent.md). Rien n'y est obligatoire pour utiliser le reste de SPECTROview.
+L'onglet **AI Settings** configure à la fois le **Chat IA intégré** et le **Serveur MCP local** pour les harnais IA externes (voir [Agent IA et MCP](ai_agent.md)). Rien n'y est obligatoire pour utiliser le reste de SPECTROview.
 
 #### **Clés API**
 
@@ -137,7 +137,7 @@ N'activez cette option que lorsqu'un client MCP de confiance exécuté sur la m�
 | **Enable local MCP endpoint** | Désactivé | Démarre ou arrête le serveur MCP intégré. |
 | **Port** | 8765 | Port HTTP Streamable local (1024–65535). Choisissez-en un autre si ce port est occupé. |
 
-L'adresse d'écoute est strictement fixée sur localhost (`127.0.0.1`) ; le serveur n'est pas exposé sur le réseau local ni sur Internet. Laissez SPECTROview ouvert pendant que le client est connecté.
+L'adresse d'écoute est strictement fixée sur localhost (`127.0.0.1`) ; le serveur n'est pas exposé sur le réseau local ni sur Internet. Laissez SPECTROview ouvert pendant que le client est connecté. Voir [Connecter des harnais IA externes (MCP)](ai_agent.md#3-connecting-external-ai-harnesses-mcp) pour des exemples de configuration prêts à l'emploi.
 
 ---
 

@@ -57,11 +57,11 @@ hide:
 
     提供专用工作区，快速生成可用于论文发表的数据可视化图表，同时支持为光谱序列绘制二维热图。
 
--   :material-robot-happy-outline: __AI 对话智能体__
+-   :material-robot-happy-outline: __AI 智能体与 MCP 集成__
 
     ---
 
-    使用自然语言与 SPECTROview 对话，即可筛选数据、运行分析，以及创建或自定义多幅图表——由您自己的本地 (Ollama) 或云端大语言模型 (LLM) 驱动。
+    通过内置 AI 对话（本地 Ollama 或云端 LLM）使用自然语言驱动 **光谱**、**二维图谱** 与 **图表** 工作区，或通过本地 MCP 服务器连接外部 AI 宿主（71 个工具、10 个资源、3 个工作流提示）。
 
 </div>
 
@@ -93,9 +93,9 @@ hide:
     ![绘图与可视化演示](assets/graphs.gif){ loading=lazy width="90%" }
     </div>
 
-=== ":material-robot-happy-outline: AI 对话智能体"
+=== ":material-robot-happy-outline: AI 智能体与 MCP"
 
-    <p align="center">使用自然语言与 SPECTROview 对话，实现数据筛选以及图表的创建与自定义。</p>
+    <p align="center">通过内置 AI 对话或外部 MCP 宿主，使用自然语言驱动光谱、二维图谱与图表工作区。</p>
 
     <div align="center" markdown>
     ![AI 对话智能体演示](assets/ai_agent.gif){ loading=lazy width="90%" }
@@ -112,6 +112,9 @@ hide:
 
 -   [:material-account-hard-hat: **用户手册**](user_manual/index.md)
     <br> 涵盖所有功能的分步指南，从数据加载到高级拟合与可视化。
+
+-   [:material-robot-happy-outline: **AI 智能体与 MCP**](user_manual/ai_agent.md)
+    <br> 通过内置 AI 对话（本地或云端 LLM）驱动所有工作区，或借助本地 MCP 服务器连接外部 AI 宿主。
 
 -   [:material-code-tags: **开发者指南**](developer/index.md)
     <br> 架构概览、数据流水线内部原理及开发者贡献指南。

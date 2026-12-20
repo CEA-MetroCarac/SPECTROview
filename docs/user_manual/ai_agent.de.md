@@ -1,247 +1,267 @@
-## **KI-Chat-Agent** { #ai-chat-agent }
+## **KI-Agent & MCP-Integration** { #ai-agent-mcp-integration }
 
-Der **SPECTROview KI-Assistent** (SPECTROview AI Agent) ist ein integrierter Assistent, mit dem Sie Ihre Daten mithilfe natürlicher Sprache abfragen, filtern, visualisieren und anpassen können — ganz ohne Programmierung.
+SPECTROview bietet eine vollständige, **optionale** KI-Schicht, mit der Sie jeden Arbeitsbereich — **Spektren** (Spectra), **Karten** (Maps) und **Diagramme** (Graphs) — in natürlicher Sprache steuern können, ohne manuelles Klicken oder eigene Skripte.
 
-> Der KI-Chat-Agent ist **optional**. SPECTROview ist auch ohne ihn uneingeschränkt nutzbar. Sie müssen ihn nur dann einrichten, wenn Sie die KI-gestützten Funktionen verwenden möchten.
+Zwei einheitliche Schnittstellen bieten exakt dieselben **71 Desktop-MCP-Tools**, **10 schreibgeschützten Ressourcen** und **3 Workflow-Prompts**:
+
+1. **Integrierter KI-Chat** — ein direkt in SPECTROview angedocktes Seitenpanel (`Ctrl + Shift + A`) mit freier Wahl zwischen lokalem (Ollama) und Cloud-LLM.
+2. **Externe KI-Harnesses (lokaler MCP-Server)** — ein lokaler [Model-Context-Protocol-(MCP)](https://modelcontextprotocol.io)-Endpunkt (`http://127.0.0.1:8765/mcp`), über den externe KI-Clients und Coding-Agenten eine laufende SPECTROview-Sitzung steuern.
+
+!!! note "Optionale Funktion"
+    Sowohl der integrierte KI-Chat als auch der lokale MCP-Server sind vollständig optional. SPECTROview funktioniert ohne LLM-Konfiguration und ohne aktivierten MCP-Server uneingeschränkt.
+
+```mermaid
+flowchart LR
+    CHAT["Integrierter KI-Chat<br/>(Ctrl+Shift+A · Ollama / Cloud-LLMs)"] --> MCP["Einheitlicher Desktop-MCP-Katalog<br/>(71 Tools · 10 Ressourcen · 3 Prompts)"]
+    EXT["Externe KI-Harnesses<br/>(Claude · Cursor · VS Code · Antigravity)"] --> MCP
+    MCP --> SPEC["Arbeitsbereich Spektren<br/>(Laden, Vorverarbeitung, Fit)"]
+    MCP --> MAPS["Arbeitsbereich Karten<br/>(2D-/Wafer-Karten, VBF-Batch-Fit, Heatmaps)"]
+    MCP --> GRAPHS["Arbeitsbereich Diagramme<br/>(9 Plot-Stile, Styling, Export)"]
+```
+
+| Merkmal | Integrierter KI-Chat | Externe KI-Harnesses (MCP) |
+|---|---|---|
+| **Ausführungsort** | In SPECTROview (rechtes Seitenpanel) | Jeder externe MCP-kompatible Client oder jede IDE |
+| **Einrichtung** | Anbieter/Modell wählen (und API-Key für Cloud) | **Lokalen MCP-Endpunkt aktivieren** in den Einstellungen |
+| **LLM-Auswahl** | Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom | Durch Ihr externes KI-Harness verwaltet |
+| **Arbeitsbereichszugriff** | Spektren, Karten & Diagramme (71 Tools + `get_context`) | Spektren, Karten & Diagramme (71 Tools, 10 Ressourcen, 3 Prompts) |
+| **Ideal für** | Interaktive Alltagsanalyse direkt in SPECTROview | Automatisierte Multi-Datei-Workflows, Coding-Agenten, externe Tool-Ketten |
 
 <div align="center">
-  <img src="../user_manual_images/AI-agent/demo_ai_agent.gif" alt="Demonstration des KI-Chat-Agenten" width="900"><br>
-  <em>Kommunizieren Sie in natürlicher Sprache mit SPECTROview, um Daten zu filtern sowie Diagramme zu erstellen oder anzupassen.</em>
+  <img src="../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
+  <em>Nutzen Sie natürliche Sprache in SPECTROview, um Spektren zu prüfen, Batch-Fits auszuführen, Ergebnisse auszuwerten und publikationsreife Diagramme zu erstellen oder anzupassen.</em>
 </div>
 
 ---
 
-### **1. KI-Chat-Agenten öffnen** { #1-opening-the-ai-chat-agent }
+### **1. Funktionen über alle Arbeitsbereiche** { #1-capabilities-across-all-workspaces }
 
-Sie können das integrierte KI-Chat-Panel auf zwei Arten ein- und ausblenden:
+Da sowohl der integrierte KI-Chat als auch externe MCP-Clients direkt die nativen SPECTROview-Engines aufrufen (ohne doppelte Algorithmen oder manuelle CSV/Excel-Zwischenschritte), können KI-Agenten vollständige wissenschaftliche Workflows durchgängig ausführen:
 
-- Klicken Sie rechts in der oberen Menüleiste auf die Schaltfläche **AI Chat Agent** (direkt vor **Nach Updates suchen** (Check for updates)).
-- Verwenden Sie das Tastenkürzel **`Ctrl + Shift + A`**.
+| Bereich | Was der KI-Agent tun kann |
+|---|---|
+| **Anwendung, Datensätze & Arbeitsbereiche** | Spektren, 2D-/Wafer-Karten, DataFrames und native Archive laden (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`, `.spectra`/`.maps`/`.graphs`, `.xlsx`/`.xls`); Dimensionen, X-Bereiche, Metadaten und Auswahlen prüfen; Arbeitsbereiche wechseln; Spektren aktivieren/ausschließen; räumliche ROIs von Maps nach Spectra übernehmen; Arbeitsbereiche speichern; Spektren und Ergebnistabellen exportieren. |
+| **Spektrale Vorverarbeitung** | Spektralbereiche zuschneiden; Spektren normieren; X-Achse am Si-Referenzpeak (`520,7 cm⁻¹`) kalibrieren; alle **7 Baseline-Modi** (`arpls`, `airpls`, `asls`, `modpoly`, `sonneveld_vesser`, `Linear` mit automatischer Endpunkt-Verankerung und `Polynomial`) konfigurieren und abziehen; Vorverarbeitung sauber zurücksetzen. |
+| **Peak-Erkennung & VBF-Fitting** | Gefensterte Peak-Erkennung (`xmin`/`xmax`) mit Baseline-, Rausch- und SNR-Schätzung, damit starke Substrat-Peaks oder Spikes schwache Moden nicht überdecken; alle **8 VBF-Peak-/Abklingmodelle** (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `GaussianAsym`, `LorentzianAsym`, `Fano`, `DecaySingleExp`, `DecayBiExp`) konfigurieren; JSON-Fit-Vorlagen laden/speichern; Einzel- oder Multi-Wafer-Batch-Fits starten (`run_batch_fit_workflow` zieht Baselines standardmäßig ab und liefert kompakte Parameter-Zusammenfassungen samt `fit_quality`-Diagnose); abgeleitete Spalten berechnen; Ergebnisse **im Speicher** direkt an **Diagramme** übergeben. |
+| **Datenanalyse, MVA & räumliche Werkzeuge** | DataFrames abfragen und filtern; deskriptive Statistiken, Quantile, Gruppenvergleiche und Pearson-/Spearman-Korrelationen berechnen; natives **PCA** und **NMF** ausführen; 8 spektrale Bandmetriken und Intensitätsverhältnisse berechnen; **pro Wafer isolierte** 2D-Heatmaps mit `Zone`/`Quadrant`-Statistiken erzeugen; Linienprofile extrahieren; alle 4 Spektroskopie-Rechner aufrufen (`spot_size`, `penetration_depth`, `absolute_units`, `raman_shift`). |
+| **Nativer Graphs-Arbeitsbereich & Export** | Diagramme in allen **9 nativen Plot-Stilen** (`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`) erstellen und bearbeiten; alle veränderlichen `MGraph`-Eigenschaften (`other_properties`), Skalen/Grenzen, Annotationen, Insets, Achsenbrüche und Farbpaletten anpassen; Stilvorlagen und Plot-Rezepte anwenden; rückgängig/wiederherstellen; publikationsreif exportieren (`PNG`, `TIFF`, `SVG`, `PDF`, `EPS`, 72–1200 DPI, Transparenz, Theme-Override, Journal-Presets); Multi-Panel-Abbildungen mit gemeinsamen Achsen und Panel-Labels zusammensetzen. |
 
-Das Panel ist direkt am rechten Rand der Hauptoberfläche neben den Arbeitsbereich-Tabs **Spektren** (Spectra), **Karten** (Maps) und **Diagramme** (Graphs) eingebettet. Über den Trennbalken können Sie die Breite frei anpassen oder das Panel über die Schließen-Schaltfläche (`✕`) in der Kopfzeile ausblenden, um wieder die volle Breite für die Arbeitsbereiche zu nutzen.
+!!! tip "Kein Graphs-DataFrame zum Start erforderlich"
+    Sie müssen Spektren **nicht** manuell fitten oder als CSV/Excel exportieren, bevor die KI sie analysieren kann. Sobald Spektren oder Wafer-Karten in **Spektren** oder **Karten** geladen sind, inspiziert der Agent sie direkt, führt den VBF-Fit aus, sammelt die Ergebnisse im Speicher in **Diagramme**, wertet sie aus und erzeugt automatisch native Plots.
 
 ---
 
-### **2. Unterstützte Anbieter** { #2-supported-providers }
+### **2. Integrierter KI-Chat** { #2-integrated-ai-chat }
 
-Der KI-Agent unterstützt von Haus aus mehrere LLM-Backends — es müssen keine zusätzlichen Pakete installiert werden:
+Der **integrierte KI-Chat** dockt rechts im Hauptfenster neben den Arbeitsbereichen **Spektren**, **Karten** und **Diagramme** an.
+
+#### **Panel öffnen** { #opening-the-panel }
+
+- Klicken Sie auf die Schaltfläche **SPECTROview KI-Assistent** (AI Chat Agent) rechts in der oberen Menüleiste (direkt vor **Nach Updates suchen**).
+- Oder drücken Sie **`Ctrl + Shift + A`**.
+
+Ziehen Sie den Splitter zum Anpassen der Breite, oder klicken Sie auf **`✕`** in der Kopfzeile, um das Panel auszublenden.
+
+#### **Unterstützte LLM-Anbieter** { #supported-llm-providers }
 
 | Anbieter | Beschreibung | Voraussetzung |
-|----------|--------------|---------------|
-| **Ollama (lokal)** (Ollama (local)) | Vollständig lokal, ohne Internet und ohne API-Schlüssel | Installiertes und laufendes [Ollama](https://ollama.com) |
-| **OpenAI** | GPT-4o, GPT-4o-mini usw. | API-Schlüssel |
-| **DeepSeek** | Kosteneffizientes, hochwertiges Reasoning | DeepSeek-API-Schlüssel |
+|---|---|---|
+| **Ollama (lokal)** | Vollständig lokal, privat, offline, ohne API-Schlüssel | Installiertes und laufendes [Ollama](https://ollama.com) |
+| **OpenAI** | GPT-4o, GPT-4o-mini und kompatible Modelle | OpenAI-API-Schlüssel |
+| **DeepSeek** | Schnelles, kosteneffizientes Reasoning und Tool-Calling | DeepSeek-API-Schlüssel |
 | **Gemini** | Google-Gemini-Modelle | Gemini-API-Schlüssel |
 | **Mistral** | Mistral-AI-Modelle | Mistral-API-Schlüssel |
 | **Anthropic** | Claude-Modelle | Anthropic-API-Schlüssel |
-| **Benutzerdefiniert** (Custom) | Jeder OpenAI-kompatible Endpunkt (z. B. ein interner/institutioneller Server) | Basis-URL + API-Schlüssel |
+| **Benutzerdefiniert** (Custom) | Beliebiger OpenAI-kompatibler Endpunkt (intern/Labor) | Basis-URL + API-Schlüssel |
 
-> **Hinweis:** DeepSeek, Gemini und andere OpenAI-kompatible Anbieter nutzen allesamt das Python-Paket `openai` als generischen Netzwerk-Client. Dabei werden **keine** Daten an OpenAI gesendet — lediglich das Paket wird als universelle API-Schnittstelle wiederverwendet.
+!!! note "Datenschutz & Speicherung von Zugangsdaten"
+    Cloud-Anbieter wie DeepSeek, Gemini und Mistral nutzen das Python-Paket `openai` lediglich als generischen HTTP-Client — Ihre Daten gehen ausschließlich an den gewählten Anbieter. API-Schlüssel liegen im benutzerspezifischen Einstellungsspeicher Ihres Betriebssystems (niemals in Projektordnern oder in `config.json`).
 
----
+#### **Anbieter und Modell konfigurieren** { #configuring-a-provider-and-model }
 
-### **3. Anbieter und Modell konfigurieren** { #3-configuring-a-provider-and-model }
+1. Wählen Sie unten in der **Chat-Eingabeleiste** einen Anbieter aus (`Ollama (local)`, `OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek` oder `Custom`).
+2. Öffnen Sie für Cloud- oder benutzerdefinierte Endpunkte die **Einstellungen** (Settings, `Ctrl + Shift + S` → Tab **KI-Einstellungen**, siehe [Einstellungen](settings.md#4-ai-settings-ai-settings-tab)):
 
-1. Wählen Sie unten im Panel im **Chat Composer** einen **AI Provider** aus dem Dropdown-Menü (`Ollama (local)`, `OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek` oder `Custom`).
-2. Konfigurieren Sie für Cloud-Anbieter Ihren **API-Schlüssel** im Dialog **Einstellungen** (Settings) (`Ctrl + Shift + S` → Tab **KI-Einstellungen** (AI Settings)):
-    - Die Felder **Benutzerdefinierter API-Schlüssel** (Custom API Key), **Basis-URL** (Base URL) und **Modellname(n)** (Model Name(s)) des Anbieters **Benutzerdefiniert** werden standardmäßig angezeigt.
-    - Die Schlüssel weiterer Cloud-Anbieter befinden sich im eingeklappten Abschnitt **▸ Weitere Cloud-Anbieter** (Other cloud providers).
-    - Nutzen Sie die Schaltfläche **Verbindung testen** (Test Connection) direkt im Tab **KI-Einstellungen**, um Authentifizierung, Host-Erreichbarkeit und Modellverfügbarkeit mit sofortiger visueller Rückmeldung (`✓ Connection successful` oder detaillierte Fehlermeldungen) zu prüfen.
-3. Wählen Sie ein **Modell** (Model) aus dem editierbaren Modell-Dropdown direkt neben dem Anbieter in der Eingabe-Symbolleiste. Falls Ihr Modell nicht aufgeführt ist, können Sie dessen Kennung auch direkt eintippen.
-4. Klicken Sie auf die Schaltfläche **⟳ refresh** neben dem Modell-Dropdown, um die Liste verfügbarer Modelle zu aktualisieren.
+   - Die **Custom**-Felder (**Benutzerdefinierter API-Schlüssel**, **Basis-URL**, **Modellname(n)** und **Anzeigename**) sind direkt sichtbar.
+   - Integrierte Cloud-Anbieter befinden sich unter **▸ Weitere Cloud-Anbieter**.
+   - Klicken Sie auf **Verbindung testen** (Test Connection), um Erreichbarkeit, Zugangsdaten und Modellzugriff vor dem Speichern zu prüfen.
 
-> **Modellname & Anzeigename:** Einige Endpunkte (insbesondere benutzerdefinierte Server) stellen keine API zum Auflisten der Modelle bereit. Geben Sie die verwendeten Modellnamen unter **Einstellungen** → Tab **KI-Einstellungen** → **Modellname(n)** als kommagetrennte Liste ein (z. B. `model-a, model-b`). Über das Feld **Anzeigename** (Display Label) können Sie außerdem eine eigene Bezeichnung festlegen (z. B. `ABC` oder `Lab Model`), sodass Ihr Endpunkt im Anbieter-Dropdown des Composers unter diesem Namen statt des allgemeinen Eintrags `Custom` erscheint. Einstellungsänderungen werden sofort auf jedes geöffnete Chat-Panel angewendet.
+3. Wählen Sie ein **Modell** aus dem editierbaren Dropdown (oder tippen Sie die Modell-ID direkt ein).
+4. Klicken Sie auf **⟳ Aktualisieren**, um die verfügbaren Modelle neu zu laden.
 
----
+> **Tipp für eigene Endpunkte:** Falls ein interner Server keine Modellauflistungs-API bereitstellt, tragen Sie eine kommagetrennte Liste unter **Einstellungen → KI-Einstellungen → Modellname(n)** ein (z. B. `model-a, model-b`) und vergeben Sie einen **Anzeigenamen**. Ausgabetoken-Limits (`max_tokens`) werden je Anbieter/Modell automatisch begrenzt, um HTTP-400-Fehler zu vermeiden.
 
-### **4. Automatische Optimierung für kleine Modelle** { #4-automatic-small-model-optimization }
+#### **Oberfläche, Verlauf & Spracheingabe** { #interface-history-voice-dictation }
 
-Kleine lokale Modelle (etwa unter ~10 Milliarden Parametern — wie `qwen2.5:7b`, `gemma2:2b`, `phi3:mini`) reagieren deutlich empfindlicher auf lange System-Prompts. SPECTROview prüft automatisch die Parametergröße lokaler Ollama-Modelle und aktiviert bei Bedarf eine kompakte Prompt-Stufe, ein gezielt begrenztes Gesprächsfenster sowie angepasste Generierungsparameter.
+- **Obere Kopfzeile**: Editierbarer **Gesprächstitel** sowie **Chat-Verlauf**, **Neuer Chat**, **Chat leeren** und **Schließen (`✕`)**.
+- **Farbcodierter Nachrichtenverlauf**: 🔵 **Blau** (Ihre Nachrichten), 🟢 **Grün** (KI-Antworten mit Markdown, Tabellen und Gleichungen), 🔴 **Rot** (Fehlermeldungen, die im Verlauf gespeichert werden, ohne bisherigen Fortschritt zu löschen). Jede Blase zeigt Zeitstempel (`YY-MM-DD HH:MM`), **📋 Kopieren** und **↩ Antworten** (bei KI-Nachrichten).
+- **Eingabekarte**: Automatisch wachsendes mehrzeiliges Textfeld (`Enter` zum Senden, `Shift + Enter` für Zeilenumbruch), Anbieter-/Modellauswahl, Aktualisieren, optionales Mikrofon (**🎤**) und **Senden ▶ / Stopp ■**.
+- **Verlaufsdialog**: Echtzeit-Titelsuche, Bereich **ANGEHEFTET** sowie chronologische Gruppen (**HEUTE**, **GESTERN**, **DIESE WOCHE**, **ÄLTER**), exakte Zeitstempel, Nachrichtenanzahl, Anheften/Umbenennen/Duplizieren/Löschen und sicheres **Alle löschen** unter Beibehaltung angehefteter Unterhaltungen.
 
----
-
-### **5. Moderner Chat Composer & Übersicht der Oberfläche** { #5-modern-chat-composer-interface-overview }
-
-Die Chat-Oberfläche bietet ein intuitives, einheitliches Layout:
-
-- **Obere Kopfleiste**: Eine übersichtliche, einzeilige Kopfleiste mit dem editierbaren **Unterhaltungstitel** links (nimmt die verfügbare Breite ein) und Schnellaktions-Schaltflächen rechts: **Chatverlauf** (Chat History), **Neuer Chat** (New Chat), **Chat leeren** (Clear Chat) und **Close Panel (`✕`)**.
-- **Nachrichtenverlauf**: Zeigt farblich codierte Nachrichtenkarten an (Benutzer, KI-Antworten mit formatiertem Markdown, Tabellen und Gleichungen sowie Fehlermeldungen).
-- **Eingebettetes Eingabefeld**: Ein abgerundetes Eingabemodul am unteren Rand mit:
-    - Einem automatisch mitwachsenden mehrzeiligen Textfeld (`Enter` zum Senden, `Shift + Enter` für Zeilenumbrüche).
-    - Einer integrierten unteren Symbolleiste mit dem Auswahlfeld **AI Provider**, dem Auswahlfeld **Modell**, der Schaltfläche **Refresh**, dem **Mikrofon für Sprachdiktat (`🎤`)** sowie der Schaltfläche **Senden** (Send) ▶ / **Stopp** (Stop) ■.
-
-#### **Dialog „Unterhaltungsverlauf“ (Conversation History)** { #conversation-history-dialog }
-
-Ein Klick auf die Symbol-Schaltfläche **Chatverlauf** öffnet einen von PLUME inspirierten Verwaltungsdialog:
-
-- **Suchfilter**: Echtzeit-Textsuche über alle Unterhaltungstitel hinweg.
-- **Gliederung nach Abschnitten**: Angeheftete Unterhaltungen erscheinen ganz oben im Abschnitt **Angeheftet** (PINNED); alle übrigen werden chronologisch gruppiert (**Heute** (TODAY), **Gestern** (YESTERDAY), **Diese Woche** (THIS WEEK), **Älter** (OLDER)).
-- **Exakte Zeitstempel & Nachrichtenanzahl**: Jede Unterhaltungskarte zeigt den genauen Zeitstempel (`YYYY-MM-DD HH:MM:SS`) sowie die Anzahl der Nachrichten.
-- **Aktionen**: Unterhaltungen über die jeweiligen Aktionsschaltflächen in der Zeile oder das Rechtsklick-Kontextmenü anheften/lösen, umbenennen, duplizieren und löschen.
-- **Sicheres „Alle löschen“**: Die Schaltfläche **Alle löschen** (Delete All) entfernt alle nicht angehefteten Unterhaltungen, während angeheftete Einträge sicher erhalten bleiben.
-
-Das Chat-Panel zeigt Nachrichten in chronologischer Reihenfolge als eindeutig farbcodierte Sprechblasen an:
-
-- 🔵 **Blaue Sprechblase** — Ihre Nachrichten (Benutzer)
-- 🟢 **Grüne Sprechblase** — Antworten des KI-Agenten
-- 🔴 **Rote Sprechblase** — Fehlermeldungen
-
-Jede Sprechblase zeigt den **Zeitstempel** (`YY-MM-DD HH:MM`) sowie Aktionsschaltflächen:
-
-- **📋 Kopieren** (Copy) — Kopiert den Nachrichtentext in die Zwischenablage
-- **↩ Antworten** (Reply) (nur bei KI-Nachrichten) — Antwortet gezielt auf diese KI-Nachricht
-
-#### 🎤 Sprachdiktat (optional) { #voice-dictation-optional }
-
-Über die Mikrofon-Schaltfläche in der Eingabeleiste können Sie Ihre Anfragen einsprechen, statt sie einzutippen. Diese Funktion erfordert optionale Abhängigkeiten:
+Die Spracheingabe ist optional und benötigt:
 
 ```bash
 pip install SpeechRecognition pyaudio
 ```
 
-Sind diese Pakete nicht installiert, wird die Mikrofon-Schaltfläche dennoch angezeigt, gibt beim Anklicken jedoch eine Fehlermeldung mit dem Hinweis zur Installation aus.
+#### **Autonome Ausführung & Optimierung für kleine Modelle** { #autonomous-execution-small-model-optimization }
+
+- **Mehrstufige wissenschaftliche Agentenschleife**: Bis zu **20 verkettete Tool-Züge** pro Anfrage in der Live-Anwendung; Datensätze, Fits und Diagramme aus früheren Schritten sind sofort verfügbar.
+- **Intelligentes Kontextmanagement**: Live-Kontext (aktiver Arbeitsbereich, aktive Karte samt `map_type`, geladene Spektren/Karten mit X-Bereich, Raumgrenzen und Fit-Anzahl sowie DataFrame-Schemata und offene Diagramm-IDs) wird stets übergeben. Ältere umfangreiche Tool-Ausgaben werden für das LLM automatisch komprimiert, während die gespeicherte JSON-Verlaufsdatei verlustfrei bleibt.
+- **Wissenschaftliche Sorgfalt**: Ist das Material nicht angegeben, prüft der Agent zuerst Spektrum und Kandidaten-Peaks, trennt beobachtete Fakten von Hypothesen und stellt eine gezielte Rückfrage statt blind ein Modell anzupassen.
+- **Automatische Optimierung kleiner Modelle**: Für lokale Ollama-Modelle unter ca. 10 Mrd. Parametern (z. B. `qwen2.5-coder:7b`, `gemma3:4b`) aktiviert SPECTROview automatisch eine kompakte Prompt-Stufe und ein angepasstes Kontextbudget.
 
 ---
 
-### **6. Funktionsumfang des KI-Agenten** { #6-what-the-ai-agent-can-do }
+### **3. Externe KI-Harnesses verbinden (MCP)** { #3-connecting-external-ai-harnesses-mcp }
 
-Der KI-Agent nutzt den vollständigen Desktop-MCP-Werkzeugkatalog (**71 Tools**, **10 Ressourcen** und **3 Workflow-Prompts**) und kennt alle Spectra-, Maps- und Graphs-Arbeitsbereiche. Er kann:
+Aktivieren Sie den **Lokalen MCP-Server**, um beliebige externe MCP-fähige KI-Agenten, IDEs oder Automatisierungsskripte per **Streamable HTTP** mit Ihrer laufenden SPECTROview-Sitzung zu verbinden.
 
-- **Spektroskopische Datensätze laden & verwalten**: Spektren und 2D-/Wafer-Karten (`TXT`, `CSV`, `WDF`, `SPC`, `L6S`/`L6M`, `NGS`/`NGC`) importieren, Metadaten prüfen und Auswahlen arbeitsbereichsübergreifend steuern
-- **Spektren vorverarbeiten & fitten (VBF)**: Zuschneiden, normieren, Baselines abziehen (`arpls`, `Linear`, `Polynomial`, `Gaussian`), Peaks erkennen, Peak-Modelle konfigurieren (`Lorentzian`, `Gaussian`, `PseudoVoigt`, `Fano` usw.), Einzel- oder Batch-Kartenfits ausführen und Ergebnisse an Graphs übergeben
-- **Filtern, analysieren & MVA ausführen**: DataFrames filtern, deskriptive Statistiken und Korrelationen berechnen, PCA/NMF durchführen, räumliche Heatmaps und Linienprofile extrahieren sowie Spektroskopie-Rechner nutzen (z. B. Raman-Dehnung, Einheitenumrechnung)
-- **Publikationsreife Diagramme erstellen, anpassen & exportieren**: Alle 9 nativen Graphs-Plot-Typen (`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`) erzeugen, jede `MGraph`-Einstellung oder Stilvorlage anpassen, Einzeldiagramme exportieren (`PNG`, `SVG`, `PDF`, `TIFF`, `EPS`) und Multi-Panel-Abbildungen zusammensetzen
-- **Diagramme verwalten & löschen**: Duplizieren, rückgängig/wiederherstellen, fokussieren sowie einzelne oder alle Diagramme entfernen
-- **Fragen beantworten**: Spalteninhalte und Fit-Parameter erläutern sowie Analyseschritte vorschlagen
+#### **Schritt 1: Lokalen MCP-Server aktivieren** { #step-1-enable-the-local-mcp-server }
 
-Der Agent kennt jederzeit die Namen Ihrer DataFrames sowie alle Spaltennamen und Datentypen. Weitere Details — etwa Beispielwerte einer Spalte oder die genauen aktuellen Einstellungen eines Diagramms — ruft er nur dann ab, wenn eine Anfrage dies erfordert, sodass alltägliche Anfragen schnell bleiben.
+1. Öffnen Sie **Einstellungen** (`Ctrl + Shift + S`) und wählen Sie den Tab **KI-Einstellungen**.
+2. Aktivieren Sie unter **Lokaler MCP-Server** die Option **Lokalen Model-Context-Protocol-(MCP)-Endpunkt aktivieren**.
+3. Behalten Sie den Standardport **`8765`** bei (oder wählen Sie einen freien Port in `1024–65535`).
+4. Klicken Sie auf **Speichern** — der Endpunkt startet sofort unter:
+
+```text
+http://127.0.0.1:8765/mcp
+```
+
+Lassen Sie SPECTROview geöffnet, solange Ihr externes KI-Harness verbunden ist.
+
+#### **Schritt 2: Externen KI-Client konfigurieren** { #step-2-configure-your-external-ai-client }
+
+Fügen Sie den Streamable-HTTP-Endpunkt von SPECTROview in Ihre Client-Konfiguration ein (passen Sie den Port bei Bedarf an):
+
+=== "Claude Code"
+
+    ```bash
+    claude mcp add --transport http spectroview http://127.0.0.1:8765/mcp
+    ```
+
+=== "Claude Desktop / Antigravity / Cursor"
+
+    ```json
+    {
+      "mcpServers": {
+        "spectroview": {
+          "url": "http://127.0.0.1:8765/mcp"
+        }
+      }
+    }
+    ```
+
+=== "VS Code (MCP)"
+
+    ```json
+    {
+      "servers": {
+        "spectroview": {
+          "type": "http",
+          "url": "http://127.0.0.1:8765/mcp"
+        }
+      }
+    }
+    ```
+
+=== "Generisches Streamable HTTP"
+
+    ```text
+    Transport: Streamable HTTP
+    URL:       http://127.0.0.1:8765/mcp
+    Host:      127.0.0.1 or localhost only
+    ```
+
+#### **Was externe KI-Harnesses erhalten** { #what-external-ai-harnesses-receive }
+
+- **71 typisierte Tools** mit einheitlichen JSON-Umschlägen (`{"ok": true, "result": ...}` oder `{"ok": false, "error": {"code": "...", "message": "..."}}`).
+- **10 schreibgeschützte Ressourcen** (`spectroview://application/state`, `workspace/current`, `datasets`, `dataframes/detail`, `graphs/detail`, `graphs/current`, `fit/current`, `fit/results`, `capabilities`, `styles_and_recipes`).
+- **3 wiederverwendbare Workflow-Prompts**: `spectrum_fitting_workflow`, `hyperspectral_map_workflow` und `publication_plotting_workflow`.
+
+Vollständige Tool-Schemata, Thread-Sicherheit und Erweiterungshinweise finden Sie im [Entwicklerhandbuch — Lokaler MCP-Server](../developer/mcp_server.md).
+
+!!! warning "Lokale Sicherheit & Schutzmechanismen"
+    - Der MCP-Server bindet strikt an **`127.0.0.1`** — er ist niemals im LAN oder Internet erreichbar.
+    - Jedes Tool trägt explizite `ToolAnnotations` zur Unterscheidung von Lese-, Schreib-, destruktiven und Dateisystem-Operationen.
+    - Dateischreibende Tools (`export_results`, `export_spectral_data`, `export_graph`, `compose_multipanel_figure`, `save_workspace`, `save_fit_model_template`, `convert_renishaw_map`) legen niemals implizit Elternordner an und überschreiben vorhandene Dateien nur bei `overwrite=true`.
 
 ---
 
-### **7. Beispiel-Prompts** { #7-prompt-examples }
+### **4. Beispiele für wissenschaftliche End-to-End-Workflows** { #4-end-to-end-scientific-workflow-examples }
 
-#### 🚀 Komplexe / kombinierte Prompts { #complex-combined-prompts }
+Diese natürlichsprachigen Anweisungen funktionieren gleichermaßen im **integrierten KI-Chat** wie in verbundenen **externen KI-Harnesses**.
 
-Die wahre Stärke des Agenten liegt in der Bearbeitung umfangreicher, mehrstufiger Aufgaben in einer **einzigen Nachricht** — Daten auswerten, mehrere Diagramme erstellen und deren Darstellung in einem Schritt verfeinern.
+#### **Multi-Wafer-Hyperspektral-Fitting, Analyse & Diagramme** { #multi-wafer-hyperspectral-fitting-analysis-graphing }
 
-**Analysieren, dann plotten:**
+> Analysiere alle aktuell geladenen MoS₂-Raman-Hyperspektraldatensätze über die verschiedenen Wafer hinweg. Identifiziere die E¹₂g- und A₁g-Moden, konfiguriere passende Fit-Modelle, führe ein Batch-Fitting über alle Spektren durch, sammle und vergleiche die Fit-Parameter, analysiere statistische sowie räumliche Verteilungen und erstelle Vergleichsdiagramme (Wafer-Karten, Box-Plots, Point-Plots gruppiert nach Zone, Korrelations-Scatter und R²-Histogramm) im nativen Graphs-Arbeitsbereich.
 
-```
-Compute the mean and std of center_Si per Zone, then create a bar plot of the
-per-Zone mean with error bars from the std, sorted from highest to lowest.
-```
-```
-Find the wafer with the highest average FWHM_Si, filter to just that wafer, and
-plot a wafer map of its FWHM_Si.
-```
+#### **Einzelspektrum-Fitting & Diagnose** { #single-spectrum-fitting-diagnostics }
 
-**Mehrere Diagramme in einem Prompt:**
+> Erkenne die wichtigsten Raman-Peaks zwischen 330 und 490 cm⁻¹ im aktiven Spektrum, konfiguriere eine Linear-Baseline und Lorentzian-Peaks, führe den Fit aus und berichte Peak-Zentren, FWHM, Flächen, R² sowie etwaige Warnungen.
 
-```
-Create three graphs: a scatter of Slot vs center_Si colored by Zone, a box plot
-of center_Si grouped by Zone, and a histogram of center_Si with 40 bins.
-```
-```
-For each of FWHM_Si, center_Si and intensity_Si, plot a point plot vs Slot
-colored by wafer.
-```
+#### **Geführte Inspektion bei unbekanntem Material** { #unknown-material-guided-inspection }
 
-**Plotten und anpassen in derselben Anfrage:**
+> Prüfe alle geladenen Spektren, liste die stärksten erkannten Peaks und Spektralbereiche auf, trenne Beobachtungen von möglichen Materialhypothesen und frage mich vor einem Batch-Fit nach Bestätigung von Material und Fit-Fenster.
 
-```
-Make a scatter plot of Slot vs center_Si colored by Zone, set the title to
-"Si peak position", label the Y-axis "Raman shift (cm⁻¹)", set the Y range to
-[520, 522], use the viridis palette, and turn on the grid.
-```
-```
-Plot FWHM_Si vs temperature as a trendline, filter to Zone == "center", move the
-legend to the upper right, and use a log scale on the X-axis.
-```
+#### **Multivariate Analyse (PCA / NMF) & räumliche Profile** { #multivariate-analysis-pca-nmf-spatial-profiles }
 
-**Alles zusammen:**
+> Führe eine PCA mit 3 Komponenten auf der aktiven Wafer-Karte aus, sende die Scores an Graphs, extrahiere anschließend ein horizontales Linienprofil bei Y = 0 für die Haupt-Peakposition und plotte es.
 
-```
-Filter the data to R_squared > 0.95, then create a scatter plot and a box plot
-of center_Si vs Zone side by side, colored by wafer, both with the title
-"High-quality fits only" and the grid enabled.
-```
+#### **Diagramme: Multi-Plot, Styling & Publikationsexport** { #graphs-workspace-multi-plot-styling-publication-export }
+
+> Filtere die Fit-Ergebnisse auf R2 > 0.95 und erstelle dann einen Scatter-Plot sowie einen Box-Plot von center_Si vs. Zone, eingefärbt nach Wafer, beide mit aktiviertem Gitter.
+
+> Aktualisiere Diagramm 2 auf die Palette viridis, setze den Y-Bereich auf [520, 522], beschrifte die Y-Achse mit „Raman shift (cm⁻¹)“ und exportiere Diagramm 1 und 2 gemeinsam als Multi-Panel-PDF.
+
+#### **Mehrstufiges Gesprächsgedächtnis** { #multi-turn-follow-up-memory }
+
+Sowohl der integrierte KI-Chat als auch MCP-Sitzungen behalten den aktiven Zustand über mehrere Runden bei:
+
+> **Sie:** Zeige Zeilen mit fwhm_Si > 5 und R2 > 0.95.
+>
+> **KI:** 42 passende Zeilen gefunden...
+>
+> **Sie:** Erstelle nun einen Scatter-Plot von Slot vs. center_Si für diese Zeilen und ergänze ein Histogramm von fwhm_Si.
+
+Der Chat-Verlauf bleibt beim Laden neuer Dateien oder Wechseln von Datensätzen erhalten und wird erst durch **Neuer Chat** zurückgesetzt.
 
 ---
 
-#### 🧩 Einfache Prompts (einzelne Aktion) { #simple-single-action-prompts }
+### **5. Tipps, Best Practices & Fehlerbehebung** { #5-tips-best-practices-troubleshooting }
 
-Gute Ausgangspunkte für einzelne Aufgaben — filtern, zusammenfassen, plotten, anpassen oder nachfragen. Kombinieren Sie diese Bausteine beliebig zu den komplexen Prompts oben.
+#### **Best Practices** { #best-practices }
 
-```
-Show rows where FWHM_Si > 5 and R_squared > 0.95
-```
-```
-Give me statistics for center_Si and FWHM_Si by Zone
-```
-```
-Create a scatter plot of Slot vs center_Si colored by Zone
-```
-```
-Plot a wafer map of fwhm_Si for Slot 11
-```
-*(Hinweis: Für `wafer`- und `2Dmap`-Plots muss Ihr Datensatz räumliche X- und Y-Koordinatenspalten enthalten.)*
-```
-Set the Y-axis range of graph 3 to [3.5, 4.2] and use the viridis palette
-```
-```
-Delete graph 3
-```
-```
-What columns are available in my data?
-```
+- **Material oder Spektralfenster angeben, wenn bekannt** — so zielt der Agent sofort auf das richtige `detect_peaks(xmin=..., xmax=...)`-Fenster, ohne dass starke Substrat-Peaks stören.
+- **Exakte Spaltennamen und Diagramm-IDs nutzen** — der Agent kennt Ihr Live-Schema; exakte Namen verhindern Verwechslungen.
+- **Kleines lokales Ollama-Modell?** — beschränken Sie Anfragen auf ein bis zwei Aktionen, wählen Sie ein Tool-Calling-fähiges Modell und achten Sie auf ein ausreichend großes `num_ctx`.
+- **SPECTROview für externe MCP-Clients geöffnet lassen** — externe Harnesses verbinden sich mit der laufenden Desktop-Sitzung.
 
----
+#### **Fehlerbehebung: Integrierter KI-Chat („Connection error.“)** { #troubleshooting-integrated-ai-chat-connection-error }
 
-### **8. Unterhaltungsverlauf** { #8-conversation-history }
+Meldet ein Cloud- oder Custom-Anbieter **„Connection error.“**, konnte gar keine Netzwerkverbindung aufgebaut werden (falsche Schlüssel oder Modellnamen erzeugen andere Fehlermeldungen). Prüfen Sie:
 
-Der KI-Agent **merkt sich den Gesprächsverlauf** über mehrere Nachrichten hinweg:
+- **Basis-URL**: Für einen **Custom**-Endpunkt muss die OpenAI-kompatible Stamm-URL angegeben werden (z. B. `https://host/v1` oder `https://host/openai/`), **nicht** der vollständige Pfad `.../chat/completions`.
+- **Firmen-Zertifikate / private CA**: SPECTROview vertraut automatisch dem OS-Zertifikatsspeicher über `truststore`. Tritt dennoch `CERTIFICATE_VERIFY_FAILED` auf, setzen Sie vor dem Start **`SSL_CERT_FILE`** auf Ihr `.pem`-CA-Bündel.
+- **Netzwerk / VPN**: Interne Endpunkte sind nur im Firmennetz oder über VPN erreichbar.
 
-```
-User: Show rows where FWHM > 5
-AI:   Found 42 rows...
+#### **Fehlerbehebung: Externer MCP-Server** { #troubleshooting-external-mcp-server }
 
-User: Now create a scatter plot of Slot vs center_Si for those rows
-AI:   (creates scatter plot with FWHM > 5 filter applied)
-```
-
-- Der Chatverlauf bleibt **erhalten**, wenn Sie neue Dateien laden oder den Datensatz wechseln — er wird erst zurückgesetzt, wenn Sie auf **➕ Neuer Chat** klicken.
-- Frühere Unterhaltungen werden automatisch gespeichert und lassen sich über das **History**-Panel (Schaltfläche 📋) wieder öffnen.
-- Verwenden Sie **↩ Antworten** bei jeder beliebigen KI-Nachricht, um gezielt auf genau diese Nachricht zu reagieren.
+| Symptom | Ursache & Lösung |
+|---|---|
+| **Verbindung abgelehnt** | Aktivieren Sie **Lokaler MCP-Server → Lokalen MCP-Endpunkt aktivieren** in **Einstellungen → KI-Einstellungen**, klicken Sie auf **Speichern** und lassen Sie SPECTROview geöffnet. |
+| **HTTP 421 Misdirected Request** | Verbinden Sie sich über `http://127.0.0.1:<port>/mcp` oder `http://localhost:<port>/mcp` (keine LAN-IP oder fremder Hostname). |
+| **`APPLICATION_NOT_READY`** | SPECTROview startet oder beendet sich gerade; erneut versuchen, sobald das Hauptfenster bereit ist. |
+| **`MAIN_THREAD_TIMEOUT`** | Ein modaler Dialog blockiert die Qt-Ereignisschleife; Dialog schließen und erneut versuchen. |
+| **`OVERWRITE_REQUIRED`** | Die Zieldatei existiert bereits; `overwrite=true` explizit übergeben oder einen anderen Pfad wählen. |
 
 ---
 
-### **9. Tipps & Best Practices** { #9-tips-best-practices }
-
-- **Spaltennamen genau angeben** — die KI kennt zwar Ihre Spaltennamen, doch die exakte Schreibweise vermeidet Verwechslungen.
-- **Diagramm-IDs angeben** — prüfen Sie beim Ändern oder Löschen von Diagrammen die in der Titelleiste angezeigte Diagramm-ID.
-- **Einfach beginnen** — fragen Sie zunächst nach einem Basisdiagramm und verfeinern Sie es in weiteren Nachrichten.
-- **Mehrere Plots auf einmal** — fordern Sie mehrere Typen in einem einzigen Prompt an: *„Create a box and scatter plot of X vs Y“*.
-- **Statusleiste prüfen** — ein roter Punkt 🔴 signalisiert, dass die Verbindung nicht funktioniert. Überprüfen Sie Ihren API-Schlüssel in den Einstellungen oder stellen Sie sicher, dass Ollama läuft.
-- **Ein lokales Modell hat Schwierigkeiten?** — lesen Sie [Abschnitt 4](#4-automatic-small-model-optimization), beschränken Sie Anfragen auf ein bis zwei Diagramme pro Nachricht und bevorzugen Sie Modelle, die ausdrücklich Tool-/Function-Calling unterstützen.
-
----
-
-### **10. Fehlerbehebung bei „Connection error.“** { #10-troubleshooting-a-connection-error }
-
-Wenn ein Cloud- oder benutzerdefinierter Anbieter mit **„Connection error.“** antwortet, konnte die Anwendung überhaupt keine Netzwerkverbindung herstellen (dies bedeutet *nicht*, dass der Modellname falsch oder der Schlüssel abgelaufen ist — solche Fälle liefern andere Meldungen). Häufige Ursachen:
-
-- **Falsche Basis-URL** — prüfen Sie bei einem Anbieter vom Typ **Benutzerdefiniert** die **Basis-URL** in den Einstellungen. Dort muss das OpenAI-kompatible Stammverzeichnis des Endpunkts stehen (z. B. `https://host/v1` oder `https://host/openai/`), und **nicht** der vollständige Pfad `.../chat/completions`.
-- **Interner / Firmen-Endpunkt mit privatem Zertifikat** — ein interner Endpunkt (z. B. `https://…intra.company…/`) ist häufig durch eine unternehmenseigene Zertifizierungsstelle abgesichert, der Python standardmäßig nicht vertraut, was einen verdeckten Fehler *certificate verify failed* verursacht. SPECTROview löst dies automatisch, indem es dem **Zertifikatsspeicher Ihres Betriebssystems** vertraut (über das standardmäßig installierte Paket `truststore`). Sollte es dennoch fehlschlagen, verweisen Sie vor dem Start über die Umgebungsvariable **`SSL_CERT_FILE`** auf das Zertifikatsbündel Ihrer Organisation im `.pem`-Format (z. B. `chain_bundle.pem`).
-- **Außerhalb des Netzwerks / ohne VPN** — ein interner Endpunkt ist nur aus dem Unternehmensnetzwerk oder über ein VPN erreichbar.
-
-Die Fehlerkarte zeigt nun unterhalb der Zusammenfassung die zugrunde liegende Ursache (z. B. `CERTIFICATE_VERIFY_FAILED`, `getaddrinfo failed`) an, sodass Sie direkt erkennen können, welcher der obigen Punkte zutrifft.
-
----
-
-### **11. Tastenkürzel** { #11-keyboard-shortcuts }
+### **6. Tastenkürzel** { #6-keyboard-shortcuts }
 
 | Tastenkürzel | Aktion |
-|--------------|--------|
-| `Ctrl + Shift + A` | KI-Chat-Agenten öffnen |
+|---|---|
+| `Ctrl + Shift + A` | Integrierten KI-Chat umschalten |
+| `Ctrl + Shift + S` | **Einstellungen** öffnen (**KI-Einstellungen** & **Lokaler MCP-Server**) |
 | `Enter` | Nachricht senden |
-| `Shift + Enter` | Neue Zeile im Eingabefeld einfügen |
+| `Shift + Enter` | Zeilenumbruch einfügen |

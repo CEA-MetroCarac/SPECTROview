@@ -57,11 +57,11 @@ hide:
 
     Dedicated workspace for generating fast, publication-ready data visualizations, alongside 2D heatmap plots for spectral series.
 
--   :material-robot-happy-outline: __AI Chat Agent__
+-   :material-robot-happy-outline: __AI Agent & MCP Integration__
 
     ---
 
-    Talk to SPECTROview in plain language to filter data, run analyses, and create or customize multiple plots — powered by your own local (Ollama) or cloud LLM.
+    Drive **Spectra**, **Maps**, and **Graphs** in natural language via the built-in AI Chat (local Ollama or cloud LLMs) or connect external AI harnesses over the local MCP server (71 tools, 10 resources, 3 workflow prompts).
 
 </div>
 
@@ -93,9 +93,9 @@ hide:
     ![Plotting and visualization demo](assets/graphs.gif){ loading=lazy width="90%" }
     </div>
 
-=== ":material-robot-happy-outline: AI Chat Agent"
+=== ":material-robot-happy-outline: AI Agent & MCP"
 
-    <p align="center">Talk to SPECTROview in plain language to filter data and create or customize plots.</p>
+    <p align="center">Drive Spectra, Maps, and Graphs in plain language via the built-in AI Chat or external MCP harnesses.</p>
 
     <div align="center" markdown>
     ![AI Chat Agent demo](assets/ai_agent.gif){ loading=lazy width="90%" }
@@ -112,6 +112,9 @@ hide:
 
 -   [:material-account-hard-hat: **User Manual**](user_manual/index.md)
     <br> Step-by-step guides covering all features, from data loading to advanced fitting and visualization.
+
+-   [:material-robot-happy-outline: **AI Agent & MCP**](user_manual/ai_agent.md)
+    <br> Drive every workspace via the integrated AI Chat (local or cloud LLMs) or connect external AI harnesses over the local MCP server.
 
 -   [:material-code-tags: **Developer Guide**](developer/index.md)
     <br> Architecture overview, data pipeline internals, and contribution guidelines for developers.

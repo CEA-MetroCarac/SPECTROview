@@ -57,11 +57,11 @@ hide:
 
     Dedizierter Arbeitsbereich für die schnelle Erstellung publikationsreifer Datenvisualisierungen sowie 2D-Heatmap-Plots für Spektrenserien.
 
--   :material-robot-happy-outline: __KI-Chat-Agent__
+-   :material-robot-happy-outline: __KI-Agent & MCP-Integration__
 
     ---
 
-    Kommunizieren Sie mit SPECTROview in natürlicher Sprache, um Daten zu filtern, Analysen durchzuführen sowie mehrere Plots zu erstellen oder anzupassen — unterstützt durch Ihr eigenes lokales LLM (Ollama) oder ein Cloud-LLM.
+    Steuern Sie **Spektren**, **Karten** und **Diagramme** in natürlicher Sprache über den integrierten KI-Chat (lokales Ollama oder Cloud-LLMs) oder verbinden Sie externe KI-Harnesses per lokalem MCP-Server (71 Tools, 10 Ressourcen, 3 Prompts).
 
 </div>
 
@@ -93,9 +93,9 @@ hide:
     ![Demonstration der Diagrammerstellung und Visualisierung](assets/graphs.gif){ loading=lazy width="90%" }
     </div>
 
-=== ":material-robot-happy-outline: KI-Chat-Agent"
+=== ":material-robot-happy-outline: KI-Agent & MCP"
 
-    <p align="center">Kommunizieren Sie mit SPECTROview in natürlicher Sprache, um Daten zu filtern sowie Plots zu erstellen oder anzupassen.</p>
+    <p align="center">Steuern Sie Spektren, Karten und Diagramme in natürlicher Sprache per integriertem KI-Chat oder externen MCP-Harnesses.</p>
 
     <div align="center" markdown>
     ![Demonstration des KI-Chat-Agenten](assets/ai_agent.gif){ loading=lazy width="90%" }
@@ -112,6 +112,9 @@ hide:
 
 -   [:material-account-hard-hat: **Benutzerhandbuch**](user_manual/index.md)
     <br> Schritt-für-Schritt-Anleitungen zu allen Funktionen – vom Laden der Daten bis zur fortgeschrittenen Kurvenanpassung und Visualisierung.
+
+-   [:material-robot-happy-outline: **KI-Agent & MCP**](user_manual/ai_agent.md)
+    <br> Steuern Sie jeden Arbeitsbereich über den integrierten KI-Chat (lokale oder Cloud-LLMs) oder verbinden Sie externe KI-Harnesses per lokalem MCP-Server.
 
 -   [:material-code-tags: **Entwicklerhandbuch**](developer/index.md)
     <br> Architekturübersicht, interne Funktionsweise der Datenpipeline und Beitragsrichtlinien für Entwickler.

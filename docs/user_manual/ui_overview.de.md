@@ -8,6 +8,8 @@
 - **Karten** (Maps): Optimiert für die Handhabung hyperspektraler Datensätze, einschließlich umfangreicher Wafer-Daten und 2D-Karten.
 - **Diagramme** (Graphs): Konzipiert für leistungsfähige statistische Plots und eine umfassende Datenvisualisierung.
 
+Ein optionales andockbares Panel **[KI-Agent & MCP](ai_agent.md)** (`Ctrl + Shift + A`) sowie der **lokale MCP-Server** unterstützen alle drei Arbeitsbereiche bei Verarbeitung, Fitting, Analyse und Visualisierung in natürlicher Sprache.
+
 <div align="center">
   <img src="../user_manual_images/Home/Three_Workspaces.gif" alt="Drei Arbeitsbereiche" width="800"><br>
    <i>Navigation zwischen den drei zentralen Arbeitsbereichen.</i>

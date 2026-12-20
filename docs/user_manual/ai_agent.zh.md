@@ -1,257 +1,267 @@
-## **AI 对话助手** { #ai-chat-agent }
+## **AI 智能体与 MCP 集成** { #ai-agent-mcp-integration }
 
-**SPECTROview AI 助手** (SPECTROview AI Agent) 是一款内置的 AI 助手，让您无需编写代码，即可使用自然语言查询、筛选、可视化和修改数据。
+SPECTROview 内置了一套完整且**可选**的 AI 能力层，让您能够通过自然语言直接驱动所有工作区 —— **光谱** (Spectra)、**二维图谱** (Maps) 与 **图表** (Graphs)，无需反复点击界面或编写脚本。
 
-> AI 对话助手为**可选**功能。即使不配置它，SPECTROview 的所有核心功能仍可完整使用；仅当您希望使用 AI 辅助功能时才需要进行配置。
+两个统一入口共享完全相同的 **71 个桌面端 MCP 工具**、**10 个只读资源** 与 **3 个工作流提示**：
+
+1. **内置 AI 对话** —— 停靠在 SPECTROview 界面右侧的聊天面板（`Ctrl + Shift + A`），可连接本地（Ollama）或云端大语言模型。
+2. **外部 AI 宿主（本地 MCP 服务器）** —— 本地 [Model Context Protocol (MCP)](https://modelcontextprotocol.io) 端点（`http://127.0.0.1:8765/mcp`），供外部 AI 客户端与编程智能体直接操控正在运行的 SPECTROview 会话。
+
+!!! note "可选功能"
+    内置 AI 对话与本地 MCP 服务器均为完全可选功能。即使不配置任何 LLM 服务商或关闭 MCP 端点，SPECTROview 的全部核心功能仍可完整使用。
+
+```mermaid
+flowchart LR
+    CHAT["内置 AI 对话<br/>(Ctrl+Shift+A · Ollama / 云端 LLM)"] --> MCP["统一桌面端 MCP 目录<br/>(71 个工具 · 10 个资源 · 3 个提示)"]
+    EXT["外部 AI 宿主<br/>(Claude · Cursor · VS Code · Antigravity)"] --> MCP
+    MCP --> SPEC["光谱工作区<br/>(加载、预处理、拟合)"]
+    MCP --> MAPS["二维图谱工作区<br/>(晶圆/2D 成像、VBF 批拟合、热力图)"]
+    MCP --> GRAPHS["图表工作区<br/>(9 种样式、定制、导出)"]
+```
+
+| 对比维度 | 内置 AI 对话 | 外部 AI 宿主 (MCP) |
+|---|---|---|
+| **运行位置** | SPECTROview 内部（右侧停靠面板） | 任意支持 MCP 的外部客户端或 IDE |
+| **配置方式** | 选择服务商与模型（云端需 API 密钥） | 在设置中开启 **启用本地 MCP 端点** |
+| **模型选择** | Ollama、OpenAI、DeepSeek、Gemini、Mistral、Anthropic、Custom | 由外部 AI 宿主自行管理 |
+| **工作区权限** | 光谱、二维图谱、图表（71 个工具 + `get_context`） | 光谱、二维图谱、图表（71 个工具、10 个资源、3 个提示） |
+| **适用场景** | 不离开 SPECTROview 的交互式日常分析 | 多文件自动化流程、编程智能体、外部工具链协作 |
 
 <div align="center">
-  <img src="../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI 对话助手演示" width="900"><br>
-  <em>使用自然语言与 SPECTROview 对话，即可筛选数据并创建或自定义图表。</em>
+  <img src="../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
+  <em>在 SPECTROview 中用自然语言检查光谱、执行批量拟合、分析结果并生成或定制出版级图表。</em>
 </div>
 
 ---
 
-### **1. 打开 AI 对话助手** { #1-opening-the-ai-chat-agent }
+### **1. 覆盖全部工作区的核心能力** { #1-capabilities-across-all-workspaces }
 
-您可以通过以下两种方式打开或关闭嵌入式 AI 对话面板：
+内置 AI 对话与外部 MCP 客户端均直接调用 SPECTROview 原生引擎（不重复实现算法，也无需手动导出 CSV/Excel），能够端到端执行完整的科研工作流：
 
-- 点击顶部菜单栏右侧的 **AI Chat Agent** 按钮（位于 **检查更新** (Check for updates) 之前）。
-- 使用键盘快捷键 **`Ctrl + Shift + A`**。
+| 领域 | AI 智能体可执行的操作 |
+|---|---|
+| **应用、数据集与工作区** | 加载单谱、2D/晶圆成像、DataFrame 与原生归档（`TXT`、`CSV`、`WDF`、`SPC`、`L6S`/`L6M`、`NGS`/`NGC`、`.spectra`/`.maps`/`.graphs`、`.xlsx`/`.xls`）；查看数据形状、范围、元数据与当前选择；切换工作区；启用或排除光谱；从 Maps 提取空间 ROI 至 Spectra；保存工作区；导出光谱与结果表。 |
+| **光谱预处理** | 裁剪光谱范围；光谱归一化；按 Si 参考峰（`520.7 cm⁻¹`）校准 X 轴；配置并扣除全部 **7 种基线模式**（`arpls`、`airpls`、`asls`、`modpoly`、`sonneveld_vesser`、支持自动端点锚定的 `Linear` 以及 `Polynomial`）；一键重置预处理。 |
+| **寻峰与 VBF 批量拟合** | 支持窗口寻峰（`xmin`/`xmax`）并输出基线、噪声与 SNR 估计，避免强基底峰或尖峰掩盖弱信号；配置全部 **8 种 VBF 峰/衰减模型**（`Lorentzian`、`Gaussian`、`PseudoVoigt`、`GaussianAsym`、`LorentzianAsym`、`Fano`、`DecaySingleExp`、`DecayBiExp`）；读写 JSON 拟合模板；执行单谱或多晶圆批拟合（`run_batch_fit_workflow` 默认扣除基线并返回紧凑参数摘要与 `fit_quality` 诊断）；计算衍生列；将拟合结果**内存直传**至 **图表** 工作区。 |
+| **数据分析、MVA 与空间工具** | 查询与筛选 DataFrame；计算描述性统计、分位数、分组对比与 Pearson/Spearman 相关性；运行原生 **PCA** 与 **NMF**；计算 8 种光谱波段指标与强度比；生成**按晶圆隔离**的 2D 热力图与 `Zone`/`Quadrant` 统计；提取空间剖面曲线；调用 4 种光谱计算器（`spot_size`、`penetration_depth`、`absolute_units`、`raman_shift`）。 |
+| **原生图表工作区与导出** | 创建并编辑全部 **9 种原生图表样式**（`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`）；定制全部可变 `MGraph` 属性（`other_properties`）、坐标轴缩放/范围、标注、插图、断轴与配色；应用样式模板与绘图配方；撤销/重做；导出出版级图像（`PNG`、`TIFF`、`SVG`、`PDF`、`EPS`，72–1200 DPI、透明背景、主题覆写、期刊预设）；拼装带共享坐标轴与子图编号的多面板图。 |
 
-该面板直接嵌入主界面最右侧，紧邻工作区标签栏（**光谱** (Spectra)、**二维图谱** (Maps)、**图表** (Graphs)）。您可以自由拖动分隔条调整面板宽度，或点击面板标题栏中的关闭按钮（`✕`）将其隐藏，从而为工作区恢复完整显示宽度。
+!!! tip "无需提前准备 Graphs DataFrame"
+    您**不需要**先手动拟合光谱或导出 CSV/Excel 再请 AI 分析。只要光谱或晶圆图谱已加载到 **光谱** 或 **二维图谱** 工作区，智能体就会直接检查数据、运行 VBF 拟合、在内存中汇总结果至 **图表** 工作区，并自动生成原生图表。
 
 ---
 
-### **2. 支持的服务商** { #2-supported-providers }
+### **2. 内置 AI 对话** { #2-integrated-ai-chat }
 
-AI 助手开箱即支持多种大语言模型（LLM）后端，无需额外安装其他软件包：
+**内置 AI 对话**停靠在主窗口右侧，与 **光谱**、**二维图谱** 和 **图表** 工作区并排显示。
+
+#### **打开面板** { #opening-the-panel }
+
+- 点击顶部菜单栏右侧的 **SPECTROview AI 助手** (AI Chat Agent) 按钮（位于 **检查更新** 之前）。
+- 或按下快捷键 **`Ctrl + Shift + A`**。
+
+拖动分隔条可自由调整面板宽度，点击标题栏 **`✕`** 即可隐藏面板。
+
+#### **支持的 LLM 服务商** { #supported-llm-providers }
 
 | 服务商 | 说明 | 所需条件 |
-|--------|------|----------|
-| **Ollama（本地）** (Ollama (local)) | 完全本地运行，无需联网，无需 API 密钥 | 已安装并运行 [Ollama](https://ollama.com) |
-| **OpenAI** | GPT-4o、GPT-4o-mini 等 | API 密钥 |
-| **DeepSeek** | 高性价比、高质量推理模型 | DeepSeek API 密钥 |
+|---|---|---|
+| **Ollama (本地)** | 完全本地化、隐私离线、无需 API 密钥 | 安装并运行 [Ollama](https://ollama.com) |
+| **OpenAI** | GPT-4o、GPT-4o-mini 及兼容模型 | OpenAI API 密钥 |
+| **DeepSeek** | 高性价比、响应快的推理与工具调用 | DeepSeek API 密钥 |
 | **Gemini** | Google Gemini 系列模型 | Gemini API 密钥 |
 | **Mistral** | Mistral AI 系列模型 | Mistral API 密钥 |
 | **Anthropic** | Claude 系列模型 | Anthropic API 密钥 |
-| **自定义** (Custom) | 任何兼容 OpenAI 接口的服务端点（例如内部或机构服务器） | Base URL + API 密钥 |
+| **自定义** (Custom) | 任意 OpenAI 兼容端点（内部或实验室服务） | 基础 URL + API 密钥 |
 
-> **注意：** DeepSeek、Gemini 及其他兼容 OpenAI 的服务商均使用 `openai` Python 包作为通用网络客户端。您并**不会**将数据发送至 OpenAI——该软件包仅作为通用 API 通信工具被复用。
+!!! note "隐私与凭据安全"
+    DeepSeek、Gemini、Mistral 等云端服务商仅复用 `openai` Python 包作为通用 HTTP 客户端 —— 您的数据只会发送给您选择的服务商。API 密钥保存在操作系统当前用户配置存储中（绝不会写入项目目录或 `config.json`）。
 
----
+#### **配置服务商与模型** { #configuring-a-provider-and-model }
 
-### **3. 配置服务商与模型** { #3-configuring-a-provider-and-model }
+1. 在面板底部的对话输入工具栏中选择服务商（`Ollama (local)`、`OpenAI`、`Anthropic`、`Mistral`、`Gemini`、`DeepSeek` 或 `Custom`）。
+2. 如使用云端或自定义端点，打开 **设置** (Settings，`Ctrl + Shift + S` → **AI 设置** 标签页，详见 [设置](settings.md#4-ai-settings-ai-settings-tab))：
 
-1. 在面板底部的 **Chat Composer** 中，从 **AI Provider** 下拉菜单中选择服务商（`Ollama (local)`、`OpenAI`、`Anthropic`、`Mistral`、`Gemini`、`DeepSeek` 或 `Custom`）。
-2. 对于云端服务商，请在 **设置** (Settings) 对话框（`Ctrl + Shift + S` → **AI 设置** (AI Settings) 标签页）中配置您的 **API 密钥**：
-   - 默认会直接显示 **自定义** 服务商的 **Custom API Key**、**Base URL** 和 **Model Name(s)** 字段。
-   - 其他云端服务商的密钥均收纳在折叠区域 **▸ Other cloud providers** 下。
-   - 您可以直接在 **AI 设置** 标签页中点击 **测试连接** (Test Connection) 按钮来验证身份认证、主机连通性与模型可用性，并获得即时视觉反馈（`✓ Connection successful` 或详细错误信息）。
-3. 在输入栏工具条中服务商右侧的可编辑 **模型** (Model) 下拉框中选择一个模型。如果列表中未显示所需模型，可以直接输入其模型标识符。
-4. 点击模型下拉框旁的 **⟳ refresh** 按钮，以刷新可用模型列表。
+   - **自定义** 字段（**自定义 API 密钥**、**基础 URL**、**模型名称** 与 **显示标签**）默认展开显示。
+   - 其他内置云端服务商位于可折叠的 **▸ 其他云端服务商** 区域内。
+   - 点击 **测试连接** (Test Connection) 可在保存前验证网络连通性、密钥与模型可用性。
 
-> **模型名称与显示标签：** 某些服务端点（尤其是自定义服务）不提供模型列表查询 API。您可以在 **设置** → **AI 设置** 标签页 → **Model Name(s)** 中以逗号分隔的形式输入所用模型名称（例如 `model-a, model-b`）。您还可以指定自定义的 **Display Label**（例如 `ABC` 或 `Lab Model`），这样在输入区的服务商下拉菜单中就会显示该自定义名称，而非通用的 `Custom`。所有设置更改都会立即生效于当前打开的对话面板。
+3. 在服务商右侧的可编辑下拉框中选择 **模型**（也可直接输入模型 ID）。
+4. 点击 **⟳ 刷新** 按钮重新获取可用模型列表。
 
----
+> **自定义端点提示：** 若内部服务器不提供模型列表接口，可在 **设置 → AI 设置 → 模型名称** 中填写逗号分隔列表（例如 `model-a, model-b`），并设置友好的 **显示标签**。系统会按服务商与模型自动限制 `max_tokens`，避免触发 HTTP 400 错误。
 
-### **4. 自动小模型优化** { #4-automatic-small-model-optimization }
+#### **界面、历史记录与语音听写** { #interface-history-voice-dictation }
 
-参数量较小的本地模型（通常约 100 亿参数以下，如 `qwen2.5:7b`、`gemma2:2b`、`phi3:mini`）对过长的系统提示词会明显更敏感。SPECTROview 会自动检测本地 Ollama 模型的参数规模，并自动启用精简提示词层级、聚焦的对话上下文窗口以及经过调优的生成参数。
+- **顶部标题栏**：可编辑的**对话标题**以及 **历史记录**、**新建对话**、**清空对话** 和 **关闭面板 (`✕`)** 按钮。
+- **彩色消息气泡**：🔵 **蓝色**（用户消息）、🟢 **绿色**（AI 回复，支持 Markdown/表格/公式）、🔴 **红色**（错误提示，会写入历史记录且不清除已有进度）。每条气泡均显示时间戳（`YY-MM-DD HH:MM`）、**📋 复制** 和 **↩ 回复**（AI 消息）。
+- **输入卡片**：自适应多行输入框（`Enter` 发送，`Shift + Enter` 换行）、服务商/模型选择器、刷新按钮、可选语音麦克风（**🎤**）以及 **发送 ▶ / 停止 ■** 按钮。
+- **历史记录对话框**：实时搜索标题、**已置顶** 分组及按时间分类（**今天**、**昨天**、**本周**、**更早**），显示精确时间戳与消息数，支持置顶/重命名/复制/删除以及保留置顶项的 **全部删除**。
 
----
-
-### **5. 现代化对话输入器与界面概览** { #5-modern-chat-composer-interface-overview }
-
-对话界面采用直观统一的布局设计：
-
-- **顶部标题栏**：简洁的单行标题栏，左侧为可编辑的**对话标题**（占据可用宽度），右侧为快捷操作图标按钮：**对话历史** (Chat History)、**新建对话** (New Chat)、**清空对话** (Clear Chat) 和 **Close Panel (`✕`)**。
-- **对话消息流**：显示按颜色区分的消息卡片（用户消息、支持 Markdown/表格/公式排版的 AI 回复，以及错误提示）。
-- **嵌入式输入卡片**：位于底部的圆角输入区，包含：
-  - 可自动扩展高度的多行文本输入框（按 `Enter` 发送，按 `Shift + Enter` 换行）。
-  - 嵌入式底部工具条，包含 **AI Provider** 选择器、**模型**选择器、**Refresh** 按钮、**语音听写麦克风 (`🎤`)** 以及 **发送 (Send) ▶ / 停止 (Stop) ■** 按钮。
-
-#### **对话历史对话框** { #conversation-history-dialog }
-
-点击 **对话历史** 图标按钮即可打开受 PLUME 启发的对话管理窗口：
-
-- **搜索筛选**：在对话标题中进行实时文本搜索。
-- **分组管理**：置顶对话会固定显示在顶部的 **PINNED** 分组下；其余对话按时间顺序分组（**TODAY**、**YESTERDAY**、**THIS WEEK**、**OLDER**）。
-- **精确时间戳与消息计数**：每张对话卡片均会显示精确时间戳（`YYYY-MM-DD HH:MM:SS`）及消息数量。
-- **快捷操作**：可通过每行专用的操作按钮或右键上下文菜单对对话进行置顶/取消置顶、重命名、创建副本及删除操作。
-- **安全全部删除**：点击 **全部删除** (Delete All) 按钮可清理所有未置顶对话，同时安全保留已置顶条目。
-
-对话面板按时间顺序显示消息，并使用颜色鲜明的气泡进行区分：
-
-- 🔵 **蓝色气泡** — 您的消息（用户）
-- 🟢 **绿色气泡** — AI 助手回复
-- 🔴 **红色气泡** — 错误信息
-
-每个气泡均包含**时间戳**（`YY-MM-DD HH:MM`）及操作按钮：
-
-- **📋 复制** (Copy) — 将消息文本复制到剪贴板
-- **↩ 回复** (Reply)（仅限 AI 消息）— 针对该条 AI 消息进行专门回复
-
-#### 🎤 语音听写（可选） { #voice-dictation-optional }
-
-您可以使用输入栏中的麦克风按钮直接语音听写提问，而无需手动输入。该功能需要安装可选依赖项：
+语音听写为可选功能，需安装：
 
 ```bash
 pip install SpeechRecognition pyaudio
 ```
 
-如果尚未安装这些依赖项，麦克风按钮仍会显示，但点击时会弹出错误提示，指导您完成安装。
+#### **自主多步执行与小模型优化** { #autonomous-execution-small-model-optimization }
+
+- **多步科研智能体循环**：连接实时桌面应用时，单次请求最多可执行 **20 轮连续工具调用**，后续步骤立即可见前序创建的数据集、拟合结果与图表。
+- **智能上下文管理**：系统自动注入实时工作区状态（当前工作区、活动图谱与 `map_type`、已加载光谱/图谱的 X 范围与空间边界、拟合数量，以及 DataFrame 列模式与图表 ID）。长流程中较早的大体积数组/行数据会在发送给 LLM 前自动压缩，而磁盘保存的 JSON 对话日志保持无损。
+- **科研严谨性**：当用户未指明材料时，智能体会先检查光谱与候选峰位，清晰区分观察事实与科学假设，并提出针对性的确认问题，而非盲目拟合。
+- **小模型自动优化**：对于参数量低于约 10B 的本地 Ollama 模型（如 `qwen2.5-coder:7b`、`gemma3:4b`），SPECTROview 会自动切换至精简提示词层级并优化上下文预算。
 
 ---
 
-### **6. AI 助手的功能** { #6-what-the-ai-agent-can-do }
+### **3. 连接外部 AI 宿主 (MCP)** { #3-connecting-external-ai-harnesses-mcp }
 
-AI 助手共享完整的桌面端 MCP 工具目录（**71 个工具**、**10 个资源**与 **3 个工作流提示**），全面感知 Spectra、Maps 和 Graphs 工作区，可执行以下操作：
+启用 **本地 MCP 服务器** 后，即可通过 **Streamable HTTP** 将任意支持 MCP 的外部 AI 智能体、IDE 或自动化脚本连接到当前运行的 SPECTROview 桌面会话。
 
-- **加载与管理光谱数据集**：导入单谱与 2D/晶圆成像（`TXT`、`CSV`、`WDF`、`SPC`、`L6S`/`L6M`、`NGS`/`NGC`），查看元数据并在工作区之间切换选择
-- **光谱预处理与 VBF 拟合**：裁剪、归一化、扣除基线（`arpls`、`Linear`、`Polynomial`、`Gaussian`）、寻峰、配置峰模型（`Lorentzian`、`Gaussian`、`PseudoVoigt`、`Fano` 等），运行单谱或批量高光谱成像拟合，并将结果直接发送至 Graphs
-- **筛选、统计分析与 MVA**：筛选 DataFrame，计算描述性统计量与相关性，执行 PCA/NMF，提取空间热力图与剖面曲线，并调用光谱计算器（如硅拉曼应变与单位换算）
-- **创建、定制与导出出版级图表**：生成全部 9 种原生 Graphs 图表样式（`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`），调整所有 `MGraph` 属性与样式模板，导出单图（`PNG`、`SVG`、`PDF`、`TIFF`、`EPS`）及拼装多面板出版图
-- **管理与删除图表**：复制、撤销/重做、聚焦或移除指定图表与全部已打开图表
-- **解答问题**：解释数据列含义与拟合参数，并提供分析步骤建议
+#### **步骤 1：启用本地 MCP 服务器** { #step-1-enable-the-local-mcp-server }
 
-助手始终掌握所有 DataFrame 的名称以及每一列的名称和数据类型；仅当具体问题需要时，才会进一步读取列的示例值或某张图表的当前详细配置，从而确保日常请求始终保持快速响应。
+1. 打开 **设置**（`Ctrl + Shift + S`），进入 **AI 设置** 标签页。
+2. 在 **本地 MCP 服务器** 下开启 **启用本地 MCP 端点**。
+3. 保留默认端口 **`8765`**（或在 `1024–65535` 中选择空闲端口）。
+4. 点击 **保存** —— 端点将立即在以下地址启动：
+
+```text
+http://127.0.0.1:8765/mcp
+```
+
+外部 AI 宿主连接期间请保持 SPECTROview 处于打开状态。
+
+#### **步骤 2：配置外部 AI 客户端** { #step-2-configure-your-external-ai-client }
+
+将 SPECTROview 的 Streamable HTTP 端点添加到您的客户端配置中（如修改了端口请同步调整）：
+
+=== "Claude Code"
+
+    ```bash
+    claude mcp add --transport http spectroview http://127.0.0.1:8765/mcp
+    ```
+
+=== "Claude Desktop / Antigravity / Cursor"
+
+    ```json
+    {
+      "mcpServers": {
+        "spectroview": {
+          "url": "http://127.0.0.1:8765/mcp"
+        }
+      }
+    }
+    ```
+
+=== "VS Code (MCP)"
+
+    ```json
+    {
+      "servers": {
+        "spectroview": {
+          "type": "http",
+          "url": "http://127.0.0.1:8765/mcp"
+        }
+      }
+    }
+    ```
+
+=== "通用 Streamable HTTP"
+
+    ```text
+    Transport: Streamable HTTP
+    URL:       http://127.0.0.1:8765/mcp
+    Host:      127.0.0.1 or localhost only
+    ```
+
+#### **外部 AI 宿主可获取的能力** { #what-external-ai-harnesses-receive }
+
+- **71 个类型化工具**：统一返回可预测的 JSON 封装（`{"ok": true, "result": ...}` 或 `{"ok": false, "error": {"code": "...", "message": "..."}}`）。
+- **10 个只读资源**：`spectroview://application/state`、`workspace/current`、`datasets`、`dataframes/detail`、`graphs/detail`、`graphs/current`、`fit/current`、`fit/results`、`capabilities`、`styles_and_recipes`。
+- **3 个可复用工作流提示**：`spectrum_fitting_workflow`、`hyperspectral_map_workflow`、`publication_plotting_workflow`。
+
+完整的工具参数模式、线程安全机制与扩展开发指南请参阅 [开发者指南 — 本地 MCP 服务器](../developer/mcp_server.md)。
+
+!!! warning "本地安全与防护机制"
+    - MCP 服务器严格绑定到 **`127.0.0.1`**，绝不会暴露至局域网或互联网。
+    - 每个工具都带有明确的 `ToolAnnotations`，区分只读查询、状态变更、破坏性操作与磁盘写入。
+    - 写盘工具（`export_results`、`export_spectral_data`、`export_graph`、`compose_multipanel_figure`、`save_workspace`、`save_fit_model_template`、`convert_renishaw_map`）绝不隐式创建父目录，且仅在显式传入 `overwrite=true` 时才允许覆盖已有文件。
 
 ---
 
-### **7. 提示词示例** { #7-prompt-examples }
+### **4. 端到端科研工作流示例** { #4-end-to-end-scientific-workflow-examples }
 
-#### 🚀 复杂 / 组合提示词 { #complex-combined-prompts }
+以下自然语言指令在 **内置 AI 对话** 与已连接的 **外部 AI 宿主** 中均可直接执行。
 
-AI 助手真正的优势在于能够在**单条消息**中处理复杂的跨步骤请求——一次性完成数据分析、创建多张图表并精细调整图表外观。
+#### **多晶圆高光谱拟合、分析与绘图** { #multi-wafer-hyperspectral-fitting-analysis-graphing }
 
-**先分析，再绘图：**
+> 分析当前已加载的所有不同晶圆的 MoS₂ 拉曼高光谱数据集。识别 E¹₂g 与 A₁g 拉曼模式，配置合适的拟合模型，对全部光谱执行批量拟合，收集并对比最佳拟合参数，分析其统计与空间分布，并在 SPECTROview 原生图表工作区中生成对比图（晶圆图、箱线图、按 Zone 分组的点图、相关性散点图和 R² 直方图）。
 
-```
-Compute the mean and std of center_Si per Zone, then create a bar plot of the
-per-Zone mean with error bars from the std, sorted from highest to lowest.
-```
+#### **单谱拟合与质量诊断** { #single-spectrum-fitting-diagnostics }
 
-```
-Find the wafer with the highest average FWHM_Si, filter to just that wafer, and
-plot a wafer map of its FWHM_Si.
-```
+> 在当前活动光谱的 330 至 490 cm⁻¹ 窗口内检测主要拉曼峰，配置 Linear 基线与 Lorentzian 峰并执行拟合，汇报峰位、半高宽、面积、R² 及任何拟合质量警告。
 
-**一条指令生成多张图表：**
+#### **未知材料的引导式检查** { #unknown-material-guided-inspection }
 
-```
-Create three graphs: a scatter of Slot vs center_Si colored by Zone, a box plot
-of center_Si grouped by Zone, and a histogram of center_Si with 40 bins.
-```
+> 检查所有已加载的光谱，列出最强的检测峰位与光谱范围，区分观察结果与可能的材料假设，并在执行任何批量拟合前向我确认材料和拟合窗口。
 
-```
-For each of FWHM_Si, center_Si and intensity_Si, plot a point plot vs Slot
-colored by wafer.
-```
+#### **多元分析 (PCA / NMF) 与空间剖面** { #multivariate-analysis-pca-nmf-spatial-profiles }
 
-**在同一请求中完成绘图与样式自定义：**
+> 对当前活动晶圆图谱运行 3 主成分 PCA 并将得分发送到 Graphs，随后沿 Y = 0 提取主峰位置的水平剖面曲线并绘图。
 
-```
-Make a scatter plot of Slot vs center_Si colored by Zone, set the title to
-"Si peak position", label the Y-axis "Raman shift (cm⁻¹)", set the Y range to
-[520, 522], use the viridis palette, and turn on the grid.
-```
+#### **图表工作区：多图绘制、样式定制与出版导出** { #graphs-workspace-multi-plot-styling-publication-export }
 
-```
-Plot FWHM_Si vs temperature as a trendline, filter to Zone == "center", move the
-legend to the upper right, and use a log scale on the X-axis.
-```
+> 将拟合结果筛选为 R2 > 0.95，然后同时创建 center_Si 随 Zone 变化的散点图和箱线图，按晶圆着色，并开启网格线。
 
-**一站式组合操作：**
+> 将图表 2 更新为 viridis 配色方案，Y 轴范围设为 [520, 522]，Y 轴标签设为“Raman shift (cm⁻¹)”，并将图表 1 和 2 合并导出为多面板 PDF 图。
 
-```
-Filter the data to R_squared > 0.95, then create a scatter plot and a box plot
-of center_Si vs Zone side by side, colored by wafer, both with the title
-"High-quality fits only" and the grid enabled.
-```
+#### **多轮对话记忆** { #multi-turn-follow-up-memory }
+
+内置 AI 对话与 MCP 会话均在多轮交互中保留实时状态：
+
+> **用户：** 显示 fwhm_Si > 5 且 R2 > 0.95 的行。
+>
+> **AI：** 共找到 42 行匹配记录...
+>
+> **用户：** 现在用这些数据绘制 Slot 与 center_Si 的散点图，并再加一张 fwhm_Si 的直方图。
+
+加载新文件或切换数据集时对话历史会被保留，仅在点击 **新建对话** 时重置。
 
 ---
 
-#### 🧩 简单 / 单一操作提示词 { #simple-single-action-prompts }
+### **5. 使用技巧、最佳实践与故障排除** { #5-tips-best-practices-troubleshooting }
 
-这些指令每次只完成一项任务（筛选、汇总、绘图、微调或查询），非常适合作为入门起点，也可以自由组合成上述复杂提示词。
+#### **最佳实践** { #best-practices }
 
-```
-Show rows where FWHM_Si > 5 and R_squared > 0.95
-```
+- **已知时注明材料或光谱窗口** —— 帮助智能体直接锁定 `detect_peaks(xmin=..., xmax=...)` 窗口，避免强基底峰干扰。
+- **使用准确的列名与图表 ID** —— 智能体能够看到实时数据结构，精确名称可消除歧义。
+- **使用较小的本地 Ollama 模型？** —— 每次请求尽量控制在 1–2 个操作，优先选择明确支持工具调用的模型，并配置足够的 `num_ctx`。
+- **使用外部 MCP 客户端时保持 SPECTROview 运行** —— 外部宿主连接的是当前桌面会话。
 
-```
-Give me statistics for center_Si and FWHM_Si by Zone
-```
+#### **故障排除：内置 AI 对话（“Connection error.”）** { #troubleshooting-integrated-ai-chat-connection-error }
 
-```
-Create a scatter plot of Slot vs center_Si colored by Zone
-```
+如果云端或自定义服务商返回 **“Connection error.”**，表示完全无法建立网络连接（密钥或模型错误会返回其他提示）。请检查：
 
-```
-Plot a wafer map of fwhm_Si for Slot 11
-```
+- **基础 URL**：对于 **自定义** 端点，必须填写 OpenAI 兼容根路径（例如 `https://host/v1` 或 `https://host/openai/`），**不要**包含完整的 `.../chat/completions`。
+- **企业 / 私有 CA 证书**：SPECTROview 通过 `truststore` 自动信任操作系统证书库。若内部服务器仍报 `CERTIFICATE_VERIFY_FAILED`，请在启动前将环境变量 **`SSL_CERT_FILE`** 指向您的 `.pem` 证书包。
+- **网络 / VPN**：内部端点通常需要企业内网或 VPN 连接。
 
-*(注：**晶圆图** (wafer) 与**二维图谱** (2Dmap) 图表要求您的数据集中包含空间 X、Y 坐标列。)*
+#### **故障排除：外部 MCP 服务器** { #troubleshooting-external-mcp-server }
 
-```
-Set the Y-axis range of graph 3 to [3.5, 4.2] and use the viridis palette
-```
-
-```
-Delete graph 3
-```
-
-```
-What columns are available in my data?
-```
+| 现象 | 原因与解决方法 |
+|---|---|
+| **连接被拒绝** | 在 **设置 → AI 设置** 中开启 **本地 MCP 服务器 → 启用本地 MCP 端点**，点击 **保存** 并保持 SPECTROview 运行。 |
+| **HTTP 421 Misdirected Request** | 请使用 `http://127.0.0.1:<port>/mcp` 或 `http://localhost:<port>/mcp` 连接（不要使用局域网 IP 或自定义主机名）。 |
+| **`APPLICATION_NOT_READY`** | SPECTROview 正在启动或关闭；请等待主窗口就绪后重试。 |
+| **`MAIN_THREAD_TIMEOUT`** | 模态对话框（如文件选择或确认框）阻塞了 Qt 事件循环；请先关闭该对话框后重试。 |
+| **`OVERWRITE_REQUIRED`** | 目标导出文件已存在；请显式传入 `overwrite=true` 或更换路径。 |
 
 ---
 
-### **8. 对话历史** { #8-conversation-history }
+### **6. 快捷键** { #6-keyboard-shortcuts }
 
-AI 助手会在多轮交互中**持续记住您的上下文对话**：
-
-```
-User: Show rows where FWHM > 5
-AI:   Found 42 rows...
-
-User: Now create a scatter plot of Slot vs center_Si for those rows
-AI:   (creates scatter plot with FWHM > 5 filter applied)
-```
-
-- 当您加载新文件或切换数据集时，当前对话历史会被**保留**；仅当点击 **➕ 新建对话** 时才会开启全新会话。
-- 历史对话会自动保存，您可随时从 **History** 面板（📋 按钮）中重新打开。
-- 点击任意 AI 消息上的 **↩ 回复**，即可针对该轮回答进行专门回复。
-
----
-
-### **9. 实用技巧与最佳实践** { #9-tips-best-practices }
-
-- **明确指定列名** — AI 助手已知晓所有列名，但在提问中使用精确的列名可有效避免歧义。
-- **指明图表 ID** — 修改或删除图表时，请先查看图表标题栏中显示的图表 ID 编号。
-- **由简入繁** — 可以先要求生成基础图表，再在后续追问中逐步细化样式。
-- **一次生成多种图表** — 可在一条提示词中同时请求多种图表样式：*"Create a box and scatter plot of X vs Y"*。
-- **留意状态指示灯** — 若出现 🔴 红色指示灯，表示连接异常。请检查**设置**中的 API 密钥，或确认 Ollama 是否正在运行。
-- **本地模型表现不佳？** — 请参阅[第 4 节](#4-automatic-small-model-optimization)，建议每条消息只请求绘制一到两张图表，并优先选用明确标注支持工具/函数调用（tool/function calling）的模型。
-
----
-
-### **10. 排查“Connection error.”连接错误** { #10-troubleshooting-a-connection-error }
-
-如果云端或自定义服务商返回 **"Connection error."**，则表明应用程序根本未能建立网络连接（这*并非*模型名称错误或密钥过期——此类错误会有不同的提示信息）。常见原因如下：
-
-- **Base URL 填写错误** — 对于**自定义**服务商，请仔细核对**设置**中的 **Base URL**。该地址必须是服务端点兼容 OpenAI 的根路径（例如 `https://host/v1` 或 `https://host/openai/`），而**不是**完整的 `.../chat/completions` 路径。
-- **使用私有证书的企业/内网服务端点** — 本地部署的内网端点（例如 `https://…intra.company…/`）通常采用企业私有证书颁发机构签发的证书，而 Python 默认不信任该证书，从而引发底层的 *certificate verify failed* 错误。SPECTROview 已通过默认安装的 `truststore` 软件包自动信任**操作系统的证书存储**来处理此问题。如果仍然失败，请在启动软件前将环境变量 **`SSL_CERT_FILE`** 指向贵机构的 `.pem` 证书链文件（例如 `chain_bundle.pem`）。
-- **未接入内网或 VPN** — 内部服务端点通常仅能通过企业内网或 VPN 访问。
-
-错误提示卡片现在会在摘要下方显示底层具体原因（例如 `CERTIFICATE_VERIFY_FAILED`、`getaddrinfo failed`），方便您快速判断属于上述哪种情况。
-
----
-
-### **11. 键盘快捷键** { #11-keyboard-shortcuts }
-
-| 快捷键 | 操作 |
-|--------|------|
-| `Ctrl + Shift + A` | 打开 AI 对话助手 |
+| 快捷键 | 功能 |
+|---|---|
+| `Ctrl + Shift + A` | 显示 / 隐藏内置 AI 对话面板 |
+| `Ctrl + Shift + S` | 打开 **设置**（**AI 设置** 与 **本地 MCP 服务器**） |
 | `Enter` | 发送消息 |
 | `Shift + Enter` | 在输入框中换行 |

@@ -198,6 +198,7 @@ spectroview/ai_agent/
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
 ├── vm_chat.py               # ViewModel: prompt-tier selection, small-model detection, request tuning, agentic loop
 ├── v_chat_panel.py          # View: embedded chat panel (QWidget) beside workspace tabs
+├── v_chat_widgets.py        # View: collapsible tool-activity timeline, lazy detail drawers, Markdown view
 └── v_history_dialog.py      # View: history browser dialog (QDialog) with timestamps, pinning, search, and batch delete
 ```
 
@@ -367,7 +368,10 @@ Manages one chat session linked to the loaded DataFrames. Follows the MVVM contr
 | `chunk_received` | `str` | Streaming token fragments for typing animation |
 | `result_ready` | `ChatResult` | Final result once the agentic loop stops issuing tool calls |
 | `error_occurred` | `str` | Human-readable error message |
-| `tool_execution_received` | `(str, str)` | Tool name + its result text, emitted for every tool call in the loop (including intermediate ones). The View uses it only to update the transient "thinking" status — intermediate tool steps are no longer rendered as chips in the conversation |
+| `tool_execution_received` | `(str, str)` | Legacy signal: tool name + its result text, emitted after every tool call for backward compatibility |
+| `assistant_step_finalized` | `(str, bool)` | `(full_text, has_tool_calls)` — commits an intermediate turn's narration into the collapsible steps timeline before tools execute |
+| `tool_call_started` | `(str, str, object)` | `(call_id, name, arguments_dict)` — emitted immediately before a tool runs so the UI renders a live running row |
+| `tool_call_finished` | `(str, str, object, str, bool, int)` | `(call_id, name, arguments_dict, result_text, is_error, duration_ms)` — updates the tool row in-place with status, duration, and output |
 | `conversation_changed` | `str` | New/loaded conversation's title |
 
 #### **Public API**
@@ -384,6 +388,7 @@ Manages one chat session linked to the loaded DataFrames. Follows the MVVM contr
 | `process_query(user_text)` | Send a user question to the LLM |
 | `cancel()` | Abort in-progress request |
 | `clear_history()` | Reset conversation history (same as **+ New Chat**) |
+| `conversation_entries()` | Group consecutive `assistant` + `tool` messages into structured UI timeline entries (compatible with older saved JSON logs) |
 
 #### **The Agentic Tool-Calling Loop**
 
@@ -458,7 +463,8 @@ The previous manual prompt-tier combobox (`cbb_prompt_tier`: Auto / Full / Small
 
 Helper widgets:
 
-- **`_MessageCard`**: styled message bubble; `_add_card(text, role, timestamp)` indents it on the side matching the speaker
+- **`_MessageCard`**: styled message bubble; assistant cards embed an `_AgentStepsSection` above the final answer `_MarkdownView` with a subtle divider
+- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): collapsible multi-turn timeline, single-line tool rows with live elapsed timer, lazy-built JSON Arguments/Result drawers (bounded scrollable height with truncation toggle), and width-cached Markdown rendering
 - **`_ChatLineEdit`** / input area: emits `send_requested` on Enter key
 
 ---
@@ -537,13 +543,16 @@ sequenceDiagram
 
     Worker-->>VMC: response_ready(text, tool_calls)
 
-    alt tool_calls non-empty (agentic loop, up to 5 iterations)
-        VMC-->>VCP: thinking_changed(True, "Executing tools...")
+    alt tool_calls non-empty (agentic loop)
+        VMC-->>VCP: assistant_step_finalized(text, True)
+        VMC-->>VCP: thinking_changed(True, "Running '<name>'…")
+        VMC-->>VCP: tool_call_started(call_id, name, args)
         VMC->>MCPS: MCPHub.call_tool(name, args) for each call
         MCPS-->>VMC: result text (validated, error if filter/style invalid)
+        VMC-->>VCP: tool_call_finished(call_id, name, args, result, is_error, duration_ms)
         VMC-->>VCP: tool_execution_received(name, result)
         VMC->>LLC: chat(...) again with updated history
-        Note over VMC,LLC: repeats until no more tool_calls, or the 5-turn cap
+        Note over VMC,LLC: repeats until no more tool_calls, or the turn cap
     else no tool_calls
         VMC->>VMC: _emit_final_result() — drain queued AgentCommands
         VMC-->>VCP: result_ready(ChatResult)

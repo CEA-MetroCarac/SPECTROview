@@ -183,6 +183,7 @@ spectroview/ai_agent/
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
 ├── vm_chat.py               # ViewModel: prompt-tier selection, small-model detection, request tuning, agentic loop
 ├── v_chat_panel.py          # View: embedded chat panel (QWidget) beside workspace tabs
+├── v_chat_widgets.py        # View: collapsible tool-activity timeline, lazy detail drawers, Markdown view
 └── v_history_dialog.py      # View: history browser dialog (QDialog) with timestamps, pinning, search, and batch delete
 ```
 
@@ -343,7 +344,10 @@ Verwaltet eine mit den geladenen DataFrames verknüpfte Chat-Sitzung. Folgt dem 
 | `chunk_received` | `str` | Gestreamte Token-Fragmente für die Tipp-Animation |
 | `result_ready` | `ChatResult` | Endergebnis, sobald die agentische Schleife keine Tool-Aufrufe mehr absetzt |
 | `error_occurred` | `str` | Benutzerfreundliche Fehlermeldung |
-| `tool_execution_received` | `(str, str)` | Tool-Name + dessen Ergebnistext; wird für jeden Tool-Aufruf in der Schleife emittiert (auch für Zwischenschritte). Der View nutzt dies ausschließlich zur Aktualisierung des vorübergehenden „Thinking“-Status — Zwischenschritte von Tools werden nicht mehr als Chips in der Unterhaltung gerendert |
+| `tool_execution_received` | `(str, str)` | Legacy-Signal: Tool-Name + Ergebnistext; aus Kompatibilitätsgründen nach jedem Tool-Aufruf weiterhin emittiert |
+| `assistant_step_finalized` | `(str, bool)` | `(full_text, has_tool_calls)` — überführt Zwischentexte vor der Tool-Ausführung in den einklappbaren Aktivitätsbereich |
+| `tool_call_started` | `(str, str, object)` | `(call_id, name, arguments_dict)` — wird unmittelbar vor dem Tool-Start für die Live-Anzeige emittiert |
+| `tool_call_finished` | `(str, str, object, str, bool, int)` | `(call_id, name, arguments_dict, result_text, is_error, duration_ms)` — aktualisiert die Tool-Zeile mit Status, Dauer und Ausgabe |
 | `conversation_changed` | `str` | Titel der neuen bzw. geladenen Unterhaltung |
 
 #### **Öffentliche API** { #public-api }
@@ -434,7 +438,8 @@ Die frühere manuelle Auswahlliste für die Prompt-Stufe (`cbb_prompt_tier`: Aut
 
 Hilfs-Widgets:
 
-- **`_MessageCard`**: gestaltete Nachrichtenblase; `_add_card(text, role, timestamp)` rückt sie passend zum jeweiligen Sprecher seitlich ein
+- **`_MessageCard`**: gestaltete Nachrichtenblase; Assistentenkarten betten einen einklappbaren `_AgentStepsSection`-Bereich über dem `_MarkdownView` der finalen Antwort ein
+- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): einklappbare Schritt-Zeitleiste, kompakte Tool-Zeilen mit Laufzeit-Timer, verzögert erstellte JSON-Detailbereiche (Argumente/Ergebnis) und breiten-gecachtes Markdown-Rendering; `VMChat.conversation_entries()` rekonstruiert die Zeitleiste abwärtskompatibel aus gespeicherten Verläufen
 - **`_ChatLineEdit`** / Eingabebereich: emittiert `send_requested` beim Drücken der Eingabetaste
 
 ---
@@ -514,9 +519,12 @@ sequenceDiagram
     Worker-->>VMC: response_ready(text, tool_calls)
 
     alt tool_calls nicht leer (agentische Schleife, max. 5 Iterationen)
-        VMC-->>VCP: thinking_changed(True, "Executing tools...")
+        VMC-->>VCP: assistant_step_finalized(text, True)
+        VMC-->>VCP: thinking_changed(True, "Running '<name>'…")
+        VMC-->>VCP: tool_call_started(call_id, name, args)
         VMC->>MCPS: MCPHub.call_tool(name, args) für jeden Aufruf
         MCPS-->>VMC: Ergebnistext (validiert, Fehler bei ungültigem Filter/Stil)
+        VMC-->>VCP: tool_call_finished(call_id, name, args, result, is_error, duration_ms)
         VMC-->>VCP: tool_execution_received(name, result)
         VMC->>LLC: chat(...) erneut mit aktualisiertem Verlauf
         Note over VMC,LLC: wiederholt bis keine tool_calls mehr oder 5-Runden-Limit

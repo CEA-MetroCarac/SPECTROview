@@ -200,3 +200,38 @@ class TestOldToolTurnCompaction:
         # Underlying stored conversation (saved to disk) remains lossless
         raw_tools = [m for m in conv.messages if m["role"] == "tool"]
         assert raw_tools[0]["content"] == bulky_payload
+
+
+class TestToolExecutionMetadataPersistence:
+    def test_metadata_saved_to_disk_and_excluded_from_llm_messages(self, tmp_path):
+        conv = MConversation()
+        conv.add_message("user", "fit it")
+        conv.add_message(
+            "assistant",
+            "Running fit",
+            tool_calls=[
+                {"id": "c1", "type": "function", "function": {"name": "run_fit", "arguments": "{}"}}
+            ],
+        )
+        conv.add_message(
+            "tool",
+            '{"ok": false, "error": "no peaks"}',
+            is_hidden=True,
+            tool_call_id="c1",
+            tool_name="run_fit",
+            duration_ms=275,
+            is_error=True,
+        )
+        conv.save(str(tmp_path))
+
+        reloaded = MConversation(conv._filepath)
+        stored_tool = reloaded.messages[-1]
+        assert stored_tool["tool_name"] == "run_fit"
+        assert stored_tool["duration_ms"] == 275
+        assert stored_tool["is_error"] is True
+
+        llm_tool = reloaded.to_llm_messages(None)[-1]
+        assert llm_tool["role"] == "tool"
+        assert "tool_name" not in llm_tool
+        assert "duration_ms" not in llm_tool
+        assert "is_error" not in llm_tool

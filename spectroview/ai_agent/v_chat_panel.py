@@ -24,11 +24,9 @@ import pandas as pd
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QLineEdit, QScrollArea, QFrame, QComboBox, QSizePolicy,
-    QApplication, QTextBrowser, QInputDialog, QMessageBox,
+    QApplication, QInputDialog, QMessageBox,
     QPlainTextEdit
 )
-import markdown
-from spectroview.view.components.common.markdown_utils import ensure_markdown_spacing
 from PySide6.QtCore import Qt, Signal, QTimer, QSize, QThread, QObject
 from PySide6.QtGui import QFont, QKeyEvent, QTextCursor
 
@@ -49,24 +47,15 @@ from spectroview.ai_agent.m_llm_client import (
     ANTHROPIC_AVAILABLE, API_PROVIDERS, LLMClient, OPENAI_AVAILABLE, OLLAMA_AVAILABLE,
 )
 from spectroview.ai_agent.v_history_dialog import VHistoryDialog
+from spectroview.ai_agent.v_chat_widgets import (
+    _AgentStepsSection,
+    _MarkdownView,
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Helper widgets
 # ═══════════════════════════════════════════════════════════════════════════
-
-# Rendered once per message update rather than rebuilt as a literal string
-# each time — colors are translucent grays so they read correctly against
-# both the card's dark-theme and light-theme background.
-_MARKDOWN_CSS = """
-<style>
-    table { border-collapse: collapse; width: 100%; margin-bottom: 10px; }
-    th, td { border: 1px solid rgba(128, 128, 128, 0.3); padding: 6px; text-align: left; }
-    th { background-color: rgba(128, 128, 128, 0.2); }
-    code { background-color: rgba(128, 128, 128, 0.15); padding: 2px 4px; border-radius: 3px; font-family: monospace; }
-    pre { background-color: rgba(128, 128, 128, 0.10); padding: 10px; border-radius: 5px; overflow-x: auto; }
-</style>
-"""
 
 
 def _preview(text: str, limit: int = 80) -> str:
@@ -76,14 +65,18 @@ def _preview(text: str, limit: int = 80) -> str:
 
 
 class _MessageCard(QFrame):
-    """A single chat message card with Markdown rendering and actions."""
+    """A single chat message card with Markdown rendering, tool activity, and actions."""
 
     reply_clicked = Signal(str) # emits the raw text when reply is clicked
 
     def __init__(self, text: str, role: str, timestamp: str = "", parent=None) -> None:
         super().__init__(parent)
         self._role = role
-        self._raw_text = text
+        self._raw_text = text or ""
+        self._final_text = text or ""
+        self._reply_msg_index: Optional[int] = None
+        self.steps_section: Optional[_AgentStepsSection] = None
+        self._steps_divider: Optional[QFrame] = None
         self.setObjectName(f"card_{role}")
 
         layout = QVBoxLayout(self)
@@ -130,33 +123,45 @@ class _MessageCard(QFrame):
         self._btn_copy.clicked.connect(lambda: QApplication.clipboard().setText(self._raw_text))
         header_layout.addWidget(self._btn_copy)
 
-        self.apply_theme()
-
         layout.addLayout(header_layout)
 
         # Content
         if role == "user":
-            self.content_view = QLabel(text)
+            self.content_view = QLabel(self._final_text)
             self.content_view.setWordWrap(True)
             self.content_view.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        else:
-            self.content_view = QTextBrowser()
-            self.content_view.setOpenExternalLinks(False)
-            self.content_view.setFrameShape(QFrame.NoFrame)
-            self.content_view.setStyleSheet("background: transparent; border: none;")
-            # Disable scrollbars to let the card expand
-            self.content_view.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-            self.content_view.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-            self.content_view.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
-            self._update_markdown(text)
+            self.content_view.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+            self.content_view.setMinimumWidth(10)
+            layout.addWidget(self.content_view)
+        elif role == "assistant":
+            self.steps_section = _AgentStepsSection(self)
+            layout.addWidget(self.steps_section)
 
-        self.content_view.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        self.content_view.setMinimumWidth(10)
+            self._steps_divider = QFrame(self)
+            self._steps_divider.setObjectName("chatStepsDivider")
+            self._steps_divider.setFrameShape(QFrame.HLine)
+            self._steps_divider.setFixedHeight(1)
+            self._steps_divider.hide()
+            layout.addWidget(self._steps_divider)
+
+            self.content_view = _MarkdownView(self, is_muted=False)
+            layout.addWidget(self.content_view)
+            self.set_text(self._final_text)
+        else:
+            self.content_view = _MarkdownView(self, is_muted=False)
+            self.content_view.set_markdown(self._final_text)
+            layout.addWidget(self.content_view)
+
         self.setMinimumWidth(10)
-        layout.addWidget(self.content_view)
+        self.apply_theme()
+
+    @property
+    def current_streaming_text(self) -> str:
+        """The active turn's final-answer Markdown (excludes promoted step narrations)."""
+        return self._final_text
 
     def apply_theme(self) -> None:
-        """Refresh card timestamp, action labels, and icons for the active theme."""
+        """Refresh card timestamp, action labels, icons, steps, and Markdown colors."""
         tok = current_tokens()
         if self._ts_label is not None:
             self._ts_label.setStyleSheet(f"color: {tok.text_muted}; font-size: 10px;")
@@ -170,35 +175,85 @@ class _MessageCard(QFrame):
             self._btn_copy.setStyleSheet(
                 f"color: {tok.text_muted}; border: none; font-size: 10px; background: transparent;"
             )
+        if self.steps_section is not None:
+            self.steps_section.apply_theme()
+        if self._steps_divider is not None:
+            app = QApplication.instance()
+            if app is not None and app.styleSheet():
+                self._steps_divider.setStyleSheet("")
+            else:
+                self._steps_divider.setStyleSheet(
+                    f"background: {tok.border_subtle}; border: none;"
+                )
+        if isinstance(self.content_view, _MarkdownView):
+            self.content_view.apply_theme()
 
-    def _update_markdown(self, text: str):
-        self._raw_text = text
-        if self._role == "user":
-            self.content_view.setText(text)
+    def _sync_layout_state(self) -> None:
+        """Keep divider, empty answer view, and Copy text consistent with step state."""
+        if self._role != "assistant":
+            self._raw_text = self._final_text
+            return
+        has_steps = self.steps_section is not None and self.steps_section.has_steps()
+        has_final = bool(self._final_text.strip())
+        self.content_view.setVisible(has_final or not has_steps)
+        if self._steps_divider is not None:
+            self._steps_divider.setVisible(has_steps and has_final)
+        if has_final:
+            self._raw_text = self._final_text
+        elif has_steps and self.steps_section is not None:
+            self._raw_text = "\n\n".join(self.steps_section.narration_texts())
         else:
-            # Convert Markdown to HTML
-            normalized_text = ensure_markdown_spacing(text)
-            html = markdown.markdown(normalized_text, extensions=['tables', 'fenced_code', 'codehilite'])
-            self.content_view.setUpdatesEnabled(False)
-            self.content_view.setHtml(_MARKDOWN_CSS + html)
-            self.content_view.document().setTextWidth(self.content_view.viewport().width())
-            self.content_view.setFixedHeight(int(self.content_view.document().size().height()) + 5)
-            self.content_view.setUpdatesEnabled(True)
+            self._raw_text = ""
 
     def set_text(self, text: str) -> None:
+        self._final_text = text or ""
         if self._role == "user":
-            self._raw_text = text
-            self.content_view.setText(text)
-        else:
-            self._update_markdown(text)
+            self.content_view.setText(self._final_text)
+        elif isinstance(self.content_view, _MarkdownView):
+            self.content_view.set_markdown(self._final_text)
+        self._sync_layout_state()
 
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        if isinstance(self.content_view, QTextBrowser):
-            self.content_view.setUpdatesEnabled(False)
-            self.content_view.document().setTextWidth(self.content_view.viewport().width())
-            self.content_view.setFixedHeight(int(self.content_view.document().size().height()) + 5)
-            self.content_view.setUpdatesEnabled(True)
+    def promote_streaming_to_step(self, text: str) -> None:
+        """Move an intermediate turn's narration into the collapsible steps timeline."""
+        if self.steps_section is None:
+            return
+        if text and text.strip():
+            self.steps_section.add_narration(text)
+        self._final_text = ""
+        if isinstance(self.content_view, _MarkdownView):
+            self.content_view.set_markdown("")
+        self._sync_layout_state()
+
+    def start_tool_call(self, call_id: str, name: str, arguments: Any) -> None:
+        if self.steps_section is not None:
+            self.steps_section.start_tool_call(call_id, name, arguments)
+            self._sync_layout_state()
+
+    def finish_tool_call(
+        self,
+        call_id: str,
+        name: str,
+        arguments: Any,
+        result_text: str,
+        is_error: bool,
+        duration_ms: Optional[int],
+    ) -> None:
+        if self.steps_section is not None:
+            self.steps_section.finish_tool_call(
+                call_id, name, arguments, result_text, is_error, duration_ms
+            )
+            self._sync_layout_state()
+
+    def finalize_steps(self, cancelled: bool = False) -> None:
+        if self.steps_section is not None:
+            self.steps_section.mark_all_finished(cancelled=cancelled)
+            self._sync_layout_state()
+
+    def has_content(self) -> bool:
+        """True if the card holds final text, narration steps, or tool calls."""
+        if self._raw_text.strip():
+            return True
+        return self.steps_section is not None and self.steps_section.has_steps()
 
 
 class _ThinkingDots(QLabel):
@@ -483,7 +538,7 @@ class VChatPanel(QWidget):
         self.btn_scroll_to_bottom.setFixedSize(32, 32)
         self.btn_scroll_to_bottom.setCursor(Qt.PointingHandCursor)
         bind_tooltip(self.btn_scroll_to_bottom, "Scroll to bottom")
-        self.btn_scroll_to_bottom.clicked.connect(self._scroll_to_bottom)
+        self.btn_scroll_to_bottom.clicked.connect(self._on_scroll_to_bottom_clicked)
         self.btn_scroll_to_bottom.hide()
         self.scroll_area.verticalScrollBar().valueChanged.connect(
             self._update_scroll_to_bottom_visibility
@@ -733,6 +788,9 @@ class VChatPanel(QWidget):
         self.vm.error_occurred.connect(self._on_error)
         self.vm.conversation_changed.connect(self._on_conversation_changed)
         self.vm.tool_execution_received.connect(self._on_tool_execution)
+        self.vm.assistant_step_finalized.connect(self._on_assistant_step_finalized)
+        self.vm.tool_call_started.connect(self._on_tool_call_started)
+        self.vm.tool_call_finished.connect(self._on_tool_call_finished)
 
     # ------------------------------------------------------------------
     # Send / Stop button — toggles between blue "Send ▶" and red "Stop ■"
@@ -812,6 +870,16 @@ class VChatPanel(QWidget):
     def _on_send_or_stop(self) -> None:
         """Dispatch to send or stop depending on whether the AI is busy."""
         if self.vm.is_busy():
+            self._chunk_flush_timer.stop()
+            if self._active_card and self._stream_buffer:
+                current = self._active_card.current_streaming_text
+                self._active_card.set_text(current + self._stream_buffer)
+                self._stream_buffer = ""
+            else:
+                self._stream_buffer = ""
+            if self._active_card:
+                self._active_card.finalize_steps(cancelled=True)
+                self._active_card = None
             self.vm.cancel()
             # _on_thinking_changed(False) will be emitted by the VM
             # and will restore the send button appearance.
@@ -1409,8 +1477,11 @@ class VChatPanel(QWidget):
         self._active_card = self._add_ai_card("", timestamp=datetime.now().isoformat())  # placeholder for streaming
         
         # The AI message will be added to the conversation at this index once done
-        ai_msg_idx = self.vm.message_count + 1
-        self._active_card.reply_clicked.connect(lambda text, idx=ai_msg_idx: self._on_reply_clicked(idx, text))
+        self._active_card._reply_msg_index = self.vm.message_count + 1
+        card_ref = self._active_card
+        card_ref.reply_clicked.connect(
+            lambda txt, c=card_ref: self._on_card_reply_clicked(c, txt)
+        )
         
         self.vm.process_query(text, reply_to_index=reply_idx)
 
@@ -1518,29 +1589,51 @@ class VChatPanel(QWidget):
         self.edit_title.setText("" if title == "New Conversation" else title)
         self._clear_message_cards()
 
-        # Rebuild from vm conversation
-        current_ai_card = None
-        for i, msg in self.vm.visible_messages():
-            if msg["role"] == "user":
-                self._add_user_card(msg["content"], msg.get("reply_to_index"), timestamp=msg.get("timestamp"))
-                current_ai_card = None
-            elif msg["role"] == "assistant":
-                friendly_text = msg["content"]
-
-                if not current_ai_card:
-                    current_ai_card = self._add_ai_card(friendly_text, timestamp=msg.get("timestamp"))
-                    current_ai_card.reply_clicked.connect(lambda text, idx=i: self._on_reply_clicked(idx, text))
-                else:
-                    # Append text to existing card
-                    current = current_ai_card.content_view.toPlainText() if hasattr(current_ai_card.content_view, 'toPlainText') else current_ai_card.content_view.text()
-                    if friendly_text:
-                        current_ai_card.set_text(current + "\n\n" + friendly_text)
-
-            elif msg["role"] == "error":
-                card = _MessageCard(msg["content"], "error", timestamp=msg.get("timestamp"))
+        # Rebuild structured entries from conversation history
+        for entry in self.vm.conversation_entries():
+            kind = entry["kind"]
+            if kind == "user":
+                self._add_user_card(
+                    entry["content"],
+                    entry.get("reply_to_index"),
+                    timestamp=entry.get("timestamp"),
+                )
+            elif kind == "assistant":
+                card = self._add_ai_card("", timestamp=entry.get("timestamp"))
+                card._reply_msg_index = entry["index"]
+                card.reply_clicked.connect(
+                    lambda txt, c=card: self._on_card_reply_clicked(c, txt)
+                )
+                steps = entry.get("steps") or []
+                for step in steps:
+                    if step["kind"] == "narration":
+                        if card.steps_section is not None:
+                            card.steps_section.add_narration(step["text"])
+                    elif step["kind"] == "tool":
+                        card.finish_tool_call(
+                            step["call_id"],
+                            step["name"],
+                            step.get("arguments", {}),
+                            step.get("result", ""),
+                            bool(step.get("is_error", False)),
+                            step.get("duration_ms"),
+                        )
+                if steps and card.steps_section is not None:
+                    card.finalize_steps(cancelled=False)
+                    # Collapse historical tool timelines by default for fast scanning.
+                    card.steps_section.set_expanded(False)
+                card.set_text(entry.get("final_text", ""))
+            elif kind == "error":
+                card = _MessageCard(
+                    entry["content"], "error", timestamp=self._format_timestamp(entry.get("timestamp"))
+                )
                 self._insert_before_stretch(card)
-                
-        self._scroll_to_bottom()
+
+        self._scroll_to_bottom(force=True)
+
+    def _on_card_reply_clicked(self, card: _MessageCard, raw_text: str) -> None:
+        if card._reply_msg_index is not None:
+            self._on_reply_clicked(card._reply_msg_index, raw_text)
 
     def _on_reply_clicked(self, idx: int, raw_text: str) -> None:
         self._reply_to_index = idx
@@ -1573,24 +1666,67 @@ class VChatPanel(QWidget):
 
     def _flush_chunk_buffer(self) -> None:
         if self._active_card and self._stream_buffer:
-            # `_raw_text` is the true markdown source; unlike
-            # content_view.toPlainText() (the rendered/stripped output),
-            # it doesn't lose formatting syntax on repeated appends.
-            current = getattr(self._active_card, "_raw_text", "")
+            current = self._active_card.current_streaming_text
             self._active_card.set_text(current + self._stream_buffer)
             self._stream_buffer = ""
-            self._scroll_to_bottom()
+            self._scroll_to_bottom(force=False)
+
+    def _on_assistant_step_finalized(self, full_text: str, has_tool_calls: bool) -> None:
+        """Promote an intermediate turn's narration into the collapsible steps timeline."""
+        self._chunk_flush_timer.stop()
+        buffered = self._stream_buffer
+        self._stream_buffer = ""
+        if not self._active_card:
+            return
+        authoritative = full_text or (self._active_card.current_streaming_text + buffered)
+        if has_tool_calls:
+            self._active_card.promote_streaming_to_step(authoritative)
+        elif authoritative:
+            self._active_card.set_text(authoritative)
+        self._scroll_to_bottom(force=False)
+
+    def _on_tool_call_started(self, call_id: str, name: str, arguments: Any) -> None:
+        """Show a live running tool row inside the active assistant card."""
+        if self._chunk_flush_timer.isActive():
+            self._chunk_flush_timer.stop()
+        if self._active_card and self._stream_buffer:
+            self._active_card.promote_streaming_to_step(
+                self._active_card.current_streaming_text + self._stream_buffer
+            )
+            self._stream_buffer = ""
+        else:
+            self._stream_buffer = ""
+        if not self._active_card:
+            return
+        self._active_card.start_tool_call(call_id, name, arguments)
+        self._scroll_to_bottom(force=False)
+
+    def _on_tool_call_finished(
+        self,
+        call_id: str,
+        name: str,
+        arguments: Any,
+        result_text: str,
+        is_error: bool,
+        duration_ms: int,
+    ) -> None:
+        """Update the matching tool call row in-place with result, status, and duration."""
+        if not self._active_card:
+            return
+        self._active_card.finish_tool_call(
+            call_id, name, arguments, result_text, is_error, duration_ms
+        )
+        self._scroll_to_bottom(force=False)
 
     def _on_result_ready(self, result: ChatResult) -> None:
-        """Replace the streaming bubble with the full structured result."""
-        # Discard any not-yet-flushed streaming fragments — the final
-        # text below is authoritative and a stale flush firing afterward
-        # would otherwise briefly stomp on it.
+        """Finalize the active card with the full structured result."""
         self._chunk_flush_timer.stop()
         self._stream_buffer = ""
 
         if self._active_card:
+            self._active_card.finalize_steps(cancelled=False)
             self._active_card.set_text(result.explanation or result.text_summary)
+            self._active_card._reply_msg_index = max(0, self.vm.message_count - 1)
 
         # If a plot was suggested, update requested, or delete requested, automatically apply it
         if result.plot_config and result.action == "plot":
@@ -1647,20 +1783,23 @@ class VChatPanel(QWidget):
 
     def _on_error(self, message: str) -> None:
         self._chunk_flush_timer.stop()
+        if self._active_card and self._stream_buffer:
+            current = self._active_card.current_streaming_text
+            self._active_card.set_text(current + self._stream_buffer)
         self._stream_buffer = ""
-        # Keep placeholder bubble if it already holds partial progress text.
+        # Keep placeholder card if it already holds partial text or tool steps.
         if self._active_card:
-            if not getattr(self._active_card, "_raw_text", "").strip():
+            self._active_card.finalize_steps(cancelled=True)
+            if not self._active_card.has_content():
                 self._active_card.deleteLater()
             self._active_card = None
         card = _MessageCard(message, "error")
         self._insert_before_stretch(card)
-        self._scroll_to_bottom()
+        self._scroll_to_bottom(force=True)
 
     def _on_tool_execution(self, name: str, result_text: str) -> None:
-        # Surface progress only through the transient "thinking" status.
-        # Intermediate tool steps are intentionally NOT rendered as chips in
-        # the conversation — they added noise without helping the user.
+        # Backward-compatible status update; detailed timeline rows are driven
+        # by tool_call_started / tool_call_finished.
         self._on_thinking_changed(True, tr("Executed tool '{name}'...", name=name))
 
     # ------------------------------------------------------------------
@@ -1706,7 +1845,17 @@ class VChatPanel(QWidget):
         """Insert a widget just before the trailing stretch."""
         self.messages_layout.insertWidget(self.messages_layout.count() - 1, widget)
 
-    def _scroll_to_bottom(self) -> None:
+    def _is_near_bottom(self) -> bool:
+        bar = self.scroll_area.verticalScrollBar()
+        return (bar.maximum() - bar.value()) < 48
+
+    def _on_scroll_to_bottom_clicked(self) -> None:
+        self._scroll_to_bottom(force=True)
+
+    def _scroll_to_bottom(self, force: bool = True) -> None:
+        if not force and not self._is_near_bottom():
+            return
+
         def _do_scroll():
             try:
                 if hasattr(self, "scroll_area") and self.scroll_area is not None:

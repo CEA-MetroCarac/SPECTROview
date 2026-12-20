@@ -947,6 +947,48 @@ QSS_TEMPLATE = r"""
         border-radius: 8px;
     }
 
+    #chatStepsSection {
+        background: @surface_sunken;
+        border: 1px solid @border_subtle;
+        border-radius: 6px;
+    }
+    #chatStepsHeader {
+        background: transparent;
+        border: none;
+        border-radius: 5px;
+    }
+    #chatStepsHeader:hover {
+        background: @surface_hover;
+    }
+    #chatStepsBody {
+        border-left: 2px solid @border_strong;
+        margin-left: 6px;
+        padding-left: 6px;
+    }
+    #chatToolItem {
+        background: @surface;
+        border: 1px solid @border_subtle;
+        border-radius: 5px;
+    }
+    #chatToolHeader {
+        background: transparent;
+        border: none;
+        border-radius: 4px;
+    }
+    #chatToolHeader:hover {
+        background: @surface_hover;
+    }
+    #chatToolDetails {
+        background: @surface_sunken;
+        border-top: 1px solid @border_subtle;
+        border-bottom-left-radius: 4px;
+        border-bottom-right-radius: 4px;
+    }
+    #chatStepsDivider {
+        background: @border_subtle;
+        border: none;
+    }
+
     #btn_refresh_models, #btn_history, #btn_new_chat, #btn_clear, #btn_templates, #btn_reasoning_toggle {
         background: transparent;
         border: none;

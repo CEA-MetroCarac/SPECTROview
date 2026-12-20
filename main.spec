@@ -162,6 +162,7 @@ hidden_imports = [
     "spectroview.i18n.bindings",
     "spectroview.ai_agent",
     "spectroview.ai_agent.v_chat_panel",
+    "spectroview.ai_agent.v_chat_widgets",
     "spectroview.ai_agent.vm_chat",
     "spectroview.ai_agent.m_llm_client",
     "spectroview.application.dispatch",

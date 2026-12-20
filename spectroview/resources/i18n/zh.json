@@ -77,6 +77,7 @@
     "Applying": "正在应用",
     "Are you sure you want to delete all graphs?": "确定要删除所有图表吗？",
     "Area": "面积",
+    "Arguments": "参数",
     "Arrow": "箭头",
     "Arrow ({x1}, {y1}) → ({x2}, {y2})": "箭头 ({x1}, {y1}) → ({x2}, {y2})",
     "Arrow Color:": "箭头颜色：",
@@ -122,7 +123,6 @@
     "Build: {build}": "构建：{build}",
     "Built on:": "构建平台：",
     "Bundled": "内置",
-    "Controls how many sequential tool-calling steps the integrated AI Chat can perform in a single request (range: 50–1000, default: 200).": "控制内置 AI 对话在单次请求中可执行的连续工具调用步骤数（范围：50–1000，默认：200）。",
     "CSV Files (*.csv)": "CSV 文件 (*.csv)",
     "Callout": "引线标注",
     "Callout \"{text}\" @ ({x}, {y})": "引线标注 \"{text}\" @ ({x}, {y})",
@@ -196,6 +196,7 @@
     "Configuration successfully exported to:\n{filepath}": "配置已成功导出至：\n{filepath}",
     "Connect consecutive data points with line segments in point plot mode.": "在点图模式下用线段连接相邻数据点。",
     "Connection successful ({model})": "连接成功 ({model})",
+    "Controls how many sequential tool-calling steps the integrated AI Chat can perform in a single request (range: 50–1000, default: 200).": "控制内置 AI 对话在单次请求中可执行的连续工具调用步骤数（范围：50–1000，默认：200）。",
     "Conversation History": "对话历史",
     "Copied figure height (inches)": "复制图像高度（英寸）",
     "Copied figure size:": "复制图像尺寸：",
@@ -205,6 +206,7 @@
     "Copy": "复制",
     "Copy Command": "复制命令",
     "Copy Style": "复制样式",
+    "Copy arguments": "复制参数",
     "Copy baseline": "复制基线",
     "Copy citation to clipboard": "复制引用到剪贴板",
     "Copy figure to clipboard": "复制图像到剪贴板",
@@ -216,6 +218,7 @@
     "Copy map to clipboard. Hold Ctrl + Click to copy data to clipboard": "复制图谱到剪贴板。按住 Ctrl + 点击可复制数据",
     "Copy message text": "复制消息文本",
     "Copy peaks.": "复制峰信息。",
+    "Copy result": "复制结果",
     "Copy selected figure to clipboard (Ctrl + C)": "将所选图像复制到剪贴板 (Ctrl + C)",
     "Corr. noise:": "去噪校正：",
     "Correct": "校正",
@@ -392,6 +395,8 @@
     "Executed tool '{name}'...": "已执行工具 '{name}'…",
     "Executing graph commands...": "正在执行图表命令…",
     "Executing tools...": "正在执行工具…",
+    "Expand or collapse agent steps": "展开或折叠智能体步骤",
+    "Expand or collapse tool details": "展开或折叠工具详情",
     "Explained Variance (%)": "方差解释率 (%)",
     "Export All Graphs": "导出全部图表",
     "Export All Graphs To": "导出全部图表至",
@@ -599,8 +604,6 @@
     "Loss scale (f_scale):": "损失尺度 (f_scale)：",
     "Lower left": "左下",
     "Lower right": "右下",
-    "Max agent turns:": "最大智能体轮次：",
-    "Maximum number of tool-calling turns allowed per AI chat request (50–1000).": "单次 AI 对话请求允许的最大工具调用轮次（50–1000）。",
     "MVA (beta)": "多元分析 (Beta)",
     "Map '{name}' already loaded, skipping.": "图谱 '{name}' 已加载，已跳过。",
     "Map '{name}' deleted.": "已删除图谱 '{name}'。",
@@ -618,6 +621,7 @@
     "Marker shape symbol for this series.": "此系列的标记符号。",
     "Marker size:": "标记大小：",
     "Max": "最大值",
+    "Max agent turns:": "最大智能体轮次：",
     "Max iterations:": "最大迭代次数：",
     "Max legend items:": "图例最大条目数：",
     "Max peak FWHM:": "最大峰半高宽：",
@@ -630,6 +634,7 @@
     "Maximum intensity": "最大强度",
     "Maximum number of Levenberg-Marquardt optimizer iterations": "Levenberg-Marquardt 优化器的最大迭代次数",
     "Maximum number of entries displayed in the plot legend": "图表图例中最多显示的条目数",
+    "Maximum number of tool-calling turns allowed per AI chat request (50–1000).": "单次 AI 对话请求允许的最大工具调用轮次（50–1000）。",
     "Mean centering": "均值中心化",
     "Mean intensity": "平均强度",
     "Mean: {val}": "均值：{val}",
@@ -677,6 +682,7 @@
     "No Selection": "未选择",
     "No Tab Selected": "未选择标签页",
     "No Update Available": "暂无可用更新",
+    "No arguments": "无参数",
     "No automatic update asset is attached to this release.": "此版本未附带自动更新资源包。",
     "No baseline copied.": "尚未复制基线。",
     "No baseline to copy.": "没有可复制的基线。",
@@ -706,6 +712,7 @@
     "No open graphs to compose.": "没有可组合的已打开图表。",
     "No open graphs to export.": "没有可导出的已打开图表。",
     "No open graphs to save as a recipe.": "没有可保存为配方的已打开图表。",
+    "No output": "无输出",
     "No peaks copied.": "尚未复制任何峰。",
     "No peaks to copy.": "没有可复制的峰。",
     "No peaks to fit.": "没有可拟合的峰。",
@@ -934,6 +941,7 @@
     "Restore Failed": "恢复失败",
     "Restore SPECTROview Settings": "恢复 SPECTROview 设置",
     "Restore application settings from a JSON backup file": "从 JSON 备份文件恢复应用程序设置",
+    "Result": "结果",
     "Retry update": "重试更新",
     "Right": "右侧",
     "Robust loss function used for outlier rejection": "用于抑制异常值的鲁棒损失函数",
@@ -941,6 +949,9 @@
     "Rows": "行数",
     "Run Analysis": "运行分析",
     "Run an analysis to see results here": "运行分析以在此处查看结果",
+    "Running '{name}'…": "正在运行 '{name}'…",
+    "Running ({seconds}s)…": "运行中（{seconds} 秒）…",
+    "Running…": "运行中…",
     "Runtime dependencies detected in your local Python environment.": "在本地 Python 环境中检测到的运行时依赖项。",
     "R²": "R²",
     "SPECTROview (Tool for Spectroscopic Data Processing and Visualization)": "SPECTROview（光谱数据处理与可视化工具）",
@@ -1074,6 +1085,7 @@
     "Show figure label": "显示图像标签",
     "Show frame": "显示边框",
     "Show frame/box": "显示边框",
+    "Show full output ({count} chars)": "显示完整输出（{count} 个字符）",
     "Show grid": "显示网格",
     "Show grid lines": "显示网格线",
     "Show legend": "显示图例",
@@ -1137,6 +1149,7 @@
     "Std. Error": "标准误",
     "Step (outline)": "阶梯（轮廓）",
     "Stop": "停止",
+    "Stopped": "已停止",
     "Style Templates": "样式模板",
     "Style copied from graph {gid}.": "已从图表 {gid} 复制样式。",
     "Style name:": "样式名称：",
@@ -1263,6 +1276,7 @@
     "Working Distance (WD)": "工作距离 (WD)",
     "Working Distance (WD):": "工作距离 (WD)：",
     "Working Folder Required": "需要工作目录",
+    "Working…": "处理中…",
     "Workspace saved: {name}": "工作区已保存：{name}",
     "X (anchor):": "X (锚点)：",
     "X Shift: offset each spectrum horizontally": "X 偏移：水平平移各条光谱",
@@ -1438,6 +1452,9 @@
     "Successfully saved {count} spectrum.|Successfully saved {count} spectra.": [
       "成功保存 {count} 条光谱。"
     ],
+    "{count} error|{count} errors": [
+      "{count} 个错误"
+    ],
     "{count} graph|{count} graphs": [
       "{count} 个图表"
     ],
@@ -1449,6 +1466,9 @@
     ],
     "{count} spectrum|{count} spectra": [
       "{count} 条光谱"
+    ],
+    "{count} tool call|{count} tool calls": [
+      "{count} 次工具调用"
     ],
     "{succeeded} of {total} graph exported. Some exports failed.|{succeeded} of {total} graphs exported. Some exports failed.": [
       "已导出 {succeeded}/{total} 个图表，部分导出失败。"

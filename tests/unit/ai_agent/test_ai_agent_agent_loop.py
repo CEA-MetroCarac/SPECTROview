@@ -193,6 +193,44 @@ class TestConversationRecording:
         tool_msg = next(m for m in vm._conversation.messages if m["role"] == "tool")
         assert tool_msg["is_hidden"] is True
 
+    def test_tool_lifecycle_signals_emit_in_order(self, vm):
+        events = []
+        vm.assistant_step_finalized.connect(
+            lambda txt, has_tc: events.append(("step", txt, has_tc))
+        )
+        vm.tool_call_started.connect(
+            lambda cid, name, args: events.append(("start", cid, name, args))
+        )
+        vm.tool_call_finished.connect(
+            lambda cid, name, args, res, is_err, dur: events.append(
+                ("finish", cid, name, is_err, isinstance(dur, int) and dur >= 0)
+            )
+        )
+        vm.tool_execution_received.connect(
+            lambda name, _res: events.append(("legacy", name))
+        )
+        drive(vm, [
+            ("Creating plot.", [tool_call("plot_graph", PLOT_ARGS, "c1")]),
+            ("Done.", []),
+        ])
+        assert events == [
+            ("step", "Creating plot.", True),
+            ("start", "c1", "plot_graph", PLOT_ARGS),
+            ("finish", "c1", "plot_graph", False, True),
+            ("legacy", "plot_graph"),
+        ]
+
+    def test_tool_error_signal_flags_error_result(self, vm):
+        errors_flagged = []
+        vm.tool_call_finished.connect(
+            lambda _cid, _name, _args, _res, is_err, _dur: errors_flagged.append(is_err)
+        )
+        drive(vm, [
+            ("", [tool_call("no_such_tool", {}, "e1")]),
+            ("Sorry.", []),
+        ])
+        assert errors_flagged == [True]
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Failure paths

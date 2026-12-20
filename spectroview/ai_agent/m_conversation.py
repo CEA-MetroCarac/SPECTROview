@@ -62,7 +62,18 @@ class MConversation:
     def message_count(self) -> int:
         return len(self.messages)
 
-    def add_message(self, role: str, content: str, reply_to_index: Optional[int] = None, is_hidden: bool = False, tool_calls: Optional[List[Dict[str, Any]]] = None, tool_call_id: Optional[str] = None) -> None:
+    def add_message(
+        self,
+        role: str,
+        content: str,
+        reply_to_index: Optional[int] = None,
+        is_hidden: bool = False,
+        tool_calls: Optional[List[Dict[str, Any]]] = None,
+        tool_call_id: Optional[str] = None,
+        tool_name: Optional[str] = None,
+        duration_ms: Optional[int] = None,
+        is_error: Optional[bool] = None,
+    ) -> None:
         """Add a new message to the conversation."""
         msg = {
             "role": role,
@@ -75,6 +86,12 @@ class MConversation:
             msg["tool_calls"] = tool_calls
         if tool_call_id is not None:
             msg["tool_call_id"] = tool_call_id
+        if tool_name is not None:
+            msg["tool_name"] = tool_name
+        if duration_ms is not None:
+            msg["duration_ms"] = duration_ms
+        if is_error is not None:
+            msg["is_error"] = is_error
             
         self.messages.append(msg)
         self.modified_at = datetime.now().isoformat()

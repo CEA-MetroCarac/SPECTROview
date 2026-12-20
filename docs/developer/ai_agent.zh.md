@@ -167,6 +167,7 @@ spectroview/ai_agent/
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
 ├── vm_chat.py               # ViewModel: prompt-tier selection, small-model detection, request tuning, agentic loop
 ├── v_chat_panel.py          # View: embedded chat panel (QWidget) beside workspace tabs
+├── v_chat_widgets.py        # View: collapsible tool-activity timeline, lazy detail drawers, Markdown view
 └── v_history_dialog.py      # View: history browser dialog (QDialog) with timestamps, pinning, search, and batch delete
 ```
 
@@ -327,7 +328,10 @@ spectroview/ai_agent/
 | `chunk_received` | `str` | 用于打字动画的流式 Token 片段 |
 | `result_ready` | `ChatResult` | 智能体循环停止发起工具调用后的最终结果 |
 | `error_occurred` | `str` | 人类可读的错误消息 |
-| `tool_execution_received` | `(str, str)` | 工具名称 + 其结果文本，在循环中的每次工具调用（包括中间步骤）时发射。View 仅用它来更新短暂的“思考中”状态——中间工具步骤不再作为标签气泡渲染在对话中 |
+| `tool_execution_received` | `(str, str)` | 兼容信号：工具名称 + 结果文本，在每次工具调用完成后发射以保持向后兼容 |
+| `assistant_step_finalized` | `(str, bool)` | `(full_text, has_tool_calls)` — 在执行工具前将当前轮次的中间说明转入可折叠步骤区域 |
+| `tool_call_started` | `(str, str, object)` | `(call_id, name, arguments_dict)` — 在工具开始执行前发射，用于在界面显示实时运行条目 |
+| `tool_call_finished` | `(str, str, object, str, bool, int)` | `(call_id, name, arguments_dict, result_text, is_error, duration_ms)` — 原地更新工具条目的状态、耗时与结果 |
 | `conversation_changed` | `str` | 新建或加载的对话标题 |
 
 #### **公共 API** { #public-api }
@@ -418,7 +422,8 @@ class ChatResult:
 
 辅助控件：
 
-- **`_MessageCard`**：带样式的消息气泡；`_add_card(text, role, timestamp)` 会根据发言角色将其缩进对齐至对应一侧。
+- **`_MessageCard`**：带样式的消息气泡；助手消息卡片在最终回答 `_MarkdownView` 上方嵌入可折叠的 `_AgentStepsSection`
+- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`**（`v_chat_widgets.py`）：可折叠多轮时间线、带实时计时器的单行工具条目、按需懒加载的 JSON 参数/结果详情抽屉以及带宽度缓存的 Markdown 渲染；`VMChat.conversation_entries()` 负责将历史 JSON（兼容旧格式）分组还原为结构化时间线
 - **`_ChatLineEdit`** / 输入区域：按下 Enter 键时发射 `send_requested`。
 
 ---
@@ -498,9 +503,12 @@ sequenceDiagram
     Worker-->>VMC: response_ready(text, tool_calls)
 
     alt tool_calls 非空（智能体循环，最多 5 轮）
-        VMC-->>VCP: thinking_changed(True, "Executing tools...")
+        VMC-->>VCP: assistant_step_finalized(text, True)
+        VMC-->>VCP: thinking_changed(True, "Running '<name>'…")
+        VMC-->>VCP: tool_call_started(call_id, name, args)
         VMC->>MCPS: 对每次调用执行 MCPHub.call_tool(name, args)
         MCPS-->>VMC: 结果文本（经校验，筛选/样式无效则返回错误）
+        VMC-->>VCP: tool_call_finished(call_id, name, args, result, is_error, duration_ms)
         VMC-->>VCP: tool_execution_received(name, result)
         VMC->>LLC: 使用更新后的历史再次调用 chat(...)
         Note over VMC,LLC: 循环直到不再有 tool_calls 或达到 5 轮上限

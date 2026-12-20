@@ -38,6 +38,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+import time
 from typing import Optional, List, Dict, Any
 
 import pandas as pd
@@ -213,6 +214,9 @@ class VMChat(QObject):
     error_occurred   = Signal(str)
     conversation_changed = Signal(str)
     tool_execution_received = Signal(str, str) # name, result text
+    assistant_step_finalized = Signal(str, bool)  # full_text, has_tool_calls
+    tool_call_started = Signal(str, str, object)  # call_id, name, arguments_dict
+    tool_call_finished = Signal(str, str, object, str, bool, int)  # call_id, name, arguments_dict, result_text, is_error, duration_ms
 
     #: Hard stop on the tool-calling loop, so a model that keeps requesting
     #: tools instead of answering cannot spin forever.
@@ -262,6 +266,7 @@ class VMChat(QObject):
         self._context = VMChatContext(self)
         self._pending_response: str = ""
         self._loop_count: int = 0
+        self._cancelled: bool = False
 
         self._settings = MSettings()
         self._history_folder = self._settings.get_history_folder()
@@ -555,6 +560,7 @@ class VMChat(QObject):
         self._conversation.add_message("user", user_text, reply_to_index=reply_to_index)
         self._pending_response = ""
         self._loop_count = 0
+        self._cancelled = False
 
         # Build the full message list for this request
         messages = self._build_messages()
@@ -575,6 +581,7 @@ class VMChat(QObject):
 
     def cancel(self) -> None:
         """Abort any in-progress LLM request."""
+        self._cancelled = True
         self._client.cancel()
         self._context.drain()
         self._context.drain_applied()
@@ -613,6 +620,141 @@ class VMChat(QObject):
         """
         return [(i, m) for i, m in enumerate(self._conversation.messages)
                 if not m.get("is_hidden")]
+
+    def conversation_entries(self) -> List[Dict[str, Any]]:
+        """Group conversation messages into structured UI display entries.
+
+        Consecutive ``assistant`` and ``tool`` messages belonging to one
+        multi-turn response are combined into a single entry with ordered
+        ``steps`` (interleaved ``narration`` and ``tool`` records) and
+        ``final_text``. Older saved conversations lacking ``tool_name``,
+        ``duration_ms``, or ``is_error`` are supported seamlessly.
+        """
+        entries: List[Dict[str, Any]] = []
+        current_assistant: Optional[Dict[str, Any]] = None
+        pending_by_id: Dict[str, Dict[str, Any]] = {}
+        pending_fifo: List[Dict[str, Any]] = []
+
+        def _flush_assistant() -> None:
+            nonlocal current_assistant, pending_by_id, pending_fifo
+            if current_assistant is not None:
+                entries.append(current_assistant)
+                current_assistant = None
+                pending_by_id = {}
+                pending_fifo = []
+
+        def _ensure_assistant(index: int, timestamp: str) -> Dict[str, Any]:
+            nonlocal current_assistant
+            if current_assistant is None:
+                current_assistant = {
+                    "kind": "assistant",
+                    "index": index,
+                    "timestamp": timestamp,
+                    "steps": [],
+                    "final_text": "",
+                }
+            return current_assistant
+
+        for i, msg in enumerate(self._conversation.messages):
+            role = msg.get("role", "")
+            content = msg.get("content", "") or ""
+            ts = msg.get("timestamp", "") or ""
+
+            if role == "user":
+                _flush_assistant()
+                entries.append({
+                    "kind": "user",
+                    "index": i,
+                    "content": content,
+                    "reply_to_index": msg.get("reply_to_index"),
+                    "timestamp": ts,
+                })
+            elif role == "error":
+                _flush_assistant()
+                entries.append({
+                    "kind": "error",
+                    "index": i,
+                    "content": content,
+                    "timestamp": ts,
+                })
+            elif role == "assistant":
+                group = _ensure_assistant(i, ts)
+                group["index"] = i
+                tool_calls = msg.get("tool_calls") or []
+                if tool_calls:
+                    if content.strip():
+                        group["steps"].append({"kind": "narration", "text": content})
+                    for tc_idx, tc in enumerate(tool_calls):
+                        fn = tc.get("function", {}) if isinstance(tc, dict) else {}
+                        name = fn.get("name", "")
+                        raw_args = fn.get("arguments", {})
+                        parsed_args, parse_err = self._parse_tool_arguments(raw_args)
+                        args_for_ui = (
+                            parsed_args if parse_err is None else {"_raw": str(raw_args)}
+                        )
+                        raw_id = tc.get("id") if isinstance(tc, dict) else None
+                        call_id = str(raw_id) if raw_id is not None else f"hist_{i}_{tc_idx}"
+                        step: Dict[str, Any] = {
+                            "kind": "tool",
+                            "call_id": call_id,
+                            "name": name,
+                            "arguments": args_for_ui,
+                            "result": "",
+                            "is_error": False,
+                            "duration_ms": None,
+                            "completed": False,
+                        }
+                        group["steps"].append(step)
+                        if raw_id is not None:
+                            pending_by_id[str(raw_id)] = step
+                        pending_fifo.append(step)
+                else:
+                    if content:
+                        if group["final_text"]:
+                            group["final_text"] += "\n\n" + content
+                        else:
+                            group["final_text"] = content
+            elif role == "tool":
+                group = _ensure_assistant(i, ts)
+                tc_id = msg.get("tool_call_id")
+                target: Optional[Dict[str, Any]] = None
+                if tc_id is not None and str(tc_id) in pending_by_id:
+                    target = pending_by_id.pop(str(tc_id))
+                    if target in pending_fifo:
+                        pending_fifo.remove(target)
+                elif pending_fifo:
+                    target = pending_fifo.pop(0)
+                    cid = target.get("call_id")
+                    if cid in pending_by_id:
+                        pending_by_id.pop(cid, None)
+
+                is_err = (
+                    bool(msg["is_error"])
+                    if "is_error" in msg and msg["is_error"] is not None
+                    else self._is_tool_result_error(content)
+                )
+                dur = msg.get("duration_ms")
+                if target is not None:
+                    target["result"] = content
+                    target["duration_ms"] = dur
+                    target["is_error"] = is_err
+                    target["completed"] = True
+                    if not target.get("name") and msg.get("tool_name"):
+                        target["name"] = msg["tool_name"]
+                else:
+                    group["steps"].append({
+                        "kind": "tool",
+                        "call_id": str(tc_id) if tc_id is not None else f"hist_tool_{i}",
+                        "name": msg.get("tool_name") or "tool",
+                        "arguments": {},
+                        "result": content,
+                        "is_error": is_err,
+                        "duration_ms": dur,
+                        "completed": True,
+                    })
+
+        _flush_assistant()
+        return entries
 
     def get_message_content(self, index: int) -> Optional[str]:
         """Content of message *index*, or ``None`` if out of range."""
@@ -977,6 +1119,23 @@ class VMChat(QObject):
 
         return tool_call.get("id"), name, text
 
+    @staticmethod
+    def _is_tool_result_error(result_text: str) -> bool:
+        """Detect whether a tool result string represents an error outcome."""
+        stripped = (result_text or "").strip()
+        if not stripped:
+            return False
+        if stripped.lower().startswith("error:"):
+            return True
+        if stripped.startswith("{"):
+            try:
+                parsed = json.loads(stripped)
+            except (TypeError, ValueError):
+                return False
+            if isinstance(parsed, dict) and parsed.get("ok") is False:
+                return True
+        return False
+
     def _on_done(self, full_text: str, tool_calls: list) -> None:
         # Record assistant turn in history
         if full_text or tool_calls:
@@ -991,6 +1150,7 @@ class VMChat(QObject):
             self._loop_count += 1
             max_turns = self.effective_max_agent_turns
             if self._loop_count > max_turns:
+                self.assistant_step_finalized.emit(full_text or "", False)
                 self.error_occurred.emit(
                     tr(
                         "Agent loop exceeded maximum turns ({max_turns}).",
@@ -1000,23 +1160,55 @@ class VMChat(QObject):
                 self._emit_final_result(full_text)
                 return
 
+            self.assistant_step_finalized.emit(full_text or "", True)
             self.thinking_changed.emit(True, tr("Executing tools..."))
             try:
-                results = [self._run_tool_call(tc) for tc in tool_calls]
-
-                # Append tool results to conversation
-                for tc_id, name, res_text in results:
-                    self._conversation.add_message(
-                        "tool", 
-                        res_text, 
-                        is_hidden=True, 
-                        tool_call_id=tc_id
+                for idx, tc in enumerate(tool_calls):
+                    if self._cancelled:
+                        break
+                    function = tc.get("function", {})
+                    name = function.get("name", "")
+                    raw_args = function.get("arguments", {})
+                    call_id = str(tc.get("id") or f"call_{self._loop_count}_{idx}")
+                    parsed_args, parse_err = self._parse_tool_arguments(raw_args)
+                    args_for_ui = (
+                        parsed_args if parse_err is None else {"_raw": str(raw_args)}
                     )
-                    self.tool_execution_received.emit(name, res_text)
+
+                    self.thinking_changed.emit(True, tr("Running '{name}'…", name=name))
+                    self.tool_call_started.emit(call_id, name, args_for_ui)
+
+                    t0 = time.monotonic()
+                    tc_id, name_out, res_text = self._run_tool_call(tc)
+                    duration_ms = int(round((time.monotonic() - t0) * 1000))
+                    is_error = self._is_tool_result_error(res_text)
+
+                    self._conversation.add_message(
+                        "tool",
+                        res_text,
+                        is_hidden=True,
+                        tool_call_id=tc_id,
+                        tool_name=name_out,
+                        duration_ms=duration_ms,
+                        is_error=is_error,
+                    )
+                    self.tool_call_finished.emit(
+                        str(tc_id or call_id),
+                        name_out,
+                        args_for_ui,
+                        res_text,
+                        is_error,
+                        duration_ms,
+                    )
+                    self.tool_execution_received.emit(name_out, res_text)
+
                 self._save_history_to_file()
-                
+                if self._cancelled:
+                    return
+
                 # Trigger the next turn
                 self._pending_response = ""
+                self.thinking_changed.emit(True, tr("Thinking"))
                 messages = self._build_messages()
                 self._client.chat(
                     model=self._model,

@@ -157,6 +157,7 @@ spectroview/ai_agent/
 ├── m_prompt_manager.py      # Cache et assemblage des fragments Markdown de prompt
 ├── vm_chat.py               # ViewModel : choix du profil de prompt, détection petit modèle, boucle agentique
 ├── v_chat_panel.py          # View : panneau de discussion intégré (QWidget) à côté des onglets
+├── v_chat_widgets.py        # View : chronologie d'outils repliable, tiroirs JSON paresseux, vue Markdown
 └── v_history_dialog.py      # View : navigateur d'historique (QDialog) avec horodatage, épinglage, recherche
 ```
 
@@ -317,7 +318,10 @@ Gère une session de discussion reliée aux DataFrames chargés, strictement via
 | `chunk_received` | `str` | Fragments en streaming pour animation de saisie |
 | `result_ready` | `ChatResult` | Résultat final à l'issue de la boucle agentique |
 | `error_occurred` | `str` | Message d'erreur lisible |
-| `tool_execution_received` | `(str, str)` | Nom de l'outil + résultat ; sert uniquement à actualiser l'état transitoire « thinking » |
+| `tool_execution_received` | `(str, str)` | Signal historique : nom de l'outil + résultat, conservé pour compatibilité |
+| `assistant_step_finalized` | `(str, bool)` | `(full_text, has_tool_calls)` — transfère la narration intermédiaire dans la chronologie repliable avant l'exécution des outils |
+| `tool_call_started` | `(str, str, object)` | `(call_id, name, arguments_dict)` — émis avant l'exécution pour afficher l'état en direct |
+| `tool_call_finished` | `(str, str, object, str, bool, int)` | `(call_id, name, arguments_dict, result_text, is_error, duration_ms)` — met à jour la ligne avec statut, durée et résultat |
 | `conversation_changed` | `str` | Titre de la conversation ouverte/nouvelle |
 
 #### **API publique**
@@ -387,7 +391,7 @@ Panneau `QWidget` placé tout à droite de `Main.workspace_splitter`.
 
 **Éditeur (`chatComposerFrame`)** : carte arrondie (8 px) regroupant la zone multi-lignes auto-extensible (`_ChatLineEdit`) et la barre inférieure (`cbb_provider`, `cbb_model`, `btn_refresh_models`, `btn_mic`, `btn_send`).
 
-Widgets auxiliaires : `_MessageCard` (bulle alignée selon l'interlocuteur) et `_ChatLineEdit` (`send_requested` sur `Enter`).
+Widgets auxiliaires : `_MessageCard` (bulle alignée selon l'interlocuteur avec section `_AgentStepsSection` repliable au-dessus du `_MarkdownView`), `_ToolCallItem` (`v_chat_widgets.py`, tiroirs JSON Arguments/Résultat construits à la demande), et `_ChatLineEdit` (`send_requested` sur `Enter`). `VMChat.conversation_entries()` regroupe les messages enregistrés pour reconstruire la chronologie (compatible avec les anciens journaux JSON).
 
 ---
 
@@ -462,9 +466,12 @@ sequenceDiagram
     Worker-->>VMC: response_ready(text, tool_calls)
 
     alt tool_calls non vide (boucle agentique, max 5 itérations)
-        VMC-->>VCP: thinking_changed(True, "Executing tools...")
+        VMC-->>VCP: assistant_step_finalized(text, True)
+        VMC-->>VCP: thinking_changed(True, "Running '<name>'…")
+        VMC-->>VCP: tool_call_started(call_id, name, args)
         VMC->>MCPS: MCPHub.call_tool(name, args) pour chaque appel
         MCPS-->>VMC: résultat texte (validé, erreur si filtre/style invalide)
+        VMC-->>VCP: tool_call_finished(call_id, name, args, result, is_error, duration_ms)
         VMC-->>VCP: tool_execution_received(name, result)
         VMC->>LLC: chat(...) avec historique mis à jour
         Note over VMC,LLC: répète jusqu'à arrêt des tool_calls ou plafond de 5 tours

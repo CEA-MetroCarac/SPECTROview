@@ -167,6 +167,7 @@ spectroview/ai_agent/
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
 ├── vm_chat.py               # ViewModel: prompt-tier selection, small-model detection, request tuning, agentic loop
 ├── v_chat_panel.py          # View: embedded chat panel (QWidget) beside workspace tabs
+├── v_chat_widgets.py        # View: collapsible tool-activity timeline, lazy detail drawers, Markdown view
 └── v_history_dialog.py      # View: history browser dialog (QDialog) with timestamps, pinning, search, and batch delete
 ```
 
@@ -327,7 +328,10 @@ spectroview/ai_agent/
 | `chunk_received` | `str` | Потоковые фрагменты токенов для анимации набора текста |
 | `result_ready` | `ChatResult` | Итоговый результат после того, как агентный цикл прекращает вызывать инструменты |
 | `error_occurred` | `str` | Человекочитаемое сообщение об ошибке |
-| `tool_execution_received` | `(str, str)` | Имя инструмента + его текстовый результат; испускается для каждого вызова инструмента в цикле (включая промежуточные). View использует его только для обновления временного статуса «размышления» — промежуточные шаги инструментов больше не отображаются в диалоге в виде отдельных плашек (chips) |
+| `tool_execution_received` | `(str, str)` | Устаревший сигнал: имя инструмента + текстовый результат; сохраняется для обратной совместимости |
+| `assistant_step_finalized` | `(str, bool)` | `(full_text, has_tool_calls)` — переносит промежуточный текст в сворачиваемый блок шагов перед запуском инструментов |
+| `tool_call_started` | `(str, str, object)` | `(call_id, name, arguments_dict)` — испускается перед выполнением инструмента для отображения живого статуса |
+| `tool_call_finished` | `(str, str, object, str, bool, int)` | `(call_id, name, arguments_dict, result_text, is_error, duration_ms)` — обновляет строку инструмента со статусом, длительностью и результатом |
 | `conversation_changed` | `str` | Заголовок нового или загруженного диалога |
 
 #### **Публичный API** { #public-api }
@@ -418,7 +422,8 @@ class ChatResult:
 
 Вспомогательные виджеты:
 
-- **`_MessageCard`**: стилизованное облачко сообщения; `_add_card(text, role, timestamp)` выравнивает его с отступом со стороны, соответствующей автору реплики
+- **`_MessageCard`**: стилизованное облачко сообщения; карточки ассистента содержат сворачиваемый блок `_AgentStepsSection` над `_MarkdownView` итогового ответа
+- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): сворачиваемая лента шагов, однострочные записи инструментов с таймером, лениво создаваемые JSON-панели деталей (Аргументы/Результат) и кэшируемый Markdown-рендеринг; `VMChat.conversation_entries()` восстанавливает ленту из истории с поддержкой старых JSON-логов
 - **`_ChatLineEdit`** / область ввода: испускает `send_requested` при нажатии Enter
 
 ---
@@ -498,9 +503,12 @@ sequenceDiagram
     Worker-->>VMC: response_ready(text, tool_calls)
 
     alt tool_calls не пуст (агентный цикл, до 5 итераций)
-        VMC-->>VCP: thinking_changed(True, "Executing tools...")
+        VMC-->>VCP: assistant_step_finalized(text, True)
+        VMC-->>VCP: thinking_changed(True, "Running '<name>'…")
+        VMC-->>VCP: tool_call_started(call_id, name, args)
         VMC->>MCPS: MCPHub.call_tool(name, args) для каждого вызова
         MCPS-->>VMC: текст результата (проверен, ошибка при неверном фильтре/стиле)
+        VMC-->>VCP: tool_call_finished(call_id, name, args, result, is_error, duration_ms)
         VMC-->>VCP: tool_execution_received(name, result)
         VMC->>LLC: chat(...) повторно с обновлённой историей
         Note over VMC,LLC: повторяется, пока не закончатся tool_calls или не достигнут лимит 5 шагов

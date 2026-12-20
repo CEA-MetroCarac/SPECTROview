@@ -4,6 +4,45 @@ import uuid
 from datetime import datetime
 from typing import List, Dict, Optional, Any
 
+_BULKY_TOOL_FIELDS = frozenset({
+    "rows", "rows_preview", "x", "y", "y_baseline", "y_bestfit",
+    "residuals", "y_peaks", "grid_x", "grid_y", "grid_z",
+    "values", "distance", "scores", "loadings",
+})
+
+
+def _strip_bulky_fields(obj: Any) -> Any:
+    """Recursively replace large list/array payloads with concise placeholders."""
+    if isinstance(obj, dict):
+        return {
+            k: (
+                f"[omitted from older turn: {len(v)} items]"
+                if k in _BULKY_TOOL_FIELDS and isinstance(v, list)
+                else _strip_bulky_fields(v)
+            )
+            for k, v in obj.items()
+        }
+    if isinstance(obj, list):
+        return [_strip_bulky_fields(item) for item in obj]
+    return obj
+
+
+def _compact_tool_content(content: str, max_chars: int = 1800) -> str:
+    """Compact an older tool response for LLM context without touching disk logs."""
+    if len(content) <= max_chars:
+        return content
+    try:
+        parsed = json.loads(content)
+    except (TypeError, ValueError):
+        parsed = None
+    if isinstance(parsed, dict):
+        compacted = json.dumps(_strip_bulky_fields(parsed), ensure_ascii=False, separators=(",", ":"))
+        if len(compacted) <= max_chars:
+            return compacted
+        return compacted[:max_chars] + "\n... [truncated older tool output; re-call tool if needed]"
+    return content[:max_chars] + "\n... [truncated older tool output; re-call tool if needed]"
+
+
 class MConversation:
     """Represents a single conversation stored as JSON."""
 
@@ -138,8 +177,18 @@ class MConversation:
         except Exception as e:
             print(f"Error loading conversation {filepath}: {e}")
 
-    def to_llm_messages(self, max_context_messages: Optional[int] = None) -> List[Dict[str, str]]:
-        """Convert to [{"role": ..., "content": ...}] format for the LLM API, including reply context."""
+    def to_llm_messages(
+        self,
+        max_context_messages: Optional[int] = None,
+        keep_recent_tool_turns: int = 2,
+    ) -> List[Dict[str, str]]:
+        """Convert to [{"role": ..., "content": ...}] format for the LLM API, including reply context.
+
+        Tool results older than the most recent *keep_recent_tool_turns*
+        assistant+tool exchanges are compacted via :func:`_compact_tool_content`
+        to avoid context-window overflow during long multi-step workflows, while
+        keeping ``self.messages`` (saved to disk) completely lossless.
+        """
         llm_messages = []
 
         msgs_to_process = self.messages
@@ -155,27 +204,40 @@ class MConversation:
                 start -= 1
             msgs_to_process = self.messages[start:]
 
-        for msg in msgs_to_process:
+        tool_turn_starts = [
+            i for i, m in enumerate(msgs_to_process)
+            if m.get("role") == "assistant" and m.get("tool_calls")
+        ]
+        recent_cutoff = (
+            tool_turn_starts[-keep_recent_tool_turns]
+            if keep_recent_tool_turns > 0 and len(tool_turn_starts) >= keep_recent_tool_turns
+            else 0
+        )
+
+        for idx, msg in enumerate(msgs_to_process):
             role = msg.get("role")
             content = msg.get("content", "")
-            
+
             # Skip error messages from history context
             if role == "error":
                 continue
-                
+
+            if role == "tool" and idx < recent_cutoff and isinstance(content, str):
+                content = _compact_tool_content(content)
+
             reply_idx = msg.get("reply_to_index")
             if role == "user" and reply_idx is not None and 0 <= reply_idx < len(self.messages):
                 # Prepend reply context
                 replied_msg = self.messages[reply_idx]
                 replied_content = replied_msg.get("content", "")
-                
+
                 # Truncate replied content if too long
                 if len(replied_content) > 300:
                     replied_content = replied_content[:297] + "..."
-                    
+
                 context_prefix = f"[Replying to AI message: \"{replied_content}\"]\n\n"
                 content = context_prefix + content
-                
+
             msg_dict = {"role": role, "content": content}
             if "tool_calls" in msg:
                 msg_dict["tool_calls"] = msg["tool_calls"]
@@ -188,7 +250,7 @@ class MConversation:
                     msg_dict.pop("content")
             if "tool_call_id" in msg:
                 msg_dict["tool_call_id"] = msg["tool_call_id"]
-                
+
             llm_messages.append(msg_dict)
-            
+
         return llm_messages

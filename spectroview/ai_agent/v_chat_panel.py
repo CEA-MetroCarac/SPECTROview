@@ -1646,9 +1646,10 @@ class VChatPanel(QWidget):
     def _on_error(self, message: str) -> None:
         self._chunk_flush_timer.stop()
         self._stream_buffer = ""
-        # Replace placeholder bubble with an error bubble
+        # Keep placeholder bubble if it already holds partial progress text.
         if self._active_card:
-            self._active_card.deleteLater()
+            if not getattr(self._active_card, "_raw_text", "").strip():
+                self._active_card.deleteLater()
             self._active_card = None
         card = _MessageCard(message, "error")
         self._insert_before_stretch(card)

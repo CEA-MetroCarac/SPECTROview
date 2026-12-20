@@ -182,6 +182,7 @@
     "Combine several open graphs into one multi-panel exported figure": "Объединить несколько открытых графиков в один многопанельный рисунок",
     "Combined figure size (mm):": "Размер общей фигуры (мм):",
     "Comma-separated list of model names for the custom provider dropdown": "Список названий моделей через запятую для выпадающего меню",
+    "Completed tool steps, but the model returned an empty final summary. Ask me to continue or summarize the results.": "Шаги инструментов выполнены, но модель вернула пустое итоговое резюме. Попросите меня продолжить или подвести итог.",
     "Component to map:": "Компонента для карты:",
     "Components:": "Компоненты:",
     "Compose Multi-Panel Figure": "Скомпоновать фигуру",

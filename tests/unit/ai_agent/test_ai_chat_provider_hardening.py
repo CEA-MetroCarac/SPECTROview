@@ -235,3 +235,59 @@ class TestWorkspaceContextAndIndicator:
         finally:
             panel.vm.shutdown()
             panel.close()
+
+
+class TestSchemaCompactionAndErrorPersistence:
+    def test_mcp_hub_strips_redundant_titles_and_preserves_contract(self):
+        from spectroview.ai_agent.agent.ports import RecordingContext
+        from spectroview.ai_agent.mcp.hub import MCPHub
+
+        def _has_title(obj):
+            if isinstance(obj, dict):
+                if "title" in obj:
+                    return True
+                return any(_has_title(v) for v in obj.values())
+            if isinstance(obj, list):
+                return any(_has_title(i) for i in obj)
+            return False
+
+        hub = MCPHub(RecordingContext())
+        try:
+            tools = hub.list_tools()
+            assert len(tools) == 72
+            for tool in tools:
+                params = tool["function"]["parameters"]
+                assert params.get("type") == "object"
+                assert isinstance(params.get("properties"), dict)
+                assert not _has_title(params), f"Redundant title left in {tool['function']['name']}"
+        finally:
+            hub.stop()
+
+    def test_vm_chat_on_error_persists_error_message_in_history(self, qapp):
+        vm = VMChat()
+        try:
+            errors = []
+            vm.error_occurred.connect(errors.append)
+            vm._on_error("Simulated HTTP 400 context overflow")
+            assert errors == ["Simulated HTTP 400 context overflow"]
+            assert any(
+                m["role"] == "error" and "context overflow" in m["content"]
+                for m in vm._conversation.messages
+            )
+            # Error records must never be sent back to LLM API
+            assert all(m["role"] != "error" for m in vm._conversation.to_llm_messages(None))
+        finally:
+            vm.shutdown()
+
+    def test_chat_panel_on_error_preserves_non_empty_active_card(self, qapp):
+        panel = VChatPanel()
+        try:
+            card = panel._add_ai_card("Partial analysis progress text.")
+            panel._active_card = card
+            panel._on_error("Provider timeout")
+            # Existing progress card is kept alive (not deleted) and detached
+            assert panel._active_card is None
+            assert card._raw_text == "Partial analysis progress text."
+        finally:
+            panel.vm.shutdown()
+            panel.close()

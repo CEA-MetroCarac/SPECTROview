@@ -347,3 +347,75 @@ def test_unspecified_material_inspects_and_requests_clarification(wafer_app):
     assert "Could you confirm" in results[0].text_summary
     # Crucially, no fit was executed prematurely
     assert all(not maps_vm.store.get_map_data(n).has_fit_results() for n in maps_vm.store.map_names)
+
+
+def test_live_log_model_defaults_baseline_subtraction_to_true(wafer_app):
+    """Regression test from live conversation log: omitting is_subtracted on Linear baseline
+    must subtract the baseline before fitting (median R^2 >= 0.95 instead of 0.749)."""
+    maps_vm, _graphs_ws, api, _panel = wafer_app
+
+    out = api.run_batch_fit_workflow(
+        workspace="maps",
+        peaks=[
+            {
+                "model": "Lorentzian",
+                "x0": 393.0,
+                "fwhm": 6.0,
+                "min_fwhm": 0.7,
+                "max_fwhm": 25.0,
+                "max_shift": 8.0,
+                "label": "E12g",
+            },
+            {
+                "model": "Lorentzian",
+                "x0": 414.5,
+                "fwhm": 6.0,
+                "min_fwhm": 0.7,
+                "max_fwhm": 25.0,
+                "max_shift": 8.0,
+                "label": "A1g",
+            },
+        ],
+        range_min=376.0,
+        range_max=445.0,
+        baseline={"mode": "Linear"},  # is_subtracted intentionally omitted
+        map_type="Wafer_200mm",
+        apply_all=True,
+        reset_first=True,
+        collect=True,
+        send_to_graphs_as="mos2_default_sub",
+        timeout=60.0,
+    )
+
+    assert out["status"] == "completed"
+    assert out["total_rows"] == 196
+    assert out["r2_summary"]["median"] >= 0.95
+    assert len(out["rows_preview"]) <= 5
+    assert out["fit_quality"]["warnings"] == []
+    ps = out["parameter_summary"]
+    for col in ("x0_E12g", "x0_A1g", "fwhm_E12g", "fwhm_A1g"):
+        assert col in ps
+    # With baseline subtracted, E12g locks onto ~392 cm^-1 (not dragged down to ~388 cm^-1)
+    assert 391.0 <= ps["x0_E12g"]["median"] <= 394.0
+    assert all(bool(maps_vm.store.get_map_data(n).is_baseline_subtracted) for n in maps_vm.store.map_names)
+
+
+def test_unsubtracted_baseline_emits_fit_quality_warning(wafer_app):
+    """Explicitly passing is_subtracted=False is still honored and surfaces a diagnostic warning."""
+    _maps_vm, _graphs_ws, api, _panel = wafer_app
+
+    out = api.run_batch_fit_workflow(
+        workspace="maps",
+        peaks=[
+            {"model": "Lorentzian", "x0": 393.0, "fwhm": 6.0, "min_fwhm": 0.7, "max_fwhm": 25.0, "max_shift": 8.0, "label": "E12g"},
+            {"model": "Lorentzian", "x0": 414.5, "fwhm": 6.0, "min_fwhm": 0.7, "max_fwhm": 25.0, "max_shift": 8.0, "label": "A1g"},
+        ],
+        range_min=376.0,
+        range_max=445.0,
+        baseline={"mode": "Linear", "is_subtracted": False},
+        apply_all=True,
+        reset_first=True,
+        collect=True,
+        timeout=60.0,
+    )
+    assert any("NOT subtracted" in w for w in out["fit_quality"]["warnings"])

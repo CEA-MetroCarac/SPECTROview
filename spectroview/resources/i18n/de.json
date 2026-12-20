@@ -182,6 +182,7 @@
     "Combine several open graphs into one multi-panel exported figure": "Mehrere geöffnete Diagramme in einer mehrteiligen Exportabbildung kombinieren",
     "Combined figure size (mm):": "Kombinierte Abbildungsgröße (mm):",
     "Comma-separated list of model names for the custom provider dropdown": "Kommagetrennte Modellnamen für die Auswahl des benutzerdefinierten Anbieters",
+    "Completed tool steps, but the model returned an empty final summary. Ask me to continue or summarize the results.": "Tool-Schritte abgeschlossen, aber das Modell hat eine leere Abschlusszusammenfassung zurückgegeben. Bitten Sie mich fortzufahren oder die Ergebnisse zusammenzufassen.",
     "Component to map:": "Zu kartierende Komponente:",
     "Components:": "Komponenten:",
     "Compose Multi-Panel Figure": "Mehrteilige Abbildung erstellen",

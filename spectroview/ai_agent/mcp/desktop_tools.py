@@ -107,7 +107,10 @@ class BaselineSpec(BaseModel):
         default=None, description="Anchor points [[x1, ...], [y1, ...]] for Linear/Polynomial."
     )
     attached: bool = Field(default=True, description="Snap manual points onto the smoothed curve.")
-    is_subtracted: bool = Field(default=False, description="True to subtract baseline during apply.")
+    is_subtracted: bool = Field(
+        default=True,
+        description="Subtract baseline before fitting (default true; set false only to preview without subtracting).",
+    )
 
 
 class FitParamsSpec(BaseModel):

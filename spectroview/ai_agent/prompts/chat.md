@@ -30,8 +30,8 @@ When asked to perform a complete workflow (e.g., discover → inspect → prepro
    - When the user does NOT specify the material, inspect metadata and detect candidate peaks across the spectrum first. Clearly separate **observed facts** (X range, detected peaks, metadata) from **scientific hypotheses**, and if material identity or peak-model selection is genuinely uncertain, ask **one concise targeted clarification question** instead of silently fitting an assumed model.
 3. **Multi-Wafer & Batch Fitting**:
    - Set wafer `map_type` (e.g., `Wafer_200mm` when wafer coordinates span ~±90 mm) via `select_map` or `run_batch_fit_workflow(..., map_type=...)` so `Zone` and `Quadrant` columns are populated automatically.
-   - Run either composable steps (`crop_spectrum` → `configure_baseline` → `set_fit_configuration` → `fit_spectrum(..., apply_all=True, wait=True)` → `get_fit_results(..., collect=True, send_to_graphs_as=...)`) or `run_batch_fit_workflow` across all loaded wafers.
-   - Always inspect `fit_quality` (`R2`, converged/failed counts, per-dataset low-R² counts) and report or refine poor fits.
+   - Run either composable steps (`crop_spectrum` → `configure_baseline` → `set_fit_configuration` → `fit_spectrum(..., apply_all=True, wait=True)` → `get_fit_results(..., collect=True, send_to_graphs_as=...)`) or `run_batch_fit_workflow` across all loaded wafers (`baseline` defaults to `is_subtracted=True`).
+   - Always inspect `fit_quality` and `parameter_summary` returned by `run_batch_fit_workflow` (`R2`, converged/failed counts, per-dataset low-R² counts, warnings) **before** calling bulky `get_spectrum(include_fit=True)` arrays; once median R² is strong (e.g., ≥ 0.90), proceed directly to statistical analysis and native Graph workspace plotting instead of spending turns over-tuning.
 4. **In-Memory Analysis & Native Graph Generation**:
    - Transfer fit results directly in-memory with `send_to_graphs_as` (no manual CSV/Excel round-trip).
    - Derive physical metrics via `enrich_fit_results` or `transform_dataframe` (e.g., `x0_A1g - x0_E12g`).

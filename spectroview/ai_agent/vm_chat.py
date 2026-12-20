@@ -1033,6 +1033,12 @@ class VMChat(QObject):
                 self._emit_final_result(full_text)
             return
 
+        if not full_text.strip() and self._loop_count > 0:
+            full_text = tr(
+                "Completed tool steps, but the model returned an empty final summary. Ask me to continue or summarize the results."
+            )
+            self._conversation.add_message("assistant", full_text)
+            self._save_history_to_file()
         self._emit_final_result(full_text)
 
     def _on_error(self, message: str) -> None:
@@ -1041,6 +1047,9 @@ class VMChat(QObject):
         # executed by an unrelated future request.
         self._context.drain()
         self._context.drain_applied()
+        if message:
+            self._conversation.add_message("error", message)
+            self._save_history_to_file()
         self.thinking_changed.emit(False, tr("Thinking"))
         self.error_occurred.emit(message)
 

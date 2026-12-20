@@ -182,6 +182,7 @@
     "Combine several open graphs into one multi-panel exported figure": "将多个已打开的图表组合导出为多子图图片",
     "Combined figure size (mm):": "组合图尺寸 (mm)：",
     "Comma-separated list of model names for the custom provider dropdown": "自定义服务商下拉列表的模型名称（逗号分隔）",
+    "Completed tool steps, but the model returned an empty final summary. Ask me to continue or summarize the results.": "已完成工具步骤，但模型返回了空的最终摘要。请让我继续或总结结果。",
     "Component to map:": "映射组分：",
     "Components:": "主成分/组分数：",
     "Compose Multi-Panel Figure": "组合多子图",

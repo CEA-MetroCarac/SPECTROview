@@ -154,3 +154,49 @@ class TestReplyContext:
         conv.add_message("user", "hello")
         conv.add_message("error", "Ollama not reachable")
         assert [m["role"] for m in conv.to_llm_messages(None)] == ["user"]
+
+
+class TestOldToolTurnCompaction:
+    def test_compacts_older_bulky_tool_outputs_without_mutating_history(self):
+        import json
+
+        conv = MConversation()
+        conv.add_message("user", "fit and plot")
+
+        bulky_payload = json.dumps({
+            "ok": True,
+            "result": {
+                "r2_summary": {"median": 0.97},
+                "fit_quality": {"converged_count": 196},
+                "rows_preview": [{"Filename": f"w{i}", "x0_A1g": 414.5} for i in range(50)],
+                "x": [float(i) for i in range(200)],
+                "y": [float(i) * 10.0 for i in range(200)],
+            },
+        })
+        assert len(bulky_payload) > 1800
+
+        for idx in range(1, 4):
+            conv.add_message("assistant", f"step {idx}", tool_calls=[
+                {"id": f"c{idx}", "type": "function",
+                 "function": {"name": "get_spectrum", "arguments": "{}"}}
+            ])
+            conv.add_message("tool", bulky_payload, is_hidden=True, tool_call_id=f"c{idx}")
+
+        msgs = conv.to_llm_messages(None, keep_recent_tool_turns=2)
+        tool_msgs = [m for m in msgs if m["role"] == "tool"]
+        assert len(tool_msgs) == 3
+
+        # Oldest tool turn compacted while keeping summaries
+        old = json.loads(tool_msgs[0]["content"])
+        assert old["result"]["r2_summary"] == {"median": 0.97}
+        assert "omitted from older turn: 50 items" in old["result"]["rows_preview"]
+        assert "omitted from older turn: 200 items" in old["result"]["x"]
+        assert "omitted from older turn: 200 items" in old["result"]["y"]
+
+        # Most recent 2 tool turns preserved verbatim
+        assert tool_msgs[1]["content"] == bulky_payload
+        assert tool_msgs[2]["content"] == bulky_payload
+
+        # Underlying stored conversation (saved to disk) remains lossless
+        raw_tools = [m for m in conv.messages if m["role"] == "tool"]
+        assert raw_tools[0]["content"] == bulky_payload

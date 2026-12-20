@@ -182,6 +182,7 @@
     "Combine several open graphs into one multi-panel exported figure": "Combiner plusieurs graphiques ouverts dans une figure multi-panneaux exportée",
     "Combined figure size (mm):": "Taille de la figure combinée (mm) :",
     "Comma-separated list of model names for the custom provider dropdown": "Liste de noms de modèles séparés par des virgules pour le menu déroulant personnalisé",
+    "Completed tool steps, but the model returned an empty final summary. Ask me to continue or summarize the results.": "Étapes d’outils terminées, mais le modèle a renvoyé un résumé final vide. Demandez-moi de continuer ou de résumer les résultats.",
     "Component to map:": "Composante à cartographier :",
     "Components:": "Composantes :",
     "Compose Multi-Panel Figure": "Composer une figure multi-panneaux",

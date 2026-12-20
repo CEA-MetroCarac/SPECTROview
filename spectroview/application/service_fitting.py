@@ -622,6 +622,7 @@ class ApplicationFittingMixin:
                     )
                 bl_dict = copy.deepcopy(baseline)
                 bl_dict["mode"] = bl_mode
+                bl_dict.setdefault("is_subtracted", True)
                 if bl_mode == "Linear" and not bl_dict.get("points"):
                     raw_x = np.asarray(ref_md.x0 if ref_md.x0 is not None else ref_md.x_axis, dtype=float)
                     raw_y = np.asarray(
@@ -1048,6 +1049,23 @@ class ApplicationFittingMixin:
                             "low_r2_count": int((gs < low_r2_threshold).sum()) if len(gs) else 0,
                         }
 
+            warnings: List[str] = []
+            unsubtracted_maps: List[str] = []
+            for name in vm.store.map_names:
+                md = vm.store.get_map_data(name)
+                if md is None or md.baseline_config is None:
+                    continue
+                sub_flag = getattr(md, "is_baseline_subtracted", False)
+                is_sub = bool(np.any(sub_flag)) if isinstance(sub_flag, np.ndarray) else bool(sub_flag)
+                if not is_sub:
+                    unsubtracted_maps.append(str(name))
+            if unsubtracted_maps:
+                warnings.append(
+                    f"Baseline is configured on {unsubtracted_maps} but NOT subtracted before fitting; pass is_subtracted=true."
+                )
+            if failed_active > 0:
+                warnings.append(f"{failed_active} active spectrum/spectra failed to converge.")
+
             fit_quality = {
                 "total_spectra": total_active,
                 "converged_count": converged_active,
@@ -1055,6 +1073,7 @@ class ApplicationFittingMixin:
                 "low_r2_threshold": low_r2_threshold,
                 "low_r2_count": low_r2_count,
                 "per_dataset": per_dataset,
+                "warnings": warnings,
             }
 
             page = df_view.iloc[int(offset) : int(offset) + int(limit)]
@@ -1109,12 +1128,16 @@ class ApplicationFittingMixin:
         if reset_first:
             self.reset_preprocessing(target_workspace, what="all", apply_all=apply_all)
 
+        bl_cfg = copy.deepcopy(baseline) if baseline is not None else None
+        if bl_cfg is not None and "is_subtracted" not in bl_cfg:
+            bl_cfg["is_subtracted"] = True
+
         cfg_out = self.set_fit_configuration(
             target_workspace,
             peaks=peaks,
             range_min=range_min,
             range_max=range_max,
-            baseline=baseline,
+            baseline=bl_cfg,
             fit_params=fit_params,
             apply_all=apply_all,
             reset_preprocessing=False,
@@ -1140,7 +1163,7 @@ class ApplicationFittingMixin:
             res_out = self.get_fit_results(
                 target_workspace,
                 collect=True,
-                limit=25,
+                limit=5,
                 send_to_graphs_as=None,
             )
             added_cols: List[str] = []
@@ -1163,12 +1186,37 @@ class ApplicationFittingMixin:
                 result["sent_to_graphs_as"] = str(send_to_graphs_as)
             if added_cols:
                 res_out = self.get_fit_results(
-                    target_workspace, collect=False, limit=25, send_to_graphs_as=None
+                    target_workspace, collect=False, limit=5, send_to_graphs_as=None
                 )
+
+            def _param_summary():
+                vm = self._workspace_vm(target_workspace)
+                df_res = vm.df_fit_results
+                if df_res is None or df_res.empty:
+                    return {}
+                summary: Dict[str, Dict[str, float]] = {}
+                for col in df_res.columns:
+                    if col in ("X", "Y", "R2"):
+                        continue
+                    series = df_res[col]
+                    if not hasattr(series, "dtype") or series.dtype.kind not in ("i", "u", "f"):
+                        continue
+                    valid = series.dropna().astype(float)
+                    if len(valid) == 0:
+                        continue
+                    summary[str(col)] = {
+                        "min": round(float(valid.min()), 4),
+                        "median": round(float(valid.median()), 4),
+                        "mean": round(float(valid.mean()), 4),
+                        "max": round(float(valid.max()), 4),
+                    }
+                return summary
+
             result.update({
                 "total_rows": res_out.get("total_rows", 0),
                 "columns": res_out.get("columns", []),
                 "r2_summary": res_out.get("r2_summary"),
+                "parameter_summary": self._call(_param_summary),
                 "fit_quality": res_out.get("fit_quality"),
                 "derived_columns": added_cols,
                 "rows_preview": res_out.get("rows", []),

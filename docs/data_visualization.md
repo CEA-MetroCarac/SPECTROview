@@ -107,7 +107,7 @@ The **Spectra Viewer** (`VSpectraViewer`) handles interactive 1D inspection, mul
 <p class="viz-card__desc">Nine temperature-dependent InGaN/GaN quantum-well PL spectra (80–320 K) stacked via the vertical Y-shift slider, showcasing Varshni redshift, thermal broadening, and automatic filename-token colorbar mapping.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt)</div>
-<div class="viz-card__meta-item">**Config:** <code>plasma</code> · <code>slider_y_shift=22</code> · <code>legend_colorbar=True</code> (token <code>080K</code>)</div>
+<div class="viz-card__meta-item">**Config:** <code>DEFAULT_COLORS</code> · <code>slider_y_shift=22</code> · <code>legend_colorbar=True</code> (token <code>080K</code>)</div>
 </div>
 </div>
 </div>
@@ -126,7 +126,7 @@ The **Spectra Viewer** (`VSpectraViewer`) handles interactive 1D inspection, mul
 <p class="viz-card__desc">Non-destructive view-only comparison of the raw PL series (left) against peak-normalized curves (right), exposing the subtle red-shift and quenching of the localized-exciton shoulder without mutating stored arrays.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt)</div>
-<div class="viz-card__meta-item">**Config:** <code>viridis</code> · <code>btn_norm=False</code> vs. <code>btn_norm=True</code></div>
+<div class="viz-card__meta-item">**Config:** <code>DEFAULT_COLORS</code> · <code>btn_norm=False</code> vs. <code>btn_norm=True</code></div>
 </div>
 </div>
 </div>
@@ -145,7 +145,7 @@ The **Spectra Viewer** (`VSpectraViewer`) handles interactive 1D inspection, mul
 <p class="viz-card__desc">Continuous 2D intensity image synthesized directly from the 9-spectrum PL series inside SpectraViewer using interpolated Y-axis mapping parsed automatically from filename temperature tokens.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt)</div>
-<div class="viz-card__meta-item">**Config:** <code>heatmap=True</code> · <code>heatmap_interp=300</code> · <code>plasma</code></div>
+<div class="viz-card__meta-item">**Config:** <code>heatmap=True</code> · <code>heatmap_interp=300</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -164,7 +164,7 @@ The **Spectra Viewer** (`VSpectraViewer`) handles interactive 1D inspection, mul
 <p class="viz-card__desc">Vectorized 3D ribbon view plotting wavelength (X), parsed temperature (Y), and PL intensity (Z) with interactive orbit rotation powered by <code>FastLine3DCollection</code>.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt)</div>
-<div class="viz-card__meta-item">**Config:** <code>view_3d=True</code> · <code>elev=24°</code> · <code>azim=−58°</code> · <code>plasma</code></div>
+<div class="viz-card__meta-item">**Config:** <code>view_3d=True</code> · <code>elev=24°</code> · <code>azim=−58°</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -209,10 +209,10 @@ The **Map Viewer** (`VMapViewer`) and **Live Maps** (`VLiveMaps`) visualize regu
 <div class="viz-card__title">2D Spatial Intensity Map</div>
 <span class="viz-badge">MapViewer</span>
 </div>
-<p class="viz-card__desc">Integrated Raman intensity over the MoS<sub>2</sub> optical-phonon window across a 24 × 24 µm raster scan, clearly resolving the triangular flake outline, brighter bilayer terrace, and diagonal grain boundary.</p>
+<p class="viz-card__desc">Peak Raman intensity over the MoS<sub>2</sub> optical-phonon window across the real experimental 40 × 38 scan (15.6 × 14.8 µm, 0.4 µm step), with built-in outlier rejection suppressing a cosmic-ray spike and revealing the triangular CVD flake cleanly.</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**Dataset:** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>2Dmap</code> · <code>Intensity</code> · X [375–415] cm<sup>−1</sup> · <code>inferno</code></div>
+<div class="viz-card__meta-item" markdown>**Dataset:** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**Config:** <code>2Dmap</code> · <code>Intensity</code> · X [375–415] cm<sup>−1</sup> · <code>jet</code> · outlier filter</div>
 </div>
 </div>
 </div>
@@ -228,10 +228,10 @@ The **Map Viewer** (`VMapViewer`) and **Live Maps** (`VLiveMaps`) visualize regu
 <div class="viz-card__title">Fitted Peak Position Map</div>
 <span class="viz-badge">VBF Map</span>
 </div>
-<p class="viz-card__desc">Spatial map of the VBF-fitted A<sub>1g</sub> peak center cleanly isolating the ~2.3 cm<sup>−1</sup> stiffening from monolayer core (~403.5 cm<sup>−1</sup>) to bilayer terrace (~405.8 cm<sup>−1</sup>) with substrate pixels masked out.</p>
+<p class="viz-card__desc">Spatial map of the VBF-fitted A<sub>1g</sub> peak center across the experimental CVD MoS<sub>2</sub> flake (~403.6–404.5 cm<sup>−1</sup>), resolving subtle edge stiffening along the left perimeter with bare substrate pixels masked out.</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**Dataset:** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>x0_A1g</code> · mask <code>ampli_A1g &gt; 180</code> · <code>coolwarm</code></div>
+<div class="viz-card__meta-item" markdown>**Dataset:** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**Config:** <code>x0_A1g</code> · mask <code>ampli_A1g &gt; 80</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -239,7 +239,7 @@ The **Map Viewer** (`VMapViewer`) and **Live Maps** (`VLiveMaps`) visualize regu
 <div class="viz-card" markdown>
 <div class="viz-card__media" markdown>
 
-![Smoothed MoS2 E2g FWHM Map](assets/visualization/map_2d_fwhm_smoothed.png){ loading=lazy }
+![Smoothed Experimental MoS2 A1g FWHM Map](assets/visualization/map_2d_fwhm_smoothed.png){ loading=lazy }
 
 </div>
 <div class="viz-card__body" markdown>
@@ -247,10 +247,10 @@ The **Map Viewer** (`VMapViewer`) and **Live Maps** (`VLiveMaps`) visualize regu
 <div class="viz-card__title">Smoothed FWHM Map</div>
 <span class="viz-badge">Smoothing</span>
 </div>
-<p class="viz-card__desc">Bilinear-interpolated E<sub>2g</sub><sup>1</sup> linewidth map highlighting crystalline broadening along the strained diagonal grain boundary (~7.5–9.0 cm<sup>−1</sup>) relative to the pristine monolayer domain (~4.4 cm<sup>−1</sup>).</p>
+<p class="viz-card__desc">Bilinear-interpolated A<sub>1g</sub> linewidth map (~3.8–5.2 cm<sup>−1</sup>) revealing local crystallinity variations across the experimental monolayer flake with substrate pixels masked out.</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**Dataset:** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>fwhm_E2g</code> · <code>Smoothing=True</code> · <code>viridis</code></div>
+<div class="viz-card__meta-item" markdown>**Dataset:** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**Config:** <code>fwhm_A1g</code> · <code>Smoothing=True</code> · mask <code>ampli_A1g &gt; 80</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -266,10 +266,10 @@ The **Map Viewer** (`VMapViewer`) and **Live Maps** (`VLiveMaps`) visualize regu
 <div class="viz-card__title">Threshold-Masked Amplitude Map</div>
 <span class="viz-badge">Mask Filter</span>
 </div>
-<p class="viz-card__desc">Numerical threshold masking (<code>ampli_A1g &gt; 180</code>) sets bare SiO<sub>2</sub>/Si substrate pixels to transparent NaN so color contrast concentrates solely across the MoS<sub>2</sub> flake and bilayer terrace.</p>
+<p class="viz-card__desc">Numerical threshold masking (<code>ampli_A1g &gt; 80</code>) sets bare substrate pixels to transparent NaN so color contrast concentrates solely across the experimental MoS<sub>2</sub> flake (80–480 counts).</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**Dataset:** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>ampli_A1g</code> · mask <code>&gt; 180</code> · <code>plasma</code></div>
+<div class="viz-card__meta-item" markdown>**Dataset:** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**Config:** <code>ampli_A1g</code> · mask <code>&gt; 80</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -285,10 +285,10 @@ The **Map Viewer** (`VMapViewer`) and **Live Maps** (`VLiveMaps`) visualize regu
 <div class="viz-card__title">Pixel Selection &amp; Profile Overlay</div>
 <span class="viz-badge">Cross-Section</span>
 </div>
-<p class="viz-card__desc">Selecting any two pixels on a 2D map renders red highlight boxes, a dotted transect segment, and a live cross-section amplitude profile directly above the path across the monolayer–bilayer step.</p>
+<p class="viz-card__desc">Selecting any two pixels on a 2D map renders red highlight boxes, a dotted transect segment, and a live cross-section amplitude profile directly above the path crossing the experimental MoS<sub>2</sub> flake.</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**Dataset:** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**Config:** points <code>(5, 12)</code> &amp; <code>(19, 12)</code> · <code>YlGnBu</code></div>
+<div class="viz-card__meta-item" markdown>**Dataset:** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**Config:** points <code>(1760.2, 68.9)</code> &amp; <code>(1772.2, 68.9)</code> · mask <code>&gt; 80</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -296,18 +296,18 @@ The **Map Viewer** (`VMapViewer`) and **Live Maps** (`VLiveMaps`) visualize regu
 <div class="viz-card" markdown>
 <div class="viz-card__media" markdown>
 
-![300 mm Si Wafer Map with VBF Peak Position and Summary Stats](assets/visualization/map_wafer_300mm_stats.png){ loading=lazy }
+![200 mm Si Wafer Map (49 pts) with VBF Peak Position and Summary Stats](assets/visualization/map_wafer_200mm_stats.png){ loading=lazy }
 
 </div>
 <div class="viz-card__body" markdown>
 <div class="viz-card__header">
-<div class="viz-card__title">300 mm Wafer Map &amp; Stats Box</div>
-<span class="viz-badge">Wafer_300mm</span>
+<div class="viz-card__title">200 mm Wafer Map &amp; Stats Box</div>
+<span class="viz-badge">Wafer_200mm</span>
 </div>
-<p class="viz-card__desc">Scattered 81-site semiconductor wafer map interpolated onto a circular 300 mm outline with measurement-site markers, diverging colormap, radial stress gradient, thermal slip hotspot, and summary statistics overlay.</p>
+<p class="viz-card__desc">Scattered 49-site polar semiconductor wafer map (1 + 8 + 16 + 24 layout matching <code>wafers_NEW.maps</code>) interpolated onto a circular 200 mm outline with measurement-site markers, default <code>jet</code> colormap, radial stress gradient, thermal slip hotspot, and summary statistics overlay.</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**Dataset:** [si_wafer_300mm_strain_map.csv](assets/datasets/maps/si_wafer_300mm_strain_map.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>Wafer_300mm</code> · <code>x0_Si</code> · <code>show_stats=True</code> · <code>RdBu_r</code></div>
+<div class="viz-card__meta-item" markdown>**Dataset:** [si_wafer_200mm_strain_map.csv](assets/datasets/maps/si_wafer_200mm_strain_map.csv)</div>
+<div class="viz-card__meta-item">**Config:** <code>Wafer_200mm</code> · <code>x0_Si</code> · <code>show_stats=True</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -323,10 +323,10 @@ The **Map Viewer** (`VMapViewer`) and **Live Maps** (`VLiveMaps`) visualize regu
 <div class="viz-card__title">Multi-Channel RGB Live Maps</div>
 <span class="viz-badge">Live Maps</span>
 </div>
-<p class="viz-card__desc">Three synchronized spatial heatmaps updating simultaneously as spectral brackets are dragged across E<sub>2g</sub><sup>1</sup> (Red), A<sub>1g</sub> (Blue), and attenuated Si substrate (Green) Raman bands.</p>
+<p class="viz-card__desc">Three synchronized spatial heatmaps updating simultaneously as spectral brackets are dragged across E<sub>2g</sub><sup>1</sup> (Red), A<sub>1g</sub> (Blue), and their live E<sub>2g</sub><sup>1</sup> / A<sub>1g</sub> intensity ratio (Green) on the real MoS<sub>2</sub> map.</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**Dataset:** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**Config:** R [378–392], B [398–412], G [512–528] cm<sup>−1</sup></div>
+<div class="viz-card__meta-item" markdown>**Dataset:** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**Config:** R [378–392], B [398–412] cm<sup>−1</sup> · G = R/B ratio</div>
 </div>
 </div>
 </div>
@@ -376,7 +376,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Statistical point summary displaying group means with 95% confidence-interval error bars, hue dodging, and optional connecting lines across radial wafer zones.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>error_bar_type='ci95'</code> · <code>join=True</code> · <code>publication_nature</code></div>
+<div class="viz-card__meta-item">**Config:** <code>error_bar_type='ci95'</code> · <code>join=True</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -395,7 +395,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Individual (X, Y) observations colored by categorical Z hue (radial zone), exposing the inverse correlation between Raman peak position and linewidth broadening.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>scatter_size=42</code> · <code>alpha=0.82</code> · <code>publication_nature</code></div>
+<div class="viz-card__meta-item">**Config:** <code>scatter_size=42</code> · <code>alpha=0.82</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -414,7 +414,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Connected mean trend curves across six wafer slots grouped by process recipe (As-Grown vs. Rapid Anneal) with automatic 95% confidence-interval error bars.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>error_bar_type='ci95'</code> · <code>tol_bright</code> · <code>line_width=2.0</code></div>
+<div class="viz-card__meta-item">**Config:** <code>error_bar_type='ci95'</code> · <code>DEFAULT_COLORS</code> · <code>line_width=2.0</code></div>
 </div>
 </div>
 </div>
@@ -433,7 +433,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Combined connected lines and discrete point markers emphasizing slot-to-slot linewidth evolution across Center, Mid, and Edge wafer zones.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>okabe_ito</code> · <code>line_width=1.8</code> · <code>scatter_size=55</code></div>
+<div class="viz-card__meta-item">**Config:** <code>DEFAULT_COLORS</code> · <code>line_width=1.8</code> · <code>scatter_size=55</code></div>
 </div>
 </div>
 </div>
@@ -452,7 +452,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Grouped categorical bar chart showing mean Si Raman amplitude by wafer quadrant and radial zone with optional ±1σ standard-deviation error bars.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>show_bar_plot_error_bar=True</code> · <code>sd</code> · <code>Set2</code></div>
+<div class="viz-card__meta-item">**Config:** <code>show_bar_plot_error_bar=True</code> · <code>sd</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -471,7 +471,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Piecewise-constant step curves comparing binned as-deposited and annealed GaN/AlN/Sapphire XRD (0002) Bragg reflections with translucent area fill beneath each trace.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [xrd_binned_diffraction.csv](assets/datasets/graphs/xrd_binned_diffraction.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>step_where='mid'</code> · <code>step_fill=True</code> · <code>tol_bright</code></div>
+<div class="viz-card__meta-item">**Config:** <code>step_where='mid'</code> · <code>step_fill=True</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -515,7 +515,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Notched five-number summary comparing Si FWHM dispersion across quadrants and radial zones, with outlier flier markers enabled to flag localized broadening.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>box_notch=True</code> · <code>box_show_fliers=True</code> · <code>tol_muted</code></div>
+<div class="viz-card__meta-item">**Config:** <code>box_notch=False</code> · <code>box_show_fliers=True</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -534,7 +534,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Kernel-smoothed probability density violins revealing bimodal and skewed biaxial stress profiles per wafer zone and thermal recipe with embedded quartile bars.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>violin_show_box=True</code> · <code>okabe_ito</code></div>
+<div class="viz-card__meta-item">**Config:** <code>violin_show_box=True</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -572,7 +572,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Smooth filled kernel density estimate separating tensile and compressive wafer stress regimes across Center, Mid, and Edge zones with tunable bandwidth scaling.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>kde_fill=True</code> · <code>kde_bw_adjust=0.9</code> · <code>tol_bright</code></div>
+<div class="viz-card__meta-item">**Config:** <code>kde_fill=True</code> · <code>kde_bw_adjust=0.9</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -591,7 +591,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Exact, bin-free empirical cumulative distribution comparing As-Grown and Rapid Anneal wafers for immediate percentile and process-shift inspection.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>line_width=2.1</code> · <code>okabe_ito</code></div>
+<div class="viz-card__meta-item">**Config:** <code>line_width=2.1</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -610,7 +610,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Categorical strip plot with deterministic horizontal jitter and hue dodging, exposing every raw amplitude measurement behind summary statistics.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>strip_jitter=0.22</code> · <code>Dark2</code> · <code>alpha=0.78</code></div>
+<div class="viz-card__meta-item">**Config:** <code>strip_jitter=0.22</code> · <code>DEFAULT_COLORS</code> · <code>alpha=0.78</code></div>
 </div>
 </div>
 </div>
@@ -629,7 +629,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Hexagonal bivariate density binning (also supports rectangular mode) designed to summarize dense (X, Y) scatter clouds cleanly without overplotting.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>hist2d_mode='hexbin'</code> · <code>bins=20</code> · <code>inferno</code></div>
+<div class="viz-card__meta-item">**Config:** <code>hist2d_mode='hexbin'</code> · <code>bins=16</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -673,7 +673,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <p class="viz-card__desc">Vertically offset multi-Y spectral curves from monolayer to bulk MoS<sub>2</sub> with translucent area fill, illustrating the opposite softening of E<sub>2g</sub><sup>1</sup> and stiffening of A<sub>1g</sub>.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [mos2_raman_waterfall_series.csv](assets/datasets/graphs/mos2_raman_waterfall_series.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>waterfall_fill=True</code> · <code>viridis</code> · auto offset</div>
+<div class="viz-card__meta-item">**Config:** <code>waterfall_fill=True</code> · <code>DEFAULT_COLORS</code> · auto offset</div>
 </div>
 </div>
 </div>
@@ -706,7 +706,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <div class="viz-card" markdown>
 <div class="viz-card__media" markdown>
 
-![Wafer Map: 300 mm Biaxial Stress Map](assets/visualization/graph_wafer.png){ loading=lazy }
+![Wafer Map: 200 mm Biaxial Stress Map](assets/visualization/graph_wafer.png){ loading=lazy }
 
 </div>
 <div class="viz-card__body" markdown>
@@ -714,10 +714,10 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <div class="viz-card__title">Wafer</div>
 <span class="viz-badge">wafer</span>
 </div>
-<p class="viz-card__desc">Circular 300 mm semiconductor wafer heatmap interpolated over scattered metrology coordinates with site markers, diverging color palette, and bottom summary statistics (Mean, 3σ, Min, Max).</p>
+<p class="viz-card__desc">Circular 200 mm semiconductor wafer heatmap interpolated over 49 polar metrology sites (matching <code>wafers_NEW.maps</code>) with site markers, default <code>jet</code> colormap, and bottom summary statistics (Mean, 3σ, Min, Max).</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>Slot_1</code> · <code>wafer_size=300</code> · <code>coolwarm</code></div>
+<div class="viz-card__meta-item">**Config:** <code>Slot_1</code> · <code>wafer_size=200</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -733,10 +733,10 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <div class="viz-card__title">2D Map</div>
 <span class="viz-badge">2Dmap</span>
 </div>
-<p class="viz-card__desc">Regular 2D heatmap pivoted over unique (X, Y) coordinates displaying VBF-fitted Raman mode splitting (Δω = A<sub>1g</sub> − E<sub>2g</sub><sup>1</sup>) with bilinear smoothing distinguishing monolayer (~18.2 cm<sup>−1</sup>) and bilayer (~22.5 cm<sup>−1</sup>) domains.</p>
+<p class="viz-card__desc">Regular 2D heatmap pivoted over unique (X, Y) coordinates displaying the real VBF-fitted Raman mode splitting (Δω = A<sub>1g</sub> − E<sub>2g</sub><sup>1</sup> ≈ 19.0–19.7 cm<sup>−1</sup>) exported from <code>2_MoS2_map.txt</code> with bilinear smoothing.</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**Dataset:** [mos2_fitted_2d_grid.csv](assets/datasets/graphs/mos2_fitted_2d_grid.csv)</div>
-<div class="viz-card__meta-item">**Config:** <code>heatmap_smoothing=True</code> · <code>viridis</code></div>
+<div class="viz-card__meta-item">**Config:** <code>heatmap_smoothing=True</code> · <code>zmin=18.9</code> · <code>zmax=19.8</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -744,7 +744,7 @@ The **Graph Workspace** (`VGraph`) provides **20 registered plot styles** define
 <div class="viz-card" markdown>
 <div class="viz-card__media" markdown>
 
-![Contour Map: 300 mm Wafer Biaxial Stress Iso-Lines](assets/visualization/graph_contour.png){ loading=lazy }
+![Contour Map: 200 mm Wafer Biaxial Stress Iso-Lines](assets/visualization/graph_contour.png){ loading=lazy }
 
 </div>
 <div class="viz-card__body" markdown>
@@ -886,14 +886,15 @@ Exact analytical peak positions, linewidths, baselines, physical relations, and 
 | [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt) | Spectra | 9-spectrum InGaN/GaN QW PL series (80–320 K token filenames) | 9 × 2-col TSV · 320 pts |
 | [perovskite_trpl_decay.txt](assets/datasets/spectra/perovskite_trpl_decay.txt) | Spectra | Perovskite bi-exponential TRPL decay (4-decade dynamic range) | 2-col TSV · 320 pts |
 | [gaas_si_fano_asymmetric.txt](assets/datasets/spectra/gaas_si_fano_asymmetric.txt) | Spectra | Heavily p-doped Si asymmetric Fano Raman resonance | 2-col TSV · 350 pts |
-| [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv) | Maps | 24 × 24 MoS<sub>2</sub> flake with monolayer, bilayer &amp; grain boundary | Semicolon map · 576 × 130 |
-| [si_wafer_300mm_strain_map.csv](assets/datasets/maps/si_wafer_300mm_strain_map.csv) | Maps | 300 mm Si wafer with radial strain &amp; thermal slip hotspot | Semicolon map · 81 × 75 |
+| [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt) | Maps | Real experimental 40 × 38 CVD monolayer MoS<sub>2</sub> Raman map (`examples/`) | Tab map · 1,520 × 575 |
+| [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv) | Maps | Synthetic 24 × 24 MoS<sub>2</sub> flake with monolayer, bilayer &amp; grain boundary | Semicolon map · 576 × 130 |
+| [si_wafer_200mm_strain_map.csv](assets/datasets/maps/si_wafer_200mm_strain_map.csv) | Maps | 200 mm Si wafer (49-site polar layout matching `wafers_NEW.maps`) | Semicolon map · 49 × 75 |
 | [heterojunction_linescan_profile.csv](assets/datasets/maps/heterojunction_linescan_profile.csv) | Maps | 1D collinear Si / Si<sub>0.7</sub>Ge<sub>0.3</sub> / strained-Si line-scan | Semicolon map · 45 × 110 |
-| [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv) | Graphs | Multi-lot wafer metrology (6 slots, 3 zones, 4 quadrants, 2 recipes) | CSV table · 480 × 14 |
+| [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv) | Graphs | Multi-lot wafer metrology (6 slots × 49 sites, 3 zones, 4 quadrants, 2 recipes) | CSV table · 294 × 14 |
 | [calibration_raman_stress_errors.csv](assets/datasets/graphs/calibration_raman_stress_errors.csv) | Graphs | Raman stress calibration with explicit X &amp; Y error columns | CSV table · 36 × 5 |
 | [xrd_binned_diffraction.csv](assets/datasets/graphs/xrd_binned_diffraction.csv) | Graphs | Binned GaN/AlN/Sapphire XRD (0002) as-dep vs. annealed | CSV table · 180 × 3 |
 | [mos2_raman_waterfall_series.csv](assets/datasets/graphs/mos2_raman_waterfall_series.csv) | Graphs | MoS<sub>2</sub> layer-dependent Raman series (1L to Bulk) | CSV table · 260 × 6 |
-| [mos2_fitted_2d_grid.csv](assets/datasets/graphs/mos2_fitted_2d_grid.csv) | Graphs | VBF-fitted MoS<sub>2</sub> mode-splitting grid exported from SPECTROview | CSV table · 576 × 8 |
+| [mos2_fitted_2d_grid.csv](assets/datasets/graphs/mos2_fitted_2d_grid.csv) | Graphs | Real VBF-fitted MoS<sub>2</sub> mode-splitting grid exported from `2_MoS2_map.txt` | CSV table · 1,520 × 8 |
 | [pl_temperature_dual_axis.csv](assets/datasets/graphs/pl_temperature_dual_axis.csv) | Graphs | PL intensity (3 decades) &amp; Varshni bandgap vs. temperature | CSV table · 16 × 5 |
 | [graphene_si_wide_raman.csv](assets/datasets/graphs/graphene_si_wide_raman.csv) | Graphs | Wide Raman range with silent zone (600–1250 cm<sup>−1</sup>) | CSV table · 420 × 3 |
 | [ground_truth_parameters.json](assets/datasets/ground_truth_parameters.json) | Metadata | Seed, analytical peak parameters, physical models &amp; noise specs | JSON · 8.3 KB |
@@ -910,13 +911,13 @@ Exact analytical peak positions, linewidths, baselines, physical relations, and 
 | Spectra Viewer | 2D spectral intensity heatmap mode | `gan_pl_temperature_series/` | `spectra_heatmap_mode.png` |
 | Spectra Viewer | Interactive 3D spectral ribbon view | `gan_pl_temperature_series/` | `spectra_3d_view.png` |
 | Spectra Viewer | Live Maps 1D RGB series &amp; R/B ratio | `gan_pl_temperature_series/` | `spectra_live_rgb_variation.png` |
-| Map Viewer | 2D spatial integrated intensity heatmap | `mos2_flake_hyperspectral_map.csv` | `map_2d_intensity.png` |
-| Map Viewer | VBF-fitted peak position map | `mos2_flake_hyperspectral_map.csv` | `map_2d_peak_position.png` |
-| Map Viewer | Bilinear-smoothed FWHM map | `mos2_flake_hyperspectral_map.csv` | `map_2d_fwhm_smoothed.png` |
-| Map Viewer | Threshold mask filtering (substrate removal) | `mos2_flake_hyperspectral_map.csv` | `map_2d_masked_area.png` |
-| Map Viewer | Interactive 2-point selection &amp; profile overlay | `mos2_flake_hyperspectral_map.csv` | `map_2d_selection_profile.png` |
-| Map Viewer | 300 mm circular wafer map + stats box | `si_wafer_300mm_strain_map.csv` | `map_wafer_300mm_stats.png` |
-| Map Viewer | Multi-channel 2D RGB Live Maps | `mos2_flake_hyperspectral_map.csv` | `map_live_rgb_2d.png` |
+| Map Viewer | 2D spatial peak intensity heatmap (with outlier filter) | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_intensity.png` |
+| Map Viewer | VBF-fitted peak position map | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_peak_position.png` |
+| Map Viewer | Bilinear-smoothed FWHM map | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_fwhm_smoothed.png` |
+| Map Viewer | Threshold mask filtering (substrate removal) | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_masked_area.png` |
+| Map Viewer | Interactive 2-point selection &amp; profile overlay | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_selection_profile.png` |
+| Map Viewer | 200 mm circular wafer map (49 pts) + stats box | `si_wafer_200mm_strain_map.csv` | `map_wafer_200mm_stats.png` |
+| Map Viewer | Multi-channel 2D RGB Live Maps | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_live_rgb_2d.png` |
 | Map Viewer | Automatic 1D collinear line-scan profile | `heterojunction_linescan_profile.csv` | `maps_1d_profile.png` |
 | Graph Workspace | All 20 registered `PLOT_STYLES` | `graphs/*.csv` | `graph_<style>.png` (20 figures) |
 | Graph Workspace | Twin axes (`y2`), log scale, subtitle &amp; ticks | `pl_temperature_dual_axis.csv` | `graph_custom_twin_log.png` |

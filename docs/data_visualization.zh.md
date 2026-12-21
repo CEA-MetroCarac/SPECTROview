@@ -107,7 +107,7 @@ hide:
 <p class="viz-card__desc">九条 InGaN/GaN 量子阱变温 PL 光谱（80–320 K），通过垂直偏移滑块堆叠展示 Varshni 红移、热展宽以及从文件名自动解析的温度色条。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt)</div>
-<div class="viz-card__meta-item">**配置：** <code>plasma</code> · <code>slider_y_shift=22</code> · <code>legend_colorbar=True</code>（标记 <code>080K</code>）</div>
+<div class="viz-card__meta-item">**配置：** <code>DEFAULT_COLORS</code> · <code>slider_y_shift=22</code> · <code>legend_colorbar=True</code>（标记 <code>080K</code>）</div>
 </div>
 </div>
 </div>
@@ -126,7 +126,7 @@ hide:
 <p class="viz-card__desc">非破坏性视图级对比：左侧为原始 PL 系列，右侧为峰值归一化曲线，在不修改底层数据的前提下突出局域激子肩峰的红移与猝灭。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt)</div>
-<div class="viz-card__meta-item">**配置：** <code>viridis</code> · <code>btn_norm=False</code> vs. <code>btn_norm=True</code></div>
+<div class="viz-card__meta-item">**配置：** <code>DEFAULT_COLORS</code> · <code>btn_norm=False</code> vs. <code>btn_norm=True</code></div>
 </div>
 </div>
 </div>
@@ -145,7 +145,7 @@ hide:
 <p class="viz-card__desc">在 SpectraViewer 内直接由 9 条 PL 光谱合成连续二维强度图，Y 轴温度数值从文件名标记自动解析并平滑插值。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt)</div>
-<div class="viz-card__meta-item">**配置：** <code>heatmap=True</code> · <code>heatmap_interp=300</code> · <code>plasma</code></div>
+<div class="viz-card__meta-item">**配置：** <code>heatmap=True</code> · <code>heatmap_interp=300</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -164,7 +164,7 @@ hide:
 <p class="viz-card__desc">由 <code>FastLine3DCollection</code> 驱动的向量化三维视图，以波长为 X、温度为 Y、PL 强度为 Z，支持流畅的鼠标自由旋转。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt)</div>
-<div class="viz-card__meta-item">**配置：** <code>view_3d=True</code> · <code>elev=24°</code> · <code>azim=−58°</code> · <code>plasma</code></div>
+<div class="viz-card__meta-item">**配置：** <code>view_3d=True</code> · <code>elev=24°</code> · <code>azim=−58°</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -209,10 +209,10 @@ hide:
 <div class="viz-card__title">二维空间强度图</div>
 <span class="viz-badge">MapViewer</span>
 </div>
-<p class="viz-card__desc">在 24 × 24 µm 光栅扫描上积分 MoS<sub>2</sub> 光学声子窗口的拉曼强度，清晰呈现三角形薄片轮廓、更亮的双层平台及对角晶界。</p>
+<p class="viz-card__desc">在真实实验 40 × 38 扫描（15.6 × 14.8 µm，步长 0.4 µm）上的 MoS<sub>2</sub> 光学声子窗口峰值拉曼强度图，启用内置离群值过滤以抑制宇宙射线尖峰并清晰呈现三角形 CVD 薄片。</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**数据集：** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>2Dmap</code> · <code>Intensity</code> · X [375–415] cm<sup>−1</sup> · <code>inferno</code></div>
+<div class="viz-card__meta-item" markdown>**数据集：** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**配置：** <code>2Dmap</code> · <code>Intensity</code> · X [375–415] cm<sup>−1</sup> · <code>jet</code> · 离群值过滤</div>
 </div>
 </div>
 </div>
@@ -228,10 +228,10 @@ hide:
 <div class="viz-card__title">拟合峰位分布图</div>
 <span class="viz-badge">VBF Map</span>
 </div>
-<p class="viz-card__desc">VBF 拟合所得 A<sub>1g</sub> 峰位空间分布，在掩膜移除衬底像素后清晰显示单层核心（~403.5 cm<sup>−1</sup>）向双层平台（~405.8 cm<sup>−1</sup>）约 2.3 cm<sup>−1</sup> 的硬化位移。</p>
+<p class="viz-card__desc">真实实验 CVD MoS<sub>2</sub> 薄片上 VBF 拟合的 A<sub>1g</sub> 峰位空间分布（~403.6–404.5 cm<sup>−1</sup>），在掩膜移除衬底像素后清晰显示左侧边缘的轻微蓝移。</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**数据集：** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>x0_A1g</code> · 掩膜 <code>ampli_A1g &gt; 180</code> · <code>coolwarm</code></div>
+<div class="viz-card__meta-item" markdown>**数据集：** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**配置：** <code>x0_A1g</code> · 掩膜 <code>ampli_A1g &gt; 80</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -239,7 +239,7 @@ hide:
 <div class="viz-card" markdown>
 <div class="viz-card__media" markdown>
 
-![平滑处理的 MoS2 E2g 半高宽分布图](assets/visualization/map_2d_fwhm_smoothed.png){ loading=lazy }
+![平滑处理的实验 MoS2 A1g 半高宽分布图](assets/visualization/map_2d_fwhm_smoothed.png){ loading=lazy }
 
 </div>
 <div class="viz-card__body" markdown>
@@ -247,10 +247,10 @@ hide:
 <div class="viz-card__title">平滑 FWHM 分布图</div>
 <span class="viz-badge">Smoothing</span>
 </div>
-<p class="viz-card__desc">双线性插值平滑后的 E<sub>2g</sub><sup>1</sup> 线宽图，突出显示应变晶界处（~7.5–9.0 cm<sup>−1</sup>）相对于完好单层区域（~4.4 cm<sup>−1</sup>）的晶体展宽。</p>
+<p class="viz-card__desc">双线性插值平滑后的 A<sub>1g</sub> 线宽图（~3.8–5.2 cm<sup>−1</sup>），在掩膜移除衬底后展示实验单层薄片内部的局部结晶度变化。</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**数据集：** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>fwhm_E2g</code> · <code>Smoothing=True</code> · <code>viridis</code></div>
+<div class="viz-card__meta-item" markdown>**数据集：** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**配置：** <code>fwhm_A1g</code> · <code>Smoothing=True</code> · 掩膜 <code>ampli_A1g &gt; 80</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -266,10 +266,10 @@ hide:
 <div class="viz-card__title">阈值掩膜振幅图</div>
 <span class="viz-badge">Mask Filter</span>
 </div>
-<p class="viz-card__desc">通过数值阈值掩膜（<code>ampli_A1g &gt; 180</code>）将裸露的 SiO<sub>2</sub>/Si 衬底像素设为透明 NaN，使色彩对比度完全集中于 MoS<sub>2</sub> 薄片。</p>
+<p class="viz-card__desc">通过数值阈值掩膜（<code>ampli_A1g &gt; 80</code>）将裸露衬底像素设为透明 NaN，使色彩对比度完全集中于实验 MoS<sub>2</sub> 薄片（80–480 计数）。</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**数据集：** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>ampli_A1g</code> · 掩膜 <code>&gt; 180</code> · <code>plasma</code></div>
+<div class="viz-card__meta-item" markdown>**数据集：** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**配置：** <code>ampli_A1g</code> · 掩膜 <code>&gt; 80</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -285,10 +285,10 @@ hide:
 <div class="viz-card__title">像素选择与剖面叠加</div>
 <span class="viz-badge">Cross-Section</span>
 </div>
-<p class="viz-card__desc">在二维图谱上选取任意两个像素即可绘出红色高亮框、虚线连接以及位于单层—双层台阶路径正上方的实时振幅截面曲线。</p>
+<p class="viz-card__desc">在二维图谱上选取任意两个像素即可绘出红色高亮框、虚线连接以及位于实验 MoS<sub>2</sub> 薄片横截路径正上方的实时振幅截面曲线。</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**数据集：** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**配置：** 坐标点 <code>(5, 12)</code> 与 <code>(19, 12)</code> · <code>YlGnBu</code></div>
+<div class="viz-card__meta-item" markdown>**数据集：** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**配置：** 坐标点 <code>(1760.2, 68.9)</code> 与 <code>(1772.2, 68.9)</code> · 掩膜 <code>&gt; 80</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -296,18 +296,18 @@ hide:
 <div class="viz-card" markdown>
 <div class="viz-card__media" markdown>
 
-![含 VBF 峰位与统计框的 300 mm Si 晶圆图](assets/visualization/map_wafer_300mm_stats.png){ loading=lazy }
+![含 VBF 峰位与统计框的 200 mm Si 晶圆图（49 点）](assets/visualization/map_wafer_200mm_stats.png){ loading=lazy }
 
 </div>
 <div class="viz-card__body" markdown>
 <div class="viz-card__header">
-<div class="viz-card__title">300 mm 晶圆图与统计框</div>
-<span class="viz-badge">Wafer_300mm</span>
+<div class="viz-card__title">200 mm 晶圆图与统计框</div>
+<span class="viz-badge">Wafer_200mm</span>
 </div>
-<p class="viz-card__desc">将 81 个离散测量点插值到 300 mm 圆形晶圆轮廓上，配备测点标记、发散色图、径向应力梯度、热滑移热点及统计信息浮框。</p>
+<p class="viz-card__desc">将极坐标 49 个测量点（1 + 8 + 16 + 24 布局，与 <code>wafers_NEW.maps</code> 一致）插值到 200 mm 圆形晶圆轮廓上，配备测点标记、默认 <code>jet</code> 色图、径向应力梯度、热滑移热点及统计信息浮框。</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**数据集：** [si_wafer_300mm_strain_map.csv](assets/datasets/maps/si_wafer_300mm_strain_map.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>Wafer_300mm</code> · <code>x0_Si</code> · <code>show_stats=True</code> · <code>RdBu_r</code></div>
+<div class="viz-card__meta-item" markdown>**数据集：** [si_wafer_200mm_strain_map.csv](assets/datasets/maps/si_wafer_200mm_strain_map.csv)</div>
+<div class="viz-card__meta-item">**配置：** <code>Wafer_200mm</code> · <code>x0_Si</code> · <code>show_stats=True</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -323,10 +323,10 @@ hide:
 <div class="viz-card__title">多通道 RGB 实时图谱</div>
 <span class="viz-badge">Live Maps</span>
 </div>
-<p class="viz-card__desc">在 E<sub>2g</sub><sup>1</sup>（红）、A<sub>1g</sub>（蓝）和 Si 衬底（绿）波段间拖动光谱区间框时，三张空间热图同步实时刷新。</p>
+<p class="viz-card__desc">在真实 MoS<sub>2</sub> 图谱上拖动 E<sub>2g</sub><sup>1</sup>（红）与 A<sub>1g</sub>（蓝）光谱区间框时，三张空间热图及实时 E<sub>2g</sub><sup>1</sup> / A<sub>1g</sub> 强度比（绿）同步刷新。</p>
 <div class="viz-card__meta" markdown>
-<div class="viz-card__meta-item" markdown>**数据集：** [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv)</div>
-<div class="viz-card__meta-item">**配置：** R [378–392], B [398–412], G [512–528] cm<sup>−1</sup></div>
+<div class="viz-card__meta-item" markdown>**数据集：** [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt)</div>
+<div class="viz-card__meta-item">**配置：** R [378–392], B [398–412] cm<sup>−1</sup> · G = R/B 比值</div>
 </div>
 </div>
 </div>
@@ -376,7 +376,7 @@ hide:
 <p class="viz-card__desc">统计点图展示分组均值与 95% 置信区间误差棒，支持色相错开及连接线以比较各径向区域差异。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>error_bar_type='ci95'</code> · <code>join=True</code> · <code>publication_nature</code></div>
+<div class="viz-card__meta-item">**配置：** <code>error_bar_type='ci95'</code> · <code>join=True</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -395,7 +395,7 @@ hide:
 <p class="viz-card__desc">按分类 Z 色相（径向区域）着色的单个 (X, Y) 观测点，直观揭示峰位移动与线宽展宽之间的负相关关系。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>scatter_size=42</code> · <code>alpha=0.82</code> · <code>publication_nature</code></div>
+<div class="viz-card__meta-item">**配置：** <code>scatter_size=42</code> · <code>alpha=0.82</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -414,7 +414,7 @@ hide:
 <p class="viz-card__desc">按工艺配方（As-Grown 与 Rapid Anneal）分组的六个晶圆槽位均值趋势线，附带自动计算的 95% 置信区间误差棒。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>error_bar_type='ci95'</code> · <code>tol_bright</code> · <code>line_width=2.0</code></div>
+<div class="viz-card__meta-item">**配置：** <code>error_bar_type='ci95'</code> · <code>DEFAULT_COLORS</code> · <code>line_width=2.0</code></div>
 </div>
 </div>
 </div>
@@ -433,7 +433,7 @@ hide:
 <p class="viz-card__desc">结合连线与离散标记点，清晰突出 Center、Mid 和 Edge 区域线宽随槽位的演变规律。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>okabe_ito</code> · <code>line_width=1.8</code> · <code>scatter_size=55</code></div>
+<div class="viz-card__meta-item">**配置：** <code>DEFAULT_COLORS</code> · <code>line_width=1.8</code> · <code>scatter_size=55</code></div>
 </div>
 </div>
 </div>
@@ -452,7 +452,7 @@ hide:
 <p class="viz-card__desc">分组柱状图对比各晶圆象限和径向区域的平均 Si 拉曼振幅，并叠加 ±1σ 标准差误差棒。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>show_bar_plot_error_bar=True</code> · <code>sd</code> · <code>Set2</code></div>
+<div class="viz-card__meta-item">**配置：** <code>show_bar_plot_error_bar=True</code> · <code>sd</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -471,7 +471,7 @@ hide:
 <p class="viz-card__desc">分段常数阶梯曲线对比退火前后分箱 GaN/AlN/蓝宝石 XRD (0002) 布拉格衍射峰，并带有半透明面积填充。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [xrd_binned_diffraction.csv](assets/datasets/graphs/xrd_binned_diffraction.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>step_where='mid'</code> · <code>step_fill=True</code> · <code>tol_bright</code></div>
+<div class="viz-card__meta-item">**配置：** <code>step_where='mid'</code> · <code>step_fill=True</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -515,7 +515,7 @@ hide:
 <p class="viz-card__desc">带凹口中位数的五数概括对比各象限与径向区域的 Si FWHM 离散度，并显示异常值以识别局部展宽。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>box_notch=True</code> · <code>box_show_fliers=True</code> · <code>tol_muted</code></div>
+<div class="viz-card__meta-item">**配置：** <code>box_notch=False</code> · <code>box_show_fliers=True</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -534,7 +534,7 @@ hide:
 <p class="viz-card__desc">核平滑小提琴密度图揭示各晶圆区域和热工艺下应力的双峰与偏态特征，并内置四分位条。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>violin_show_box=True</code> · <code>okabe_ito</code></div>
+<div class="viz-card__meta-item">**配置：** <code>violin_show_box=True</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -572,7 +572,7 @@ hide:
 <p class="viz-card__desc">填充式核密度估计清晰区分 Center、Mid、Edge 区域的拉应力与压应力分布，带宽系数可调。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>kde_fill=True</code> · <code>kde_bw_adjust=0.9</code> · <code>tol_bright</code></div>
+<div class="viz-card__meta-item">**配置：** <code>kde_fill=True</code> · <code>kde_bw_adjust=0.9</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -591,7 +591,7 @@ hide:
 <p class="viz-card__desc">无需分箱的精确经验累积分布函数，便于直接对比 As-Grown 与 Rapid Anneal 晶圆的分位数及工艺偏移。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>line_width=2.1</code> · <code>okabe_ito</code></div>
+<div class="viz-card__meta-item">**配置：** <code>line_width=2.1</code> · <code>DEFAULT_COLORS</code></div>
 </div>
 </div>
 </div>
@@ -610,7 +610,7 @@ hide:
 <p class="viz-card__desc">带有确定性水平抖动与色相错开的分类散点带，完整揭示统计摘要背后的每一条原始振幅测量。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>strip_jitter=0.22</code> · <code>Dark2</code> · <code>alpha=0.78</code></div>
+<div class="viz-card__meta-item">**配置：** <code>strip_jitter=0.22</code> · <code>DEFAULT_COLORS</code> · <code>alpha=0.78</code></div>
 </div>
 </div>
 </div>
@@ -629,7 +629,7 @@ hide:
 <p class="viz-card__desc">六边形双变量密度分箱（亦支持矩形网格模式），适合无过绘制地呈现大规模 (X, Y) 点云。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>hist2d_mode='hexbin'</code> · <code>bins=20</code> · <code>inferno</code></div>
+<div class="viz-card__meta-item">**配置：** <code>hist2d_mode='hexbin'</code> · <code>bins=16</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -673,7 +673,7 @@ hide:
 <p class="viz-card__desc">从单层到块体 MoS<sub>2</sub> 垂直偏移的多 Y 光谱曲线，配半透明面积填充，直观呈现 E<sub>2g</sub><sup>1</sup> 软化与 A<sub>1g</sub> 硬化趋势。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [mos2_raman_waterfall_series.csv](assets/datasets/graphs/mos2_raman_waterfall_series.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>waterfall_fill=True</code> · <code>viridis</code> · 自动偏移</div>
+<div class="viz-card__meta-item">**配置：** <code>waterfall_fill=True</code> · <code>DEFAULT_COLORS</code> · 自动偏移</div>
 </div>
 </div>
 </div>
@@ -706,7 +706,7 @@ hide:
 <div class="viz-card" markdown>
 <div class="viz-card__media" markdown>
 
-![晶圆图：300 mm 晶圆双轴应力分布](assets/visualization/graph_wafer.png){ loading=lazy }
+![晶圆图：200 mm 晶圆双轴应力分布](assets/visualization/graph_wafer.png){ loading=lazy }
 
 </div>
 <div class="viz-card__body" markdown>
@@ -714,10 +714,10 @@ hide:
 <div class="viz-card__title">Wafer</div>
 <span class="viz-badge">wafer</span>
 </div>
-<p class="viz-card__desc">在离散测量坐标上插值生成的 300 mm 圆形晶圆热图，含测点标记、发散配色与底部统计信息（Mean、3σ、Min、Max）。</p>
+<p class="viz-card__desc">在 49 个极坐标测量点（与 <code>wafers_NEW.maps</code> 一致）上插值生成的 200 mm 圆形晶圆热图，含测点标记、默认 <code>jet</code> 配色与底部统计信息（Mean、3σ、Min、Max）。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>Slot_1</code> · <code>wafer_size=300</code> · <code>coolwarm</code></div>
+<div class="viz-card__meta-item">**配置：** <code>Slot_1</code> · <code>wafer_size=200</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -733,10 +733,10 @@ hide:
 <div class="viz-card__title">2D Map</div>
 <span class="viz-badge">2Dmap</span>
 </div>
-<p class="viz-card__desc">基于唯一 (X, Y) 坐标透视的规则二维热图，以双线性平滑显示 VBF 拟合模裂距（Δω = A<sub>1g</sub> − E<sub>2g</sub><sup>1</sup>），清晰区分单层（~18.2 cm<sup>−1</sup>）与双层（~22.5 cm<sup>−1</sup>）。</p>
+<p class="viz-card__desc">基于唯一 (X, Y) 坐标透视的规则二维热图，以双线性平滑显示导出自 <code>2_MoS2_map.txt</code> 的真实 VBF 拟合模裂距（Δω = A<sub>1g</sub> − E<sub>2g</sub><sup>1</sup> ≈ 19.0–19.7 cm<sup>−1</sup>）。</p>
 <div class="viz-card__meta" markdown>
 <div class="viz-card__meta-item" markdown>**数据集：** [mos2_fitted_2d_grid.csv](assets/datasets/graphs/mos2_fitted_2d_grid.csv)</div>
-<div class="viz-card__meta-item">**配置：** <code>heatmap_smoothing=True</code> · <code>viridis</code></div>
+<div class="viz-card__meta-item">**配置：** <code>heatmap_smoothing=True</code> · <code>zmin=18.9</code> · <code>zmax=19.8</code> · <code>jet</code></div>
 </div>
 </div>
 </div>
@@ -744,7 +744,7 @@ hide:
 <div class="viz-card" markdown>
 <div class="viz-card__media" markdown>
 
-![等高线图：300 mm 晶圆双轴应力等值线](assets/visualization/graph_contour.png){ loading=lazy }
+![等高线图：200 mm 晶圆双轴应力等值线](assets/visualization/graph_contour.png){ loading=lazy }
 
 </div>
 <div class="viz-card__body" markdown>
@@ -886,14 +886,15 @@ QT_QPA_PLATFORM=offscreen python3 scripts/generate_doc_visualization_assets.py
 | [InGaN_PL_080K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt) – [InGaN_PL_320K.txt](assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt) | Spectra | 9 条 InGaN/GaN 量子阱变温 PL（80–320 K 标记） | 9 × TSV · 320 点 |
 | [perovskite_trpl_decay.txt](assets/datasets/spectra/perovskite_trpl_decay.txt) | Spectra | 钙钛矿双指数 TRPL 衰减（4 个数量级） | 2 列 TSV · 320 点 |
 | [gaas_si_fano_asymmetric.txt](assets/datasets/spectra/gaas_si_fano_asymmetric.txt) | Spectra | 重掺杂 p-Si 非对称 Fano 拉曼共振 | 2 列 TSV · 350 点 |
-| [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv) | Maps | 24 × 24 MoS<sub>2</sub> 薄片（单层、双层与晶界） | 分号图谱 · 576 × 130 |
-| [si_wafer_300mm_strain_map.csv](assets/datasets/maps/si_wafer_300mm_strain_map.csv) | Maps | 300 mm Si 晶圆径向应变与热斑 | 分号图谱 · 81 × 75 |
+| [2_MoS2_map.txt](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt) | Maps | 真实实验 40 × 38 CVD 单层 MoS<sub>2</sub> 拉曼图谱（`examples/`） | 制表符图谱 · 1,520 × 575 |
+| [mos2_flake_hyperspectral_map.csv](assets/datasets/maps/mos2_flake_hyperspectral_map.csv) | Maps | 合成 24 × 24 MoS<sub>2</sub> 薄片（单层、双层与晶界） | 分号图谱 · 576 × 130 |
+| [si_wafer_200mm_strain_map.csv](assets/datasets/maps/si_wafer_200mm_strain_map.csv) | Maps | 200 mm Si 晶圆（极坐标 49 点布局，`wafers_NEW.maps`） | 分号图谱 · 49 × 75 |
 | [heterojunction_linescan_profile.csv](assets/datasets/maps/heterojunction_linescan_profile.csv) | Maps | 共线一维 Si / Si<sub>0.7</sub>Ge<sub>0.3</sub> / Si 线扫描 | 分号图谱 · 45 × 110 |
-| [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv) | Graphs | 多批次晶圆量测（6 槽位、3 区域、4 象限、2 配方） | CSV 表 · 480 × 14 |
+| [wafer_metrology_multi_lot.csv](assets/datasets/graphs/wafer_metrology_multi_lot.csv) | Graphs | 多批次晶圆量测（6 槽位 × 49 点、3 区域、4 象限、2 配方） | CSV 表 · 294 × 14 |
 | [calibration_raman_stress_errors.csv](assets/datasets/graphs/calibration_raman_stress_errors.csv) | Graphs | 含显式 X 与 Y 误差列的拉曼应力标定 | CSV 表 · 36 × 5 |
 | [xrd_binned_diffraction.csv](assets/datasets/graphs/xrd_binned_diffraction.csv) | Graphs | 退火前后分箱 GaN/AlN/蓝宝石 XRD (0002) | CSV 表 · 180 × 3 |
 | [mos2_raman_waterfall_series.csv](assets/datasets/graphs/mos2_raman_waterfall_series.csv) | Graphs | 层数依赖 MoS<sub>2</sub> 拉曼系列（1L 至块体） | CSV 表 · 260 × 6 |
-| [mos2_fitted_2d_grid.csv](assets/datasets/graphs/mos2_fitted_2d_grid.csv) | Graphs | 由 SPECTROview 导出的 VBF 拟合 MoS<sub>2</sub> 模裂距网格 | CSV 表 · 576 × 8 |
+| [mos2_fitted_2d_grid.csv](assets/datasets/graphs/mos2_fitted_2d_grid.csv) | Graphs | 导出自 `2_MoS2_map.txt` 的真实 VBF 拟合 MoS<sub>2</sub> 模裂距网格 | CSV 表 · 1,520 × 8 |
 | [pl_temperature_dual_axis.csv](assets/datasets/graphs/pl_temperature_dual_axis.csv) | Graphs | PL 强度（3 个数量级）与 Varshni 带隙 | CSV 表 · 16 × 5 |
 | [graphene_si_wide_raman.csv](assets/datasets/graphs/graphene_si_wide_raman.csv) | Graphs | 含静默窗口（600–1250 cm<sup>−1</sup>）的宽范围拉曼谱 | CSV 表 · 420 × 3 |
 | [ground_truth_parameters.json](assets/datasets/ground_truth_parameters.json) | 元数据 | 随机种子、解析峰参数、物理模型与噪声说明 | JSON · 8.3 KB |
@@ -910,13 +911,13 @@ QT_QPA_PLATFORM=offscreen python3 scripts/generate_doc_visualization_assets.py
 | Spectra Viewer | 二维光谱强度热图模式 | `gan_pl_temperature_series/` | `spectra_heatmap_mode.png` |
 | Spectra Viewer | 交互式三维光谱丝带视图 | `gan_pl_temperature_series/` | `spectra_3d_view.png` |
 | Spectra Viewer | Live Maps 一维 RGB 系列与 R/B 比值 | `gan_pl_temperature_series/` | `spectra_live_rgb_variation.png` |
-| Map Viewer | 二维空间积分强度热图 | `mos2_flake_hyperspectral_map.csv` | `map_2d_intensity.png` |
-| Map Viewer | VBF 拟合峰位分布图 | `mos2_flake_hyperspectral_map.csv` | `map_2d_peak_position.png` |
-| Map Viewer | 双线性平滑 FWHM 分布图 | `mos2_flake_hyperspectral_map.csv` | `map_2d_fwhm_smoothed.png` |
-| Map Viewer | 阈值掩膜过滤（去除衬底） | `mos2_flake_hyperspectral_map.csv` | `map_2d_masked_area.png` |
-| Map Viewer | 交互式两点选择与剖面叠加 | `mos2_flake_hyperspectral_map.csv` | `map_2d_selection_profile.png` |
-| Map Viewer | 300 mm 圆形晶圆图与统计框 | `si_wafer_300mm_strain_map.csv` | `map_wafer_300mm_stats.png` |
-| Map Viewer | 多通道二维 RGB 实时图谱 | `mos2_flake_hyperspectral_map.csv` | `map_live_rgb_2d.png` |
+| Map Viewer | 二维空间峰值强度热图（含离群值过滤） | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_intensity.png` |
+| Map Viewer | VBF 拟合峰位分布图 | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_peak_position.png` |
+| Map Viewer | 双线性平滑 FWHM 分布图 | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_fwhm_smoothed.png` |
+| Map Viewer | 阈值掩膜过滤（去除衬底） | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_masked_area.png` |
+| Map Viewer | 交互式两点选择与剖面叠加 | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_2d_selection_profile.png` |
+| Map Viewer | 200 mm 圆形晶圆图（49 点）与统计框 | `si_wafer_200mm_strain_map.csv` | `map_wafer_200mm_stats.png` |
+| Map Viewer | 多通道二维 RGB 实时图谱 | `examples/fit_benchmarking_data/2_MoS2_map.txt` | `map_live_rgb_2d.png` |
 | Map Viewer | 自动共线一维线扫描剖面 | `heterojunction_linescan_profile.csv` | `maps_1d_profile.png` |
 | Graph Workspace | 全部 20 种已注册 `PLOT_STYLES` | `graphs/*.csv` | `graph_<style>.png`（20 张） |
 | Graph Workspace | 双轴（`y2`）、对数刻度、副标题与刻度 | `pl_temperature_dual_axis.csv` | `graph_custom_twin_log.png` |

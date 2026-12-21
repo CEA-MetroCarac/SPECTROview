@@ -60,6 +60,41 @@ class TestDedicatedDatasets:
             assert len(fnames) == len(df_map)
             assert np.all(np.isfinite(Y0))
 
+    def test_real_mos2_map_loads_and_matches_exported_grid(self):
+        real_map = REPO_ROOT / "examples" / "fit_benchmarking_data" / "2_MoS2_map.txt"
+        assert real_map.is_file(), f"Missing real MoS2 map: {real_map}"
+        assert detect_file_type(real_map) == "map"
+        df_map = load_map_file(real_map)
+        x0, Y0, coords, fnames = extract_map_arrays(real_map.stem, df_map)
+        assert Y0.shape == (1520, 575)
+        assert x0.size == 575
+        assert coords.shape == (1520, 2)
+        assert len(fnames) == 1520
+
+        grid_csv = GRAPHS_DIR / "mos2_fitted_2d_grid.csv"
+        df_grid = pd.read_csv(grid_csv)
+        assert len(df_grid) == 1520
+        assert "Delta_Omega_cm1" in df_grid.columns
+        assert df_grid["Delta_Omega_cm1"].notna().sum() > 400
+
+    def test_wafer_datasets_match_49_point_real_layout(self):
+        waf_map = MAPS_DIR / "si_wafer_200mm_strain_map.csv"
+        assert waf_map.is_file(), f"Missing 200 mm wafer map: {waf_map}"
+        df_waf = load_map_file(waf_map)
+        _, Y0, coords, _ = extract_map_arrays(waf_map.stem, df_waf)
+        assert Y0.shape == (49, 75)
+        radii = np.hypot(coords[:, 0], coords[:, 1])
+        assert np.isclose(radii.max(), 89.0, atol=0.2)
+        assert np.isclose(radii.min(), 0.0, atol=0.2)
+
+        df_lot = pd.read_csv(GRAPHS_DIR / "wafer_metrology_multi_lot.csv")
+        assert len(df_lot) == 294
+        assert df_lot["Slot"].nunique() == 6
+        for _, grp in df_lot.groupby("Slot"):
+            assert len(grp) == 49
+            assert grp[["X_mm", "Y_mm"]].drop_duplicates().shape[0] == 49
+            assert np.isclose(np.hypot(grp["X_mm"], grp["Y_mm"]).max(), 89.0, atol=0.2)
+
     @pytest.mark.parametrize(
         ("plot_style", "csv_name", "x", "y", "z", "yerr_col", "xerr_col"),
         [

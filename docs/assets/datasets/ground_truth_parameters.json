@@ -234,9 +234,10 @@
         "grain_boundary": "broadened FWHM (+3.0 to +3.4 cm^-1) with tensile shift"
       }
     },
-    "si_wafer_300mm_strain_map.csv": {
-      "wafer_diameter_mm": 300.0,
-      "n_sites": 81,
+    "si_wafer_200mm_strain_map.csv": {
+      "wafer_diameter_mm": 200.0,
+      "n_sites": 49,
+      "ring_layout": "1 + 8 + 16 + 24 (R = 0, 29.7, 59.3, 89.0 mm)",
       "n_channels": 75,
       "wavenumber_range_cm1": [
         500.0,
@@ -244,8 +245,8 @@
       ],
       "radial_shift_cm1": "521.05 (center) -> 520.10 (edge)",
       "thermal_hotspot_mm": [
-        72.0,
-        62.0
+        46.0,
+        40.0
       ]
     },
     "heterojunction_linescan_profile.csv": {
@@ -269,7 +270,9 @@
   },
   "graphs": {
     "wafer_metrology_multi_lot.csv": {
-      "n_rows": 480,
+      "n_rows": 294,
+      "n_sites_per_wafer": 49,
+      "wafer_diameter_mm": 200.0,
       "columns": [
         "X_mm",
         "Y_mm",

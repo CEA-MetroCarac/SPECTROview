@@ -156,7 +156,7 @@ spectroview/ai_agent/
 │   └── config.py            # servers.yaml -> liste ServerSpec validée
 ├── m_prompt_manager.py      # Cache et assemblage des fragments Markdown de prompt
 ├── vm_chat.py               # ViewModel : choix du profil de prompt, détection petit modèle, boucle agentique
-├── v_chat_panel.py          # View : panneau de discussion intégré (QWidget) à côté des onglets
+├── v_chat_panel.py          # View : fenêtre de discussion autonome (QWidget Qt.Window)
 ├── v_chat_widgets.py        # View : chronologie d'outils repliable, tiroirs JSON paresseux, vue Markdown
 └── v_history_dialog.py      # View : navigateur d'historique (QDialog) avec horodatage, épinglage, recherche
 ```
@@ -178,7 +178,7 @@ spectroview/ai_agent/
 | `utils/df_summary.py` | **Model** | `compact_dataframe_schema()` construit le bloc noms+dtypes toujours envoyé ; `summarize_dataframe_columns()` alimente la ressource `dataframes/detail` en regroupant par préfixe au-delà de `column_detail_threshold` sans jamais masquer un nom de colonne. |
 | `utils/plot_utils.py` | **Model** | `normalize_plot_config()`/`expand_comma_styles()` — normalise les configurations accumulées avant leur envoi à l'espace Graphs. |
 | `vm_chat.py` | **ViewModel** | Détecte le profil petit vs grand modèle, assemble le prompt adapté, construit les options de requête Ollama/timeout/max-tokens, gère l'historique et pilote la boucle agentique (jusqu'à 5 tours). |
-| `v_chat_panel.py` | **View** | Panneau `QWidget` intégré avec bulles de messages, sélecteur fournisseur/modèle, horodatage, en-tête compact de 42 px et carte de saisie multi-lignes. Le sélecteur de modèle est **éditable** ; pour **Custom**, la liste est alimentée depuis `custom_models` (Settings ▸ AI) via `_custom_model_names()`. |
+| `v_chat_panel.py` | **View** | Fenêtre autonome `QWidget` (`Qt.Window`) avec cartes de messages pleine largeur, sélecteur fournisseur/modèle, horodatage, en-tête compact de 36 px et carte de saisie multi-lignes à marges réduites. Le sélecteur de modèle est **éditable** ; pour **Custom**, la liste est alimentée depuis `custom_models` (Settings ▸ AI) via `_custom_model_names()`. |
 | `v_history_dialog.py` | **View** | Liste des conversations triées de la plus récente à la plus ancienne (ouvrir, renommer, dupliquer, supprimer). |
 
 ---
@@ -381,15 +381,17 @@ class ChatResult:
 | `text_summary` | `str` | Texte final en langage naturel du LLM |
 | `plot_config` | `list[dict]` \| `None` | Configurations de création/mise à jour/suppression pour l'espace Graphs |
 
-### **`VChatPanel` — Panneau de discussion intégré**
+### **`VChatPanel` — Fenêtre de discussion autonome**
 
 **Fichier** : `spectroview/ai_agent/v_chat_panel.py`
 
-Panneau `QWidget` placé tout à droite de `Main.workspace_splitter`.
+Fenêtre indépendante `QWidget` (`Qt.Window`, sans parent) ouverte par `Main.open_ai_chat()` et fermée explicitement dans `Main.closeEvent()`.
 
-**En-tête (`chatHeader`)** : rangée compacte (42 px de hauteur fixe) avec titre éditable (`edit_title`) et boutons 30×30 px (`btn_history`, `btn_new_chat`, `btn_clear`, `btn_close`).
+**En-tête (`chatHeader`)** : rangée compacte (36 px de hauteur fixe) avec titre éditable (`edit_title`) et boutons 28×28 px (`btn_history`, `btn_new_chat`, `btn_clear`). Les contrôles natifs de la fenêtre gèrent la réduction, l'agrandissement et la fermeture (`close_requested` est émis dans `closeEvent()`).
 
-**Éditeur (`chatComposerFrame`)** : carte arrondie (8 px) regroupant la zone multi-lignes auto-extensible (`_ChatLineEdit`) et la barre inférieure (`cbb_provider`, `cbb_model`, `btn_refresh_models`, `btn_mic`, `btn_send`).
+**Fil de messages (`messages_layout`)** : marges réduites `(4, 4, 4, 4)` et espacement de 4 px. Les cartes `_MessageCard` (utilisateur et IA) sont insérées directement avec `QSizePolicy.Expanding` afin d'occuper toute la largeur de la fenêtre.
+
+**Éditeur (`chatComposerFrame`)** : carte arrondie (6 px) à marges compactes `(6, 4, 6, 4)` dans un conteneur `(4, 2, 4, 4)`, regroupant la zone multi-lignes auto-extensible (`_ChatLineEdit`) et la barre inférieure (`cbb_provider`, `cbb_model`, `btn_refresh_models`, `btn_mic`, `btn_send`).
 
 Widgets auxiliaires : `_MessageCard` (bulle alignée selon l'interlocuteur avec section `_AgentStepsSection` repliable au-dessus du `_MarkdownView`), `_ToolCallItem` (`v_chat_widgets.py`, tiroirs JSON Arguments/Résultat construits à la demande), et `_ChatLineEdit` (`send_requested` sur `Enter`). `VMChat.conversation_entries()` regroupe les messages enregistrés pour reconstruire la chronologie (compatible avec les anciens journaux JSON).
 
@@ -505,7 +507,7 @@ LLM_AVAILABLE = importlib.util.find_spec("spectroview.ai_agent.v_chat_panel") is
 # main.py — dans open_ai_chat()
 from spectroview.ai_agent.v_chat_panel import VChatPanel
 if self._chat_panel is None:
-    self._chat_panel = VChatPanel(self)
+    self._chat_panel = VChatPanel(None, application_api=self.application_api)
     self._chat_panel.plot_requested.connect(self._on_chat_plot_requested)
 ```
 
@@ -550,7 +552,7 @@ self.actionAIChat.setShortcut("Ctrl+Shift+A")
 self.actionAIChat.triggered.connect(self.ai_chat_requested.emit)
 ```
 
-Le signal `ai_chat_requested` est connecté à `Main.open_ai_chat()` dans `setup_connections()`, basculant la visibilité de `VChatPanel` dans `Main.workspace_splitter`.
+Le signal `ai_chat_requested` est connecté à `Main.open_ai_chat()` dans `setup_connections()`, créant à la demande, positionnant, affichant/restaurant et plaçant au premier plan la fenêtre autonome `VChatPanel`.
 
 ---
 

@@ -4,7 +4,7 @@ SPECTROview intègre une couche d'IA complète et **optionnelle** qui vous perme
 
 Deux interfaces unifiées exposent exactement les mêmes **71 outils MCP de bureau**, **10 ressources en lecture seule** et **3 invites de flux de travail** :
 
-1. **Chat IA intégré** — un panneau latéral directement intégré à SPECTROview (`Ctrl + Shift + A`), connecté au fournisseur LLM de votre choix, en local (Ollama) ou dans le cloud.
+1. **Chat IA intégré** — une fenêtre autonome lancée depuis SPECTROview (`Ctrl + Shift + A`), connectée au fournisseur LLM de votre choix, en local (Ollama) ou dans le cloud.
 2. **Harnais IA externes (serveur MCP local)** — un point d'accès local [Model Context Protocol (MCP)](https://modelcontextprotocol.io) (`http://127.0.0.1:8765/mcp`) qui permet à des clients IA et agents externes de piloter une session SPECTROview ouverte.
 
 !!! note "Fonctionnalité optionnelle"
@@ -21,7 +21,7 @@ flowchart LR
 
 | Critère | Chat IA intégré | Harnais IA externes (MCP) |
 |---|---|---|
-| **Emplacement** | Dans SPECTROview (panneau latéral droit) | Tout client ou IDE compatible MCP |
+| **Emplacement** | Fenêtre séparée de SPECTROview (déplaçable sur plusieurs écrans) | Tout client ou IDE compatible MCP |
 | **Mise en route** | Choisir un fournisseur/modèle (et clé API si cloud) | Activer **Enable local MCP endpoint** dans les paramètres |
 | **Choix du LLM** | Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom | Géré par votre harnais IA externe |
 | **Accès aux espaces** | Spectra, Maps et Graphs (71 outils + `get_context`) | Spectra, Maps et Graphs (71 outils, 10 ressources, 3 invites) |
@@ -53,14 +53,14 @@ Comme le chat IA intégré et les clients MCP externes appellent directement les
 
 ### **2. Chat IA intégré**
 
-Le **Chat IA intégré** s'ancre à droite de la fenêtre principale, à côté des espaces **Spectra**, **Maps** et **Graphs**.
+Le **Chat IA intégré** s'ouvre dans une fenêtre indépendante à côté des espaces **Spectra**, **Maps** et **Graphs**, afin de pouvoir la redimensionner librement ou la déplacer sur un second écran.
 
-#### **Ouvrir le panneau**
+#### **Ouvrir la fenêtre**
 
 - Cliquez sur le bouton **AI Chat Agent** à droite de la barre de menus supérieure (juste avant **Check for updates**).
 - Ou utilisez le raccourci **`Ctrl + Shift + A`**.
 
-Faites glisser le séparateur pour ajuster la largeur du panneau, ou cliquez sur **`✕`** dans l'en-tête pour le masquer.
+Si la fenêtre est déjà ouverte ou réduite, cliquer à nouveau sur le bouton ou le raccourci la restaure et la place au premier plan. Utilisez les boutons natifs de la fenêtre pour la réduire, l'agrandir ou la fermer.
 
 #### **Fournisseurs LLM pris en charge**
 
@@ -79,7 +79,7 @@ Faites glisser le séparateur pour ajuster la largeur du panneau, ou cliquez sur
 
 #### **Configurer un fournisseur et un modèle**
 
-1. Dans la barre d'outils du **Chat Composer** en bas du panneau, choisissez un fournisseur (`Ollama (local)`, `OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek` ou `Custom`).
+1. Dans la barre d'outils du **Chat Composer** en bas de la fenêtre, choisissez un fournisseur (`Ollama (local)`, `OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek` ou `Custom`).
 2. Pour un fournisseur cloud ou personnalisé, ouvrez **Settings** (`Ctrl + Shift + S` → onglet **AI Settings**, voir [Paramètres](settings.md#4-parametres-ia-onglet-ai-settings)) :
 
    - Les champs **Custom** (**Custom API Key**, **Base URL**, **Model Name(s)** et **Display Label**) sont affichés directement.
@@ -93,10 +93,10 @@ Faites glisser le séparateur pour ajuster la largeur du panneau, ou cliquez sur
 
 #### **Interface, historique et dictée vocale**
 
-- **En-tête supérieur** : **Conversation Title** éditable et boutons **Chat History**, **New Chat**, **Clear Chat** et **Close Panel (`✕`)**.
-- **Fil de messages codé par couleur** : 🔵 **Bleu** (vos messages), 🟢 **Vert** (réponses IA en Markdown, tableaux et équations), 🔴 **Rouge** (erreurs, conservées dans l'historique sans effacer les messages de progression précédents). Chaque bulle affiche son horodatage (`YY-MM-DD HH:MM`), **📋 Copy** et **↩ Reply** (messages IA).
+- **En-tête supérieur** : barre compacte de 36 px avec **Conversation Title** éditable et boutons **Chat History**, **New Chat** et **Clear Chat**. Les boutons natifs de la fenêtre gèrent la réduction, l'agrandissement et la fermeture.
+- **Fil de messages pleine largeur codé par couleur** : les cartes utilisateur et IA occupent toute la largeur de la fenêtre de chat pour une lecture confortable et de larges tableaux : 🔵 **Bleu** (vos messages), 🟢 **Vert** (réponses IA en Markdown, tableaux et équations), 🔴 **Rouge** (erreurs, conservées dans l'historique sans effacer les messages de progression précédents). Chaque carte affiche son horodatage (`YY-MM-DD HH:MM`), **📋 Copy** et **↩ Reply** (messages IA).
 - **Chronologie d'activité et appels d'outils repliables** : Les réponses multi-étapes séparent la narration et les appels d'outils de chaque tour intermédiaire dans une section repliable placée au-dessus de la réponse finale. Chaque appel affiche son état en direct (`En cours…` avec temps écoulé, ✓ réussite avec durée, badge d'erreur ou `Arrêté`), un résumé compact des arguments sur une ligne, et un tiroir dépliable (arguments et résultats JSON formatés, bouton pour afficher la sortie complète et copie) — intégralement conservé dans l'historique (replié par défaut au rechargement).
-- **Zone de saisie** : champ multi-lignes auto-extensible (`Enter` pour envoyer, `Shift + Enter` pour un retour à la ligne), sélecteurs fournisseur/modèle, rafraîchissement, microphone de dictée (**🎤**) et **Send ▶ / Stop ■**.
+- **Zone de saisie compacte** : marges réduites et champ multi-lignes auto-extensible (`Enter` pour envoyer, `Shift + Enter` pour un retour à la ligne), sélecteurs fournisseur/modèle, rafraîchissement, microphone de dictée (**🎤**) et **Send ▶ / Stop ■**.
 - **Historique des conversations** : recherche par titre en temps réel, section **PINNED** puis groupes chronologiques (**TODAY**, **YESTERDAY**, **THIS WEEK**, **OLDER**), horodatages précis, nombre de messages, actions épingler/renommer/dupliquer/supprimer et **Delete All** sécurisé préservant les discussions épinglées.
 
 La dictée vocale est optionnelle et nécessite :
@@ -263,7 +263,7 @@ Si un fournisseur cloud ou personnalisé renvoie **« Connection error. »**, l'
 
 | Raccourci | Action |
 |---|---|
-| `Ctrl + Shift + A` | Afficher / masquer le Chat IA intégré |
+| `Ctrl + Shift + A` | Ouvrir ou mettre au premier plan la fenêtre du Chat IA intégré |
 | `Ctrl + Shift + S` | Ouvrir **Settings** (**AI Settings** & **Local MCP Server**) |
 | `Enter` | Envoyer le message |
 | `Shift + Enter` | Insérer un saut de ligne |

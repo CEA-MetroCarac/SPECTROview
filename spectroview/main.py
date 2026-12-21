@@ -21,7 +21,7 @@ import warnings
 warnings.filterwarnings("ignore", category=UserWarning, message=".*Glyph.*")
 
 from typing import Optional
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QTabWidget, QFileDialog, QMessageBox, QSplitter
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QTabWidget, QFileDialog, QMessageBox
 from PySide6.QtCore import Qt, QFileInfo, QUrl, QTimer, QThread
 from PySide6.QtGui import QDesktopServices
 
@@ -108,8 +108,9 @@ class Main(QMainWindow):
         self._propagate_theme(self.settings.get_theme())
         self.tabWidget.setCurrentWidget(self.v_maps_workspace)
         
-        # Lazy chat panel (created on first use)
+        # Lazy chat window (created on first use)
         self._chat_panel = None
+        self._chat_window_positioned = False
 
         # One domain-oriented facade over the running application. 
         from spectroview.application.dispatch import QtMainThreadDispatcher
@@ -149,12 +150,8 @@ class Main(QMainWindow):
         self._manual_check_worker = None
         self._startup_check_worker = None
 
-        # Horizontal Splitter between Workspaces and Embedded AI Chat Panel
-        self.workspace_splitter = QSplitter(Qt.Horizontal, central)
-        self.workspace_splitter.setChildrenCollapsible(False)
-
         # Main Tab Widget
-        self.tabWidget = QTabWidget(self.workspace_splitter)
+        self.tabWidget = QTabWidget(central)
 
         self.v_spectra_workspace = VWorkspaceSpectra()
         self.v_graphs_workspace = VWorkspaceGraphs()
@@ -166,13 +163,11 @@ class Main(QMainWindow):
         bind_tab_text(self.tabWidget, self.v_spectra_workspace, "Spectra")
         bind_tab_text(self.tabWidget, self.v_maps_workspace, "Maps")
         bind_tab_text(self.tabWidget, self.v_graphs_workspace, "Graphs")
-        
-        self.workspace_splitter.addWidget(self.tabWidget)
 
         # Enable Drag & Drop
         self.setAcceptDrops(True)
 
-        layout.addWidget(self.workspace_splitter)
+        layout.addWidget(self.tabWidget)
         self.setCentralWidget(central)
 
         # Toolbar
@@ -535,7 +530,7 @@ class Main(QMainWindow):
         self._quick_calc_dlg.activateWindow()
 
     def _ensure_chat_panel(self) -> bool:
-        """Create and wire the embedded chat panel if not already created."""
+        """Create and wire the standalone AI chat window if not already created."""
         if self._chat_panel is not None:
             return True
         try:
@@ -545,20 +540,10 @@ class Main(QMainWindow):
         except ImportError:
             return False
 
-        self._chat_panel = VChatPanel(self, application_api=self.application_api)
+        self._chat_panel = VChatPanel(None, application_api=self.application_api)
         self._chat_panel.plot_requested.connect(self._on_chat_plot_requested)
-        self.workspace_splitter.addWidget(self._chat_panel)
-        self._chat_panel.hide()
 
-        def _on_splitter_moved(pos, index):
-            if self._chat_panel is not None and self._chat_panel.isVisible():
-                sizes = self.workspace_splitter.sizes()
-                if len(sizes) >= 2 and sizes[1] > 100:
-                    self._chat_panel_width = sizes[1]
-
-        self.workspace_splitter.splitterMoved.connect(_on_splitter_moved)
-
-        # Keep chat panel in sync with workspace dataframes
+        # Keep chat window in sync with workspace dataframes
         def sync_chat_dfs_full(*args):
             """Called when dataframes are added/removed."""
             vm_graphs = self.v_graphs_workspace.vm
@@ -581,8 +566,26 @@ class Main(QMainWindow):
         self.v_graphs_workspace.vm.graph_state_changed.connect(sync_chat_graphs)
         return True
 
+    def _position_chat_window(self) -> None:
+        """Size and place the standalone AI chat window next to the main window."""
+        if self._chat_panel is None:
+            return
+        screen = self.screen() or QApplication.primaryScreen()
+        if screen is None:
+            self._chat_window_positioned = True
+            return
+        avail = screen.availableGeometry()
+        width = min(540, max(420, int(avail.width() * 0.35)))
+        height = min(max(600, self.height()), max(420, avail.height() - 40))
+        main_geo = self.frameGeometry()
+        x = max(avail.left(), min(main_geo.right() + 8, max(avail.left(), avail.right() - width)))
+        y = max(avail.top(), min(main_geo.top(), max(avail.top(), avail.bottom() - height)))
+        self._chat_panel.resize(width, height)
+        self._chat_panel.move(x, y)
+        self._chat_window_positioned = True
+
     def _prewarm_ai_chat(self):
-        """Asynchronously pre-create the AI Chat panel when the app is idle
+        """Asynchronously pre-create the AI Chat window when the app is idle
         so that when the user clicks the AI Chat toolbar button, it opens instantly."""
         try:
             self._ensure_chat_panel()
@@ -590,10 +593,10 @@ class Main(QMainWindow):
             pass
 
     def open_ai_chat(self):
-        """Open (or toggle) the embedded SPECTROview AI Agent panel on the far right.
+        """Open (or raise and focus) the standalone SPECTROview AI Agent window.
 
-        The panel is created lazily on first use (or pre-warmed during idle)
-        and embedded directly alongside the main workspace tab widget.
+        The window is created lazily on first use (or pre-warmed during idle)
+        as an independent top-level OS window.
         """
         if not self._ensure_chat_panel():
             QMessageBox.information(
@@ -609,24 +612,23 @@ class Main(QMainWindow):
             )
             return
 
-        # Toggle: clicking the toolbar button again while the panel is
-        # already open closes it.
-        if self._chat_panel.isVisible():
-            self._chat_panel.hide()
-            return
-
-        # Force a sync right now when opening
-        self._chat_panel.reload_settings()
+        # Force a sync right now when opening/focusing
         vm_graphs = self.v_graphs_workspace.vm
         self._chat_panel.set_dataframes(vm_graphs.dataframes, vm_graphs.selected_df_name or "")
         self._chat_panel.vm.set_graphs(vm_graphs.graphs)
 
-        self._chat_panel.show()
-        total_w = self.workspace_splitter.width()
-        chat_w = getattr(self, "_chat_panel_width", 420)
-        if total_w > 600:
-            chat_w = max(340, min(chat_w, int(total_w * 0.4)))
-            self.workspace_splitter.setSizes([total_w - chat_w, chat_w])
+        if not getattr(self, "_chat_window_positioned", False):
+            self._position_chat_window()
+
+        was_visible = self._chat_panel.isVisible()
+        if self._chat_panel.isMinimized():
+            self._chat_panel.showNormal()
+        elif not was_visible:
+            self._chat_panel.show()
+        if was_visible:
+            self._chat_panel.reload_settings()
+        self._chat_panel.raise_()
+        self._chat_panel.activateWindow()
         if hasattr(self._chat_panel, "focus_input"):
             self._chat_panel.focus_input()
 
@@ -1204,11 +1206,19 @@ class Main(QMainWindow):
                 pass
             self._mcp_runtime = None
 
-        # Close the AI agent's MCP sessions and stop its event-loop thread —
+        # Close the standalone AI chat window and stop its MCP sessions/loop thread —
         # a stdio server would otherwise leave an orphaned child process.
         if self._chat_panel is not None:
             try:
+                self._chat_panel.close()
+            except Exception:
+                pass
+            try:
                 self._chat_panel.vm.shutdown()
+            except Exception:
+                pass
+            try:
+                self._chat_panel.deleteLater()
             except Exception:
                 pass
         event.accept()

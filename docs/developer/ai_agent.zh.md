@@ -166,7 +166,7 @@ spectroview/ai_agent/
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
 ├── vm_chat.py               # ViewModel: prompt-tier selection, small-model detection, request tuning, agentic loop
-├── v_chat_panel.py          # View: embedded chat panel (QWidget) beside workspace tabs
+├── v_chat_panel.py          # View: standalone AI chat window (Qt.Window QWidget)
 ├── v_chat_widgets.py        # View: collapsible tool-activity timeline, lazy detail drawers, Markdown view
 └── v_history_dialog.py      # View: history browser dialog (QDialog) with timestamps, pinning, search, and batch delete
 ```
@@ -188,7 +188,7 @@ spectroview/ai_agent/
 | `utils/df_summary.py` | **Model** | `compact_dataframe_schema()` 构建始终推送的名称+数据类型块；`summarize_dataframe_columns()` 生成由 `dataframes/detail` 资源提供的详细列清单，在列数超过 `column_detail_threshold` 时按前缀折叠分组，同时绝不隐藏任何列名。 |
 | `utils/plot_utils.py` | **Model** | `normalize_plot_config()`/`expand_comma_styles()` —— 在累计的绘图配置送入**图表** (Graphs) 工作区之前执行后处理（类型强制转换、逗号分隔多样式展开）。 |
 | `vm_chat.py` | **ViewModel** | 检测小模型与完整模型层级、构建对应层级的系统提示词、组装 Ollama/超时/最大 Token 请求选项、管理对话历史，并运行工具调用智能体循环（最多 5 轮）。 |
-| `v_chat_panel.py` | **View** | 嵌入式 `QWidget` 面板，包含对话气泡、服务商/模型选择器、时间戳显示、紧凑的 42px 标题栏以及多行输入卡片。当 AI 创建/更新/删除图表时发射 `plot_requested(dict)`。模型选择器是一个**可编辑**的 `QComboBox`（可直接输入模型名称）；对于**自定义** (Custom) 服务商，其列表通过 `_custom_model_names()` 从逗号分隔的 `custom_models` 设置（**设置** (Settings) ▸ AI）填充，从而使不提供模型列表 API 的端点也能够正常使用。 |
+| `v_chat_panel.py` | **View** | 独立的 `Qt.Window` `QWidget` 聊天窗口，包含全宽消息卡片、服务商/模型选择器、时间戳显示、紧凑的 36px 标题栏以及精简边距的多行输入卡片。当 AI 创建/更新/删除图表时发射 `plot_requested(dict)`。模型选择器是一个**可编辑**的 `QComboBox`（可直接输入模型名称）；对于**自定义** (Custom) 服务商，其列表通过 `_custom_model_names()` 从逗号分隔的 `custom_models` 设置（**设置** (Settings) ▸ AI）填充，从而使不提供模型列表 API 的端点也能够正常使用。 |
 | `v_history_dialog.py` | **View** | 可浏览的已保存对话列表，按最近时间倒序排列。支持打开、重命名、复制副本及删除。 |
 
 ---
@@ -395,20 +395,25 @@ class ChatResult:
 | `text_summary` | `str` | LLM 最终生成的自然语言文本 |
 | `plot_config` | `list[dict]` \| `None` | 为图表工作区累计生成的创建/更新/删除配置列表 |
 
-### **`VChatPanel` —— 嵌入式对话面板** { #vchatpanel-embedded-chat-panel }
+### **`VChatPanel` —— 独立对话窗口** { #vchatpanel-standalone-chat-window }
 
 **文件**：`spectroview/ai_agent/v_chat_panel.py`
 
-一个嵌入式 `QWidget` 面板，位于 `Main.workspace_splitter` 最右侧，采用受现代 AI 输入器启发的卡片化界面风格。
+由 `Main.open_ai_chat()` 打开的独立顶层 `QWidget` 窗口（`Qt.Window`，无父控件），并在 `Main.closeEvent()` 中显式关闭与释放。
 
-**标题栏（`chatHeader`）**：紧凑的单行布局（固定高度 42px）：
+**标题栏（`chatHeader`）**：紧凑的单行布局（固定高度 36px）：
 
 - **对话标题（`edit_title`）**：可编辑的 `QLineEdit`，横向占满标题栏可用宽度。
-- **操作按钮**：30×30 的图标按钮，分别对应**对话历史** (Chat History)（`btn_history`）、**新建对话**（`btn_new_chat`）、**清空对话** (Clear Chat)（`btn_clear`）以及 Close Panel（`btn_close`）。（内部的 `lbl_status` 和 `lbl_no_data` 属性仍被保留，以便兼容信号连接而不使标题栏界面显得杂乱。）
+- **操作按钮**：28×28 的图标按钮，分别对应**对话历史** (Chat History)（`btn_history`）、**新建对话**（`btn_new_chat`）和**清空对话** (Clear Chat)（`btn_clear`）。最小化、最大化与关闭由系统原生窗口控件处理（`close_requested` 在 `closeEvent()` 中发射）。（内部的 `lbl_status` 和 `lbl_no_data` 属性仍被保留，以便兼容信号连接而不使标题栏界面显得杂乱。）
+
+**消息列表（`messages_layout`）**：
+
+- 紧凑边距 `(4, 4, 4, 4)` 与 `4px` 间距。
+- 用户与助手 `_MessageCard` 均以 `QSizePolicy.Expanding` 直接插入布局，占满整个窗口宽度，不再使用非对称缩进包装容器。
 
 **输入器（`chatComposerFrame`）**：
 
-- 位于面板底部的带细边框圆角（8px）卡片容器。
+- 位于窗口底部的带细边框圆角（6px）卡片容器，内部边距 `(6, 4, 6, 4)`，外层容器边距 `(4, 2, 4, 4)`。
 - **顶部**：可自动调整高度的多行文本输入框（`_ChatLineEdit`），无边框且背景透明。
 - **嵌入式工具栏**：位于输入器卡片底部的内嵌栏：
   - AI 服务商下拉选择框（`cbb_provider`）
@@ -542,7 +547,7 @@ LLM_AVAILABLE = importlib.util.find_spec("spectroview.ai_agent.v_chat_panel") is
 # main.py — inside open_ai_chat()
 from spectroview.ai_agent.v_chat_panel import VChatPanel
 if self._chat_panel is None:
-    self._chat_panel = VChatPanel(self)
+    self._chat_panel = VChatPanel(None, application_api=self.application_api)
     self._chat_panel.plot_requested.connect(self._on_chat_plot_requested)
 ```
 
@@ -594,7 +599,7 @@ self.actionAIChat.setShortcut("Ctrl+Shift+A")
 self.actionAIChat.triggered.connect(self.ai_chat_requested.emit)
 ```
 
-`ai_chat_requested` 信号在 `setup_connections()` 中连接到 `Main.open_ai_chat()`，用于切换直接嵌入在主工作区标签栏最右侧 `Main.workspace_splitter` 中的 `VChatPanel` 的可见性。
+`ai_chat_requested` 信号在 `setup_connections()` 中连接到 `Main.open_ai_chat()`，按需延迟创建、定位、显示/还原、前置并聚焦独立的顶层 `VChatPanel` 窗口。
 
 ---
 

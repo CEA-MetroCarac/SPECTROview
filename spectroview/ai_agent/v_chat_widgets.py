@@ -385,8 +385,8 @@ class _ToolCallItem(QFrame):
         bind_tooltip(self._header, "Expand or collapse tool details")
 
         h = QHBoxLayout(self._header)
-        h.setContentsMargins(6, 3, 8, 3)
-        h.setSpacing(5)
+        h.setContentsMargins(5, 2, 6, 2)
+        h.setSpacing(4)
 
         self._lbl_chevron = QLabel(self._header)
         self._lbl_chevron.setFixedSize(12, 12)
@@ -425,8 +425,8 @@ class _ToolCallItem(QFrame):
         container = QFrame(self)
         container.setObjectName("chatToolDetails")
         vbox = QVBoxLayout(container)
-        vbox.setContentsMargins(8, 6, 8, 8)
-        vbox.setSpacing(4)
+        vbox.setContentsMargins(6, 4, 6, 6)
+        vbox.setSpacing(3)
 
         mono_font = QFont()
         mono_font.setStyleHint(QFont.Monospace)
@@ -755,8 +755,8 @@ class _AgentStepsSection(QFrame):
         bind_tooltip(self._header, "Expand or collapse agent steps")
 
         h = QHBoxLayout(self._header)
-        h.setContentsMargins(8, 4, 8, 4)
-        h.setSpacing(6)
+        h.setContentsMargins(6, 3, 6, 3)
+        h.setSpacing(5)
 
         self._lbl_chevron = QLabel(self._header)
         self._lbl_chevron.setFixedSize(12, 12)
@@ -780,8 +780,8 @@ class _AgentStepsSection(QFrame):
         self._body = QFrame(self)
         self._body.setObjectName("chatStepsBody")
         self._body_layout = QVBoxLayout(self._body)
-        self._body_layout.setContentsMargins(8, 4, 8, 8)
-        self._body_layout.setSpacing(4)
+        self._body_layout.setContentsMargins(6, 3, 6, 5)
+        self._body_layout.setSpacing(3)
         root.addWidget(self._body)
 
         self.apply_theme()
@@ -965,7 +965,7 @@ class _AgentStepsSection(QFrame):
             )
             self._body.setStyleSheet(
                 f"QFrame#chatStepsBody {{ border-left: 2px solid {tok.border_strong}; "
-                "margin-left: 6px; padding-left: 6px; }"
+                "margin-left: 4px; padding-left: 4px; }"
             )
         self._refresh_header()
         for view in self._narration_views:

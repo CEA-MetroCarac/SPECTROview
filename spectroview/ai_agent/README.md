@@ -14,7 +14,7 @@ spectroview/ai_agent/
 │
 ├── __init__.py                    # Module docstring
 ├── vm_chat.py                     # ViewModel — prompt assembly + the agent loop
-├── v_chat_panel.py                # View — Qt chat panel
+├── v_chat_panel.py                # View — standalone Qt chat window
 ├── v_history_dialog.py            # View — conversation history dialog
 ├── m_llm_client.py                # LLM backends (Ollama / OpenAI-compatible / Anthropic)
 ├── m_prompt_manager.py            # Loads, caches, assembles the .md fragments

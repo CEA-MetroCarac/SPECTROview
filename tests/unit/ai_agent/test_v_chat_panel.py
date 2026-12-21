@@ -3,7 +3,7 @@
 import pytest
 from PySide6.QtCore import Qt, QPointF, QEvent
 from PySide6.QtGui import QKeyEvent, QMouseEvent
-from PySide6.QtWidgets import QFrame
+from PySide6.QtWidgets import QFrame, QSizePolicy
 
 from spectroview.ai_agent.v_chat_panel import VChatPanel, _ChatLineEdit, _ComposerFrame
 
@@ -48,10 +48,11 @@ class TestVChatPanelComposerLayout:
         assert hasattr(chat_panel, "btn_clear")
         assert hasattr(chat_panel, "edit_title")
 
-        # Header height is compact (42px single-row bar)
+        # Header height is compact (36px single-row bar)
         header = chat_panel.findChild(QFrame, "chatHeader")
         assert header is not None
-        assert header.height() == 42
+        assert header.height() == 36
+        assert not hasattr(chat_panel, "btn_close")
 
         # Title and action buttons are in the header; status label is not displayed in header
         assert chat_panel.edit_title.parent() == header
@@ -182,6 +183,92 @@ class TestVChatPanelComposerLayout:
         chat_panel.focus_input()
         qapp.processEvents()
         assert chat_panel.edit_input.hasFocus() is True
+
+    def test_chat_panel_is_standalone_window(self, chat_panel):
+        assert bool(chat_panel.windowFlags() & Qt.Window) is True
+        emitted = []
+        chat_panel.close_requested.connect(lambda: emitted.append(True))
+        chat_panel.close()
+        assert emitted == [True]
+
+    def test_message_cards_expand_to_full_chat_width(self, chat_panel, qapp):
+        chat_panel.resize(540, 700)
+        chat_panel.show()
+        qapp.processEvents()
+
+        user_card = chat_panel._add_user_card("Hi")
+        ai_card = chat_panel._add_ai_card("Hello")
+        qapp.processEvents()
+
+        assert user_card.parent() is chat_panel.messages_container
+        assert ai_card.parent() is chat_panel.messages_container
+        assert user_card.sizePolicy().horizontalPolicy() == QSizePolicy.Expanding
+        assert ai_card.sizePolicy().horizontalPolicy() == QSizePolicy.Expanding
+
+        container_w = chat_panel.messages_container.width()
+        assert user_card.width() >= container_w - 12
+        assert ai_card.width() >= container_w - 12
+        assert user_card.width() == ai_card.width()
+        assert user_card.x() == ai_card.x()
+
+    def test_compact_composer_and_container_margins(self, chat_panel):
+        m = chat_panel.messages_layout.contentsMargins()
+        assert (m.left(), m.top(), m.right(), m.bottom()) == (4, 4, 4, 4)
+
+        im = chat_panel.input_container.layout().contentsMargins()
+        assert (im.left(), im.top(), im.right(), im.bottom()) == (4, 2, 4, 4)
+
+        cm = chat_panel.composer_frame.layout().contentsMargins()
+        assert (cm.left(), cm.top(), cm.right(), cm.bottom()) == (6, 4, 6, 4)
+
+        assert chat_panel.edit_input.height() == 30
+
+    def test_main_open_ai_chat_opens_separate_window_and_cleans_up_on_close(
+        self, qapp, monkeypatch
+    ):
+        from shiboken6 import isValid
+        import spectroview.main as main_mod
+
+        monkeypatch.setattr(main_mod.Main, "_prewarm_ai_chat", lambda self: None)
+        monkeypatch.setattr(VChatPanel, "_refresh_status", lambda self: None)
+
+        win = main_mod.Main()
+        try:
+            assert not hasattr(win, "workspace_splitter")
+
+            win.open_ai_chat()
+            qapp.processEvents()
+            chat_win = win._chat_panel
+            assert chat_win is not None
+            assert chat_win.parent() is None
+            assert chat_win.isWindow() is True
+            assert chat_win.isVisible() is True
+
+            # Calling open_ai_chat again raises/keeps the standalone window visible
+            win.open_ai_chat()
+            qapp.processEvents()
+            assert chat_win.isVisible() is True
+
+            # Minimized standalone window is restored on open_ai_chat
+            chat_win.showMinimized()
+            qapp.processEvents()
+            win.open_ai_chat()
+            qapp.processEvents()
+            assert chat_win.isMinimized() is False
+            assert chat_win.isVisible() is True
+
+            win.close()
+            qapp.processEvents()
+            assert not isValid(chat_win) or not chat_win.isVisible()
+        finally:
+            chat_win = getattr(win, "_chat_panel", None)
+            if chat_win is not None and isValid(chat_win):
+                chat_win.close()
+                chat_win.deleteLater()
+            if isValid(win):
+                win.close()
+                win.deleteLater()
+            qapp.processEvents()
 
 
 

@@ -4,7 +4,7 @@ SPECTROview bietet eine vollständige, **optionale** KI-Schicht, mit der Sie jed
 
 Zwei einheitliche Schnittstellen bieten exakt dieselben **71 Desktop-MCP-Tools**, **10 schreibgeschützten Ressourcen** und **3 Workflow-Prompts**:
 
-1. **Integrierter KI-Chat** — ein direkt in SPECTROview angedocktes Seitenpanel (`Ctrl + Shift + A`) mit freier Wahl zwischen lokalem (Ollama) und Cloud-LLM.
+1. **Integrierter KI-Chat** — ein eigenständiges Fenster aus SPECTROview (`Ctrl + Shift + A`) mit freier Wahl zwischen lokalem (Ollama) und Cloud-LLM.
 2. **Externe KI-Harnesses (lokaler MCP-Server)** — ein lokaler [Model-Context-Protocol-(MCP)](https://modelcontextprotocol.io)-Endpunkt (`http://127.0.0.1:8765/mcp`), über den externe KI-Clients und Coding-Agenten eine laufende SPECTROview-Sitzung steuern.
 
 !!! note "Optionale Funktion"
@@ -21,7 +21,7 @@ flowchart LR
 
 | Merkmal | Integrierter KI-Chat | Externe KI-Harnesses (MCP) |
 |---|---|---|
-| **Ausführungsort** | In SPECTROview (rechtes Seitenpanel) | Jeder externe MCP-kompatible Client oder jede IDE |
+| **Ausführungsort** | Eigenständiges SPECTROview-Fenster (auf mehreren Monitoren verschiebbar) | Jeder externe MCP-kompatible Client oder jede IDE |
 | **Einrichtung** | Anbieter/Modell wählen (und API-Key für Cloud) | **Lokalen MCP-Endpunkt aktivieren** in den Einstellungen |
 | **LLM-Auswahl** | Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom | Durch Ihr externes KI-Harness verwaltet |
 | **Arbeitsbereichszugriff** | Spektren, Karten & Diagramme (71 Tools + `get_context`) | Spektren, Karten & Diagramme (71 Tools, 10 Ressourcen, 3 Prompts) |
@@ -53,14 +53,14 @@ Da sowohl der integrierte KI-Chat als auch externe MCP-Clients direkt die native
 
 ### **2. Integrierter KI-Chat** { #2-integrated-ai-chat }
 
-Der **integrierte KI-Chat** dockt rechts im Hauptfenster neben den Arbeitsbereichen **Spektren**, **Karten** und **Diagramme** an.
+Der **integrierte KI-Chat** öffnet sich als eigenständiges Top-Level-Fenster neben den Arbeitsbereichen **Spektren**, **Karten** und **Diagramme**, sodass Sie ihn frei skalieren oder auf einen zweiten Monitor verschieben können.
 
-#### **Panel öffnen** { #opening-the-panel }
+#### **Fenster öffnen** { #opening-the-window }
 
 - Klicken Sie auf die Schaltfläche **SPECTROview KI-Assistent** (AI Chat Agent) rechts in der oberen Menüleiste (direkt vor **Nach Updates suchen**).
 - Oder drücken Sie **`Ctrl + Shift + A`**.
 
-Ziehen Sie den Splitter zum Anpassen der Breite, oder klicken Sie auf **`✕`** in der Kopfzeile, um das Panel auszublenden.
+Ist das Fenster bereits geöffnet oder minimiert, wird es durch Schaltfläche oder Tastenkürzel wiederhergestellt und in den Vordergrund geholt. Verwenden Sie die nativen Fenstersteuerungen zum Minimieren, Maximieren oder Schließen.
 
 #### **Unterstützte LLM-Anbieter** { #supported-llm-providers }
 
@@ -93,10 +93,10 @@ Ziehen Sie den Splitter zum Anpassen der Breite, oder klicken Sie auf **`✕`** 
 
 #### **Oberfläche, Verlauf & Spracheingabe** { #interface-history-voice-dictation }
 
-- **Obere Kopfzeile**: Editierbarer **Gesprächstitel** sowie **Chat-Verlauf**, **Neuer Chat**, **Chat leeren** und **Schließen (`✕`)**.
-- **Farbcodierter Nachrichtenverlauf**: 🔵 **Blau** (Ihre Nachrichten), 🟢 **Grün** (KI-Antworten mit Markdown, Tabellen und Gleichungen), 🔴 **Rot** (Fehlermeldungen, die im Verlauf gespeichert werden, ohne bisherigen Fortschritt zu löschen). Jede Blase zeigt Zeitstempel (`YY-MM-DD HH:MM`), **📋 Kopieren** und **↩ Antworten** (bei KI-Nachrichten).
+- **Obere Kopfzeile**: Kompakte 36-px-Leiste mit editierbarem **Gesprächstitel** sowie **Chat-Verlauf**, **Neuer Chat** und **Chat leeren**. Minimieren, Maximieren und Schließen erfolgen über die nativen Fenstersteuerungen.
+- **Farbcodierter Nachrichtenverlauf über die volle Breite**: Sowohl Benutzer- als auch KI-Nachrichtenkarten erstrecken sich über die gesamte Fensterbreite für optimale Lesbarkeit und breite Tabellen: 🔵 **Blau** (Ihre Nachrichten), 🟢 **Grün** (KI-Antworten mit Markdown, Tabellen und Gleichungen), 🔴 **Rot** (Fehlermeldungen, die im Verlauf gespeichert werden, ohne bisherigen Fortschritt zu löschen). Jede Karte zeigt Zeitstempel (`YY-MM-DD HH:MM`), **📋 Kopieren** und **↩ Antworten** (bei KI-Nachrichten).
 - **Einklappbare Tool-Aktivität & Schritt-Zeitleiste**: Mehrstufige Antworten trennen Zwischentexte und Tool-Aufrufe jedes Durchgangs in einem einklappbaren Aktivitätsbereich über der finalen Antwort. Jeder Tool-Aufruf zeigt den Live-Status (`Läuft…` mit Laufzeit, ✓ Erfolg mit Dauer, Fehler-Badge oder `Gestoppt`), eine kompakte einzeilige Argument-Zusammenfassung sowie aufklappbare Detailansichten (formatierte JSON-Argumente, Ergebnisse, vollständige Ausgabe bei Kürzung und Kopier-Schaltflächen) — vollständig im Verlauf gespeichert (beim Neuladen standardmäßig eingeklappt).
-- **Eingabekarte**: Automatisch wachsendes mehrzeiliges Textfeld (`Enter` zum Senden, `Shift + Enter` für Zeilenumbruch), Anbieter-/Modellauswahl, Aktualisieren, optionales Mikrofon (**🎤**) und **Senden ▶ / Stopp ■**.
+- **Kompakte Eingabekarte**: Reduzierte Abstände und automatisch wachsendes mehrzeiliges Textfeld (`Enter` zum Senden, `Shift + Enter` für Zeilenumbruch), Anbieter-/Modellauswahl, Aktualisieren, optionales Mikrofon (**🎤**) und **Senden ▶ / Stopp ■**.
 - **Verlaufsdialog**: Echtzeit-Titelsuche, Bereich **ANGEHEFTET** sowie chronologische Gruppen (**HEUTE**, **GESTERN**, **DIESE WOCHE**, **ÄLTER**), exakte Zeitstempel, Nachrichtenanzahl, Anheften/Umbenennen/Duplizieren/Löschen und sicheres **Alle löschen** unter Beibehaltung angehefteter Unterhaltungen.
 
 Die Spracheingabe ist optional und benötigt:
@@ -263,7 +263,7 @@ Meldet ein Cloud- oder Custom-Anbieter **„Connection error.“**, konnte gar k
 
 | Tastenkürzel | Aktion |
 |---|---|
-| `Ctrl + Shift + A` | Integrierten KI-Chat umschalten |
+| `Ctrl + Shift + A` | Integriertes KI-Chat-Fenster öffnen oder fokussieren |
 | `Ctrl + Shift + S` | **Einstellungen** öffnen (**KI-Einstellungen** & **Lokaler MCP-Server**) |
 | `Enter` | Nachricht senden |
 | `Shift + Enter` | Zeilenumbruch einfügen |

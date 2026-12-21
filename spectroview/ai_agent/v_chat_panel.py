@@ -1,10 +1,11 @@
 """
 spectroview/ai_agent/v_chat_panel.py
 --------------------------------
-View layer: AI Chat floating dialog.
+View layer: Standalone AI Chat window.
 
-Opens as a non-modal, always-on-top-optional window from the toolbar
-button so users can query their data from any workspace tab.
+Opens as an independent top-level window from the toolbar button so users
+can query their data from any workspace tab and position it freely (even
+on a secondary monitor).
 
 UI layout
 
@@ -30,6 +31,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, Signal, QTimer, QSize, QThread, QObject
 from PySide6.QtGui import QFont, QKeyEvent, QTextCursor
 
+from spectroview import get_app_icon
 from spectroview.view.theme import Icons, current_tokens
 from spectroview.model.m_settings import MSettings
 from spectroview.i18n import (
@@ -78,10 +80,11 @@ class _MessageCard(QFrame):
         self.steps_section: Optional[_AgentStepsSection] = None
         self._steps_divider: Optional[QFrame] = None
         self.setObjectName(f"card_{role}")
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(6)
+        layout.setContentsMargins(8, 6, 8, 6)
+        layout.setSpacing(4)
 
         # Header: Role, Timestamp, Actions
         header_layout = QHBoxLayout()
@@ -161,8 +164,23 @@ class _MessageCard(QFrame):
         return self._final_text
 
     def apply_theme(self) -> None:
-        """Refresh card timestamp, action labels, icons, steps, and Markdown colors."""
+        """Refresh card background fallback, timestamp, action labels, icons, steps, and Markdown colors."""
         tok = current_tokens()
+        app = QApplication.instance()
+        has_qss = bool(app is not None and app.styleSheet())
+        if has_qss:
+            self.setStyleSheet("")
+        else:
+            if self._role == "user":
+                bg, border = tok.card_user_bg, tok.card_user_border
+            elif self._role == "error":
+                bg, border = tok.error_tint, tok.error
+            else:
+                bg, border = tok.card_assistant_bg, tok.card_assistant_border
+            self.setStyleSheet(
+                f"QFrame#card_{self._role} {{ background: {bg}; "
+                f"border: 1px solid {border}; border-radius: 6px; }}"
+            )
         if self._ts_label is not None:
             self._ts_label.setStyleSheet(f"color: {tok.text_muted}; font-size: 10px;")
         if self._btn_reply is not None:
@@ -178,8 +196,7 @@ class _MessageCard(QFrame):
         if self.steps_section is not None:
             self.steps_section.apply_theme()
         if self._steps_divider is not None:
-            app = QApplication.instance()
-            if app is not None and app.styleSheet():
+            if has_qss:
                 self._steps_divider.setStyleSheet("")
             else:
                 self._steps_divider.setStyleSheet(
@@ -268,7 +285,7 @@ class _ThinkingDots(QLabel):
         self._timer = QTimer(self)
         self._timer.setInterval(400)
         self._timer.timeout.connect(self._tick)
-        self.setStyleSheet("font-style: italic; padding: 4px 12px;")
+        self.setStyleSheet("font-style: italic; padding: 2px 6px;")
         on_language_changed(self, self._retranslate_thinking)
 
     def start(self, text_prefix: Optional[str] = None):
@@ -306,8 +323,9 @@ class _ChatLineEdit(QPlainTextEdit):
         super().__init__(parent)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self._min_height = 44
-        self._max_height = 150
+        self._min_height = 30
+        self._max_height = 140
+        self.document().setDocumentMargin(2)
         self.setFixedHeight(self._min_height)
         self.textChanged.connect(self._adjust_height)
 
@@ -322,7 +340,7 @@ class _ChatLineEdit(QPlainTextEdit):
             else:
                 lines += 1
         line_height = self.fontMetrics().lineSpacing()
-        total_height = lines * line_height + 14
+        total_height = lines * line_height + 10
         new_height = max(self._min_height, min(total_height, self._max_height))
         if self.height() != new_height:
             self.setFixedHeight(new_height)
@@ -462,7 +480,7 @@ class _StatusWorker(QThread):
 
 
 class VChatPanel(QWidget):
-    """Embedded AI Chat panel — positioned on the far right of the main workspace.
+    """Standalone AI Chat window — opened from the main toolbar button.
 
     Signals
     -------
@@ -470,7 +488,7 @@ class VChatPanel(QWidget):
         Emitted when the AI suggests a plot.  The dict contains keys
         compatible with ``VWorkspaceGraphs`` plot configuration.
     close_requested()
-        Emitted when the user collapses/closes the embedded chat panel.
+        Emitted when the chat window is closed.
     """
 
     plot_requested = Signal(dict)
@@ -478,8 +496,11 @@ class VChatPanel(QWidget):
 
     def __init__(self, parent=None, application_api: Optional[Any] = None) -> None:
         super().__init__(parent)
+        self.setWindowFlags(Qt.Window)
+        self.setWindowIcon(get_app_icon())
         bind_window_title(self, "SPECTROview AI Agent")
-        self.setMinimumWidth(320)
+        self.setMinimumSize(340, 420)
+        self.resize(520, 760)
 
         self.vm = VMChat(self, application_api=application_api)
         self._settings = MSettings()
@@ -523,8 +544,8 @@ class VChatPanel(QWidget):
         self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.messages_container = QWidget()
         self.messages_layout = QVBoxLayout(self.messages_container)
-        self.messages_layout.setContentsMargins(8, 8, 8, 8)
-        self.messages_layout.setSpacing(6)
+        self.messages_layout.setContentsMargins(4, 4, 4, 4)
+        self.messages_layout.setSpacing(4)
         self.messages_layout.addStretch()   # pushes messages to top initially
 
         self.scroll_area.setWidget(self.messages_container)
@@ -556,8 +577,8 @@ class VChatPanel(QWidget):
         self.input_container = QWidget()
         self.input_container.setObjectName("chatComposerContainer")
         input_vbox = QVBoxLayout(self.input_container)
-        input_vbox.setContentsMargins(8, 4, 8, 8)
-        input_vbox.setSpacing(4)
+        input_vbox.setContentsMargins(4, 2, 4, 4)
+        input_vbox.setSpacing(2)
 
         self.reply_preview = self._make_reply_preview()
         self.reply_preview.hide()
@@ -571,11 +592,11 @@ class VChatPanel(QWidget):
     def _make_header(self) -> QFrame:
         header = QFrame()
         header.setObjectName("chatHeader")
-        header.setFixedHeight(42)
+        header.setFixedHeight(36)
 
         main_layout = QHBoxLayout(header)
-        main_layout.setContentsMargins(10, 4, 10, 4)
-        main_layout.setSpacing(6)
+        main_layout.setContentsMargins(6, 2, 6, 2)
+        main_layout.setSpacing(4)
 
         # Retained as internal attributes for signal compatibility without polluting the header UI
         self.lbl_status = QLabel("")
@@ -592,48 +613,36 @@ class VChatPanel(QWidget):
         # ── Action buttons in the same line ─────────────────────────
         self.btn_history = QPushButton("")
         self.btn_history.setObjectName("btn_history")
-        self.btn_history.setIcon(Icons.history(size=18))
-        self.btn_history.setIconSize(QSize(18, 18))
-        self.btn_history.setFixedSize(30, 30)
+        self.btn_history.setIcon(Icons.history(size=16))
+        self.btn_history.setIconSize(QSize(16, 16))
+        self.btn_history.setFixedSize(28, 28)
         bind_tooltip(self.btn_history, "Chat History")
 
         self.btn_new_chat = QPushButton("")
         self.btn_new_chat.setObjectName("btn_new_chat")
-        self.btn_new_chat.setIcon(Icons.plus(size=18))
-        self.btn_new_chat.setIconSize(QSize(18, 18))
-        self.btn_new_chat.setFixedSize(30, 30)
+        self.btn_new_chat.setIcon(Icons.plus(size=16))
+        self.btn_new_chat.setIconSize(QSize(16, 16))
+        self.btn_new_chat.setFixedSize(28, 28)
         bind_tooltip(self.btn_new_chat, "New Chat")
 
         self.btn_clear = QPushButton("")
         self.btn_clear.setObjectName("btn_clear")
-        self.btn_clear.setIcon(Icons.trash(size=18))
-        self.btn_clear.setIconSize(QSize(18, 18))
-        self.btn_clear.setFixedSize(30, 30)
+        self.btn_clear.setIcon(Icons.trash(size=16))
+        self.btn_clear.setIconSize(QSize(16, 16))
+        self.btn_clear.setFixedSize(28, 28)
         bind_tooltip(self.btn_clear, "Clear Chat")
 
-        self.btn_close = QPushButton("")
-        self.btn_close.setObjectName("btn_close_panel")
-        self.btn_close.setIcon(Icons.close(size=16))
-        self.btn_close.setIconSize(QSize(16, 16))
-        self.btn_close.setFixedSize(30, 30)
-        bind_tooltip(self.btn_close, "Close AI Agent panel")
-        self.btn_close.clicked.connect(self._on_close_clicked)
-
-        for btn in (self.btn_history, self.btn_new_chat, self.btn_clear, self.btn_close):
+        for btn in (self.btn_history, self.btn_new_chat, self.btn_clear):
             btn.setCursor(Qt.PointingHandCursor)
             main_layout.addWidget(btn)
 
         return header
 
-    def _on_close_clicked(self) -> None:
-        self.hide()
-        self.close_requested.emit()
-
     def _make_reply_preview(self) -> QFrame:
         frame = QFrame()
         frame.setObjectName("replyPreview")
         layout = QHBoxLayout(frame)
-        layout.setContentsMargins(10, 6, 10, 6)
+        layout.setContentsMargins(6, 3, 6, 3)
 
         self.lbl_reply_text = QLabel()
         self.lbl_reply_text.setStyleSheet("font-size: 11px;")
@@ -658,7 +667,7 @@ class VChatPanel(QWidget):
         else:
             tok = current_tokens()
             self.composer_frame.setStyleSheet(
-                f"QFrame#chatComposerFrame {{ background: {tok.surface}; border: 1px solid {tok.border_strong}; border-radius: 8px; }}"
+                f"QFrame#chatComposerFrame {{ background: {tok.surface}; border: 1px solid {tok.border_strong}; border-radius: 6px; }}"
             )
 
     def _make_composer(self) -> QFrame:
@@ -669,8 +678,8 @@ class VChatPanel(QWidget):
         self._apply_composer_theme()
 
         composer_layout = QVBoxLayout(self.composer_frame)
-        composer_layout.setContentsMargins(10, 8, 10, 6)
-        composer_layout.setSpacing(4)
+        composer_layout.setContentsMargins(6, 4, 6, 4)
+        composer_layout.setSpacing(2)
 
         # Auto-resizing multi-line text input (always enabled so users can compose prompts)
         self.edit_input = _ChatLineEdit()
@@ -691,8 +700,8 @@ class VChatPanel(QWidget):
 
         # Embedded bottom toolbar inside composer
         composer_toolbar = QHBoxLayout()
-        composer_toolbar.setContentsMargins(0, 2, 0, 0)
-        composer_toolbar.setSpacing(5)
+        composer_toolbar.setContentsMargins(0, 0, 0, 0)
+        composer_toolbar.setSpacing(4)
 
         # Provider selector dropdown
         self.cbb_provider = QComboBox()
@@ -1393,6 +1402,7 @@ class VChatPanel(QWidget):
         self._save_settings()
         self._stop_voice_recording()
         self.vm.cancel()
+        self.close_requested.emit()
         super().closeEvent(event)
 
     # ------------------------------------------------------------------
@@ -1816,14 +1826,9 @@ class VChatPanel(QWidget):
             return timestamp
 
     def _add_card(self, text: str, role: str, timestamp: Optional[str] = None) -> _MessageCard:
-        """Add a message card, indented on the side matching *role*."""
+        """Add a full-width message card for *role* to the conversation thread."""
         card = _MessageCard(text, role, timestamp=self._format_timestamp(timestamp))
-        wrapper = QWidget()
-        layout = QHBoxLayout(wrapper)
-        # Asymmetric margins are what visually separates the two speakers.
-        layout.setContentsMargins(*((40, 0, 4, 0) if role == "user" else (4, 0, 40, 0)))
-        layout.addWidget(card)
-        self._insert_before_stretch(wrapper)
+        self._insert_before_stretch(card)
         self._scroll_to_bottom()
         return card
 
@@ -1874,8 +1879,10 @@ class VChatPanel(QWidget):
         self._reposition_scroll_to_bottom_button()
 
     def _reposition_scroll_to_bottom_button(self) -> None:
-        margin = 12
-        x = self.scroll_area.width() - self.btn_scroll_to_bottom.width() - margin
+        margin = 10
+        sb = self.scroll_area.verticalScrollBar()
+        sb_w = sb.width() if sb is not None and sb.isVisible() else 0
+        x = self.scroll_area.width() - sb_w - self.btn_scroll_to_bottom.width() - margin
         y = self.scroll_area.height() - self.btn_scroll_to_bottom.height() - margin
         self.btn_scroll_to_bottom.move(max(0, x), max(0, y))
         self.btn_scroll_to_bottom.raise_()
@@ -1888,13 +1895,11 @@ class VChatPanel(QWidget):
         """Refresh AI chat panel icons, composer, and existing message cards on theme switch."""
         self._apply_composer_theme()
         if hasattr(self, "btn_history"):
-            self.btn_history.setIcon(Icons.history(size=18))
+            self.btn_history.setIcon(Icons.history(size=16))
         if hasattr(self, "btn_new_chat"):
-            self.btn_new_chat.setIcon(Icons.plus(size=18))
+            self.btn_new_chat.setIcon(Icons.plus(size=16))
         if hasattr(self, "btn_clear"):
-            self.btn_clear.setIcon(Icons.trash(size=18))
-        if hasattr(self, "btn_close"):
-            self.btn_close.setIcon(Icons.close(size=16))
+            self.btn_clear.setIcon(Icons.trash(size=16))
         if hasattr(self, "btn_refresh_models"):
             self.btn_refresh_models.setIcon(Icons.refresh(size=14))
         if hasattr(self, "btn_mic"):

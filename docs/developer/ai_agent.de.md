@@ -182,7 +182,7 @@ spectroview/ai_agent/
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
 ├── vm_chat.py               # ViewModel: prompt-tier selection, small-model detection, request tuning, agentic loop
-├── v_chat_panel.py          # View: embedded chat panel (QWidget) beside workspace tabs
+├── v_chat_panel.py          # View: standalone AI chat window (Qt.Window QWidget)
 ├── v_chat_widgets.py        # View: collapsible tool-activity timeline, lazy detail drawers, Markdown view
 └── v_history_dialog.py      # View: history browser dialog (QDialog) with timestamps, pinning, search, and batch delete
 ```
@@ -204,7 +204,7 @@ spectroview/ai_agent/
 | `utils/df_summary.py` | **Model** | `compact_dataframe_schema()` erstellt den stets übergebenen Block aus Namen und dtypes; `summarize_dataframe_columns()` erstellt die detaillierte Auflistung für die Ressource `dataframes/detail` und fasst oberhalb von `column_detail_threshold` Spalten nach Präfix zusammen, ohne jemals einen Spaltennamen zu verbergen. |
 | `utils/plot_utils.py` | **Model** | `normalize_plot_config()`/`expand_comma_styles()` — bereitet akkumulierte Plot-Konfigurationen nach (Typumwandlung, Expansion kommagetrennter Mehrfach-Stile), bevor sie den Arbeitsbereich Diagramme erreichen. |
 | `vm_chat.py` | **ViewModel** | Erkennt die Modellstufe (klein vs. voll), erstellt den stufengerechten System-Prompt, stellt Ollama-/Timeout-/Max-Token-Anfrageoptionen zusammen, verwaltet den Unterhaltungsverlauf und führt die agentische Tool-Calling-Schleife aus (bis zu 5 Züge). |
-| `v_chat_panel.py` | **View** | Eingebettetes `QWidget`-Panel mit Chat-Blasen, Anbieter-/Modellauswahl, Zeitstempelanzeige, kompakter 42-px-Kopfzeile und mehrzeiliger Eingabekarte. Sendet `plot_requested(dict)`, wenn die KI ein Diagramm erstellt/aktualisiert/löscht. Die Modellauswahl ist eine **editierbare** `QComboBox` (ein Modellname kann direkt eingetippt werden); für den Anbieter **Benutzerdefiniert** (Custom) wird ihre Liste über `_custom_model_names()` aus der kommagetrennten Einstellung `custom_models` (**Einstellungen** (Settings) ▸ AI) befüllt, sodass auch Endpunkte ohne Modellauflistungs-API nutzbar bleiben. |
+| `v_chat_panel.py` | **View** | Eigenständiges `Qt.Window`-`QWidget`-Fenster mit Nachrichtenkarten über die volle Breite, Anbieter-/Modellauswahl, Zeitstempelanzeige, kompakter 36-px-Kopfzeile und eng bemessener mehrzeiliger Eingabekarte. Sendet `plot_requested(dict)`, wenn die KI ein Diagramm erstellt/aktualisiert/löscht. Die Modellauswahl ist eine **editierbare** `QComboBox` (ein Modellname kann direkt eingetippt werden); für den Anbieter **Benutzerdefiniert** (Custom) wird ihre Liste über `_custom_model_names()` aus der kommagetrennten Einstellung `custom_models` (**Einstellungen** (Settings) ▸ AI) befüllt, sodass auch Endpunkte ohne Modellauflistungs-API nutzbar bleiben. |
 | `v_history_dialog.py` | **View** | Durchsuchbare Liste gespeicherter Unterhaltungen, sortiert nach den neuesten zuerst. Unterstützt Öffnen, Umbenennen, Duplizieren und Löschen. |
 
 ---
@@ -411,20 +411,25 @@ class ChatResult:
 | `text_summary` | `str` | Der abschließende Text des LLM in natürlicher Sprache |
 | `plot_config` | `list[dict]` \| `None` | Akkumulierte Konfigurationsliste zum Erstellen/Aktualisieren/Löschen für den Arbeitsbereich Diagramme |
 
-### **`VChatPanel` — Eingebettetes Chat-Panel** { #vchatpanel-embedded-chat-panel }
+### **`VChatPanel` — Eigenständiges Chat-Fenster** { #vchatpanel-standalone-chat-window }
 
 **Datei**: `spectroview/ai_agent/v_chat_panel.py`
 
-Ein eingebettetes `QWidget`-Panel ganz rechts im `Main.workspace_splitter`, gestaltet in einer modernen Kartenoptik nach dem Vorbild von KI-Eingabefeldern.
+Ein eigenständiges Top-Level-`QWidget`-Fenster (`Qt.Window`, ohne Eltern-Widget), das über `Main.open_ai_chat()` geöffnet und in `Main.closeEvent()` explizit geschlossen und freigegeben wird.
 
-**Kopfzeile (`chatHeader`)**: Kompaktes einzeiliges Layout (feste Höhe 42 px):
+**Kopfzeile (`chatHeader`)**: Kompaktes einzeiliges Layout (feste Höhe 36 px):
 
 - **Unterhaltungstitel (`edit_title`)**: Editierbares `QLineEdit`, das sich über die verfügbare Breite der Kopfzeile erstreckt.
-- **Aktionsschaltflächen**: 30×30-Symbolschaltflächen für **Chatverlauf** (Chat History) (`btn_history`), **Neuer Chat** (`btn_new_chat`), **Chat leeren** (Clear Chat) (`btn_clear`) und Close Panel (`btn_close`). (Die internen Attribute `lbl_status` und `lbl_no_data` bleiben aus Signalkompatibilitätsgründen erhalten, ohne die Kopfzeilen-UI zu überladen.)
+- **Aktionsschaltflächen**: 28×28-Symbolschaltflächen für **Chatverlauf** (Chat History) (`btn_history`), **Neuer Chat** (`btn_new_chat`) und **Chat leeren** (Clear Chat) (`btn_clear`). Minimieren, Maximieren und Schließen erfolgen über die nativen Fenstersteuerungen (`close_requested` wird in `closeEvent()` emittiert). (Die internen Attribute `lbl_status` und `lbl_no_data` bleiben aus Signalkompatibilitätsgründen erhalten, ohne die Kopfzeilen-UI zu überladen.)
+
+**Nachrichtenliste (`messages_layout`)**:
+
+- Kompakte Ränder `(4, 4, 4, 4)` und `4 px` Abstand.
+- Benutzer- und Assistentenkarten (`_MessageCard`) werden direkt mit `QSizePolicy.Expanding` eingefügt und füllen die gesamte Fensterbreite ohne asymmetrische Einrückungs-Wrapper.
 
 **Eingabebereich (`chatComposerFrame`)**:
 
-- Eingefasste Karte mit abgerundeten Ecken (8 px) und feinem Rahmen am unteren Rand des Panels.
+- Eingefasste Karte mit abgerundeten Ecken (6 px), kompakten Innenrändern `(6, 4, 6, 4)` in einem `(4, 2, 4, 4)`-Container und feinem Rahmen am unteren Rand des Fensters.
 - **Oben**: Automatisch mitwachsende mehrzeilige Texteingabe (`_ChatLineEdit`), rahmenlos mit transparentem Hintergrund.
 - **Eingebettete Symbolleiste**: Unten innerhalb der Eingabekarte platziert:
   - Auswahlliste für KI-Anbieter (`cbb_provider`)
@@ -558,7 +563,7 @@ LLM_AVAILABLE = importlib.util.find_spec("spectroview.ai_agent.v_chat_panel") is
 # main.py — inside open_ai_chat()
 from spectroview.ai_agent.v_chat_panel import VChatPanel
 if self._chat_panel is None:
-    self._chat_panel = VChatPanel(self)
+    self._chat_panel = VChatPanel(None, application_api=self.application_api)
     self._chat_panel.plot_requested.connect(self._on_chat_plot_requested)
 ```
 
@@ -610,7 +615,7 @@ self.actionAIChat.setShortcut("Ctrl+Shift+A")
 self.actionAIChat.triggered.connect(self.ai_chat_requested.emit)
 ```
 
-Das Signal `ai_chat_requested` ist in `setup_connections()` mit `Main.open_ai_chat()` verbunden, wodurch die Sichtbarkeit von `VChatPanel` umgeschaltet wird, das direkt in `Main.workspace_splitter` ganz rechts neben den Haupt-Arbeitsbereichs-Tabs eingebettet ist.
+Das Signal `ai_chat_requested` ist in `setup_connections()` mit `Main.open_ai_chat()` verbunden, wodurch das eigenständige Top-Level-Fenster `VChatPanel` verzögert erstellt, positioniert, angezeigt/wiederhergestellt, in den Vordergrund geholt und fokussiert wird.
 
 ---
 

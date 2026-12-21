@@ -880,7 +880,7 @@ QSS_TEMPLATE = r"""
     #chatComposerFrame {
         background: @surface;
         border: 1px solid @border_strong;
-        border-radius: 8px;
+        border-radius: 6px;
     }
 
     #chatComposerFrame:hover {
@@ -892,7 +892,7 @@ QSS_TEMPLATE = r"""
         border: none;
         color: @text_primary;
         font-size: 12px;
-        padding: 2px;
+        padding: 0px;
     }
 
     QComboBox#cbb_provider, QComboBox#cbb_model {
@@ -939,17 +939,17 @@ QSS_TEMPLATE = r"""
     #card_user {
         background: @card_user_bg;
         border: 1px solid @card_user_border;
-        border-radius: 8px;
+        border-radius: 6px;
     }
     #card_assistant {
         background: @card_assistant_bg;
         border: 1px solid @card_assistant_border;
-        border-radius: 8px;
+        border-radius: 6px;
     }
     #card_error {
         background: @error_tint;
         border: 1px solid @error;
-        border-radius: 8px;
+        border-radius: 6px;
     }
 
     #chatStepsSection {
@@ -967,8 +967,8 @@ QSS_TEMPLATE = r"""
     }
     #chatStepsBody {
         border-left: 2px solid @border_strong;
-        margin-left: 6px;
-        padding-left: 6px;
+        margin-left: 4px;
+        padding-left: 4px;
     }
     #chatToolItem {
         background: @surface;

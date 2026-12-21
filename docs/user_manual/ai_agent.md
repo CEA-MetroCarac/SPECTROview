@@ -4,7 +4,7 @@ SPECTROview includes a complete, **optional** AI layer that lets you drive every
 
 Two unified interfaces expose the exact same **71 Desktop MCP tools**, **10 read-only resources**, and **3 workflow prompts**:
 
-1. **Integrated AI Chat** — a built-in side panel inside SPECTROview (`Ctrl + Shift + A`) connected to your choice of local (Ollama) or cloud LLM provider.
+1. **Integrated AI Chat** — a standalone window launched from SPECTROview (`Ctrl + Shift + A`) connected to your choice of local (Ollama) or cloud LLM provider.
 2. **External AI Harnesses (Local MCP Server)** — a localhost [Model Context Protocol (MCP)](https://modelcontextprotocol.io) endpoint (`http://127.0.0.1:8765/mcp`) that lets external AI clients and coding agents control a live SPECTROview desktop session.
 
 !!! note "Optional Feature"
@@ -21,7 +21,7 @@ flowchart LR
 
 | Aspect | Integrated AI Chat | External AI Harnesses (MCP) |
 |---|---|---|
-| **Where it runs** | Inside SPECTROview (docked right-hand panel) | Any external MCP-compatible client or IDE |
+| **Where it runs** | Separate SPECTROview window (movable across monitors) | Any external MCP-compatible client or IDE |
 | **Setup** | Select provider/model (and API key for cloud) | Toggle **Enable local MCP endpoint** in Settings |
 | **LLM choice** | Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom | Managed by your external AI harness |
 | **Workspace access** | Spectra, Maps, and Graphs (71 tools + `get_context`) | Spectra, Maps, and Graphs (71 tools, 10 resources, 3 prompts) |
@@ -53,14 +53,14 @@ Because both the Integrated AI Chat and external MCP clients call SPECTROview's 
 
 ### **2. Integrated AI Chat**
 
-The **Integrated AI Chat** docks on the right side of the main window next to your **Spectra**, **Maps**, and **Graphs** workspaces.
+The **Integrated AI Chat** opens as a separate top-level window alongside your **Spectra**, **Maps**, and **Graphs** workspaces, so you can resize it freely or move it onto a second monitor.
 
-#### **Opening the Panel**
+#### **Opening the Window**
 
 - Click the **AI Chat Agent** button on the right side of the top menu bar (just before **Check for updates**).
 - Or press **`Ctrl + Shift + A`**.
 
-Drag the splitter handle to resize the panel, or click **`✕`** in the header bar to hide it and reclaim full workspace width.
+If the window is already open or minimized, triggering the button or shortcut restores, raises, and focuses it. Use the native window controls to minimize, maximize, or close it.
 
 #### **Supported LLM Providers**
 
@@ -79,7 +79,7 @@ Drag the splitter handle to resize the panel, or click **`✕`** in the header b
 
 #### **Configuring a Provider and Model**
 
-1. In the **Chat Composer** toolbar at the bottom of the panel, pick a provider from the dropdown (`Ollama (local)`, `OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, or `Custom`).
+1. In the **Chat Composer** toolbar at the bottom of the window, pick a provider from the dropdown (`Ollama (local)`, `OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, or `Custom`).
 2. For cloud or custom endpoints, open **Settings** (`Ctrl + Shift + S` → **AI Settings** tab, see [Settings](settings.md#4-ai-settings-ai-settings-tab)):
 
    - **Custom** fields (**Custom API Key**, **Base URL**, **Model Name(s)**, and **Display Label**) are shown directly.
@@ -93,10 +93,10 @@ Drag the splitter handle to resize the panel, or click **`✕`** in the header b
 
 #### **Interface, History & Voice Dictation**
 
-- **Top Header Bar**: Editable **Conversation Title** plus **Chat History**, **New Chat**, **Clear Chat**, and **Close Panel (`✕`)**.
-- **Color-Coded Message Thread**: 🔵 **Blue** (Your messages), 🟢 **Green** (AI replies with Markdown, tables, and equations), 🔴 **Red** (Error messages, also preserved in saved logs without erasing partial progress). Each bubble displays its timestamp (`YY-MM-DD HH:MM`), **📋 Copy**, and **↩ Reply** (on AI messages).
+- **Top Header Bar**: Compact 36 px bar with an editable **Conversation Title** plus **Chat History**, **New Chat**, and **Clear Chat**. Native window controls handle minimize, maximize, and close.
+- **Full-Width Color-Coded Message Thread**: Both user and AI message cards span the full width of the chat window for comfortable reading and wide tables: 🔵 **Blue** (Your messages), 🟢 **Green** (AI replies with Markdown, tables, and equations), 🔴 **Red** (Error messages, also preserved in saved logs without erasing partial progress). Each card displays its timestamp (`YY-MM-DD HH:MM`), **📋 Copy**, and **↩ Reply** (on AI messages).
 - **Collapsible Tool Activity & Turn Timeline**: Multi-step tool-calling responses separate each intermediate turn's narration and tool calls into a collapsible activity section above the final answer. Tool calls display live status (`Running…` with elapsed time, ✓ success with duration, error badge, or `Stopped`), compact single-line argument summaries, and click-to-expand detail drawers with formatted JSON arguments, results, truncation controls (`Show full output`), and copy buttons — all preserved in saved conversation history (collapsed by default on reload).
-- **Embedded Composer Card**: Auto-expanding multi-line input (`Enter` to send, `Shift + Enter` for a newline) with provider/model selectors, refresh button, optional voice dictation microphone (**🎤**), and **Send ▶ / Stop ■**.
+- **Compact Composer Card**: Tightly padded, auto-expanding multi-line input (`Enter` to send, `Shift + Enter` for a newline) with provider/model selectors, refresh button, optional voice dictation microphone (**🎤**), and **Send ▶ / Stop ■**.
 - **Conversation History Dialog**: Real-time title search, **PINNED** section plus chronological groups (**TODAY**, **YESTERDAY**, **THIS WEEK**, **OLDER**), exact timestamps and message counts, pin/rename/duplicate/delete actions, and a safe **Delete All** that keeps pinned conversations.
 
 Voice dictation is optional and requires:
@@ -263,7 +263,7 @@ If a cloud or custom provider displays **"Connection error."**, SPECTROview coul
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl + Shift + A` | Toggle Integrated AI Chat panel |
+| `Ctrl + Shift + A` | Open or focus Integrated AI Chat window |
 | `Ctrl + Shift + S` | Open Settings (**AI Settings** & **Local MCP Server**) |
 | `Enter` | Send message in Chat Composer |
 | `Shift + Enter` | Insert newline in Chat Composer |

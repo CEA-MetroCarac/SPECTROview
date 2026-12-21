@@ -10,6 +10,7 @@ import numpy as np
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -46,6 +47,8 @@ from spectroview.model.spectra.spectral_parameters import (
     SPECTRAL_PARAMETERS,
 )
 from spectroview.view.components.common.customized_widgets import NoDoubleClickZoomToolbar
+from spectroview.view.components.common.v_notification import show_notification
+from spectroview.view.components.graphs.v_export_dialog import VFigureExportDialog
 from spectroview.view.components.map_viewer.map_selection import (
     MapCanvasSelector,
     is_ctrl_event,
@@ -256,6 +259,13 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
         self.btn_copy.clicked.connect(self._copy_to_clipboard)
         row1_layout.addWidget(self.btn_copy)
 
+        self.btn_export = QPushButton(self)
+        self.btn_export.setIcon(Icons.export(color=icon_color))
+        self.btn_export.setIconSize(QSize(14, 14))
+        self.btn_export.setFixedSize(22, 22)
+        self.btn_export.clicked.connect(self._export_figure)
+        row1_layout.addWidget(self.btn_export)
+
         layout.addLayout(row1_layout)
 
         # Row 2: Parameter combo + Colormap combo
@@ -428,6 +438,7 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
         self.btn_pan.setIcon(Icons.pan(color=icon_color))
         self.btn_zoom.setIcon(Icons.zoom(color=icon_color))
         self.btn_copy.setIcon(Icons.copy(color=icon_color))
+        self.btn_export.setIcon(Icons.export(color=icon_color))
         self.btn_norm.setIcon(Icons.norm(color=icon_color))
         self._update_norm_button_style()
 
@@ -567,10 +578,16 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
             self.btn_copy.setToolTip(
                 tr("Copy map to clipboard. Hold Ctrl + Click to copy data to clipboard")
             )
+            self.btn_export.setToolTip(
+                tr("Export map to image or vector file (PNG, SVG, PDF, TIFF, EPS)")
+            )
             self.cbb_param.setToolTip(tr("Select spectral parameter for this map"))
         else:
             self.btn_copy.setToolTip(
                 tr("Copy graph to clipboard. Hold Ctrl + Click to copy data to clipboard")
+            )
+            self.btn_export.setToolTip(
+                tr("Export graph to image or vector file (PNG, SVG, PDF, TIFF, EPS)")
             )
             self.cbb_param.setToolTip(tr("Select spectral parameter for this graph"))
 
@@ -876,6 +893,53 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
     def _reset_copy_feedback(self) -> None:
         try:
             self.btn_copy.setIcon(Icons.copy(color=getattr(self, "_icon_color", None)))
+        except (RuntimeError, AttributeError, TypeError):
+            pass
+
+    def _export_figure(self):
+        """Open the export dialog to save this live map figure (PNG/SVG/PDF/TIFF/EPS)."""
+        if self._display_kind is None:
+            show_notification(tr("No plot to export."), notification_type="warning")
+            return
+
+        current_theme = _normalize_plot_theme(self._current_theme)
+        default_theme = _normalize_plot_theme(
+            self._view_options.get("copy_fig_theme", self._current_theme)
+        )
+        current_theme_key = "dark" if current_theme == "Dark Mode" else "light"
+        default_theme_key = "dark" if default_theme == "Dark Mode" else "light"
+        stem = f"live_map_{self.color_id}_{self.get_selected_parameter() or 'map'}"
+
+        def _retheme(theme_key: str) -> None:
+            self._apply_figure_theme("Dark Mode" if theme_key == "dark" else "Light Mode")
+            self.canvas.draw()
+
+        dialog = VFigureExportDialog(
+            self.canvas,
+            default_filename_stem=stem,
+            default_theme_key=default_theme_key,
+            current_theme_key=current_theme_key,
+            retheme_callback=_retheme,
+            title_key="Export Map",
+            parent=self,
+        )
+        try:
+            accepted = (dialog.exec() == QDialog.DialogCode.Accepted)
+        finally:
+            self._request_relayout()
+            if self.canvas is not None:
+                self.canvas.draw_idle()
+        if accepted:
+            self._flash_export_feedback()
+
+    def _flash_export_feedback(self) -> None:
+        """Show 1-second checkmark feedback on the Export button."""
+        self.btn_export.setIcon(Icons.check())
+        QTimer.singleShot(1000, self, self._reset_export_feedback)
+
+    def _reset_export_feedback(self) -> None:
+        try:
+            self.btn_export.setIcon(Icons.export(color=getattr(self, "_icon_color", None)))
         except (RuntimeError, AttributeError, TypeError):
             pass
 

@@ -344,7 +344,7 @@ def apply_filters(self, df_name, filters):
 
 ### **图表样式与拟合 (`TabPlotStyles`)** { #plot-style-fitting-tabplotstyles }
 
-- **Plot Style Options**：依赖当前图表类型的复选框（**连接数据点（点图）** (Join data points (point plot))、**错开重叠点（点图）** (Dodge overlapping points (point plot))、**错开重叠点（散点图）** (Dodge overlapping points (scatter plot))、**显示统计摘要（晶圆图）** (Show statistics summary (wafer plot))）。
+- **Plot Style Options**：依赖当前图表类型的复选框（**连接数据点（点图）** (Join data points (point plot))、**错开重叠点（点图）** (Dodge overlapping points (point plot))、**错开重叠点（散点图）** (Dodge overlapping points (scatter plot))、**显示统计摘要（晶圆图）** (Show statistics summary (wafer plot))、**启用平滑（二维图）** (Enable smoothing (2D map)) —— 由 `MGraph.heatmap_smoothing` 驱动，在 `SpatialPlotMixin._plot_2dmap()` 中切换 `interpolation='bilinear'` 与 `'none'`）。
 - **Error Bars (Unified)**：跨 `point`、`line` 和 `bar` 图表的误差棒显示开关、统计类型（**95% 置信区间** (95% CI) / **标准差** (Std. Dev.) / **标准误** (Std. Error) / **无** (None)，选项随图表类型而异）以及端帽宽度。
 - **Trendline & Histogram Controls**：多项式阶数、截距锚点 ($x_0, y_0$)、带复制按钮的拟合方程与 $R^2$ 只读表格，以及直方图分箱数量、显示模式（**实心填充** (Filled) / Step）和 KDE 曲线叠加开关。
 

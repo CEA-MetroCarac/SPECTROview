@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer
+from pathlib import Path
 
-from spectroview.i18n import combo_data_or_text
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QDialog
+
+from spectroview.i18n import combo_data_or_text, tr
+from spectroview.view.components.common.v_notification import show_notification
+from spectroview.view.components.graphs.v_export_dialog import VFigureExportDialog
 from spectroview.view.components.map_viewer.map_selection import (
     get_drag_box_edgecolor,
     is_ctrl_event,
@@ -135,5 +140,57 @@ class MapInteractionMixin:
             from spectroview.view.theme import ThemeManager
             icon_color = ThemeManager.instance().icon_color if ThemeManager.instance() else None
             self.btn_copy.setIcon(Icons.copy(color=icon_color))
+        except (RuntimeError, AttributeError, TypeError):
+            pass
+
+    def _export_figure(self):
+        """Open the export dialog to save the current map figure (PNG/SVG/PDF/TIFF/EPS)."""
+        if self.map_df is None or self.map_df.empty:
+            show_notification(tr("No plot to export."), notification_type="warning")
+            return
+
+        original_style = getattr(self, "current_style", "Light Mode")
+        target_style = original_style
+        if hasattr(self, "v_spectra_viewer_ref"):
+            sv = self.v_spectra_viewer_ref
+            if hasattr(sv, "cbb_copy_theme"):
+                target_style = combo_data_or_text(sv.cbb_copy_theme) or original_style
+
+        current_theme_key = "dark" if original_style == "Dark Mode" else "light"
+        default_theme_key = "dark" if target_style == "Dark Mode" else "light"
+
+        if self.map_df_name:
+            param = combo_data_or_text(self.cbb_zparameter) or "heatmap"
+            stem = f"{Path(str(self.map_df_name)).stem}_{param}"
+        else:
+            stem = "map"
+
+        def _retheme(theme_key: str) -> None:
+            self.current_style = "Dark Mode" if theme_key == "dark" else "Light Mode"
+            self._do_plot_heatmap()
+            self.canvas.draw()
+
+        dialog = VFigureExportDialog(
+            self.canvas,
+            default_filename_stem=stem,
+            default_theme_key=default_theme_key,
+            current_theme_key=current_theme_key,
+            retheme_callback=_retheme,
+            title_key="Export Map",
+            parent=self,
+        )
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._flash_export_feedback()
+
+    def _flash_export_feedback(self) -> None:
+        """Provide 1-second visual checkmark feedback on export button."""
+        self.btn_export.setIcon(Icons.check())
+        QTimer.singleShot(1000, self, self._reset_export_feedback)
+
+    def _reset_export_feedback(self) -> None:
+        try:
+            from spectroview.view.theme import ThemeManager
+            icon_color = ThemeManager.instance().icon_color if ThemeManager.instance() else None
+            self.btn_export.setIcon(Icons.export(color=icon_color))
         except (RuntimeError, AttributeError, TypeError):
             pass

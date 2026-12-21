@@ -39,7 +39,7 @@ ALL_SAVE_KEYS = {
     'dodge_scatter_plot', 'scatter_size', 'scatter_edgecolor', 'unify_marker_style', 'x_as_numeric',
     'y_as_numeric', 'hist_bins', 'hist_kde', 'hist_step', 'sort_data_enabled',
     'sort_data_by', 'annotations', 'axis_breaks',
-    'colormap_norm', 'colormap_center',
+    'colormap_norm', 'colormap_center', 'heatmap_smoothing',
     'inset_enabled', 'inset_bounds', 'inset_xmin', 'inset_xmax',
     'inset_ymin', 'inset_ymax', 'inset_show_zoom_indicator',
     'grid_linestyle', 'grid_alpha', 'grid_which',
@@ -108,7 +108,7 @@ CUSTOM_VALUES = {
     'minor_ticks_bottom': False, 'minor_ticks_left': False,
     'minor_ticks_top': True, 'minor_ticks_right': True,
     'axis_breaks': {'x': {'start': 10.0, 'end': 20.0}, 'y': {'start': 1.0, 'end': 2.0}},
-    'colormap_norm': 'log', 'colormap_center': 5.0,
+    'colormap_norm': 'log', 'colormap_center': 5.0, 'heatmap_smoothing': True,
     'inset_enabled': True, 'inset_bounds': [0.6, 0.6, 0.3, 0.3],
     'inset_xmin': 1.0, 'inset_xmax': 2.0, 'inset_ymin': 3.0, 'inset_ymax': 4.0,
     'inset_show_zoom_indicator': False,
@@ -175,6 +175,7 @@ class TestMGraphInitialization:
         assert graph.legend_visible is True
 
         assert graph.color_palette == "jet"
+        assert graph.heatmap_smoothing is False
         assert graph.wafer_size == 300.0
         assert graph.scatter_size == 70
         assert graph.scatter_edgecolor == "black"

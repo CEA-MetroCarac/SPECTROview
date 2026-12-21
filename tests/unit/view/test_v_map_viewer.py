@@ -284,6 +284,57 @@ class TestMapViewerNavigationToolbar:
         viewer._reset_copy_feedback()
         assert not viewer.btn_copy.icon().isNull()
 
+    def test_map_viewer_export_button_and_formats(self, qapp, monkeypatch, tmp_path):
+        from PySide6.QtWidgets import QDialog
+        from spectroview.view.components.graphs import v_export_dialog as exp_mod
+
+        viewer = VMapViewer()
+        assert hasattr(viewer, "btn_export")
+        assert not viewer.btn_export.icon().isNull()
+        viewer.apply_global_theme("dark")
+        assert not viewer.btn_export.icon().isNull()
+        viewer.apply_global_theme("light")
+        assert not viewer.btn_export.icon().isNull()
+
+        # No map loaded -> warns and does not open export dialog
+        notifications = []
+        monkeypatch.setattr(
+            "spectroview.view.components.map_viewer.v_map_interactions.show_notification",
+            lambda msg, **kw: notifications.append((msg, kw)),
+        )
+        viewer._export_figure()
+        assert notifications and notifications[-1][1].get("notification_type") == "warning"
+
+        # Load map and export to PNG and SVG with theme swap + restore
+        viewer.cbb_map_type.setCurrentText("2Dmap")
+        viewer.set_map_data(_simple_2dmap_df(), "m1.csv")
+        viewer._do_plot_heatmap()
+        viewer.current_style = "Light Mode"
+
+        for fmt_display, ext in (("PNG", "png"), ("SVG", "svg")):
+            target = str(tmp_path / f"exported_map.{ext}")
+            monkeypatch.setattr(
+                exp_mod.QFileDialog,
+                "getSaveFileName",
+                staticmethod(lambda *a, _t=target, **k: (_t, "")),
+            )
+
+            def _fake_exec(dlg, _fmt=fmt_display):
+                dlg.panel.combo_format.setCurrentText(_fmt)
+                dlg.panel.combo_theme.setCurrentText("Dark Mode")
+                dlg._on_export_clicked()
+                return QDialog.DialogCode.Accepted
+
+            monkeypatch.setattr(exp_mod.VFigureExportDialog, "exec", _fake_exec)
+            viewer.btn_export.click()
+
+            assert (tmp_path / f"exported_map.{ext}").is_file()
+            assert (tmp_path / f"exported_map.{ext}").stat().st_size > 0
+            assert viewer.current_style == "Light Mode"
+
+        viewer._reset_export_feedback()
+        assert not viewer.btn_export.icon().isNull()
+
 
 class TestMapViewerCoordinateDrift:
     """Regression tests verifying zero coordinate drift between data points, heatmap pixels, and selection overlay."""
@@ -513,6 +564,8 @@ class TestMapViewerPackageExportsAndDialog:
         try:
             assert dialog.windowTitle() == "Map Viewer 2"
             assert not dialog.map_viewer.btn_add_viewer.isEnabled()
+            assert hasattr(dialog.map_viewer, "btn_export")
+            assert dialog.map_viewer.btn_export.isEnabled()
 
             df = _simple_2dmap_df()
             dialog.set_map_data(df, "m1", selected_points=[(1.0, 0.0)])

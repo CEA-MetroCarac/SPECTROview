@@ -1346,3 +1346,53 @@ def test_v_live_maps_ctrl_click_copy_data_across_1d_and_2d_modes(qapp):
         live_maps.deleteLater()
 
 
+def test_live_maps_export_button_and_formats(qapp, monkeypatch, tmp_path):
+    """LiveMapSubpanel exposes btn_export with mode-aware tooltips and exports PNG/SVG."""
+    from PySide6.QtWidgets import QDialog
+    from spectroview.view.components.graphs import v_export_dialog as exp_mod
+
+    live_maps = VLiveMaps(mode="map")
+    try:
+        red = live_maps.panels[SELECTOR_RED]
+        assert hasattr(red, "btn_export")
+        assert not red.btn_export.icon().isNull()
+        assert "PNG, SVG, PDF, TIFF, EPS" in red.btn_export.toolTip()
+
+        red.apply_icon_theme("#ffffff")
+        assert not red.btn_export.icon().isNull()
+
+        # Render a 2D live map
+        grid = np.array([[1.0, 2.0], [3.0, 4.0]])
+        live_maps.update_map_data(SELECTOR_RED, grid, [0.0, 2.0, 0.0, 2.0], 1.0, 4.0, "OK")
+        qapp.processEvents()
+
+        for fmt_display, ext in (("PNG", "png"), ("SVG", "svg")):
+            target = str(tmp_path / f"live_red.{ext}")
+            monkeypatch.setattr(
+                exp_mod.QFileDialog,
+                "getSaveFileName",
+                staticmethod(lambda *a, _t=target, **k: (_t, "")),
+            )
+
+            def _fake_exec(dlg, _fmt=fmt_display):
+                dlg.panel.combo_format.setCurrentText(_fmt)
+                dlg._on_export_clicked()
+                return QDialog.DialogCode.Accepted
+
+            monkeypatch.setattr(exp_mod.VFigureExportDialog, "exec", _fake_exec)
+            red.btn_export.click()
+
+            assert (tmp_path / f"live_red.{ext}").is_file()
+            assert (tmp_path / f"live_red.{ext}").stat().st_size > 0
+
+        red._reset_export_feedback()
+        assert not red.btn_export.icon().isNull()
+
+        # Mode switch updates tooltip
+        live_maps.set_mode("spectra")
+        assert "graph" in red.btn_export.toolTip().lower()
+    finally:
+        live_maps.close()
+        live_maps.deleteLater()
+
+

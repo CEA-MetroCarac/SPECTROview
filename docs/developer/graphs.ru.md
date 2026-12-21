@@ -344,7 +344,7 @@ def apply_filters(self, df_name, filters):
 
 ### **Стиль графиков и аппроксимация (`TabPlotStyles`)** { #plot-style-fitting-tabplotstyles }
 
-- **Plot Style Options**: зависящие от типа графика флажки (**Соединять точки (точечный график)** (Join data points (point plot)), **Разнести совпадающие точки (точечный)** (Dodge overlapping points (point plot)), **Разнести совпадающие точки (рассеяние)** (Dodge overlapping points (scatter plot)), **Статистическая сводка (карта пластины)** (Show statistics summary (wafer plot))).
+- **Plot Style Options**: зависящие от типа графика флажки (**Соединять точки (точечный график)** (Join data points (point plot)), **Разнести совпадающие точки (точечный)** (Dodge overlapping points (point plot)), **Разнести совпадающие точки (рассеяние)** (Dodge overlapping points (scatter plot)), **Статистическая сводка (карта пластины)** (Show statistics summary (wafer plot)), **Включить сглаживание (2D-карта)** (Enable smoothing (2D map)) — поле `MGraph.heatmap_smoothing`, передающее `interpolation='bilinear'` или `'none'` в `SpatialPlotMixin._plot_2dmap()`).
 - **Error Bars (Unified)**: видимость планок ошибок, тип (**95% ДИ** (95% CI) / **СКО** (Std. Dev.) / **Ст. ошибка** (Std. Error) / **Нет** (None) — набор вариантов зависит от типа графика) и ширина засечек для графиков `point`, `line` и `bar`.
 - **Trendline & Histogram Controls**: степень полинома, опорная точка привязки ($x_0, y_0$), таблица только для чтения с подобранными уравнениями + $R^2$ и кнопкой копирования, а также число интервалов гистограммы, режим отображения (**Сплошная** (Filled) / Step) и переключатели наложения кривой KDE.
 

@@ -266,6 +266,7 @@ These controls adapt to the active plot style:
 | **Dodge overlapping points** | `point` | Offsets overlapping hue groups horizontally to prevent overlap. |
 | **Dodge overlapping points** | `scatter` | Offsets overlapping hue groups horizontally for scatter plots. |
 | **Show statistics summary** | `wafer` | Overlays statistical summary (mean, std, min, max, uniformity) on the wafer map. |
+| **Enable smoothing (2D map)** | `2Dmap` | Applies bilinear interpolation smoothing to 2D map heatmaps, matching the Maps workspace. |
 | **Show error bars** | `bar` | Displays error bars on top of each bar. |
 | **Error bar type** | `point`, `line`, `bar` | `Std. Dev.`, `Std. Error`, `95% CI`, or `None` (options depend on plot style). |
 | **Cap size** | `point`, `line`, `bar` | Width of the error bar end caps. |

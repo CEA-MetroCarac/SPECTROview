@@ -26,6 +26,7 @@ You can easily navigate between loaded 2D maps using the `MapList`, select multi
 - Navigation toolbar controls (**Home / Rescale**, **Pan / Drag**, and **Zoom**) let you interactively navigate, pan, and zoom into map regions using unified SPECTROview vector buttons.
 - You can open several `MapViewer` instances simultaneously to compare different fitted parameters.
 - The options (`…`) menu includes a **Color scale** selector to switch the heatmap between **Linear** and **Log** normalization. Log is useful when values span several orders of magnitude; it automatically falls back to linear when the data range is not strictly positive.
+- The **Export** button next to **Copy** saves the rendered map directly to **PNG**, **SVG**, **PDF**, **TIFF**, or **EPS** with configurable DPI, transparent background, and Light/Dark theme.
 
 
 <div align="center">
@@ -241,6 +242,7 @@ Each subpanel provides dedicated controls:
 - **1D Curve Normalization** *(1D maps & 1D line plots)*: Toggle the normalization button beside the parameter dropdown (with optional `Xmin` and `Xmax` bounds) in each RGB subpanel to visually normalize each displayed 1D curve independently to `1.0` at its global maximum or within `[Xmin, Xmax]` without modifying underlying data—ideal for comparing profile shapes across maps with different signal amplitudes.
 - **Palette** *(2D heatmaps in Maps Workspace)*: Choose any standard colormap (e.g., `viridis`, `plasma`, `inferno`, `jet`, `turbo`, `coolwarm`, `cividis`, `magma`, `Reds`, `Blues`, `Greens`). In the **Spectra Workspace**, each 1D variation curve is automatically styled in its matching selector color (Red, Blue, or Green).
 - **Copy**: Copy the subpanel figure to the clipboard at the configured **Copied figure size** and **Copied figure theme** (independent of the current SPECTROview window size). Hold **`Ctrl` + Click** (or **`Cmd` + Click** on macOS) to copy the underlying numerical dataset of that plot as tab-separated columns (`1D` variation series, single/multi-`1D` profile tables, or `2D` `(X, Y, Value)` map points) to the clipboard instead.
+- **Export**: Save the subpanel figure directly to **PNG**, **SVG**, **PDF**, **TIFF**, or **EPS** with configurable DPI, transparent background, and Light/Dark theme.
 - **Range / Status Badge**: Displays the current interval range $[x_{min}, x_{max}]$ or fitting status.
 
 ##### **Live Maps View Options & Legend Customization**

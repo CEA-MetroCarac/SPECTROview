@@ -127,6 +127,7 @@ class MGraph:
     color_palette: str = "jet"  # Continuous colormap or discrete palette name
     colormap_norm: str = "linear"  # linear/log/centered -- color-scale normalization for spatial/density maps
     colormap_center: float = 0.0   # vcenter for "centered" norm (e.g. 0 for diverging stress/strain data)
+    heatmap_smoothing: bool = False  # Apply bilinear interpolation smoothing to 2Dmap heatmaps
     wafer_size: float = 300.0  # Wafer diameter in mm
     wafer_stats: bool = True
     trendline_order: int = 1

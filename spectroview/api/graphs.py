@@ -169,7 +169,8 @@ def plot_histogram(df: pd.DataFrame, x: str, hue: Optional[str] = None, bins: in
 
 def plot_2dmap(df: pd.DataFrame, x: str, y: str, z: str, title: Optional[str] = None,
                ax: Optional[plt.Axes] = None, cmap: str = 'jet',
-               vmin: Optional[float] = None, vmax: Optional[float] = None):
+               vmin: Optional[float] = None, vmax: Optional[float] = None,
+               smoothing: bool = False):
     """Create a SPECTROview-styled 2D map heatmap from a tidy DataFrame with
     one row per (x, y) sample and a value column `z`."""
     if ax is None:
@@ -177,6 +178,7 @@ def plot_2dmap(df: pd.DataFrame, x: str, y: str, z: str, title: Optional[str] = 
     cfg = MGraph()
     cfg.x, cfg.z, cfg.ax, cfg.plot_style = x, z, ax, '2Dmap'
     cfg.color_palette, cfg.zmin, cfg.zmax = cmap, vmin, vmax
+    cfg.heatmap_smoothing = bool(smoothing)
     PlotRenderer(cfg)._plot_2dmap(df, y)
     if title:
         ax.set_title(title)

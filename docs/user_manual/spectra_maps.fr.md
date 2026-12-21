@@ -26,6 +26,7 @@ Vous pouvez facilement naviguer entre les cartes 2D chargées via `MapList`, sé
 - Les contrôles de la barre d'outils (**Home / Rescale**, **Pan / Drag** et **Zoom**) vous permettent de naviguer, déplacer et zoomer interactivement dans les régions de la carte grâce aux boutons vectoriels unifiés de SPECTROview.
 - Vous pouvez ouvrir simultanément plusieurs fenêtres `MapViewer` afin de comparer différents paramètres ajustés.
 - Le menu d'options (`…`) inclut un sélecteur **Color scale** permettant de basculer la normalisation de la carte thermique entre **Linear** et **Log**. L'échelle logarithmique est utile lorsque les valeurs couvrent plusieurs ordres de grandeur ; elle bascule automatiquement en mode linéaire si la plage de données n'est pas strictement positive.
+- Le bouton **Export** situé à côté de **Copy** enregistre directement la carte affichée en **PNG**, **SVG**, **PDF**, **TIFF** ou **EPS** avec réglage du DPI, fond transparent et thème clair/sombre.
 
 
 <div align="center">
@@ -245,6 +246,7 @@ Chaque sous-panneau propose des contrôles dédiés :
 - **Normalisation des courbes 1D** *(cartes 1D et tracés linéaires 1D)* : Activez le bouton de normalisation à côté de la liste déroulante des paramètres (avec bornes optionnelles `Xmin` et `Xmax`) dans chaque sous-panneau RVB pour normaliser visuellement et indépendamment chaque courbe 1D affichée à `1.0` sur son maximum global ou sur `[Xmin, Xmax]`, sans modifier les données sous-jacentes — idéal pour comparer la forme de profils entre des cartes d'amplitudes différentes.
 - **Palette** *(cartes thermiques 2D dans l'espace Maps)* : Choisissez n'importe quelle palette standard (`viridis`, `plasma`, `inferno`, `jet`, `turbo`, `coolwarm`, `cividis`, `magma`, `Reds`, `Blues`, `Greens`). Dans l'espace **Spectra**, chaque courbe de variation 1D adopte automatiquement la couleur du sélecteur correspondant (Rouge, Bleu ou Vert).
 - **Copy** : Copie la figure du sous-panneau dans le presse-papiers selon **Copied figure size** et **Copied figure theme** (indépendamment de la taille actuelle de la fenêtre SPECTROview). Maintenez **`Ctrl` + Clic** (ou **`Cmd` + Clic** sous macOS) pour copier à la place le jeu de données numériques sous-jacent au format colonnes séparées par des tabulations (série de variation 1D, tableaux de profils 1D simples ou multiples, ou points 2D `(X, Y, Value)` de la carte).
+- **Export** : Enregistre directement la figure du sous-panneau en **PNG**, **SVG**, **PDF**, **TIFF** ou **EPS** avec réglage du DPI, fond transparent et thème clair/sombre.
 - **Badge d'intervalle / état** : Affiche l'intervalle courant $[x_{min}, x_{max}]$ ou l'état de l'ajustement.
 
 ##### **Options d'affichage Live Maps et personnalisation de la légende**

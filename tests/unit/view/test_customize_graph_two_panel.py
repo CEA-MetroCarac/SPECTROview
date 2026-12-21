@@ -227,3 +227,51 @@ class TestUnifiedErrorBarsAndOptions:
         assert vg.bar_error_bar_type == "sem"
         assert vg.error_bar_capsize == 5.5
 
+    def test_2dmap_smoothing_checkbox_enabled_only_for_2dmap_and_applies(self, qapp, excel_df):
+        import pandas as pd
+
+        vg_scatter = _make_graph(qapp, excel_df, plot_style="scatter")
+        dlg_scatter = CustomizeGraphDialog(vg_scatter, graph_id=1)
+        assert not dlg_scatter.tab_plot_styles._cb_heatmap_smoothing.isEnabled()
+
+        wafer_model = MGraph(graph_id=3, df_name="sheet1", x="X", y=["Y"], z="ampli_Si", plot_style="wafer")
+        vg_wafer = VGraph(graph_id=3)
+        for key, value in vars(wafer_model).items():
+            if key != "graph_id":
+                setattr(vg_wafer, key, value)
+        vg_wafer.create_plot_widget(dpi=72)
+        vg_wafer.plot(excel_df)
+        _active_test_widgets.append(vg_wafer)
+        dlg_wafer = CustomizeGraphDialog(vg_wafer, graph_id=3)
+        assert not dlg_wafer.tab_plot_styles._cb_heatmap_smoothing.isEnabled()
+
+        df_2d = pd.DataFrame({
+            "X": [0.0, 1.0, 0.0, 1.0],
+            "Y": [0.0, 0.0, 1.0, 1.0],
+            "Z": [10.0, 20.0, 30.0, 40.0],
+        })
+        model = MGraph(graph_id=2, df_name="grid", x="X", y=["Y"], z="Z", plot_style="2Dmap")
+        vg_2d = VGraph(graph_id=2)
+        for key, value in vars(model).items():
+            if key != "graph_id":
+                setattr(vg_2d, key, value)
+        vg_2d.create_plot_widget(dpi=72)
+        vg_2d.plot(df_2d)
+        _active_test_widgets.append(vg_2d)
+
+        dlg_2d = CustomizeGraphDialog(vg_2d, graph_id=2)
+        tab = dlg_2d.tab_plot_styles
+        assert tab._cb_heatmap_smoothing.isEnabled()
+        assert not tab._cb_heatmap_smoothing.isChecked()
+        assert vg_2d.ax.images[0].get_interpolation() == "none"
+
+        tab._cb_heatmap_smoothing.setChecked(True)
+        dlg_2d.apply_all()
+
+        assert vg_2d.heatmap_smoothing is True
+        assert vg_2d.ax.images[0].get_interpolation() == "bilinear"
+
+        dlg_2d._search_edit.setText("smoothing")
+        assert not dlg_2d._nav_list.item(4).isHidden()
+        assert "border: 1.5px solid #3B82F6" in tab.grp_style_options.styleSheet()
+

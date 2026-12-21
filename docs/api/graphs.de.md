@@ -85,6 +85,8 @@ Schnelle, exakte Heatmap auf dem regulären Messgitter der Aufnahme (Raster-/2D-
 
 ```python
 graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude Map")
+# Optional bilinear interpolation smoothing (matches the Maps workspace):
+graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude Map", smoothing=True)
 ```
 
 ### Wafer-Karten { #wafer-maps }

@@ -170,6 +170,7 @@ switch_to_graphs_tab    = Signal()        # request tab switch after profile ext
 - **原地 Artist 更新与数据集隔离**：当对当前活动图谱（`_last_rendered_map_name == map_df_name`）修改参数、X 范围或调色板时，`_do_plot_heatmap_internal()` 会走快速路径，原地更新 `self.img`（`set_data` / `set_array`、`set_extent`、`set_clim`）及 `self.cbar.update_normal(...)`，避开破坏性的 `figure.clf()`、子图重建和高耗时的 `tight_layout()`。而在不同图谱数据集或图谱类型之间切换时，则会执行干净的坐标轴重建，同时复用 `_griddata_cache` 中缓存的 `(heatmap_pivot, extent, vmin, vmax, grid_z, final_z_col, dx, dy)`。
 - **Z 范围滑块快速更新**：实时拖动滑块事件会绕过缓存键重算与图谱重绘，直接原地更新 `set_clim()` / `set_norm()` 与色标。
 - **矢量导航控件与内置坐标显示**：交互式导航按钮（`btn_home` / `btn_rescale`、`btn_pan`、`btn_zoom`）采用与 SPECTROview 工具栏控件完全一致的样式（`28x28`、`@surface_elevated`、圆角边框）和矢量 SVG 图标（`Icons.rescale()`、`Icons.pan()`、`Icons.zoom()`），替换默认的 Matplotlib 图标并与 `NavigationToolbar2QT` 保持双向模式同步。原生 Matplotlib 工具栏完全隐藏在后台，实时坐标则由专用的原生 `lbl_coordinates` 标签（`min-width: 180px`、`@text_secondary`、右对齐）整洁显示，无裁切或布局抖动。
+- **图像导出（`btn_export`）**：打开 `VFigureExportDialog`（`view/components/graphs/v_export_dialog.py`），通过 `export_figure_to_file()` 将 `VMapViewer`（含独立 `VMapViewerDialog` 窗口）或 `LiveMapSubpanel` 图像直接导出为 PNG、SVG、PDF、TIFF 或 EPS，复用 `_ExportSettingsPanel` 并支持可选的浅色/深色主题切换与恢复。
 - 多视图弹窗生成
 
 ### `VMapsList` — 图谱列表与操作面板 { #vmapslist-the-maps-list-actions-panel }

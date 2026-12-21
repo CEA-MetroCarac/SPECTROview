@@ -52,7 +52,8 @@ class TabPlotStyles(QWidget):
         "error bars", "capsize", "sd", "sem", "ci95", "std dev",
         "trendline", "fit", "fitting", "polynomial", "order", "anchor",
         "equation", "r2", "r-squared", "copy", "histogram", "bins",
-        "kde", "step", "filled",
+        "kde", "step", "filled", "smoothing", "smooth", "2dmap", "2d map",
+        "heatmap", "interpolation", "bilinear",
     ]
 
     def __init__(self, graph_widget: QWidget, parent: Optional[QWidget] = None) -> None:
@@ -95,6 +96,11 @@ class TabPlotStyles(QWidget):
         bind_text(self._cb_wafer_stats, "Show statistics summary (wafer plot)")
         bind_tooltip(self._cb_wafer_stats, "Display statistical summary overlay (Mean, Std Dev, Min, Max, Uniformity) for wafer maps.")
         opt_layout.addWidget(self._cb_wafer_stats)
+
+        self._cb_heatmap_smoothing = QCheckBox()
+        bind_text(self._cb_heatmap_smoothing, "Enable smoothing (2D map)")
+        bind_tooltip(self._cb_heatmap_smoothing, "Apply bilinear interpolation smoothing to 2D map heatmaps.")
+        opt_layout.addWidget(self._cb_heatmap_smoothing)
 
         layout.addWidget(self.grp_style_options)
 
@@ -590,11 +596,13 @@ class TabPlotStyles(QWidget):
         self._cb_dodge.setChecked(getattr(gw, "dodge_point_plot", True))
         self._cb_dodge_scatter.setChecked(getattr(gw, "dodge_scatter_plot", False))
         self._cb_wafer_stats.setChecked(getattr(gw, "wafer_stats", True))
+        self._cb_heatmap_smoothing.setChecked(bool(getattr(gw, "heatmap_smoothing", False)))
 
         self._cb_join.setEnabled(style == "point")
         self._cb_dodge.setEnabled(style == "point")
         self._cb_dodge_scatter.setEnabled(style == "scatter")
         self._cb_wafer_stats.setEnabled(style == "wafer")
+        self._cb_heatmap_smoothing.setEnabled(style == "2Dmap")
 
         # Error bars
         self._load_error_bar_settings()
@@ -706,6 +714,7 @@ class TabPlotStyles(QWidget):
         gw.dodge_point_plot = self._cb_dodge.isChecked()
         gw.dodge_scatter_plot = self._cb_dodge_scatter.isChecked()
         gw.wafer_stats = self._cb_wafer_stats.isChecked()
+        gw.heatmap_smoothing = self._cb_heatmap_smoothing.isChecked()
 
         gw.show_bar_plot_error_bar = self._cb_error_bar.isChecked()
         if style == "bar":
@@ -719,6 +728,7 @@ class TabPlotStyles(QWidget):
             "dodge_point_plot": gw.dodge_point_plot,
             "dodge_scatter_plot": gw.dodge_scatter_plot,
             "wafer_stats": gw.wafer_stats,
+            "heatmap_smoothing": gw.heatmap_smoothing,
             "show_bar_plot_error_bar": gw.show_bar_plot_error_bar,
             "error_bar_capsize": gw.error_bar_capsize,
         }
@@ -847,7 +857,10 @@ class TabPlotStyles(QWidget):
         if not q:
             return
 
-        opt_terms = ["join", "dodge", "wafer", "stats", "point", "scatter"]
+        opt_terms = [
+            "join", "dodge", "wafer", "stats", "point", "scatter",
+            "smooth", "smoothing", "2dmap", "2d map", "heatmap", "interpolation", "bilinear",
+        ]
         eb_terms = ["error", "error bar", "error bars", "capsize", "sd", "sem", "ci95", "std dev"]
         tl_terms = ["trendline", "fit", "fitting", "polynomial", "order", "anchor", "origin", "equation", "r2", "r-squared"]
         hist_terms = ["histogram", "bins", "kde", "density", "step", "filled"]

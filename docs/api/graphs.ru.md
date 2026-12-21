@@ -85,6 +85,8 @@ graphs.plot_trendline(df, x="peak_1_x0", y="peak_1_fwhm", order=1, hue="Conditio
 
 ```python
 graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude Map")
+# Optional bilinear interpolation smoothing (matches the Maps workspace):
+graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude Map", smoothing=True)
 ```
 
 ### Карты пластин { #wafer-maps }

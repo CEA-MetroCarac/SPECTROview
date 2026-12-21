@@ -180,6 +180,7 @@ _SPECS: tuple[PlotTypeSpec, ...] = (
         y_axis_kind="spatial",
         option_fields=(
             "color_palette", "colormap_norm", "colormap_center", "colorbar_fontsize",
+            "heatmap_smoothing",
         ),
         limitations="Requires unique (X, Y) coordinate pairs; use contour for scattered/irregular data.",
     ),

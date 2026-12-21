@@ -344,7 +344,7 @@ La copie de style n'a plus son propre raccourci `Ctrl+C` (`_on_copy_style_shortc
 
 ### **Plot Style & Fitting (`TabPlotStyles`)**
 
-- **Plot Style Options** : cases dépendant du style (`Join data points`, `Dodge overlapping points`, `Show statistics summary`).
+- **Plot Style Options** : cases dépendant du style (`Join data points`, `Dodge overlapping points`, `Show statistics summary`, `Enable smoothing (2D map)` — adossée à `MGraph.heatmap_smoothing`, appliquant `interpolation='bilinear'` vs `'none'` dans `SpatialPlotMixin._plot_2dmap()`).
 - **Error Bars (Unified)** : visibilité, type (`95% CI` / `Std. Dev.` / `Std. Error` / `None`) et taille d'embout pour `point`, `line` et `bar`.
 - **Trendline & Histogram Controls** : degré polynomial, point d'ancrage ($x_0, y_0$), tableau en lecture seule des équations et $R^2$ avec bouton de copie, nombre de classes, mode (`Filled` / `Step`) et courbe KDE.
 

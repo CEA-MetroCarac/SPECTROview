@@ -360,6 +360,101 @@ class VExportDialog(QDialog):
             self.accept()
 
 
+class VFigureExportDialog(QDialog):
+    """Reusable dialog for exporting any matplotlib figure canvas (e.g. Maps, Live Maps)
+    to PNG/TIFF/SVG/PDF/EPS with DPI, transparent background, and optional theme override."""
+
+    def __init__(
+        self,
+        canvas,
+        *,
+        default_filename_stem: str = "map",
+        default_theme_key: str = "light",
+        current_theme_key: str | None = None,
+        retheme_callback=None,
+        title_key: str = "Export Figure",
+        size_inches=None,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.canvas = canvas
+        self._default_filename_stem = default_filename_stem
+        self._current_theme_key = current_theme_key if current_theme_key is not None else default_theme_key
+        self._retheme_callback = retheme_callback
+        self._is_map_title = (title_key == "Export Map")
+        self._size_inches = size_inches
+
+        if self._is_map_title:
+            bind_window_title(self, "Export Map")
+        else:
+            bind_window_title(self, "Export Figure")
+        self.setModal(True)
+        self.resize(420, 220)
+
+        self._setup_ui(default_theme_key)
+
+    def _setup_ui(self, default_theme_key: str):
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(10)
+
+        self.panel = _ExportSettingsPanel(default_theme_key)
+        layout.addWidget(self.panel)
+        self.settings = self.panel.settings
+
+        layout.addStretch()
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+        btn_cancel = QPushButton()
+        bind_text(btn_cancel, "Cancel")
+        btn_cancel.clicked.connect(self.reject)
+        btn_row.addWidget(btn_cancel)
+        self.btn_export = QPushButton()
+        bind_text(self.btn_export, "Export...")
+        self.btn_export.clicked.connect(self._on_export_clicked)
+        btn_row.addWidget(self.btn_export)
+        layout.addLayout(btn_row)
+
+    def _on_export_clicked(self):
+        ext, file_filter = self.panel.format_ext(), self.panel.file_filter()
+        last_dir = self.settings.get_last_directory()
+        default_name = f"{_sanitize_filename(self._default_filename_stem) or 'map'}.{ext}"
+        dialog_title = tr("Export Map") if self._is_map_title else tr("Export Figure")
+        filepath, _ = QFileDialog.getSaveFileName(
+            self, dialog_title, str(Path(last_dir) / default_name), file_filter
+        )
+        if not filepath:
+            return
+        if not filepath.lower().endswith(f".{ext}"):
+            filepath += f".{ext}"
+
+        dpi = self.panel.spin_dpi.value()
+        transparent = self.panel.cb_transparent.isChecked()
+        theme_key = self.panel.theme_key()
+
+        needs_swap = self._retheme_callback is not None and theme_key != self._current_theme_key
+        if needs_swap:
+            self._retheme_callback(theme_key)
+        try:
+            success = export_figure_to_file(
+                self.canvas,
+                filepath,
+                ext,
+                dpi=dpi,
+                transparent=transparent,
+                size_inches=self._size_inches,
+            )
+        finally:
+            if needs_swap:
+                self._retheme_callback(self._current_theme_key)
+
+        if success:
+            self.panel.save_as_last_used()
+            self.settings.set_last_directory(str(Path(filepath).parent))
+            self.accept()
+
+
 class VBatchExportDialog(QDialog):
     """Dialog for exporting every currently open graph to a target folder in
     one pass. Physical size isn't offered here -- each graph exports at its

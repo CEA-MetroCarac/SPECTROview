@@ -9,7 +9,11 @@ import os
 import pytest
 
 from spectroview.view.components.graphs.v_graph import VGraph
-from spectroview.view.components.graphs.v_export_dialog import VExportDialog, VBatchExportDialog
+from spectroview.view.components.graphs.v_export_dialog import (
+    VBatchExportDialog,
+    VExportDialog,
+    VFigureExportDialog,
+)
 
 
 def _plotted_graph(qapp, excel_df, plot_style="scatter", x="x0_Si", y=None, z=None):
@@ -289,3 +293,74 @@ class TestVBatchExportDialog:
         empty-workspace guard) -- documented here for cross-reference."""
         dialog = VBatchExportDialog({})
         assert len(dialog.graph_widgets) == 0
+
+
+class TestVFigureExportDialog:
+    @pytest.mark.parametrize("fmt_display,ext", [
+        ("PNG", "png"), ("TIFF", "tiff"), ("SVG", "svg"), ("PDF", "pdf"), ("EPS", "eps"),
+    ])
+    def test_every_format_exports_valid_nonempty_file(self, qapp, excel_df, monkeypatch, tmp_path, fmt_display, ext):
+        vg = _plotted_graph(qapp, excel_df)
+        dialog = VFigureExportDialog(
+            vg.canvas,
+            default_filename_stem="map_sample",
+            default_theme_key="light",
+            title_key="Export Map",
+        )
+        assert dialog.windowTitle() == "Export Map"
+        dialog.panel.combo_format.setCurrentText(fmt_display)
+        target = str(tmp_path / f"map_sample.{ext}")
+        monkeypatch.setattr(
+            "spectroview.view.components.graphs.v_export_dialog.QFileDialog.getSaveFileName",
+            lambda *a, **k: (target, ""),
+        )
+
+        dialog._on_export_clicked()
+
+        assert os.path.exists(target)
+        assert os.path.getsize(target) > 0
+
+    def test_missing_extension_appended_and_cancel_noop(self, qapp, excel_df, monkeypatch, tmp_path):
+        vg = _plotted_graph(qapp, excel_df)
+        dialog = VFigureExportDialog(vg.canvas, default_filename_stem="my_map")
+        assert dialog.windowTitle() == "Export Figure"
+
+        monkeypatch.setattr(
+            "spectroview.view.components.graphs.v_export_dialog.QFileDialog.getSaveFileName",
+            lambda *a, **k: ("", ""),
+        )
+        dialog._on_export_clicked()
+        assert [p for p in tmp_path.iterdir() if p.name != "qsettings"] == []
+
+        target_no_ext = str(tmp_path / "my_map")
+        monkeypatch.setattr(
+            "spectroview.view.components.graphs.v_export_dialog.QFileDialog.getSaveFileName",
+            lambda *a, **k: (target_no_ext, ""),
+        )
+        dialog.panel.combo_format.setCurrentText("SVG")
+        dialog._on_export_clicked()
+        assert os.path.exists(target_no_ext + ".svg")
+        assert dialog.settings.get_last_directory() == str(tmp_path)
+
+    def test_theme_override_calls_retheme_callback_and_restores(self, qapp, excel_df, monkeypatch, tmp_path):
+        vg = _plotted_graph(qapp, excel_df)
+        seen = []
+        dialog = VFigureExportDialog(
+            vg.canvas,
+            default_filename_stem="themed_map",
+            default_theme_key="light",
+            current_theme_key="light",
+            retheme_callback=seen.append,
+            title_key="Export Map",
+        )
+        dialog.panel.combo_theme.setCurrentText("Dark Mode")
+        target = str(tmp_path / "themed_map.png")
+        monkeypatch.setattr(
+            "spectroview.view.components.graphs.v_export_dialog.QFileDialog.getSaveFileName",
+            lambda *a, **k: (target, ""),
+        )
+
+        dialog._on_export_clicked()
+
+        assert seen == ["dark", "light"]
+        assert os.path.exists(target)

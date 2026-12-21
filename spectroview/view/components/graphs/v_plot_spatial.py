@@ -99,6 +99,7 @@ class SpatialPlotMixin:
         )
         imshow_kwargs = dict(vmin=vmin, vmax=vmax) if norm is None else dict(norm=norm)
         cmap = resolve_colormap_name(self.vg.color_palette, default='jet')
+        interpolation = 'bilinear' if getattr(self.vg, 'heatmap_smoothing', False) else 'none'
 
         heatmap = self.vg.ax.imshow(
             heatmap_data,
@@ -106,6 +107,7 @@ class SpatialPlotMixin:
             extent=[xmin, xmax, ymin, ymax],
             cmap=cmap,
             origin='lower',
+            interpolation=interpolation,
             **imshow_kwargs,
         )
 

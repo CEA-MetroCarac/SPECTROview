@@ -85,6 +85,8 @@ Carte thermique rapide et exacte sur la grille régulière propre à l'acquisiti
 
 ```python
 graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude Map")
+# Lissage bilinéaire optionnel (identique à l'espace Maps) :
+graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude Map", smoothing=True)
 ```
 
 ### Cartes Wafer (`plot_wafer`)

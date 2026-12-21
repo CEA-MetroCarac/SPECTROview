@@ -5,6 +5,7 @@ from spectroview.view.components.graphs.v_data_filter import VDataFilter
 from spectroview.view.components.graphs.v_export_dialog import (
     VBatchExportDialog,
     VExportDialog,
+    VFigureExportDialog,
     export_with_theme_override,
     gw_display_name,
 )
@@ -41,6 +42,7 @@ __all__ = [
     "VBatchExportDialog",
     "VDataFilter",
     "VExportDialog",
+    "VFigureExportDialog",
     "VGraph",
     "VMultiPanelDialog",
     "VPlotRecipeDialog",

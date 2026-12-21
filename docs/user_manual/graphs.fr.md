@@ -266,6 +266,7 @@ Ces commandes s'adaptent au style de graphique actif :
 | **Dodge overlapping points** | `point` | Décale horizontalement les groupes de couleur (`hue`) qui se superposent pour éviter les chevauchements. |
 | **Dodge overlapping points** | `scatter` | Décale horizontalement les groupes de couleur qui se superposent sur les nuages de points. |
 | **Show statistics summary** | `wafer` | Superpose un résumé statistique (moyenne, écart-type, min, max, uniformité) sur la carte *wafer*. |
+| **Enable smoothing (2D map)** | `2Dmap` | Applique un lissage par interpolation bilinéaire aux cartes thermiques 2D, comme dans l'espace Maps. |
 | **Show error bars** | `bar` | Affiche des barres d'erreur au sommet de chaque barre. |
 | **Error bar type** | `point`, `line`, `bar` | `Std. Dev.`, `Std. Error`, `95% CI` ou `None` (les options dépendent du style de tracé). |
 | **Cap size** | `point`, `line`, `bar` | Largeur des embouts horizontaux des barres d'erreur. |

@@ -363,7 +363,7 @@ Style copy/paste no longer has its own Ctrl+C shortcut (`_on_copy_style_shortcut
 
 ### **Plot Style & Fitting (`TabPlotStyles`)**
 
-- **Plot Style Options**: style-dependent checkboxes (`Join data points (point plot)`, `Dodge overlapping points (point plot)`, `Dodge overlapping points (scatter plot)`, `Show statistics summary (wafer plot)`).
+- **Plot Style Options**: style-dependent checkboxes (`Join data points (point plot)`, `Dodge overlapping points (point plot)`, `Dodge overlapping points (scatter plot)`, `Show statistics summary (wafer plot)`, `Enable smoothing (2D map)` — backed by `MGraph.heatmap_smoothing`, passing `interpolation='bilinear'` vs `'none'` in `SpatialPlotMixin._plot_2dmap()`).
 - **Error Bars (Unified)**: error bar visibility, type (`95% CI` / `Std. Dev.` / `Std. Error` / `None`, style-dependent options), and cap size across `point`, `line`, and `bar` plots.
 - **Trendline & Histogram Controls**: polynomial order, intercept anchor ($x_0, y_0$), fitted equations + $R^2$ read-only table with copy button, and histogram bin count, display mode (`Filled` / `Step`), and KDE overlay toggles.
 

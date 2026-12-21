@@ -259,6 +259,18 @@ class VMapViewer(
         self.btn_copy.clicked.connect(self._copy_figure_to_clipboard)
         toolbar_layout.addWidget(self.btn_copy)
 
+        # Export button
+        self.btn_export = QPushButton()
+        self.btn_export.setIcon(Icons.export())
+        self.btn_export.setIconSize(QSize(20, 20))
+        bind_tooltip(
+            self.btn_export,
+            "Export figure to image or vector file (PNG, SVG, PDF, TIFF, EPS)",
+        )
+        self.btn_export.setFixedSize(28, 28)
+        self.btn_export.clicked.connect(self._export_figure)
+        toolbar_layout.addWidget(self.btn_export)
+
         self.canvas_card = QFrame(canvas_frame)
         self.canvas_card.setObjectName("canvasCard")
         self.canvas_card.setFrameShape(QFrame.NoFrame)
@@ -283,6 +295,8 @@ class VMapViewer(
             self.btn_zoom.setIcon(Icons.zoom(color=icon_color))
         if hasattr(self, 'btn_copy'):
             self.btn_copy.setIcon(Icons.copy(color=icon_color))
+        if hasattr(self, 'btn_export'):
+            self.btn_export.setIcon(Icons.export(color=icon_color))
         if hasattr(self, 'btn_add_viewer'):
             self.btn_add_viewer.setIcon(Icons.plus(color=icon_color))
         if hasattr(self, 'btn_options'):

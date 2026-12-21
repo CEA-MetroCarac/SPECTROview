@@ -85,6 +85,8 @@ Fast, exact heatmap on the acquisition's own regular grid (raster/2D-map acquisi
 
 ```python
 graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude Map")
+# Optional bilinear interpolation smoothing (matches the Maps workspace):
+graphs.plot_2dmap(df, x="X", y="Y", z="ampli_Si", cmap="jet", title="Amplitude Map", smoothing=True)
 ```
 
 ### Wafer Maps

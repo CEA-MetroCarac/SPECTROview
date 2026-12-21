@@ -344,7 +344,7 @@ Das Kopieren von Stilen besitzt kein eigenes `Ctrl+C`-Kürzel mehr (`_on_copy_st
 
 ### **Plot-Stil & Fitting (`TabPlotStyles`)** { #plot-style-fitting-tabplotstyles }
 
-- **Plot Style Options**: Stilabhängige Kontrollkästchen (**Datenpunkte verbinden (Punktdiagramm)** (Join data points (point plot)), **Überlappende Punkte versetzen (Punktdiagramm)** (Dodge overlapping points (point plot)), **Überlappende Punkte versetzen (Streudiagramm)** (Dodge overlapping points (scatter plot)), **Statistik-Zusammenfassung anzeigen (Wafer-Plot)** (Show statistics summary (wafer plot))).
+- **Plot Style Options**: Stilabhängige Kontrollkästchen (**Datenpunkte verbinden (Punktdiagramm)** (Join data points (point plot)), **Überlappende Punkte versetzen (Punktdiagramm)** (Dodge overlapping points (point plot)), **Überlappende Punkte versetzen (Streudiagramm)** (Dodge overlapping points (scatter plot)), **Statistik-Zusammenfassung anzeigen (Wafer-Plot)** (Show statistics summary (wafer plot)), **Glättung aktivieren (2D-Karte)** (Enable smoothing (2D map)) — gestützt durch `MGraph.heatmap_smoothing`, setzt `interpolation='bilinear'` bzw. `'none'` in `SpatialPlotMixin._plot_2dmap()`).
 - **Error Bars (Unified)**: Sichtbarkeit, Typ (**95-%-KI** / **Std.-Abw.** (Std. Dev.) / **Std.-Fehler** (Std. Error) / **Keine** (None), stilabhängige Optionen) sowie Endkappenbreite für `point`-, `line`- und `bar`-Plots.
 - **Trendline & Histogram Controls**: Polynomgrad, Achsenabschnitt-Anker ($x_0, y_0$), schreibgeschützte Tabelle mit angepassten Gleichungen + $R^2$ samt Kopierschaltfläche sowie Schalter für Histogramm-Klassenanzahl, Darstellungsmodus (**Gefüllt** (Filled) / Step) und KDE-Überlagerung.
 

@@ -266,6 +266,7 @@ Diese Steuerelemente passen sich an den aktiven Plot-Typ an:
 | **Dodge overlapping points** | **Punkte** | Versetzt sich überlappende Farbgruppen horizontal, um Überdeckungen zu vermeiden. |
 | **Dodge overlapping points** | **Streudiagramm** | Versetzt sich überlappende Farbgruppen bei Streudiagrammen horizontal. |
 | **Show statistics summary** | **Wafer** | Blendet eine statistische Zusammenfassung (Mittelwert, Standardabweichung, Min, Max, Homogenität) auf der Wafer-Karte ein. |
+| **Glättung aktivieren (2D-Karte)** (Enable smoothing (2D map)) | `2Dmap` | Wendet eine bilineare Interpolationsglättung auf 2D-Heatmap-Diagramme an (analog zum Arbeitsbereich Karten). |
 | **Show error bars** | **Balken** | Zeigt Fehlerbalken am oberen Ende jedes Balkens an. |
 | **Error bar type** | **Punkte**, **Linie**, **Balken** | **Std.-Abw.** (Std. Dev.), **Std.-Fehler** (Std. Error), **95-%-KI** (95% CI) oder **Keine** (None) (verfügbare Optionen hängen vom Plot-Typ ab). |
 | **Cap size** | **Punkte**, **Linie**, **Balken** | Breite der horizontalen Endkappen der Fehlerbalken. |

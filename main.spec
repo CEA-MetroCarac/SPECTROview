@@ -188,6 +188,13 @@ hidden_imports = [
     "uvicorn.logging",
     "uvicorn.loops.auto",
     "uvicorn.protocols.http.auto",
+    "matplotlib.backends.backend_agg",
+    "matplotlib.backends.backend_qtagg",
+    "matplotlib.backends.backend_pdf",
+    "matplotlib.backends.backend_svg",
+    "matplotlib.backends.backend_ps",
+    "matplotlib.backends._backend_pdf_ps",
+    "matplotlib.backends.backend_pgf",
     "uvicorn.lifespan.on",
 ]
 if is_windows:
@@ -206,7 +213,11 @@ a = Analysis(
     + extra_datas,
     hiddenimports=hidden_imports,
     hookspath=[],
-    hooksconfig={},
+    hooksconfig={
+        "matplotlib": {
+            "backends": ["QtAgg", "Agg", "pdf", "svg", "ps", "pgf"],
+        },
+    },
     runtime_hooks=["packaging/macos/pyinstaller_runtime_hook.py"] if is_macos else [],
     excludes=[
         "PyQt5",

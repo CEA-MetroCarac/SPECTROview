@@ -183,3 +183,46 @@ def test_main_entrypoint_and_spec_imports_are_pyinstaller_traceable():
     assert unresolved == [], (
         f"Unresolved spectroview modules in main.spec: {unresolved}"
     )
+
+
+def test_main_spec_bundles_matplotlib_export_backends():
+    repo_root = Path(__file__).resolve().parents[2]
+    spec_text = (repo_root / "main.spec").read_text(encoding="utf-8")
+    spec_tree = ast.parse(spec_text, filename="main.spec")
+
+    hidden_imports: set[str] = set()
+    hooksconfig_backends: list[str] = []
+
+    for node in ast.walk(spec_tree):
+        if isinstance(node, ast.Assign):
+            is_hidden = any(
+                isinstance(t, ast.Name) and t.id == "hidden_imports"
+                for t in node.targets
+            )
+            if is_hidden and isinstance(node.value, ast.List):
+                for elt in node.value.elts:
+                    if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                        hidden_imports.add(elt.value)
+        elif isinstance(node, ast.Call):
+            for kw in node.keywords:
+                if kw.arg == "hooksconfig" and isinstance(kw.value, ast.Dict):
+                    cfg = ast.literal_eval(kw.value)
+                    hooksconfig_backends = cfg.get("matplotlib", {}).get("backends", [])
+
+    expected_modules = (
+        "matplotlib.backends.backend_agg",
+        "matplotlib.backends.backend_qtagg",
+        "matplotlib.backends.backend_pdf",
+        "matplotlib.backends.backend_svg",
+        "matplotlib.backends.backend_ps",
+        "matplotlib.backends._backend_pdf_ps",
+        "matplotlib.backends.backend_pgf",
+    )
+    for mod in expected_modules:
+        assert mod in hidden_imports, f"Missing {mod} in main.spec hidden_imports"
+        assert importlib.util.find_spec(mod) is not None, f"Unresolved module: {mod}"
+
+    for backend in ("QtAgg", "Agg", "pdf", "svg", "ps", "pgf"):
+        assert backend in hooksconfig_backends, (
+            f"Missing {backend!r} in main.spec hooksconfig['matplotlib']['backends']"
+        )

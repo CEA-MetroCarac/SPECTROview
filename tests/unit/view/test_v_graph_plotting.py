@@ -168,6 +168,34 @@ class TestPlotStyleCoverage:
         vg.plot(unique_xy_df)
         assert len(vg.ax.collections) > 0 or len(vg.ax.images) > 0
 
+    def test_2dmap_smoothing_toggle_and_api(self, vg):
+        import matplotlib.pyplot as plt
+        from spectroview.api import graphs as api_graphs
+
+        df = pd.DataFrame({
+            "X": [0.0, 1.0, 0.0, 1.0],
+            "Y": [0.0, 0.0, 1.0, 1.0],
+            "Z": [1.0, 2.0, 3.0, 4.0],
+        })
+        _configure(vg, x="X", y=["Y"], z="Z", plot_style="2Dmap")
+        assert vg.heatmap_smoothing is False
+        vg.plot(df)
+        assert vg.ax.images[0].get_interpolation() == "none"
+
+        vg.heatmap_smoothing = True
+        vg.plot(df)
+        assert vg.ax.images[0].get_interpolation() == "bilinear"
+
+        fig, ax = plt.subplots()
+        try:
+            api_graphs.plot_2dmap(df, "X", "Y", "Z", ax=ax, smoothing=False)
+            assert ax.images[0].get_interpolation() == "none"
+            ax.clear()
+            api_graphs.plot_2dmap(df, "X", "Y", "Z", ax=ax, smoothing=True)
+            assert ax.images[0].get_interpolation() == "bilinear"
+        finally:
+            plt.close(fig)
+
     def test_unsupported_style_shows_alert_without_hanging(self, vg, excel_df, monkeypatch):
         from PySide6.QtWidgets import QMessageBox
         monkeypatch.setattr(QMessageBox, "exec_", lambda self: 0)

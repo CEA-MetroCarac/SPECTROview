@@ -25,6 +25,7 @@ Sie können über `MapList` bequem zwischen geladenen 2D-Karten wechseln, mit `C
 - Über die Navigationsschaltflächen der Symbolleiste (**Home / Rescale**, **Pan / Drag** und **Zoom**) können Sie mit einheitlichen SPECTROview-Vektorsymbolen interaktiv durch Kartenbereiche navigieren, diese verschieben und vergrößern.
 - Es lassen sich mehrere `MapViewer`-Instanzen parallel öffnen, um verschiedene angepasste Parameter direkt miteinander zu vergleichen.
 - Das Optionsmenü (`…`) enthält ein Auswahlfeld **Farbskala** (Color scale), mit dem sich die Heatmap-Normierung zwischen **Linear** und **Log** umschalten lässt. Eine logarithmische Skalierung empfiehlt sich, wenn die Werte mehrere Größenordnungen umspannen; liegen nicht ausschließlich positive Werte vor, schaltet die Anzeige automatisch auf eine lineare Skala zurück.
+- Die Schaltfläche **Exportieren** (Export) neben **Kopieren** speichert die dargestellte Karte direkt als **PNG**, **SVG**, **PDF**, **TIFF** oder **EPS** mit konfigurierbarem DPI-Wert, transparentem Hintergrund und hellem/dunklem Theme.
 
 <div align="center">
   <img src="../user_manual_images/Spectra_Maps/mapviewer_sliders.gif" alt="Schieberegler im MapViewer" width="600"><br>
@@ -241,6 +242,7 @@ Jedes Unterpanel verfügt über eigene Bedienelemente:
 - **1D-Kurvennormierung** *(1D-Karten & 1D-Liniendiagramme)*: Aktivieren Sie in jedem RGB-Unterpanel die Normierungsschaltfläche neben dem Parameter-Auswahlfeld (mit optionalen Grenzen `Xmin` und `Xmax`), um jede angezeigte 1D-Kurve visuell unabhängig auf `1.0` bezüglich ihres globalen Maximums oder innerhalb von `[Xmin, Xmax]` zu normieren, ohne die zugrunde liegenden Daten zu verändern — ideal für den Formvergleich von Profilen zwischen Karten unterschiedlicher Signalamplitude.
 - **Farbpalette** *(2D-Heatmaps im Arbeitsbereich Karten)*: Wählen Sie eine beliebige Standard-Farbpalette (z. B. `viridis`, `plasma`, `inferno`, `jet`, `turbo`, `coolwarm`, `cividis`, `magma`, `Reds`, `Blues`, `Greens`). Im **Arbeitsbereich Spektren** erhält jede 1D-Verlaufskurve automatisch die Farbe ihres zugehörigen Bereichswählers (Rot, Blau oder Grün).
 - **Kopieren**: Kopiert die Abbildung des Unterpanels in der eingestellten **Kopierte Abbildungsgröße** (Copied figure size) und mit der Einstellung **Kopiertes Abbildungs-Theme** (Copied figure theme) in die Zwischenablage (unabhängig von der aktuellen Fenstergröße von SPECTROview). Halten Sie **`Ctrl` + Klick** (bzw. **`Cmd` + Klick** unter macOS) gedrückt, um stattdessen den zugrunde liegenden numerischen Datensatz dieses Plots als tabulatorgetrennte Spalten (`1D`-Verlaufsreihen, einzelne oder mehrere `1D`-Profiltabellen bzw. `2D`-Kartenpunkte `(X, Y, Value)`) in die Zwischenablage zu kopieren.
+- **Exportieren**: Speichert die Abbildung des Unterpanels direkt als **PNG**, **SVG**, **PDF**, **TIFF** oder **EPS** mit konfigurierbarem DPI-Wert, transparentem Hintergrund und hellem/dunklem Theme.
 - **Bereichs- / Statusanzeige**: Zeigt das aktuelle Intervall $[x_{min}, x_{max}]$ oder den aktuellen Fit-Status an.
 
 ##### **Ansichtsoptionen der Live-Karten & Legendenanpassung** { #live-maps-view-options-legend-customization }

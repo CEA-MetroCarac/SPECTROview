@@ -900,14 +900,15 @@ class VFitModelBuilder(QWidget):
 
     def _apply_initial_icons(self):
         """Set default vector icons with dynamic paint-time theme coloring."""
+        tok = current_tokens()
         self.btn_xcorrect.setIcon(Icons.check())
         self.btn_undo_corr.setIcon(Icons.undo())
         self.btn_extract.setIcon(Icons.cut())
-        self.btn_base_delete.setIcon(Icons.trash())
+        self.btn_base_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_base_copy.setIcon(Icons.copy())
         self.btn_base_paste.setIcon(Icons.paste())
         self.btn_base_subtract.setIcon(Icons.check())
-        self.btn_peak_delete.setIcon(Icons.trash())
+        self.btn_peak_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_peak_copy.setIcon(Icons.copy())
         self.btn_peak_paste.setIcon(Icons.paste())
         self.btn_peak_settings.setIcon(Icons.settings())
@@ -929,12 +930,12 @@ class VFitModelBuilder(QWidget):
         # Spectral range
         self.btn_extract.setIcon(Icons.cut(color=icon_color))
         # Baseline buttons
-        self.btn_base_delete.setIcon(Icons.trash(color=icon_color))
+        self.btn_base_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_base_copy.setIcon(Icons.copy(color=icon_color))
         self.btn_base_paste.setIcon(Icons.paste(color=icon_color))
         self.btn_base_subtract.setIcon(Icons.check(color=icon_color))
         # Peak buttons
-        self.btn_peak_delete.setIcon(Icons.trash(color=icon_color))
+        self.btn_peak_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_peak_copy.setIcon(Icons.copy(color=icon_color))
         self.btn_peak_paste.setIcon(Icons.paste(color=icon_color))
         self.btn_peak_settings.setIcon(Icons.settings(color=icon_color))

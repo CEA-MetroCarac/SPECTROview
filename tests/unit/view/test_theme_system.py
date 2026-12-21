@@ -652,3 +652,72 @@ def test_default_theme_is_modern_gray():
         ThemeManager._instance = prev_instance
 
 
+def test_delete_button_icons_use_theme_error_color(qapp, qtbot, _isolate_qsettings):
+    """Baseline, Peaks, and Maps list delete icons use tok.error while neighbors stay neutral."""
+    from PySide6.QtGui import QColor
+    from spectroview.view.components.lists.v_map_list import VMapsList
+    from spectroview.view.components.lower_tabs import VFitModelBuilder
+
+    def _peak_alpha_color(button) -> QColor:
+        img = button.icon().pixmap(QSize(24, 24)).toImage()
+        best_alpha = -1
+        best_color = QColor()
+        for x in range(img.width()):
+            for y in range(img.height()):
+                c = img.pixelColor(x, y)
+                if c.alpha() > best_alpha:
+                    best_alpha = c.alpha()
+                    best_color = c
+        assert best_alpha >= 180
+        return best_color
+
+    def _assert_matches(actual: QColor, expected: QColor, label: str, tol: int = 10):
+        assert abs(actual.red() - expected.red()) <= tol, f"{label} R: {actual.name()} != {expected.name()}"
+        assert abs(actual.green() - expected.green()) <= tol, f"{label} G: {actual.name()} != {expected.name()}"
+        assert abs(actual.blue() - expected.blue()) <= tol, f"{label} B: {actual.name()} != {expected.name()}"
+
+    mgr = ThemeManager(MSettings())
+    mgr.apply("gray")
+
+    fmb = VFitModelBuilder()
+    ml = VMapsList()
+    qtbot.addWidget(fmb)
+    qtbot.addWidget(ml)
+
+    delete_buttons = [
+        ("btn_base_delete", fmb.btn_base_delete),
+        ("btn_peak_delete", fmb.btn_peak_delete),
+        ("VMapsList.btn_delete", ml.btn_delete),
+    ]
+    neutral_buttons = [
+        ("btn_base_copy", fmb.btn_base_copy),
+        ("btn_peak_copy", fmb.btn_peak_copy),
+        ("VMapsList.btn_save", ml.btn_save),
+    ]
+
+    # Verify initial construction under "gray"
+    expected_err = QColor(GRAY_TOKENS.error)
+    expected_fg = QColor(GRAY_TOKENS.text_primary)
+    for label, btn in delete_buttons:
+        _assert_matches(_peak_alpha_color(btn), expected_err, f"initial gray {label}")
+    for label, btn in neutral_buttons:
+        _assert_matches(_peak_alpha_color(btn), expected_fg, f"initial gray {label}")
+
+    # Verify updates across dark, gray, and light theme switches
+    for theme_name, tokens in (
+        ("dark", DARK_TOKENS),
+        ("gray", GRAY_TOKENS),
+        ("light", LIGHT_TOKENS),
+    ):
+        mgr.apply(theme_name)
+        fmb.apply_theme(theme_name)
+        ml.apply_theme(theme_name)
+
+        expected_err = QColor(tokens.error)
+        expected_fg = QColor(tokens.text_primary)
+        for label, btn in delete_buttons:
+            _assert_matches(_peak_alpha_color(btn), expected_err, f"{theme_name} {label}")
+        for label, btn in neutral_buttons:
+            _assert_matches(_peak_alpha_color(btn), expected_fg, f"{theme_name} {label}")
+
+

@@ -227,7 +227,7 @@ class VMapsList(QWidget):
         self.btn_view.clicked.connect(self.view_map_requested.emit)
         
         self.btn_delete = QPushButton()
-        self.btn_delete.setIcon(Icons.trash())
+        self.btn_delete.setIcon(Icons.trash(color=current_tokens().error))
         bind_tooltip(self.btn_delete, "Delete selected map")
         self.btn_delete.setFixedSize(32, 32)
         self.btn_delete.clicked.connect(self.delete_map_requested.emit)
@@ -429,7 +429,7 @@ class VMapsList(QWidget):
 
         # Map action buttons
         self.btn_view.setIcon(Icons.search(color=icon_color))
-        self.btn_delete.setIcon(Icons.trash(color=icon_color))
+        self.btn_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_save.setIcon(Icons.save(color=icon_color))
 
         # Spectra action buttons

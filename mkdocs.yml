@@ -67,6 +67,7 @@ nav:
     - Settings: user_manual/settings.md
     - Save & Load: user_manual/save_load.md
     - Shortcuts & Tips: user_manual/shortcuts.md
+  - Data Visualization: data_visualization.md
   - AI Agent: user_manual/ai_agent.md
   - Developer Guide:
     - Architecture: developer/index.md
@@ -160,6 +161,7 @@ plugins:
             Settings: Paramètres
             Save & Load: Sauvegarde et chargement
             Shortcuts & Tips: Raccourcis et astuces
+            Data Visualization: Visualisation de données
             AI Agent: Agent IA
             Developer Guide: Guide développeur
             Architecture: Architecture
@@ -194,6 +196,7 @@ plugins:
             Settings: Einstellungen
             Save & Load: Speichern & Laden
             Shortcuts & Tips: Tastenkürzel & Tipps
+            Data Visualization: Datenvisualisierung
             AI Agent: KI-Agent
             Developer Guide: Entwicklerhandbuch
             Architecture: Architektur
@@ -228,6 +231,7 @@ plugins:
             Settings: Настройки
             Save & Load: Сохранение и загрузка
             Shortcuts & Tips: Горячие клавиши и советы
+            Data Visualization: Визуализация данных
             AI Agent: ИИ-агент
             Developer Guide: Руководство разработчика
             Architecture: Архитектура
@@ -262,6 +266,7 @@ plugins:
             Settings: 设置
             Save & Load: 保存与加载
             Shortcuts & Tips: 快捷键与技巧
+            Data Visualization: 数据可视化
             AI Agent: AI 智能体
             Developer Guide: 开发者指南
             Architecture: 架构
@@ -293,4 +298,5 @@ extra_css:
 
 extra_javascript:
   - javascripts/mathjax.js
+  - javascripts/lightbox.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js

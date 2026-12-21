@@ -138,7 +138,7 @@ def test_all_nav_pages_have_localized_files(locale: str):
     cfg = _load_mkdocs_config()
     entries = _iter_nav_entries(cfg["nav"])
     md_paths = [path for _, path in entries if path is not None]
-    assert len(md_paths) == 31
+    assert len(md_paths) == 32
 
     missing: list[str] = []
     empty: list[str] = []
@@ -448,7 +448,7 @@ def test_mkdocs_strict_build_links_images_anchors_and_switcher(tmp_path):
     for prefix in ("fr/", "de/", "ru/", "zh/", "user_manual/"):
         assert any(loc.startswith(prefix) for loc in locations), f"No search docs under {prefix}"
 
-    # Verify all 31 nav pages are built for all 5 languages
+    # Verify all 32 nav pages are built for all 5 languages
     cfg = _load_mkdocs_config()
     for _, rel_md in _iter_nav_entries(cfg["nav"]):
         if rel_md is None:
@@ -519,6 +519,7 @@ def test_mkdocs_strict_build_links_images_anchors_and_switcher(tmp_path):
     expected_labels = set(locale_to_label.values())
     sample_pages = [
         "index.html",
+        "data_visualization/index.html",
         "user_manual/graphs/index.html",
         "api/spectra/index.html",
         "developer/vbf_engine/index.html",
@@ -538,3 +539,23 @@ def test_mkdocs_strict_build_links_images_anchors_and_switcher(tmp_path):
                 resolved_target = _resolve_site_target(site_dir, src_file, alt_map[dst_label])
                 assert resolved_target is not None
                 assert resolved_target[0].resolve() == locale_files[dst_loc]
+
+
+def test_data_visualization_page_covers_all_plot_styles_and_lightbox():
+    from spectroview import PLOT_STYLES
+
+    en_page = DOCS_DIR / "data_visualization.md"
+    assert en_page.is_file(), "Missing docs/data_visualization.md"
+    content = en_page.read_text(encoding="utf-8")
+
+    missing_styles = [
+        style for style in PLOT_STYLES
+        if f'<span class="viz-badge">{style}</span>' not in content
+    ]
+    assert not missing_styles, f"Plot styles missing from showcase gallery: {missing_styles}"
+
+    lightbox_js = DOCS_DIR / "javascripts" / "lightbox.js"
+    assert lightbox_js.is_file(), "Missing docs/javascripts/lightbox.js"
+
+    cfg = _load_mkdocs_config()
+    assert "javascripts/lightbox.js" in cfg.get("extra_javascript", [])

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Callable, Optional
 
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
@@ -29,6 +29,7 @@ from spectroview.i18n import (
     set_combo_by_data_or_text,
     tr,
 )
+from spectroview.model.graphs.graph_style import apply_style_dict
 from spectroview.model.graphs.style_presets import STYLE_PRESET_NAMES, get_style_preset
 from spectroview.view.components.customize_graph.common import (
     create_scrollable_container,
@@ -58,8 +59,13 @@ class TabGeneral(QWidget):
     def __init__(self, graph_widget: QWidget, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.graph_widget = graph_widget
+        self._preset_applier: Optional[Callable[[str], None]] = None
         self._setup_ui()
         self.load_settings()
+
+    def set_preset_applier(self, applier: Optional[Callable[[str], None]]) -> None:
+        """Register a parent-dialog callback that applies a preset and syncs all tabs."""
+        self._preset_applier = applier
 
     def switch_graph(self, graph_widget: QWidget) -> None:
         """Switch to a new graph widget and reload settings."""
@@ -127,6 +133,7 @@ class TabGeneral(QWidget):
         bind_combo_items(self._combo_style_preset, preset_items)
         self._combo_style_preset.setMinimumWidth(160)
         bind_tooltip(self._combo_style_preset, "Choose a built-in scientific style preset and click Apply Preset.")
+        self._combo_style_preset.currentIndexChanged.connect(self._on_preset_combo_changed)
         preset_row.addWidget(self._combo_style_preset)
         self._btn_apply_preset = QPushButton()
         bind_text(self._btn_apply_preset, "Apply Preset")
@@ -360,19 +367,26 @@ class TabGeneral(QWidget):
             self._btn_facecolor.setText(tr("Theme"))
             self._btn_facecolor.setStyleSheet("")
 
+    def _on_preset_combo_changed(self, _index: int) -> None:
+        self._apply_selected_preset()
+
     def _on_apply_preset_clicked(self) -> None:
+        self._apply_selected_preset()
+
+    def _apply_selected_preset(self) -> None:
         preset_name = combo_data_or_text(self._combo_style_preset)
         if not preset_name:
+            return
+        if self._preset_applier is not None:
+            self._preset_applier(preset_name)
             return
         try:
             preset = get_style_preset(preset_name)
         except KeyError:
             return
         gw = self.graph_widget
-        for key, value in preset.items():
-            setattr(gw, key, value)
-        gw.legend_properties = []
-        self.load_settings()
+        apply_style_dict(gw, preset)
+        self.load_settings(preserve_preset=preset_name)
         if getattr(gw, "df", None) is not None:
             gw.plot(gw.df)
 
@@ -381,9 +395,14 @@ class TabGeneral(QWidget):
         if hasattr(self, "_lbl_sort_by"):
             self._lbl_sort_by.setVisible(checked)
 
-    def load_settings(self) -> None:
+    def load_settings(self, preserve_preset: Optional[str] = None) -> None:
         """Load settings from current graph widget into controls."""
         gw = self.graph_widget
+        self._combo_style_preset.blockSignals(True)
+        try:
+            set_combo_by_data_or_text(self._combo_style_preset, preserve_preset or "")
+        finally:
+            self._combo_style_preset.blockSignals(False)
         theme_val = getattr(gw, "figure_theme", "light")
         set_combo_by_data_or_text(
             self._combo_figure_theme,

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QColorDialog,
     QComboBox,
     QDoubleSpinBox,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -306,9 +307,11 @@ class TabLegendSeries(QWidget):
         series_box_layout.setContentsMargins(8, 8, 8, 8)
         series_box_layout.setSpacing(6)
 
-        self.legend_layout = QHBoxLayout()
+        self.legend_layout = QGridLayout()
         self.legend_layout.setContentsMargins(0, 0, 0, 0)
-        self.legend_layout.setSpacing(12)
+        self.legend_layout.setHorizontalSpacing(12)
+        self.legend_layout.setVerticalSpacing(6)
+        self.legend_layout.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         series_box_layout.addLayout(self.legend_layout)
         layout.addWidget(self.grp_series)
 
@@ -390,171 +393,137 @@ class TabLegendSeries(QWidget):
                         sub.widget().deleteLater()
             if item.widget():
                 item.widget().deleteLater()
+        for col in range(self.legend_layout.columnCount()):
+            self.legend_layout.setColumnStretch(col, 0)
 
         if not legend_properties:
             lbl_empty = QLabel(tr("No legend series available for this plot."))
             lbl_empty.setStyleSheet(f"color: {current_tokens().text_muted}; font-style: italic;")
-            self.legend_layout.addWidget(lbl_empty)
+            self.legend_layout.addWidget(lbl_empty, 0, 0, Qt.AlignLeft | Qt.AlignVCenter)
+            self.legend_layout.setColumnStretch(1, 1)
         else:
             self._build_legend_widgets(legend_properties)
 
     def _build_legend_widgets(self, legend_properties: list[dict]) -> None:
-        label_layout = QVBoxLayout()
-        label_layout.setContentsMargins(0, 0, 0, 0)
-        label_layout.setSpacing(6)
-
-        marker_layout = QVBoxLayout()
-        marker_layout.setContentsMargins(0, 0, 0, 0)
-        marker_layout.setSpacing(6)
-
-        color_layout = QVBoxLayout()
-        color_layout.setContentsMargins(0, 0, 0, 0)
-        color_layout.setSpacing(6)
-
-        alpha_layout = QVBoxLayout()
-        alpha_layout.setContentsMargins(0, 0, 0, 0)
-        alpha_layout.setSpacing(6)
-
         spec = PLOT_REGISTRY.get(self.graph_widget.plot_style)
         show_lw = (
             bool(spec and spec.supports_lines)
             or (self.graph_widget.plot_style == "point" and getattr(self.graph_widget, "join_for_point_plot", False))
         )
         show_ls_col = show_lw and self.graph_widget.plot_style != "trendline"
-        linewidth_layout = QVBoxLayout() if show_lw else None
-        if linewidth_layout:
-            linewidth_layout.setContentsMargins(0, 0, 0, 0)
-            linewidth_layout.setSpacing(6)
-
         show_marker_col = (
             self.graph_widget.plot_style in _MARKER_STYLES
             and not self.cb_unify_marker_style.isChecked()
         )
-        marker_size_layout = QVBoxLayout() if show_marker_col else None
-        if marker_size_layout:
-            marker_size_layout.setContentsMargins(0, 0, 0, 0)
-            marker_size_layout.setSpacing(6)
 
-        edge_color_layout = QVBoxLayout() if show_marker_col else None
-        if edge_color_layout:
-            edge_color_layout.setContentsMargins(0, 0, 0, 0)
-            edge_color_layout.setSpacing(6)
-
-        linestyle_layout = QVBoxLayout() if show_ls_col else None
-        if linestyle_layout:
-            linestyle_layout.setContentsMargins(0, 0, 0, 0)
-            linestyle_layout.setSpacing(6)
-
-        # Headers
-        headers = [("Label", label_layout, "Display label for this series in the legend.")]
+        # Ordered active columns: (key, header_text, tooltip)
+        columns: list[tuple[str, str, str]] = [
+            ("label", "Label", "Display label for this series in the legend."),
+        ]
         if self.graph_widget.plot_style == "point":
-            headers.append(("Marker", marker_layout, "Marker shape symbol for this series."))
-        headers.append(("Color", color_layout, "Line / marker color for this series."))
+            columns.append(("marker", "Marker", "Marker shape symbol for this series."))
+        columns.append(("color", "Color", "Line / marker color for this series."))
         if show_lw:
-            headers.append(("Line width", linewidth_layout, "Line stroke width in points. Blank uses default (1.5)."))
-        headers.append(("Alpha", alpha_layout, "Series opacity (0.0 = transparent, 1.0 = solid). Blank uses 1.0."))
+            columns.append(("linewidth", "Line width", "Line stroke width in points. Blank uses default (1.5)."))
+        columns.append(("alpha", "Alpha", "Series opacity (0.0 = transparent, 1.0 = solid). Blank uses 1.0."))
         if show_marker_col:
-            headers.append(("Size", marker_size_layout, "Individual marker size in points². Blank uses global size."))
-            headers.append(("Edge Color", edge_color_layout, "Individual marker edge border color."))
+            columns.append(("marker_size", "Size", "Individual marker size in points². Blank uses global size."))
+            columns.append(("edge_color", "Edge Color", "Individual marker edge border color."))
         if show_ls_col:
-            headers.append(("Line style", linestyle_layout, "Line dash pattern for this series."))
+            columns.append(("linestyle", "Line style", "Line dash pattern for this series."))
 
-        for header_text, h_layout, h_tip in headers:
+        # Row 0: Headers
+        for col_idx, (_key, header_text, h_tip) in enumerate(columns):
             lbl = QLabel(f"<b>{tr(header_text)}</b>")
             lbl.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             lbl.setToolTip(tr(h_tip))
-            h_layout.addWidget(lbl)
+            self.legend_layout.addWidget(lbl, 0, col_idx, Qt.AlignLeft | Qt.AlignVCenter)
 
+        base_colors = list(dict.fromkeys(DEFAULT_COLORS))
+        base_colors_lower = {c.lower() for c in base_colors}
+
+        # Rows 1..N: Series controls aligned per grid row across all columns
         for idx, prop in enumerate(legend_properties):
-            # Label
-            label = QLineEdit(prop.get("label", ""))
-            label.setFixedWidth(120)
-            label.setToolTip(tr("Series #{num} display label", num=idx + 1))
-            label.textChanged.connect(lambda text, i=idx: self._update_legend_property(i, "label", text))
-            label_layout.addWidget(label)
+            grid_row = idx + 1
+            for col_idx, (col_key, _header_text, _h_tip) in enumerate(columns):
+                if col_key == "label":
+                    w = QLineEdit(prop.get("label", ""))
+                    w.setFixedWidth(120)
+                    w.setToolTip(tr("Series #{num} display label", num=idx + 1))
+                    w.textChanged.connect(lambda text, i=idx: self._update_legend_property(i, "label", text))
+                elif col_key == "marker":
+                    w = QComboBox()
+                    w.setFixedWidth(55)
+                    w.addItems(MARKERS)
+                    w.setCurrentText(prop.get("marker", "o"))
+                    w.setToolTip(tr("Series #{num} marker shape", num=idx + 1))
+                    w.currentTextChanged.connect(lambda text, i=idx: self._update_legend_property(i, "marker", text))
+                elif col_key == "color":
+                    w = QComboBox()
+                    w.setFixedWidth(90)
+                    w.setItemDelegate(ColorDelegate(w))
+                    prop_color = prop.get("color", "#1f77b4")
+                    color_options = list(base_colors)
+                    if prop_color and isinstance(prop_color, str) and prop_color.lower() not in base_colors_lower:
+                        color_options.insert(0, prop_color)
+                    for color_code in color_options:
+                        w.addItem(color_code)
+                        item = w.model().item(w.count() - 1)
+                        qc = QColor(color_code)
+                        if qc.isValid():
+                            item.setBackground(qc)
+                    w.setCurrentText(prop_color)
+                    w.setToolTip(tr("Series #{num} line/marker color", num=idx + 1))
+                    w.currentIndexChanged.connect(lambda *_a, cb=w: self._update_combobox_color(cb))
+                    w.currentTextChanged.connect(lambda text, i=idx: self._update_legend_property(i, "color", text))
+                    self._update_combobox_color(w)
+                elif col_key == "linewidth":
+                    w = self._make_optional_spinbox(minimum=0.0, maximum=20.0, decimals=2, step=0.5, start_value=1.5)
+                    w.setFixedWidth(65)
+                    w.setValue(prop.get("linewidth", self._UNSET))
+                    w.set_placeholder_value(1.5)
+                    w.setToolTip(tr("Series #{num} line stroke width", num=idx + 1))
+                    w.valueChanged.connect(lambda v, i=idx: self._update_legend_property_numeric(i, "linewidth", v))
+                elif col_key == "alpha":
+                    w = self._make_optional_spinbox(minimum=0.0, maximum=1.0, decimals=2, step=0.1, start_value=1.0)
+                    w.setFixedWidth(65)
+                    w.setValue(prop.get("alpha", self._UNSET))
+                    w.set_placeholder_value(1.0)
+                    w.setToolTip(tr("Series #{num} opacity (0.0 - 1.0)", num=idx + 1))
+                    w.valueChanged.connect(lambda v, i=idx: self._update_legend_property_numeric(i, "alpha", v))
+                elif col_key == "marker_size":
+                    def_size = getattr(self.graph_widget, "scatter_size", 70)
+                    w = self._make_optional_spinbox(is_int=True, minimum=1, maximum=500, step=10, start_value=def_size)
+                    w.setFixedWidth(65)
+                    w.setValue(int(prop.get("marker_size", self._UNSET)))
+                    w.set_placeholder_value(def_size)
+                    w.setToolTip(tr("Series #{num} marker size override", num=idx + 1))
+                    w.valueChanged.connect(lambda v, i=idx: self._update_legend_property_numeric(i, "marker_size", v))
+                elif col_key == "edge_color":
+                    w = QPushButton()
+                    w.setFixedWidth(75)
+                    edge_val = prop.get("edge_color")
+                    self._set_color_button(w, edge_val or getattr(self.graph_widget, "scatter_edgecolor", "black"))
+                    w.setToolTip(tr("Series #{num} marker edge color override", num=idx + 1))
+                    w.clicked.connect(lambda *_a, i=idx, btn=w: self._pick_series_edge_color(i, btn))
+                elif col_key == "linestyle":
+                    w = QComboBox()
+                    w.setFixedWidth(68)
+                    bind_combo_items(
+                        w,
+                        [("Auto", ""), ("-", "-"), ("--", "--"), (":", ":"), ("-.", "-."), ("none", "none")],
+                    )
+                    set_combo_by_data_or_text(w, prop.get("linestyle") or "")
+                    w.currentIndexChanged.connect(
+                        lambda *_a, i=idx, cb=w: self._update_legend_property_optional(i, "linestyle", combo_data_or_text(cb))
+                    )
+                else:
+                    continue
 
-            # Marker (point plot)
-            if self.graph_widget.plot_style == "point":
-                marker = QComboBox()
-                marker.setFixedWidth(55)
-                marker.addItems(MARKERS)
-                marker.setCurrentText(prop.get("marker", "o"))
-                marker.setToolTip(tr("Series #{num} marker shape", num=idx + 1))
-                marker.currentTextChanged.connect(lambda text, i=idx: self._update_legend_property(i, "marker", text))
-                marker_layout.addWidget(marker)
-
-            # Color
-            color = QComboBox()
-            color.setFixedWidth(90)
-            color.setItemDelegate(ColorDelegate(color))
-            for color_code in list(dict.fromkeys(DEFAULT_COLORS)):
-                color.addItem(color_code)
-                item = color.model().item(color.count() - 1)
-                item.setBackground(QColor(color_code))
-            color.setCurrentText(prop.get("color", "#1f77b4"))
-            color.setToolTip(tr("Series #{num} line/marker color", num=idx + 1))
-            color.currentIndexChanged.connect(lambda *_a, cb=color: self._update_combobox_color(cb))
-            color.currentTextChanged.connect(lambda text, i=idx: self._update_legend_property(i, "color", text))
-            color_layout.addWidget(color)
-            self._update_combobox_color(color)
-
-            # Linewidth
-            if show_lw:
-                lw_spin = self._make_optional_spinbox(minimum=0.0, maximum=20.0, decimals=2, step=0.5, start_value=1.5)
-                lw_spin.setFixedWidth(65)
-                lw_spin.setValue(prop.get("linewidth", self._UNSET))
-                lw_spin.set_placeholder_value(1.5)
-                lw_spin.setToolTip(tr("Series #{num} line stroke width", num=idx + 1))
-                lw_spin.valueChanged.connect(lambda v, i=idx: self._update_legend_property_numeric(i, "linewidth", v))
-                linewidth_layout.addWidget(lw_spin)
-
-            # Alpha
-            alpha_spin = self._make_optional_spinbox(minimum=0.0, maximum=1.0, decimals=2, step=0.1, start_value=1.0)
-            alpha_spin.setFixedWidth(65)
-            alpha_spin.setValue(prop.get("alpha", self._UNSET))
-            alpha_spin.set_placeholder_value(1.0)
-            alpha_spin.setToolTip(tr("Series #{num} opacity (0.0 - 1.0)", num=idx + 1))
-            alpha_spin.valueChanged.connect(lambda v, i=idx: self._update_legend_property_numeric(i, "alpha", v))
-            alpha_layout.addWidget(alpha_spin)
-
-            # Marker size & Edge color
-            if show_marker_col:
-                def_size = getattr(self.graph_widget, "scatter_size", 70)
-                ms_spin = self._make_optional_spinbox(is_int=True, minimum=1, maximum=500, step=10, start_value=def_size)
-                ms_spin.setFixedWidth(65)
-                ms_spin.setValue(int(prop.get("marker_size", self._UNSET)))
-                ms_spin.set_placeholder_value(def_size)
-                ms_spin.setToolTip(tr("Series #{num} marker size override", num=idx + 1))
-                ms_spin.valueChanged.connect(lambda v, i=idx: self._update_legend_property_numeric(i, "marker_size", v))
-                marker_size_layout.addWidget(ms_spin)
-
-                edge_btn = QPushButton()
-                edge_btn.setFixedWidth(75)
-                edge_val = prop.get("edge_color")
-                self._set_color_button(edge_btn, edge_val or getattr(self.graph_widget, "scatter_edgecolor", "black"))
-                edge_btn.setToolTip(tr("Series #{num} marker edge color override", num=idx + 1))
-                edge_btn.clicked.connect(lambda *_a, i=idx, btn=edge_btn: self._pick_series_edge_color(i, btn))
-                edge_color_layout.addWidget(edge_btn)
-
-            if show_ls_col:
-                ls_combo = QComboBox()
-                ls_combo.setFixedWidth(68)
-                bind_combo_items(
-                    ls_combo,
-                    [("Auto", ""), ("-", "-"), ("--", "--"), (":", ":"), ("-.", "-."), ("none", "none")],
-                )
-                set_combo_by_data_or_text(ls_combo, prop.get("linestyle") or "")
-                ls_combo.currentIndexChanged.connect(
-                    lambda *_a, i=idx, cb=ls_combo: self._update_legend_property_optional(i, "linestyle", combo_data_or_text(cb))
-                )
-                linestyle_layout.addWidget(ls_combo)
-
-        for _name, l, _tip in headers:
-            l.addStretch()
-            self.legend_layout.addLayout(l)
+                self.legend_layout.addWidget(w, grid_row, col_idx, Qt.AlignLeft | Qt.AlignVCenter)
 
         # Trailing stretch anchors all columns to the left without horizontal void
-        self.legend_layout.addStretch(1)
+        self.legend_layout.setColumnStretch(len(columns), 1)
 
     def load_settings(self) -> None:
         """Load legend and series settings from graph widget into controls."""

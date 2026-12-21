@@ -23,7 +23,8 @@ from PySide6.QtWidgets import (
 )
 
 from spectroview.i18n import bind_placeholder, bind_text, on_language_changed, tr
-from spectroview.model.graphs.graph_style import can_restyle_without_replot
+from spectroview.model.graphs.graph_style import apply_style_dict, can_restyle_without_replot
+from spectroview.model.graphs.style_presets import get_style_preset
 from spectroview.view.components.customize_graph.common import NavItemDelegate
 from spectroview.view.components.customize_graph.customize_annotation_dialogs import (
     ColorDelegate,
@@ -192,6 +193,8 @@ class CustomizeGraphDialog(QDialog):
         super().__init__(parent)
         self.graph_widget = graph_widget
         self.graph_id = graph_id
+        self._suppress_preview: bool = False
+        self._wired_preview_ids: set[int] = set()
 
         self.setWindowTitle(tr("Customize Graph #{graph_id}", graph_id=graph_id))
         self.setModal(False)
@@ -311,6 +314,7 @@ class CustomizeGraphDialog(QDialog):
 
         # -- Initialize Tab Pages --------------------------------------------
         self.tab_general = TabGeneral(self.graph_widget, self)
+        self.tab_general.set_preset_applier(self.apply_style_preset)
         self.tab_axes_limits = TabAxesLimits(self.graph_widget, self)
         self.tab_ticks_spines = TabTicksSpines(self.graph_widget, self)
         self.tab_secondary_inset = TabSecondaryInset(self.graph_widget, self)
@@ -371,11 +375,11 @@ class CustomizeGraphDialog(QDialog):
     # Live Preview & Debouncing
     # ──────────────────────────────────────────────
     def _wire_live_preview(self) -> None:
-        seen = set()
+        preset_combo = getattr(getattr(self, "tab_general", None), "_combo_style_preset", None)
         for w in self.findChildren(QWidget):
-            if id(w) in seen:
+            if w is preset_combo or id(w) in self._wired_preview_ids:
                 continue
-            seen.add(id(w))
+            self._wired_preview_ids.add(id(w))
             for signal_name in self._LIVE_PREVIEW_SIGNALS:
                 sig = getattr(w, signal_name, None)
                 if sig is not None and hasattr(sig, "connect"):
@@ -385,7 +389,45 @@ class CustomizeGraphDialog(QDialog):
                         pass
 
     def _schedule_preview(self, *_args) -> None:
+        if self._suppress_preview:
+            return
         self._preview_timer.start()
+
+    def _reload_all_tabs(self, *, preserve_preset: Optional[str] = None) -> None:
+        """Reload all tabs from the graph widget without triggering live preview."""
+        self._preview_timer.stop()
+        self._suppress_preview = True
+        try:
+            self.tab_general.load_settings(preserve_preset=preserve_preset)
+            self.tab_axes_limits.load_settings()
+            self.tab_ticks_spines.load_settings()
+            self.tab_secondary_inset.load_settings()
+            self.tab_legend.load_settings()
+            self.tab_plot_styles.load_settings()
+            self.tab_annotations.load_settings()
+            self._wire_live_preview()
+        finally:
+            self._suppress_preview = False
+            self._preview_timer.stop()
+
+    def apply_style_preset(self, preset_name: str) -> None:
+        """Apply a built-in style preset across all tabs and re-render immediately."""
+        if not preset_name:
+            return
+        try:
+            preset = get_style_preset(preset_name)
+        except KeyError:
+            return
+        self._preview_timer.stop()
+        gw = self.graph_widget
+        apply_style_dict(gw, preset)
+        if getattr(gw, "df", None) is not None:
+            gw.plot(gw.df)
+        elif hasattr(gw, "canvas") and gw.canvas is not None:
+            gw.canvas.draw_idle()
+        self._reload_all_tabs(preserve_preset=preset_name)
+        if getattr(gw, "plot_style", "") == "trendline":
+            self.tab_plot_styles._refresh_equation_table()
 
     def _preview_apply(self) -> None:
         gw = self.graph_widget
@@ -566,9 +608,14 @@ class CustomizeGraphDialog(QDialog):
         if getattr(gw, "plot_style", "") == "trendline":
             self.tab_plot_styles._refresh_equation_table()
 
-        self.tab_legend.load_settings()
+        self._suppress_preview = True
+        try:
+            self.tab_legend.load_settings()
+            self._wire_live_preview()
+        finally:
+            self._suppress_preview = False
+            self._preview_timer.stop()
         self._original_snapshot = snapshot(self.graph_widget)
-        self._preview_timer.stop()
 
     def cancel_all(self) -> None:
         """Discard changes and restore baseline snapshot."""
@@ -582,14 +629,7 @@ class CustomizeGraphDialog(QDialog):
         elif hasattr(gw, "canvas") and gw.canvas is not None:
             gw.canvas.draw()
 
-        self.tab_general.load_settings()
-        self.tab_axes_limits.load_settings()
-        self.tab_ticks_spines.load_settings()
-        self.tab_secondary_inset.load_settings()
-        self.tab_legend.load_settings()
-        self.tab_plot_styles.load_settings()
-        self.tab_annotations.load_settings()
-        self._preview_timer.stop()
+        self._reload_all_tabs()
 
     def switch_graph(self, graph_widget: QWidget, graph_id: int) -> None:
         """Switch dialog to a different graph widget and reload all tabs."""
@@ -602,13 +642,18 @@ class CustomizeGraphDialog(QDialog):
         self.setWindowTitle(tr("Customize Graph #{graph_id}", graph_id=graph_id))
         self._update_graph_info()
 
-        self.tab_general.switch_graph(graph_widget)
-        self.tab_axes_limits.switch_graph(graph_widget)
-        self.tab_ticks_spines.switch_graph(graph_widget)
-        self.tab_secondary_inset.switch_graph(graph_widget)
-        self.tab_legend.switch_graph(graph_widget)
-        self.tab_plot_styles.switch_graph(graph_widget)
-        self.tab_annotations.switch_graph(graph_widget)
+        self._suppress_preview = True
+        try:
+            self.tab_general.switch_graph(graph_widget)
+            self.tab_axes_limits.switch_graph(graph_widget)
+            self.tab_ticks_spines.switch_graph(graph_widget)
+            self.tab_secondary_inset.switch_graph(graph_widget)
+            self.tab_legend.switch_graph(graph_widget)
+            self.tab_plot_styles.switch_graph(graph_widget)
+            self.tab_annotations.switch_graph(graph_widget)
+            self._wire_live_preview()
+        finally:
+            self._suppress_preview = False
+            self._preview_timer.stop()
 
         self._original_snapshot = snapshot(self.graph_widget)
-        self._preview_timer.stop()

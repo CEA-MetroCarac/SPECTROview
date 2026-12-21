@@ -93,7 +93,8 @@ class GraphAxesStyleMixin:
                         entry['linestyle'] = linestyle
                     legend_properties.append(entry)
             elif not getattr(PLOT_REGISTRY.get(self.plot_style), 'supports_colormap', False):
-                color = DEFAULT_COLORS[0] if DEFAULT_COLORS else 'steelblue'
+                palette_colors = resolve_series_colors(getattr(self, 'color_palette', 'jet'), 1)
+                color = palette_colors[0] if palette_colors else (DEFAULT_COLORS[0] if DEFAULT_COLORS else 'steelblue')
                 rgba_color = list(mcolors.to_rgba(color))
                 legend_properties.append({
                     'label': tr('All data'),

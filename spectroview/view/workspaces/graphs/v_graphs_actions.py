@@ -163,6 +163,12 @@ class GraphsActionsMixin:
         if gw.df is not None:
             gw.plot(gw.df)
         gw.properties_changed.emit(gw.graph_id, applied)
+        if (
+            self._customize_dialog is not None
+            and self._customize_dialog.isVisible()
+            and self._customize_dialog.graph_widget is gw
+        ):
+            self._refresh_open_customize_dialog(gw)
 
     def _apply_style_to_all_graphs(self, style: dict, *, source_graph_id=None) -> list:
         """Apply `style` to every open graph in a single undo batch."""
@@ -177,6 +183,12 @@ class GraphsActionsMixin:
                 if gw.df is not None:
                     gw.plot(gw.df)
                 gw.properties_changed.emit(gid, applied)
+                if (
+                    self._customize_dialog is not None
+                    and self._customize_dialog.isVisible()
+                    and self._customize_dialog.graph_widget is gw
+                ):
+                    self._refresh_open_customize_dialog(gw)
         finally:
             self.vm.end_undo_batch()
         if source_graph_id is not None:
@@ -272,18 +284,21 @@ class GraphsActionsMixin:
         dialog = self._customize_dialog
         if hasattr(dialog, '_update_graph_info'):
             dialog._update_graph_info()
-        for tab_attr in (
-            'tab_general',
-            'tab_axes_limits',
-            'tab_ticks_spines',
-            'tab_secondary_inset',
-            'tab_legend',
-            'tab_plot_styles',
-            'tab_annotations',
-        ):
-            tab = getattr(dialog, tab_attr, None)
-            if tab is not None and hasattr(tab, 'load_settings'):
-                tab.load_settings()
+        if hasattr(dialog, '_reload_all_tabs'):
+            dialog._reload_all_tabs()
+        else:
+            for tab_attr in (
+                'tab_general',
+                'tab_axes_limits',
+                'tab_ticks_spines',
+                'tab_secondary_inset',
+                'tab_legend',
+                'tab_plot_styles',
+                'tab_annotations',
+            ):
+                tab = getattr(dialog, tab_attr, None)
+                if tab is not None and hasattr(tab, 'load_settings'):
+                    tab.load_settings()
         if hasattr(dialog, '_original_snapshot'):
             dialog._original_snapshot = snapshot(graph_widget)
         if hasattr(dialog, '_preview_timer'):

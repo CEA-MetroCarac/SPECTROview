@@ -277,6 +277,180 @@ class TestStylesPalettesAndCustomizeDialog:
         finally:
             _cleanup(vg)
 
+    def test_preset_combo_selection_applies_immediately_and_syncs_all_tabs(self, qapp, sci_df):
+        """Selecting a preset from the dropdown immediately updates the graph,
+        syncs cross-tab controls (ticks/spines/legend/general), and does not
+        leave live preview armed to revert changes."""
+        vg = _make_vg(qapp, x="x0_A1g", y=["x0_E12g"], z="Wafer", plot_style="line")
+        try:
+            vg.plot(sci_df)
+            dlg = CustomizeGraphDialog(vg, graph_id=1)
+            for preset_name in ("minimal", "publication", "spectroview_dark"):
+                preset = get_style_preset(preset_name)
+                idx = dlg.tab_general._combo_style_preset.findData(preset_name)
+                assert idx >= 0
+                dlg.tab_general._combo_style_preset.setCurrentIndex(idx)
+
+                assert not dlg._preview_timer.isActive()
+                assert vg.figure_theme == preset["figure_theme"]
+                assert vg.figure_facecolor == preset["figure_facecolor"]
+                assert vg.color_palette == preset["color_palette"]
+                assert vg.spines_visible == preset["spines_visible"]
+                assert vg.tick_direction == preset["tick_direction"]
+                assert vg.minor_ticks_top == preset["minor_ticks_top"]
+                assert vg.minor_ticks_right == preset["minor_ticks_right"]
+                assert vg.grid == preset["grid"]
+                assert vg.title_fontsize == preset["title_fontsize"]
+                assert vg.legend_frame == preset["legend_frame"]
+                assert vg.line_width == pytest.approx(preset["line_width"])
+                assert vg.scatter_size == preset["scatter_size"]
+
+                # Cross-tab controls must reflect the preset
+                assert dlg.tab_ticks_spines.cb_spine_top.isChecked() is preset["spines_visible"]["top"]
+                assert dlg.tab_ticks_spines.cb_spine_right.isChecked() is preset["spines_visible"]["right"]
+                assert dlg.tab_ticks_spines.cb_minor_top.isChecked() is preset["minor_ticks_top"]
+                assert dlg.tab_ticks_spines.cb_minor_right.isChecked() is preset["minor_ticks_right"]
+                expected_td = preset["tick_direction"] or "default"
+                assert dlg.tab_ticks_spines.combo_tick_direction.currentData() == expected_td
+                assert dlg.tab_legend.cb_legend_frame.isChecked() is preset["legend_frame"]
+                assert dlg.tab_legend.spin_scatter_size.value() == preset["scatter_size"]
+
+            dlg.close()
+            dlg.deleteLater()
+        finally:
+            _cleanup(vg)
+
+    def test_preset_survives_preview_apply_subsequent_edit_and_apply_all(self, qapp, sci_df):
+        """After selecting 'minimal', preview_apply(), editing another field,
+        and apply_all() must preserve all preset fields and series colors."""
+        vg = _make_vg(qapp, x="x0_A1g", y=["x0_E12g"], z="Wafer", plot_style="line")
+        emitted = []
+        vg.properties_changed.connect(lambda gid, props: emitted.append(props))
+        try:
+            vg.plot(sci_df)
+            dlg = CustomizeGraphDialog(vg, graph_id=1)
+            minimal = get_style_preset("minimal")
+            idx = dlg.tab_general._combo_style_preset.findData("minimal")
+            dlg.tab_general._combo_style_preset.setCurrentIndex(idx)
+            colors_after_preset = [p["color"] for p in vg.legend_properties]
+
+            dlg._preview_apply()
+            dlg.tab_general._spin_title_fontsize.setValue(15)
+            dlg._preview_apply()
+
+            assert vg.spines_visible == minimal["spines_visible"]
+            assert vg.tick_direction == minimal["tick_direction"]
+            assert vg.legend_frame == minimal["legend_frame"]
+            assert vg.color_palette == minimal["color_palette"]
+            assert [p["color"] for p in vg.legend_properties] == colors_after_preset
+            assert vg.title_fontsize == 15
+
+            dlg.apply_all()
+            assert emitted
+            last_props = emitted[-1]
+            assert last_props["color_palette"] == minimal["color_palette"]
+            assert last_props["spines_visible"] == minimal["spines_visible"]
+            assert last_props["tick_direction"] == minimal["tick_direction"]
+            assert last_props["legend_frame"] == minimal["legend_frame"]
+            assert last_props["title_fontsize"] == 15
+
+            dlg.close()
+            dlg.deleteLater()
+        finally:
+            _cleanup(vg)
+
+    def test_single_series_no_hue_preserves_preset_palette_color(self, qapp, sci_df):
+        """Single-series plots without a legend box must resolve their fallback
+        legend_properties color from color_palette instead of DEFAULT_COLORS[0]."""
+        from spectroview.model.graphs.style_presets import resolve_series_colors
+
+        vg = _make_vg(qapp, x="x0_A1g", y=["x0_E12g"], z=None, plot_style="scatter")
+        try:
+            vg.plot(sci_df)
+            dlg = CustomizeGraphDialog(vg, graph_id=1)
+            idx = dlg.tab_general._combo_style_preset.findData("publication")
+            dlg.tab_general._combo_style_preset.setCurrentIndex(idx)
+            expected_color = resolve_series_colors("publication_nature", 1)[0]
+
+            assert vg.legend_properties
+            assert vg.legend_properties[0]["color"].lower() == expected_color.lower()
+
+            dlg.apply_all()
+            assert vg.legend_properties[0]["color"].lower() == expected_color.lower()
+
+            dlg.close()
+            dlg.deleteLater()
+        finally:
+            _cleanup(vg)
+
+    def test_cancel_all_restores_graph_and_resets_preset_combo(self, qapp, sci_df):
+        vg = _make_vg(qapp, x="x0_A1g", y=["x0_E12g"], z="Wafer", plot_style="line")
+        try:
+            vg.plot(sci_df)
+            orig_palette = vg.color_palette
+            orig_spines = dict(vg.spines_visible)
+            orig_tick_dir = vg.tick_direction
+            dlg = CustomizeGraphDialog(vg, graph_id=1)
+
+            idx = dlg.tab_general._combo_style_preset.findData("minimal")
+            dlg.tab_general._combo_style_preset.setCurrentIndex(idx)
+            assert vg.color_palette == "tol_muted"
+
+            dlg.cancel_all()
+            assert vg.color_palette == orig_palette
+            assert vg.spines_visible == orig_spines
+            assert vg.tick_direction == orig_tick_dir
+            assert dlg.tab_general._combo_style_preset.currentData() == ""
+            assert not dlg._preview_timer.isActive()
+
+            dlg.close()
+            dlg.deleteLater()
+        finally:
+            _cleanup(vg)
+
+    def test_tab_legend_series_grid_alignment_and_preset_colors(self, qapp):
+        """Series Customization uses a QGridLayout with aligned widget centers per
+        row and displays non-DEFAULT_COLORS preset hex colors in the Color combo."""
+        from PySide6.QtWidgets import QComboBox, QGridLayout
+
+        df4 = pd.DataFrame({
+            "X": [1, 2, 3, 4] * 4,
+            "Y": [1.0, 2.0, 3.0, 4.0, 1.5, 2.5, 3.5, 4.5, 2.0, 3.0, 4.0, 5.0, 2.5, 3.5, 4.5, 5.5],
+            "Q": ["Q1"] * 4 + ["Q2"] * 4 + ["Q3"] * 4 + ["Q4"] * 4,
+        })
+        vg = _make_vg(qapp, x="X", y=["Y"], z="Q", plot_style="line", color_palette="tol_muted")
+        try:
+            vg.plot(df4)
+            dlg = CustomizeGraphDialog(vg, graph_id=1)
+            dlg.select_section("legend")
+            dlg.show()
+            qapp.processEvents()
+
+            grid = dlg.tab_legend.legend_layout
+            assert isinstance(grid, QGridLayout)
+            # 4 series rows + 1 header row
+            assert grid.rowCount() >= 5
+            col_count = 5  # Label, Color, Line width, Alpha, Line style
+            for row in range(1, 5):
+                centers = []
+                for col in range(col_count):
+                    item = grid.itemAtPosition(row, col)
+                    assert item is not None and item.widget() is not None
+                    geom = item.widget().geometry()
+                    centers.append(geom.y() + geom.height() / 2.0)
+                assert max(centers) - min(centers) <= 2.0, f"Row {row} misaligned: {centers}"
+
+            # Preset color (#332288 from tol_muted) must be selectable & displayed in Color combo
+            color_combo = grid.itemAtPosition(1, 1).widget()
+            assert isinstance(color_combo, QComboBox)
+            expected_hex = vg.legend_properties[0]["color"]
+            assert color_combo.currentText().lower() == expected_hex.lower()
+
+            dlg.close()
+            dlg.deleteLater()
+        finally:
+            _cleanup(vg)
+
 
 class TestPublicGraphsAPIExtended:
     def test_all_new_public_api_helpers(self, sci_df):

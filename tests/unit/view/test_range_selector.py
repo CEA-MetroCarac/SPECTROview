@@ -301,4 +301,43 @@ def test_green_bracket_hidden_when_rb_ratio_selected(qapp):
         plt.close(fig)
 
 
+def test_range_selector_bracket_line_style_and_width(qapp):
+    """Vertical bracket limits use 0.5 dotted lines and horizontal ticks use 0.5 solid lines."""
+    mgr = RangeSelectorManager()
+    fig, ax = plt.subplots()
+    try:
+        ax.set_xlim(0.0, 1000.0)
+        ax.set_ylim(0.0, 100.0)
+        mgr.set_active(SELECTOR_RED, True)
+        mgr.set_range(SELECTOR_RED, 200.0, 400.0)
+        mgr.render(ax)
+
+        artists = mgr._artists[SELECTOR_RED]
+        assert len(artists) == 7
+        _, line_left, line_right, t_l_top, t_l_bot, t_r_top, t_r_bot = artists
+        assert line_left.get_linestyle() == ":"
+        assert np.isclose(line_left.get_linewidth(), 0.5)
+        assert line_right.get_linestyle() == ":"
+        assert np.isclose(line_right.get_linewidth(), 0.5)
+        for tick in (t_l_top, t_l_bot, t_r_top, t_r_bot):
+            assert np.isclose(tick.get_linewidth(), 0.5)
+            assert tick.get_linestyle() == "-"
+
+        # Exercise in-place reuse fast path
+        mgr.set_range(SELECTOR_RED, 250.0, 450.0)
+        mgr.render(ax)
+        reused = mgr._artists[SELECTOR_RED]
+        assert len(reused) == 7
+        _, line_left, line_right, t_l_top, t_l_bot, t_r_top, t_r_bot = reused
+        assert line_left.get_linestyle() == ":"
+        assert np.isclose(line_left.get_linewidth(), 0.5)
+        assert line_right.get_linestyle() == ":"
+        assert np.isclose(line_right.get_linewidth(), 0.5)
+        for tick in (t_l_top, t_l_bot, t_r_top, t_r_bot):
+            assert np.isclose(tick.get_linewidth(), 0.5)
+            assert tick.get_linestyle() == "-"
+    finally:
+        plt.close(fig)
+
+
 

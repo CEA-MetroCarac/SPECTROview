@@ -418,8 +418,8 @@ class RangeSelectorManager(QObject):
                 [0.0, 1.0],
                 transform=trans,
                 color=color,
-                linestyle="--",
-                linewidth=1.5,
+                linestyle=":",
+                linewidth=0.5,
                 zorder=4,
             )
 
@@ -429,27 +429,27 @@ class RangeSelectorManager(QObject):
                 [0.0, 1.0],
                 transform=trans,
                 color=color,
-                linestyle="--",
-                linewidth=1.5,
+                linestyle=":",
+                linewidth=0.5,
                 zorder=4,
             )
 
             # 4. Bracket tick heads (top and bottom)
             t_left_top = mlines.Line2D(
                 [x_min, x_min + tick_w], [0.97, 0.97],
-                transform=trans, color=color, linewidth=2.0, zorder=5
+                transform=trans, color=color, linewidth=0.5, zorder=5
             )
             t_left_bot = mlines.Line2D(
                 [x_min, x_min + tick_w], [0.03, 0.03],
-                transform=trans, color=color, linewidth=2.0, zorder=5
+                transform=trans, color=color, linewidth=0.5, zorder=5
             )
             t_right_top = mlines.Line2D(
                 [x_max, x_max - tick_w], [0.97, 0.97],
-                transform=trans, color=color, linewidth=2.0, zorder=5
+                transform=trans, color=color, linewidth=0.5, zorder=5
             )
             t_right_bot = mlines.Line2D(
                 [x_max, x_max - tick_w], [0.03, 0.03],
-                transform=trans, color=color, linewidth=2.0, zorder=5
+                transform=trans, color=color, linewidth=0.5, zorder=5
             )
 
             created = (rect, line_left, line_right, t_left_top, t_left_bot, t_right_top, t_right_bot)

@@ -553,6 +553,17 @@ def test_data_visualization_page_covers_all_plot_styles_and_lightbox():
         if f'<span class="viz-badge">{style}</span>' not in content
     ]
     assert not missing_styles, f"Plot styles missing from showcase gallery: {missing_styles}"
+    assert "viz-placeholder" not in content, "Showcase gallery still contains placeholder blocks"
+
+    viz_assets = sorted(
+        re.findall(r"assets/visualization/([A-Za-z0-9_.-]+\.png)", content)
+    )
+    assert len(viz_assets) == 23, f"Expected 23 showcase images, found {len(viz_assets)}"
+    missing_files = [
+        name for name in viz_assets
+        if not (DOCS_DIR / "assets" / "visualization" / name).is_file()
+    ]
+    assert not missing_files, f"Missing showcase image files: {missing_files}"
 
     lightbox_js = DOCS_DIR / "javascripts" / "lightbox.js"
     assert lightbox_js.is_file(), "Missing docs/javascripts/lightbox.js"

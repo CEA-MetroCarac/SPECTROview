@@ -51,9 +51,10 @@ Les espaces **Spectra** et **Maps** associent l'inspection interactive de courbe
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9653;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/spectra_single_fit.png</code>
+<div class="viz-card__media" markdown>
+
+![D√©convolution VBF et r√©sidu d'un spectre Raman de MoS2](assets/visualization/spectra_single_fit.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -140,9 +141,10 @@ Les espaces **Spectra** et **Maps** associent l'inspection interactive de courbe
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9633;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/spectra_3d_view.png</code>
+<div class="viz-card__media" markdown>
+
+![Vue spectrale 3D en ruban d'une coupe de MoS2](assets/visualization/spectra_3d_view.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -220,9 +222,10 @@ Les espaces **Spectra** et **Maps** associent l'inspection interactive de courbe
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9472;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/maps_1d_profile.png</code>
+<div class="viz-card__media" markdown>
+
+![Profils lin√©aires 1D Live Maps (profil.wdf)](assets/visualization/maps_1d_profile.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -265,9 +268,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9679;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_point.png</code>
+<div class="viz-card__media" markdown>
+
+![Graphique en points : aire du pic Si par zone et quadrant](assets/visualization/graph_point.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -279,9 +283,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8943;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_scatter.png</code>
+<div class="viz-card__media" markdown>
+
+![Nuage de points : aire du pic Si vs position](assets/visualization/graph_scatter.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -293,9 +298,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9585;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_line.png</code>
+<div class="viz-card__media" markdown>
+
+![Graphique lin√©aire : position du pic Si par slot wafer](assets/visualization/graph_line.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -307,9 +313,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9702;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_line_scatter.png</code>
+<div class="viz-card__media" markdown>
+
+![Ligne + points : FWHM moyenne du Si par slot](assets/visualization/graph_line_scatter.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -321,9 +328,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9605;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_bar.png</code>
+<div class="viz-card__media" markdown>
+
+![Diagramme en barres : amplitude moyenne du Si par zone et quadrant](assets/visualization/graph_bar.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -335,9 +343,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9496;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_step.png</code>
+<div class="viz-card__media" markdown>
+
+![Graphique en escalier : profil de diffraction XRD](assets/visualization/graph_step.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -349,9 +358,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9532;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_errorbar.png</code>
+<div class="viz-card__media" markdown>
+
+![Barres d'erreur : contrainte wafer par slot (moyenne ¬± 1œÉ)](assets/visualization/graph_errorbar.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -369,9 +379,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9635;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_box.png</code>
+<div class="viz-card__media" markdown>
+
+![Bo√Æte √† moustaches : distribution de la FWHM du Si](assets/visualization/graph_box.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -383,9 +394,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9671;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_violin.png</code>
+<div class="viz-card__media" markdown>
+
+![Diagramme en violon : contrainte du Si par zone](assets/visualization/graph_violin.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -397,9 +409,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9607;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_histogram.png</code>
+<div class="viz-card__media" markdown>
+
+![Histogramme avec KDE : distribution de la position du pic Si](assets/visualization/graph_histogram.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -411,9 +424,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8767;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_kde.png</code>
+<div class="viz-card__media" markdown>
+
+![Densit√© KDE : estimation de la contrainte du Si](assets/visualization/graph_kde.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -425,9 +439,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8721;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_ecdf.png</code>
+<div class="viz-card__media" markdown>
+
+![ECDF : fonction de r√©partition empirique de la position du pic Si](assets/visualization/graph_ecdf.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -439,9 +454,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8942;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_strip.png</code>
+<div class="viz-card__media" markdown>
+
+![Graphique Strip : observations individuelles de l'amplitude Si](assets/visualization/graph_strip.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -453,9 +469,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9638;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_hist2d.png</code>
+<div class="viz-card__media" markdown>
+
+![Histogramme 2D (Hexbin) : position du pic Si vs FWHM](assets/visualization/graph_hist2d.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -473,9 +490,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8599;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_trendline.png</code>
+<div class="viz-card__media" markdown>
+
+![Courbe de tendance : r√©gression aire vs amplitude du pic Si](assets/visualization/graph_trendline.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -487,9 +505,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8779;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_waterfall.png</code>
+<div class="viz-card__media" markdown>
+
+![Cascade (Waterfall) : coupe Raman de MoS2](assets/visualization/graph_waterfall.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -501,9 +520,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9641;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_corr_matrix.png</code>
+<div class="viz-card__media" markdown>
+
+![Matrice de corr√©lation : param√®tres d'ajustement du Si](assets/visualization/graph_corr_matrix.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -521,9 +541,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9673;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_wafer.png</code>
+<div class="viz-card__media" markdown>
+
+![Carte wafer 300 mm : intensit√© du pic Si](assets/visualization/graph_wafer.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -535,9 +556,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9635;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_2dmap.png</code>
+<div class="viz-card__media" markdown>
+
+![Carte 2D : amplitude A1g de MoS2](assets/visualization/graph_2dmap.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -549,9 +571,10 @@ L'espace **Graphs** propose **20 styles de graphiques pris en charge**, propuls√
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9678;</span>
-<span class="viz-placeholder__label">Capture √† ajouter</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_contour.png</code>
+<div class="viz-card__media" markdown>
+
+![Carte de contour : intensit√© du pic Si (wafer 300 mm)](assets/visualization/graph_contour.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">

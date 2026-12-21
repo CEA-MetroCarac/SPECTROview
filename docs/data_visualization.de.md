@@ -51,9 +51,10 @@ Die Arbeitsbereiche **Spektren** (Spectra) und **Karten** (Maps) vereinen intera
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9653;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/spectra_single_fit.png</code>
+<div class="viz-card__media" markdown>
+
+![VBF-Entfaltung und Residuum eines MoS2-Einzelspektrums](assets/visualization/spectra_single_fit.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -140,9 +141,10 @@ Die Arbeitsbereiche **Spektren** (Spectra) und **Karten** (Maps) vereinen intera
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9633;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/spectra_3d_view.png</code>
+<div class="viz-card__media" markdown>
+
+![Interaktive 3D-Spektrenansicht eines MoS2-Querschnitts](assets/visualization/spectra_3d_view.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -220,9 +222,10 @@ Die Arbeitsbereiche **Spektren** (Spectra) und **Karten** (Maps) vereinen intera
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9472;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/maps_1d_profile.png</code>
+<div class="viz-card__media" markdown>
+
+![Live-Karten 1D-Linienscan-Profile (profil.wdf)](assets/visualization/maps_1d_profile.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -265,9 +268,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9679;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_point.png</code>
+<div class="viz-card__media" markdown>
+
+![Punktdiagramm: Si-Peakfläche nach Zone und Quadrant](assets/visualization/graph_point.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -279,9 +283,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8943;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_scatter.png</code>
+<div class="viz-card__media" markdown>
+
+![Streudiagramm: Si-Peakfläche gegen Peakposition](assets/visualization/graph_scatter.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -293,9 +298,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9585;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_line.png</code>
+<div class="viz-card__media" markdown>
+
+![Liniendiagramm: Si-Peakposition über Wafer-Slots](assets/visualization/graph_line.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -307,9 +313,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9702;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_line_scatter.png</code>
+<div class="viz-card__media" markdown>
+
+![Linie + Punkte: Mittlere Si-FWHM über Wafer-Slots](assets/visualization/graph_line_scatter.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -321,9 +328,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9605;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_bar.png</code>
+<div class="viz-card__media" markdown>
+
+![Balkendiagramm: Mittlere Si-Amplitude nach Zone und Quadrant](assets/visualization/graph_bar.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -335,9 +343,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9496;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_step.png</code>
+<div class="viz-card__media" markdown>
+
+![Stufendiagramm: XRD-Beugungsprofil](assets/visualization/graph_step.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -349,9 +358,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9532;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_errorbar.png</code>
+<div class="viz-card__media" markdown>
+
+![Fehlerbalken: Wafer-Spannung pro Slot (Mittelwert ± 1σ)](assets/visualization/graph_errorbar.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -369,9 +379,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9635;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_box.png</code>
+<div class="viz-card__media" markdown>
+
+![Boxplot: Si-FWHM-Verteilung nach Quadrant und Zone](assets/visualization/graph_box.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -383,9 +394,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9671;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_violin.png</code>
+<div class="viz-card__media" markdown>
+
+![Violindiagramm: Si-Spannungsverteilung nach Wafer-Zone](assets/visualization/graph_violin.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -397,9 +409,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9607;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_histogram.png</code>
+<div class="viz-card__media" markdown>
+
+![Histogramm mit KDE: Si-Peakpositionsverteilung](assets/visualization/graph_histogram.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -411,9 +424,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8767;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_kde.png</code>
+<div class="viz-card__media" markdown>
+
+![KDE-Diagramm: Kerndichteschätzung der Si-Spannung](assets/visualization/graph_kde.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -425,9 +439,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8721;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_ecdf.png</code>
+<div class="viz-card__media" markdown>
+
+![ECDF-Diagramm: Empirische Verteilungsfunktion der Si-Peakposition](assets/visualization/graph_ecdf.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -439,9 +454,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8942;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_strip.png</code>
+<div class="viz-card__media" markdown>
+
+![Strip-Diagramm: Einzelne Si-Amplitudenbeobachtungen](assets/visualization/graph_strip.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -453,9 +469,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9638;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_hist2d.png</code>
+<div class="viz-card__media" markdown>
+
+![2D-Histogramm (Hexbin): Si-Peakposition gegen FWHM](assets/visualization/graph_hist2d.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -473,9 +490,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8599;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_trendline.png</code>
+<div class="viz-card__media" markdown>
+
+![Trendlinie: Regression Si-Peakfläche gegen Amplitude](assets/visualization/graph_trendline.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -487,9 +505,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8779;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_waterfall.png</code>
+<div class="viz-card__media" markdown>
+
+![Wasserfalldiagramm: MoS2-Raman-Querschnitt](assets/visualization/graph_waterfall.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -501,9 +520,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9641;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_corr_matrix.png</code>
+<div class="viz-card__media" markdown>
+
+![Korrelationsmatrix: Si-Fit-Parameter](assets/visualization/graph_corr_matrix.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -521,9 +541,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9673;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_wafer.png</code>
+<div class="viz-card__media" markdown>
+
+![Wafer-Karte 300 mm: Si-Peakintensität](assets/visualization/graph_wafer.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -535,9 +556,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9635;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_2dmap.png</code>
+<div class="viz-card__media" markdown>
+
+![2D-Karte: MoS2-A1g-Amplitude](assets/visualization/graph_2dmap.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -549,9 +571,10 @@ Der Arbeitsbereich **Diagramme** bietet **20 unterstützte Diagrammstile** auf B
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9678;</span>
-<span class="viz-placeholder__label">Screenshot ausstehend</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_contour.png</code>
+<div class="viz-card__media" markdown>
+
+![Konturkarte: Si-Peakintensität (300 mm Wafer)](assets/visualization/graph_contour.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">

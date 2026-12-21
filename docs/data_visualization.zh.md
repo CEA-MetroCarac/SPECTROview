@@ -51,9 +51,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9653;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/spectra_single_fit.png</code>
+<div class="viz-card__media" markdown>
+
+![MoS2 单光谱 VBF 分峰拟合与残差](assets/visualization/spectra_single_fit.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -140,9 +141,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9633;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/spectra_3d_view.png</code>
+<div class="viz-card__media" markdown>
+
+![MoS2 截面交互式 3D 光谱带状视图](assets/visualization/spectra_3d_view.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -220,9 +222,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9472;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/maps_1d_profile.png</code>
+<div class="viz-card__media" markdown>
+
+![实时图谱一维线扫描剖面（profil.wdf）](assets/visualization/maps_1d_profile.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -265,9 +268,10 @@ hide:
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9679;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_point.png</code>
+<div class="viz-card__media" markdown>
+
+![点图：各晶圆区域与象限的 Si 峰面积](assets/visualization/graph_point.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -279,9 +283,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8943;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_scatter.png</code>
+<div class="viz-card__media" markdown>
+
+![散点图：Si 峰面积与峰位关系](assets/visualization/graph_scatter.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -293,9 +298,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9585;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_line.png</code>
+<div class="viz-card__media" markdown>
+
+![折线图：各晶圆槽位的 Si 峰位变化](assets/visualization/graph_line.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -307,9 +313,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9702;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_line_scatter.png</code>
+<div class="viz-card__media" markdown>
+
+![折线+散点：各晶圆槽位平均 Si FWHM](assets/visualization/graph_line_scatter.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -321,9 +328,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9605;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_bar.png</code>
+<div class="viz-card__media" markdown>
+
+![柱状图：各区域与象限平均 Si 振幅](assets/visualization/graph_bar.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -335,9 +343,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9496;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_step.png</code>
+<div class="viz-card__media" markdown>
+
+![阶梯图：XRD 衍射峰分箱轮廓](assets/visualization/graph_step.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -349,9 +358,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9532;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_errorbar.png</code>
+<div class="viz-card__media" markdown>
+
+![误差棒图：各槽位晶圆应力（均值 ± 1σ）](assets/visualization/graph_errorbar.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -369,9 +379,10 @@ hide:
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9635;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_box.png</code>
+<div class="viz-card__media" markdown>
+
+![箱线图：各象限与区域的 Si FWHM 分布](assets/visualization/graph_box.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -383,9 +394,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9671;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_violin.png</code>
+<div class="viz-card__media" markdown>
+
+![小提琴图：各晶圆区域的 Si 应力分布](assets/visualization/graph_violin.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -397,9 +409,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9607;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_histogram.png</code>
+<div class="viz-card__media" markdown>
+
+![直方图叠加 KDE：Si 峰位分布](assets/visualization/graph_histogram.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -411,9 +424,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8767;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_kde.png</code>
+<div class="viz-card__media" markdown>
+
+![核密度图 (KDE)：Si 应力分布估计](assets/visualization/graph_kde.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -425,9 +439,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8721;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_ecdf.png</code>
+<div class="viz-card__media" markdown>
+
+![ECDF 图：Si 峰位经验累积分布](assets/visualization/graph_ecdf.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -439,9 +454,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8942;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_strip.png</code>
+<div class="viz-card__media" markdown>
+
+![条带散点图：Si 振幅个体观测分布](assets/visualization/graph_strip.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -453,9 +469,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9638;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_hist2d.png</code>
+<div class="viz-card__media" markdown>
+
+![二维直方图 (Hexbin)：Si 峰位与 FWHM 密度](assets/visualization/graph_hist2d.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -473,9 +490,10 @@ hide:
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8599;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_trendline.png</code>
+<div class="viz-card__media" markdown>
+
+![趋势线：Si 峰面积与振幅线性回归](assets/visualization/graph_trendline.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -487,9 +505,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8779;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_waterfall.png</code>
+<div class="viz-card__media" markdown>
+
+![瀑布图：MoS2 拉曼截面光谱](assets/visualization/graph_waterfall.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -501,9 +520,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9641;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_corr_matrix.png</code>
+<div class="viz-card__media" markdown>
+
+![相关矩阵：Si 拟合参数相关性](assets/visualization/graph_corr_matrix.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -521,9 +541,10 @@ hide:
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9673;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_wafer.png</code>
+<div class="viz-card__media" markdown>
+
+![晶圆图：300 mm Si 峰强度分布](assets/visualization/graph_wafer.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -535,9 +556,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9635;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_2dmap.png</code>
+<div class="viz-card__media" markdown>
+
+![二维图谱：MoS2 A1g 峰振幅](assets/visualization/graph_2dmap.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -549,9 +571,10 @@ hide:
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9678;</span>
-<span class="viz-placeholder__label">截图待补充</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_contour.png</code>
+<div class="viz-card__media" markdown>
+
+![等高线图：Si 峰强度（300 mm 晶圆）](assets/visualization/graph_contour.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">

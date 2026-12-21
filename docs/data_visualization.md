@@ -51,9 +51,10 @@ The **Spectra** and **Maps** workspaces combine interactive 1D curve inspection,
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9653;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/spectra_single_fit.png</code>
+<div class="viz-card__media" markdown>
+
+![MoS2 Single Spectrum VBF Deconvolution and Residual](assets/visualization/spectra_single_fit.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -140,9 +141,10 @@ The **Spectra** and **Maps** workspaces combine interactive 1D curve inspection,
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9633;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/spectra_3d_view.png</code>
+<div class="viz-card__media" markdown>
+
+![Interactive 3D Spectral Ribbon of MoS2 Cross-Section](assets/visualization/spectra_3d_view.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -220,9 +222,10 @@ The **Spectra** and **Maps** workspaces combine interactive 1D curve inspection,
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9472;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/maps_1d_profile.png</code>
+<div class="viz-card__media" markdown>
+
+![Live Maps 1D Line-Scan Profiles from profil.wdf](assets/visualization/maps_1d_profile.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -265,9 +268,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9679;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_point.png</code>
+<div class="viz-card__media" markdown>
+
+![Point Plot: Si Peak Area by Wafer Zone and Quadrant](assets/visualization/graph_point.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -279,9 +283,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8943;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_scatter.png</code>
+<div class="viz-card__media" markdown>
+
+![Scatter Plot: Si Peak Area vs. Peak Position](assets/visualization/graph_scatter.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -293,9 +298,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9585;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_line.png</code>
+<div class="viz-card__media" markdown>
+
+![Line Plot: Si Peak Position Across Wafer Slots](assets/visualization/graph_line.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -307,9 +313,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9702;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_line_scatter.png</code>
+<div class="viz-card__media" markdown>
+
+![Line + Scatter Plot: Mean Si FWHM Across Wafer Slots](assets/visualization/graph_line_scatter.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -321,9 +328,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9605;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_bar.png</code>
+<div class="viz-card__media" markdown>
+
+![Bar Plot: Mean Si Amplitude by Zone and Quadrant](assets/visualization/graph_bar.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -335,9 +343,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9496;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_step.png</code>
+<div class="viz-card__media" markdown>
+
+![Step Plot: Binned XRD Diffraction Profile](assets/visualization/graph_step.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -349,9 +358,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9532;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_errorbar.png</code>
+<div class="viz-card__media" markdown>
+
+![Error Bar Plot: Wafer Strain per Slot (Mean ± 1σ)](assets/visualization/graph_errorbar.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -369,9 +379,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9635;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_box.png</code>
+<div class="viz-card__media" markdown>
+
+![Box Plot: Si FWHM Distribution by Quadrant and Zone](assets/visualization/graph_box.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -383,9 +394,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9671;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_violin.png</code>
+<div class="viz-card__media" markdown>
+
+![Violin Plot: Si Strain Distribution by Wafer Zone](assets/visualization/graph_violin.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -397,9 +409,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9607;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_histogram.png</code>
+<div class="viz-card__media" markdown>
+
+![Histogram with KDE: Si Peak Position Distribution](assets/visualization/graph_histogram.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -411,9 +424,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8767;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_kde.png</code>
+<div class="viz-card__media" markdown>
+
+![KDE Plot: Kernel Density Estimate of Si Strain](assets/visualization/graph_kde.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -425,9 +439,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8721;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_ecdf.png</code>
+<div class="viz-card__media" markdown>
+
+![ECDF Plot: Empirical CDF of Si Peak Position](assets/visualization/graph_ecdf.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -439,9 +454,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8942;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_strip.png</code>
+<div class="viz-card__media" markdown>
+
+![Strip Plot: Individual Si Amplitude Observations](assets/visualization/graph_strip.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -453,9 +469,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9638;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_hist2d.png</code>
+<div class="viz-card__media" markdown>
+
+![2D Histogram (Hexbin): Si Peak Position vs. FWHM](assets/visualization/graph_hist2d.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -473,9 +490,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8599;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_trendline.png</code>
+<div class="viz-card__media" markdown>
+
+![Trendline Plot: Si Peak Area vs. Amplitude Regression](assets/visualization/graph_trendline.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -487,9 +505,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#8779;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_waterfall.png</code>
+<div class="viz-card__media" markdown>
+
+![Waterfall Plot: MoS2 Raman Cross-Section](assets/visualization/graph_waterfall.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -501,9 +520,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9641;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_corr_matrix.png</code>
+<div class="viz-card__media" markdown>
+
+![Correlation Matrix: Si Fit Parameters](assets/visualization/graph_corr_matrix.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -521,9 +541,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 <div class="viz-grid" markdown>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9673;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_wafer.png</code>
+<div class="viz-card__media" markdown>
+
+![Wafer Map: 300 mm Si Peak Intensity](assets/visualization/graph_wafer.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -535,9 +556,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9635;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_2dmap.png</code>
+<div class="viz-card__media" markdown>
+
+![2D Map: MoS2 A1g Amplitude](assets/visualization/graph_2dmap.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">
@@ -549,9 +571,10 @@ The **Graphs** workspace provides **20 supported plot styles** powered by a sing
 </div>
 
 <div class="viz-card" markdown>
-<div class="viz-placeholder">
-<span class="viz-placeholder__icon" aria-hidden="true">&#9678;</span>
-<span class="viz-placeholder__label">Screenshot pending</span> <code class="viz-placeholder__file">docs/assets/visualization/graph_contour.png</code>
+<div class="viz-card__media" markdown>
+
+![Contour Map: Si Peak Intensity (300 mm Wafer)](assets/visualization/graph_contour.png){ loading=lazy }
+
 </div>
 <div class="viz-card__body">
 <div class="viz-card__header">

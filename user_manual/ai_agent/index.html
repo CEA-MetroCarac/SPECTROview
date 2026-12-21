@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/user_manual/ai_agent/">
       
       
-        <link rel="prev" href="../shortcuts/">
+        <link rel="prev" href="../../data_visualization/">
       
       
         <link rel="next" href="../../developer/">
@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -76,7 +76,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -371,6 +371,25 @@
         </a>
       </li>
     
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../data_visualization/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Data Visualization
+
+      </a>
+    </li>
   
 
       
@@ -960,6 +979,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data_visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Visualization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -1054,10 +1100,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#opening-the-panel" class="md-nav__link">
+  <a href="#opening-the-window" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Opening the Panel
+        Opening the Window
       
     </span>
   </a>
@@ -1366,7 +1412,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1388,14 +1434,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1704,7 +1750,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1726,14 +1772,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1953,7 +1999,7 @@
 <p>SPECTROview includes a complete, <strong>optional</strong> AI layer that lets you drive every workspace — <strong>Spectra</strong>, <strong>Maps</strong>, and <strong>Graphs</strong> — through natural language instead of manual clicking or custom scripting.</p>
 <p>Two unified interfaces expose the exact same <strong>71 Desktop MCP tools</strong>, <strong>10 read-only resources</strong>, and <strong>3 workflow prompts</strong>:</p>
 <ol>
-<li><strong>Integrated AI Chat</strong> — a built-in side panel inside SPECTROview (<code>Ctrl + Shift + A</code>) connected to your choice of local (Ollama) or cloud LLM provider.</li>
+<li><strong>Integrated AI Chat</strong> — a standalone window launched from SPECTROview (<code>Ctrl + Shift + A</code>) connected to your choice of local (Ollama) or cloud LLM provider.</li>
 <li><strong>External AI Harnesses (Local MCP Server)</strong> — a localhost <a href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</a> endpoint (<code>http://127.0.0.1:8765/mcp</code>) that lets external AI clients and coding agents control a live SPECTROview desktop session.</li>
 </ol>
 <div class="admonition note">
@@ -1977,7 +2023,7 @@
 <tbody>
 <tr>
 <td><strong>Where it runs</strong></td>
-<td>Inside SPECTROview (docked right-hand panel)</td>
+<td>Separate SPECTROview window (movable across monitors)</td>
 <td>Any external MCP-compatible client or IDE</td>
 </tr>
 <tr>
@@ -2046,13 +2092,13 @@
 </div>
 <hr />
 <h3 id="2-integrated-ai-chat"><strong>2. Integrated AI Chat</strong><a class="headerlink" href="#2-integrated-ai-chat" title="Permanent link">&para;</a></h3>
-<p>The <strong>Integrated AI Chat</strong> docks on the right side of the main window next to your <strong>Spectra</strong>, <strong>Maps</strong>, and <strong>Graphs</strong> workspaces.</p>
-<h4 id="opening-the-panel"><strong>Opening the Panel</strong><a class="headerlink" href="#opening-the-panel" title="Permanent link">&para;</a></h4>
+<p>The <strong>Integrated AI Chat</strong> opens as a separate top-level window alongside your <strong>Spectra</strong>, <strong>Maps</strong>, and <strong>Graphs</strong> workspaces, so you can resize it freely or move it onto a second monitor.</p>
+<h4 id="opening-the-window"><strong>Opening the Window</strong><a class="headerlink" href="#opening-the-window" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Click the <strong>AI Chat Agent</strong> button on the right side of the top menu bar (just before <strong>Check for updates</strong>).</li>
 <li>Or press <strong><code>Ctrl + Shift + A</code></strong>.</li>
 </ul>
-<p>Drag the splitter handle to resize the panel, or click <strong><code>✕</code></strong> in the header bar to hide it and reclaim full workspace width.</p>
+<p>If the window is already open or minimized, triggering the button or shortcut restores, raises, and focuses it. Use the native window controls to minimize, maximize, or close it.</p>
 <h4 id="supported-llm-providers"><strong>Supported LLM Providers</strong><a class="headerlink" href="#supported-llm-providers" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -2106,7 +2152,7 @@
 </div>
 <h4 id="configuring-a-provider-and-model"><strong>Configuring a Provider and Model</strong><a class="headerlink" href="#configuring-a-provider-and-model" title="Permanent link">&para;</a></h4>
 <ol>
-<li>In the <strong>Chat Composer</strong> toolbar at the bottom of the panel, pick a provider from the dropdown (<code>Ollama (local)</code>, <code>OpenAI</code>, <code>Anthropic</code>, <code>Mistral</code>, <code>Gemini</code>, <code>DeepSeek</code>, or <code>Custom</code>).</li>
+<li>In the <strong>Chat Composer</strong> toolbar at the bottom of the window, pick a provider from the dropdown (<code>Ollama (local)</code>, <code>OpenAI</code>, <code>Anthropic</code>, <code>Mistral</code>, <code>Gemini</code>, <code>DeepSeek</code>, or <code>Custom</code>).</li>
 <li>
 <p>For cloud or custom endpoints, open <strong>Settings</strong> (<code>Ctrl + Shift + S</code> → <strong>AI Settings</strong> tab, see <a href="../settings/#4-ai-settings-ai-settings-tab">Settings</a>):</p>
 </li>
@@ -2127,9 +2173,11 @@
 </blockquote>
 <h4 id="interface-history-voice-dictation"><strong>Interface, History &amp; Voice Dictation</strong><a class="headerlink" href="#interface-history-voice-dictation" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Top Header Bar</strong>: Editable <strong>Conversation Title</strong> plus <strong>Chat History</strong>, <strong>New Chat</strong>, <strong>Clear Chat</strong>, and <strong>Close Panel (<code>✕</code>)</strong>.</li>
-<li><strong>Color-Coded Message Thread</strong>: 🔵 <strong>Blue</strong> (Your messages), 🟢 <strong>Green</strong> (AI replies with Markdown, tables, and equations), 🔴 <strong>Red</strong> (Error messages, also preserved in saved logs without erasing partial progress). Each bubble displays its timestamp (<code>YY-MM-DD HH:MM</code>), <strong>📋 Copy</strong>, and <strong>↩ Reply</strong> (on AI messages).</li>
-<li><strong>Embedded Composer Card</strong>: Auto-expanding multi-line input (<code>Enter</code> to send, <code>Shift + Enter</code> for a newline) with provider/model selectors, refresh button, optional voice dictation microphone (<strong>🎤</strong>), and <strong>Send ▶ / Stop ■</strong>.</li>
+<li><strong>Top Header Bar</strong>: Compact 36 px bar with an editable <strong>Conversation Title</strong> plus <strong>Chat History</strong>, <strong>New Chat</strong>, and <strong>Clear Chat</strong>. Native window controls handle minimize, maximize, and close.</li>
+<li><strong>Full-Width Color-Coded Message Thread</strong>: Both user and AI message cards span the full width of the chat window for comfortable reading and wide tables: 🔵 <strong>Blue</strong> (Your messages), 🟢 <strong>Green</strong> (AI replies with Markdown, tables, and equations), 🔴 <strong>Red</strong> (Error messages, also preserved in saved logs without erasing partial progress). Each card displays its timestamp (<code>YY-MM-DD HH:MM</code>), <strong>📋 Copy</strong>, and <strong>↩ Reply</strong> (on AI messages).</li>
+<li><strong>Clickable Graph Citations</strong>: When the AI creates, updates, or cites graphs (e.g., <code>[Graph #1](spectroview://graph/1)</code> or <code>Graph #2</code>), clicking the link switches directly to the <strong>Graphs</strong> workspace, restores the subwindow if minimized, and brings it to the front. Citations stay clickable after reloading saved conversations; if a graph was closed, a brief notice informs you gracefully.</li>
+<li><strong>Collapsible Tool Activity &amp; Turn Timeline</strong>: Multi-step tool-calling responses separate each intermediate turn's narration and tool calls into a collapsible activity section above the final answer. Tool calls display live status (<code>Running…</code> with elapsed time, ✓ success with duration, error badge, or <code>Stopped</code>), compact single-line argument summaries, and click-to-expand detail drawers with formatted JSON arguments, results, truncation controls (<code>Show full output</code>), and copy buttons — all preserved in saved conversation history (collapsed by default on reload).</li>
+<li><strong>Compact Composer Card</strong>: Tightly padded, auto-expanding multi-line input (<code>Enter</code> to send, <code>Shift + Enter</code> for a newline) with provider/model selectors, refresh button, optional voice dictation microphone (<strong>🎤</strong>), and <strong>Send ▶ / Stop ■</strong>.</li>
 <li><strong>Conversation History Dialog</strong>: Real-time title search, <strong>PINNED</strong> section plus chronological groups (<strong>TODAY</strong>, <strong>YESTERDAY</strong>, <strong>THIS WEEK</strong>, <strong>OLDER</strong>), exact timestamps and message counts, pin/rename/duplicate/delete actions, and a safe <strong>Delete All</strong> that keeps pinned conversations.</li>
 </ul>
 <p>Voice dictation is optional and requires:</p>
@@ -2246,6 +2294,7 @@
 <li><strong>State the material or spectral window when known</strong> — this helps the agent target the right <code>detect_peaks(xmin=..., xmax=...)</code> window immediately, avoiding interference from intense substrate peaks or spikes.</li>
 <li><strong>Use exact column names and Graph IDs</strong> — the agent sees your live schema, and using exact names/IDs eliminates ambiguity.</li>
 <li><strong>Using a smaller local Ollama model?</strong> — keep requests to one or two actions per prompt, prefer models documented for tool/function calling, and ensure sufficient context (<code>num_ctx</code>) for the full tool catalog.</li>
+<li><strong>Adjust the agent loop limit for large workflows</strong> — Integrated AI Chat defaults to <strong>200</strong> tool-calling turns per request and can be tuned from <strong>50</strong> to <strong>1000</strong> under <strong>Settings → AI Settings → AI Agent Behavior</strong>.</li>
 <li><strong>Keep SPECTROview open for external MCP clients</strong> — external harnesses connect to the live desktop session rather than launching a headless copy.</li>
 </ul>
 <h4 id="troubleshooting-integrated-ai-chat-connection-error"><strong>Troubleshooting: Integrated AI Chat ("Connection error.")</strong><a class="headerlink" href="#troubleshooting-integrated-ai-chat-connection-error" title="Permanent link">&para;</a></h4>
@@ -2298,7 +2347,7 @@
 <tbody>
 <tr>
 <td><code>Ctrl + Shift + A</code></td>
-<td>Toggle Integrated AI Chat panel</td>
+<td>Open or focus Integrated AI Chat window</td>
 </tr>
 <tr>
 <td><code>Ctrl + Shift + S</code></td>
@@ -2353,7 +2402,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../shortcuts/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Shortcuts &amp; Tips">
+          <a href="../../data_visualization/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Data Visualization">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2363,7 +2412,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Shortcuts & Tips
+                Data Visualization
               </div>
             </div>
           </a>
@@ -2450,6 +2499,8 @@
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="../../javascripts/lightbox.js"></script>
       
         <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
       

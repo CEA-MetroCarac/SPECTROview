@@ -1,0 +1,3119 @@
+
+<!doctype html>
+<html lang="ru" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Интерактивный инструмент для обработки, аппроксимации и визуализации спектроскопических данных">
+      
+      
+        <meta name="author" content="Van Hoan Le">
+      
+      
+        <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/ru/data_visualization/">
+      
+      
+        <link rel="prev" href="../user_manual/shortcuts/">
+      
+      
+        <link rel="next" href="../user_manual/ai_agent/">
+      
+      
+        
+          <link rel="alternate" href="../../data_visualization/" hreflang="en">
+        
+          <link rel="alternate" href="../../fr/data_visualization/" hreflang="fr">
+        
+          <link rel="alternate" href="../../de/data_visualization/" hreflang="de">
+        
+          <link rel="alternate" href="./" hreflang="ru">
+        
+          <link rel="alternate" href="../../zh/data_visualization/" hreflang="zh">
+        
+      
+      
+      <link rel="icon" href="../../assets/icon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Визуализация данных - Документация SPECTROview</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CFira+Code:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Fira Code"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#data-visualization" class="md-skip">
+          Перейти к содержанию
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Верхний колонтитул">
+    <a href="../" title="Документация SPECTROview" class="md-header__button md-logo" aria-label="Документация SPECTROview" data-md-component="logo">
+      
+  <img src="../../assets/icon.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Документация SPECTROview
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Визуализация данных
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      
+
+<div class="md-header__option">
+  <div class="md-select">
+    <button
+      type="button"
+      class="md-header__button md-lang-switcher"
+      aria-label="Выберите язык"
+      title="Выберите язык"
+    >
+      <span class="md-lang-switcher__icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
+      </span>
+      <span class="md-lang-switcher__code">RU</span>
+      <span class="md-lang-switcher__caret" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.41 8.58 12 13.17l4.59-4.59L18 10l-6 6-6-6z"/></svg>
+      </span>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a
+              href="../../data_visualization/"
+              hreflang="en"
+              class="md-select__link"
+            >
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a
+              href="../../fr/data_visualization/"
+              hreflang="fr"
+              class="md-select__link"
+            >
+              Français
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a
+              href="../../de/data_visualization/"
+              hreflang="de"
+              class="md-select__link"
+            >
+              Deutsch
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a
+              href="./"
+              hreflang="ru"
+              class="md-select__link" aria-current="true"
+            >
+              Русский
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a
+              href="../../zh/data_visualization/"
+              hreflang="zh"
+              class="md-select__link"
+            >
+              简体中文
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Поиск" placeholder="Поиск" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Поиск">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Очистить" aria-label="Очистить" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Инициализация поиска
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/CEA-MetroCarac/SPECTROview" title="Перейти к репозиторию" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    CEA-MetroCarac/SPECTROview
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Вкладки" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Главная
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../user_manual/installation/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Установка
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../user_manual/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Руководство пользователя
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Визуализация данных
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../user_manual/ai_agent/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  ИИ-агент
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../developer/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Руководство разработчика
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../changelog/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  История изменений
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+  
+        
+      
+
+  
+  
+  
+  
+
+  
+
+  
+
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" hidden>
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Навигация" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="Документация SPECTROview" class="md-nav__button md-logo" aria-label="Документация SPECTROview" data-md-component="logo">
+      
+  <img src="../../assets/icon.png" alt="logo">
+
+    </a>
+    Документация SPECTROview
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/CEA-MetroCarac/SPECTROview" title="Перейти к репозиторию" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    CEA-MetroCarac/SPECTROview
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Главная
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Установка
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../user_manual/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Руководство пользователя
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Руководство пользователя
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/supported_data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Поддерживаемые форматы данных
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/ui_overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обзор интерфейса
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/menu_bar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Строка меню
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/spectra_maps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рабочие области «Спектры» и «Карты»
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/graphs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рабочая область «Графики»
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/mva/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Многомерный анализ (MVA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/calculators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Калькуляторы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Настройки
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/save_load/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сохранение и загрузка
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/shortcuts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Горячие клавиши и советы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Визуализация данных
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Визуализация данных
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Содержание">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Содержание
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#spectra-viewer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spectra Viewer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#map-viewer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map Viewer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graph-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Рабочая область «Графики»
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Рабочая область «Графики»">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#standard-xy-plots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Стандартные и XY-графики
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#statistical-distribution-plots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Статистика и распределения
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spectroscopy-multivariate-plots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Спектроскопия и многомерные графики
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spatial-mapping-plots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Пространственные и картографические графики
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#advanced-customization-style-presets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Расширенная настройка и пресеты стилей
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Расширенная настройка и пресеты стилей">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#built-in-style-presets-themes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Справочник встроенных пресетов стилей
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dedicated-datasets-coverage-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Выделенные наборы данных и матрица покрытия
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Выделенные наборы данных и матрица покрытия">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dataset-collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Коллекция наборов данных
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#feature-coverage-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Матрица покрытия возможностей
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_manual/ai_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ИИ-агент
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../developer/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Руководство разработчика
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Руководство разработчика
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/file_loading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Конвейер загрузки файлов
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/spectra_store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Архитектура данных SpectraStore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/spectra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рабочая область «Спектры»
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/maps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рабочая область «Карты»
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/graphs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рабочая область «Графики»
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/vbf_engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Векторизованный движок пакетной аппроксимации (VBF)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/mva/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Многомерный анализ (MVA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/ai_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ИИ-агент
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/mcp_server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Локальный MCP-сервер
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/spectra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рабочая область «Спектры» (загрузка, предобработка, аппроксимация)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/2dmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Рабочая область «Карты» (гиперспектральные данные, тепловые карты)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/graphs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Визуализация данных («Графики»)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/calculators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Калькуляторы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/extending/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Расширение SPECTROview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    История изменений
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+  
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+
+
+
+  
+  
+
+
+<h1 id="data-visualization">Визуализация данных<a class="headerlink" href="#data-visualization" title="Permanent link">&para;</a></h1>
+<div class="viz-hero">
+<p>Изучите полную визуальную витрину <strong>SPECTROview</strong> — на основе выделенной коллекции воспроизводимых синтетических научных наборов данных и <strong>40 нативных рисунков</strong>, экспортированных напрямую из модулей рендеринга <strong>Spectra Viewer</strong>, <strong>Map Viewer</strong> и <strong>Graph Workspace</strong>.</p>
+<div class="viz-stats">
+  <span class="viz-stat">3 рабочие области</span>
+  <span class="viz-stat">40 нативных рисунков</span>
+  <span class="viz-stat">20 стилей графиков</span>
+  <span class="viz-stat">10 пресетов стилей</span>
+  <span class="viz-stat">15 выделенных наборов</span>
+</div>
+<div class="viz-jump-links">
+  <a class="viz-jump-pill" href="#spectra-viewer">Spectra Viewer (8)</a>
+  <a class="viz-jump-pill" href="#map-viewer">Map Viewer (8)</a>
+  <a class="viz-jump-pill" href="#graph-workspace">Графики (20 стилей)</a>
+  <a class="viz-jump-pill" href="#advanced-customization-style-presets">Настройка и пресеты</a>
+  <a class="viz-jump-pill" href="#dedicated-datasets-coverage-matrix">Данные и матрица покрытия</a>
+</div>
+</div>
+<hr />
+<h2 id="spectra-viewer">Spectra Viewer<a class="headerlink" href="#spectra-viewer" title="Permanent link">&para;</a></h2>
+<p><strong>Spectra Viewer</strong> (<code>VSpectraViewer</code>) поддерживает интерактивный просмотр 1D-спектров, наложение серий, неразрушающую нормализацию, логарифмическую шкалу, базовую линию и разложение VBF, цветовые шкалы по токенам из имён файлов, 2D-тепловые карты интенсивности, 3D-ленты и RGB-кривые вариации в реальном времени (<code>VLiveMaps</code>). Каждый рисунок ниже создан напрямую в <strong>SPECTROview</strong> по выделенным наборам данных из <code>docs/assets/datasets/spectra/</code>.</p>
+<div class="viz-grid">
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Напряжённый спектр КР MoS2/Si с диапазонами RGB" loading="lazy" src="../../assets/visualization/spectra_single_raman_brackets.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Одиночный спектр и диапазоны RGB</div>
+<span class="viz-badge">SpectraViewer</span>
+</div>
+<p class="viz-card__desc">Спектр КР напряжённой гетероструктуры MoS<sub>2</sub>/Si (моды E<sub>2g</sub><sup>1</sup>, A<sub>1g</sub>, 2LA(M) и Si) с перетаскиваемыми окнами интегрирования R, B и G для Live Maps.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/spectra/silicon_mos2_single_raman.txt">silicon_mos2_single_raman.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** Light Mode · R [374–394], B [396–416], G [510–532] cm<sup>−1</sup></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Спектр КР дефектного CVD-графена с базовой линией arPLS, подгонкой VBF и невязкой" loading="lazy" src="../../assets/visualization/spectra_raw_baseline_fit_residual.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Базовая линия, VBF-подгонка и невязка</div>
+<span class="viz-badge">VBF Fit</span>
+</div>
+<p class="viz-card__desc">Спектр дефектного CVD-графена с сильной широкополосной флуоресценцией, базовой линией arPLS, четырьмя перекрывающимися пиками (D, G, D', 2D), кривой невязки и уровнем шума (R<sup>2</sup> = 0.9971).</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/spectra/graphene_defect_raman_with_bg.txt">graphene_defect_raman_with_bg.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>raw</code>, <code>bestfit</code>, <code>bestfit_colorful</code>, <code>show_peak_label</code>, <code>residual</code>, <code>noise_level</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Биэкспоненциальное затухание TRPL перовскита в логарифмическом масштабе точками" loading="lazy" src="../../assets/visualization/spectra_trpl_log_dot_fit.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Лог-шкала и стиль точек (TRPL)</div>
+<span class="viz-badge">DecayBiExp</span>
+</div>
+<p class="viz-card__desc">Временно-разрешённая фотолюминесценция перовскита в диапазоне четырёх порядков в точечном режиме на логарифмической оси Y с нативной аппроксимацией VBF <code>DecayBiExp</code> (R<sup>2</sup> = 0.9999).</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/spectra/perovskite_trpl_decay.txt">perovskite_trpl_decay.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>xaxis='Time (ns)'</code> · <code>yscale='Log'</code> · <code>plotstyle='dot'</code> · <code>grid=True</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Температурная серия ФЛ InGaN/GaN со сдвигом по Y и цветовой шкалой" loading="lazy" src="../../assets/visualization/spectra_overlay_waterfall_shift.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Наложение серии и сдвиг по Y</div>
+<span class="viz-badge">Token Colorbar</span>
+</div>
+<p class="viz-card__desc">Девять спектров ФЛ квантовой ямы InGaN/GaN (80–320 K), сдвинутых по вертикали ползунком Y, демонстрирующих красное смещение Варшни, уширение и шкалу из токенов имён файлов.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt">InGaN_PL_080K.txt</a> – <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt">InGaN_PL_320K.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>DEFAULT_COLORS</code> · <code>slider_y_shift=22</code> · <code>legend_colorbar=True</code> (токен <code>080K</code>)</div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Сравнение исходных и нормированных спектров ФЛ InGaN" loading="lazy" src="../../assets/visualization/spectra_normalization_comparison.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Исходные vs. нормированные спектры</div>
+<span class="viz-badge">Normalization</span>
+</div>
+<p class="viz-card__desc">Неразрушающее сравнение исходной серии ФЛ (слева) и нормированной по максимуму (справа), выявляющее смещение и гашение локализованного экситона без изменения данных.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt">InGaN_PL_080K.txt</a> – <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt">InGaN_PL_320K.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>DEFAULT_COLORS</code> · <code>btn_norm=False</code> vs. <code>btn_norm=True</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="2D-тепловая карта серии ФЛ InGaN в SpectraViewer" loading="lazy" src="../../assets/visualization/spectra_heatmap_mode.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Режим 2D-тепловой карты интенсивности</div>
+<span class="viz-badge">Heatmap Mode</span>
+</div>
+<p class="viz-card__desc">Непрерывная 2D-карта интенсивности, построенная прямо по серии из 9 спектров ФЛ в SpectraViewer с интерполированной осью Y по температурным токенам имён файлов.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt">InGaN_PL_080K.txt</a> – <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt">InGaN_PL_320K.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>heatmap=True</code> · <code>heatmap_interp=300</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Интерактивный 3D-вид серии ФЛ InGaN в SpectraViewer" loading="lazy" src="../../assets/visualization/spectra_3d_view.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Интерактивный 3D-вид спектров</div>
+<span class="viz-badge">3D View</span>
+</div>
+<p class="viz-card__desc">Векторизованный 3D-график с длиной волны (X), извлечённой температурой (Y) и интенсивностью ФЛ (Z), поддерживающий свободное вращение через <code>FastLine3DCollection</code>.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt">InGaN_PL_080K.txt</a> – <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt">InGaN_PL_320K.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>view_3d=True</code> · <code>elev=24°</code> · <code>azim=−58°</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="RGB-кривые вариации Live Maps для серии ФЛ InGaN" loading="lazy" src="../../assets/visualization/spectra_live_rgb_variation.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">RGB-вариации серии в реальном времени</div>
+<span class="viz-badge">Live Maps</span>
+</div>
+<p class="viz-card__desc">Три синхронизированные 1D-панели, отслеживающие интегральную интенсивность свободного экситона (красный), локализованного плеча (синий) и их отношение R/B (зелёный).</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt">InGaN_PL_080K.txt</a> – <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt">InGaN_PL_320K.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** R [435–452], B [456–478] nm · G = отношение R/B</div>
+</div>
+</div>
+</div>
+</div>
+<hr />
+<h2 id="map-viewer">Map Viewer<a class="headerlink" href="#map-viewer" title="Permanent link">&para;</a></h2>
+<p><strong>Map Viewer</strong> (<code>VMapViewer</code>) и <strong>Live Maps</strong> (<code>VLiveMaps</code>) отображают регулярные 2D-гиперспектральные сетки, круглые пластины с разреженными точками, коллинеарные 1D-профили, билинейное сглаживание, пороговые маски, параметры VBF-подгонки, сводную статистику и интерактивные сечения по двум точкам.</p>
+<div class="viz-grid">
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="2D-карта интегральной интенсивности островка MoS2" loading="lazy" src="../../assets/visualization/map_2d_intensity.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">2D-карта пространственной интенсивности</div>
+<span class="viz-badge">MapViewer</span>
+</div>
+<p class="viz-card__desc">Пиковая интенсивность КР в окне оптических фононов MoS<sub>2</sub> на реальном экспериментальном скане 40 × 38 (15,6 × 14,8 µm, шаг 0,4 µm) со встроенным фильтром выбросов, подавляющим космический пик.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt">2_MoS2_map.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>2Dmap</code> · <code>Intensity</code> · X [375–415] cm<sup>−1</sup> · <code>jet</code> · фильтр выбросов</div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Карта положения подогнанного пика A1g MoS2" loading="lazy" src="../../assets/visualization/map_2d_peak_position.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Карта положения пика (VBF)</div>
+<span class="viz-badge">VBF Map</span>
+</div>
+<p class="viz-card__desc">Карта положения центра пика A<sub>1g</sub> на экспериментальном островке CVD MoS<sub>2</sub> (~403,6–404,5 cm<sup>−1</sup>), выявляющая лёгкое смещение вдоль левого края при замаскированной подложке.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt">2_MoS2_map.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>x0_A1g</code> · маска <code>ampli_A1g &gt; 80</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Сглаженная карта FWHM A1g экспериментального MoS2" loading="lazy" src="../../assets/visualization/map_2d_fwhm_smoothed.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Сглаженная карта FWHM</div>
+<span class="viz-badge">Smoothing</span>
+</div>
+<p class="viz-card__desc">Билинейно сглаженная карта полуширины A<sub>1g</sub> (~3,8–5,2 cm<sup>−1</sup>), показывающая локальные вариации кристалличности по экспериментальному монослою при замаскированной подложке.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt">2_MoS2_map.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>fwhm_A1g</code> · <code>Smoothing=True</code> · маска <code>ampli_A1g &gt; 80</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Маскированная карта амплитуды A1g MoS2" loading="lazy" src="../../assets/visualization/map_2d_masked_area.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Карта амплитуды с пороговой маской</div>
+<span class="viz-badge">Mask Filter</span>
+</div>
+<p class="viz-card__desc">Числовая пороговая маска (<code>ampli_A1g &gt; 80</code>) делает пиксели подложки прозрачными (NaN), фокусируя цветовой контраст исключительно на экспериментальном островке MoS<sub>2</sub> (80–480 отсчётов).</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt">2_MoS2_map.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>ampli_A1g</code> · маска <code>&gt; 80</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Интерактивный выбор 2 точек и наложение профиля сечения" loading="lazy" src="../../assets/visualization/map_2d_selection_profile.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Выбор пикселей и наложение профиля</div>
+<span class="viz-badge">Cross-Section</span>
+</div>
+<p class="viz-card__desc">Выбор любых двух пикселей на 2D-карте рисует красные рамки, пунктирную линию и профиль амплитуды непосредственно над сечением экспериментального островка MoS<sub>2</sub>.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt">2_MoS2_map.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** точки <code>(1760.2, 68.9)</code> &amp; <code>(1772.2, 68.9)</code> · маска <code>&gt; 80</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Карта пластины Si 200 мм (49 тчк) с положением пика VBF и статистикой" loading="lazy" src="../../assets/visualization/map_wafer_200mm_stats.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Карта пластины 200 мм и статистика</div>
+<span class="viz-badge">Wafer_200mm</span>
+</div>
+<p class="viz-card__desc">Полярная карта на 49 точек (схема 1 + 8 + 16 + 24, как в <code>wafers_NEW.maps</code>), интерполированная в круглый контур 200 мм с маркерами сайтов, стандартной палитрой <code>jet</code>, радиальным градиентом, термическим очагом и блоком статистики.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/maps/si_wafer_200mm_strain_map.csv">si_wafer_200mm_strain_map.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>Wafer_200mm</code> · <code>x0_Si</code> · <code>show_stats=True</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Многоканальные 2D RGB Live-карты MoS2 и подложки Si" loading="lazy" src="../../assets/visualization/map_live_rgb_2d.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Многоканальные RGB Live-карты</div>
+<span class="viz-badge">Live Maps</span>
+</div>
+<p class="viz-card__desc">Три синхронизированные тепловые карты, мгновенно обновляющиеся при перетаскивании диапазонов по полосам E<sub>2g</sub><sup>1</sup> (красный), A<sub>1g</sub> (синий) и их отношению E<sub>2g</sub><sup>1</sup> / A<sub>1g</sub> (зелёный) на реальной карте MoS<sub>2</sub>.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt">2_MoS2_map.txt</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** R [378–392], B [398–412] cm<sup>−1</sup> · G = отношение R/B</div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="1D-линейный профиль гетероперехода в Live Maps" loading="lazy" src="../../assets/visualization/maps_1d_profile.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">1D-линейное сканирование / профиль</div>
+<span class="viz-badge">1D Profile</span>
+</div>
+<p class="viz-card__desc">Автоматическое определение коллинеарности переключает Live Maps в режим 1D-профилей по гетеропереходу Si / Si<sub>0,7</sub>Ge<sub>0,3</sub> / Si с кривыми Si–Si, Si–Ge и отношением R/B.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/maps/heterojunction_linescan_profile.csv">heterojunction_linescan_profile.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** R [510–530], B [395–418] cm<sup>−1</sup> · G = отношение R/B</div>
+</div>
+</div>
+</div>
+</div>
+<hr />
+<h2 id="graph-workspace">Рабочая область «Графики»<a class="headerlink" href="#graph-workspace" title="Permanent link">&para;</a></h2>
+<p>Рабочая область <strong>«Графики»</strong> (Graphs, <code>VGraph</code>) предоставляет <strong>20 зарегистрированных стилей</strong> из <code>spectroview/model/graphs/plot_registry.py</code>, единых для GUI, Python API (<code>spectroview.api.graphs</code>) и инструментов MCP.</p>
+<h3 id="standard-xy-plots">Стандартные и XY-графики<a class="headerlink" href="#standard-xy-plots" title="Permanent link">&para;</a></h3>
+<div class="viz-grid">
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Точечный график: площадь пика Si по зонам и рецептам" loading="lazy" src="../../assets/visualization/graph_point.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Point</div>
+<span class="viz-badge">point</span>
+</div>
+<p class="viz-card__desc">Статистический точечный график средних значений с 95-% доверительными интервалами, смещением категорий и соединительными линиями по радиальным зонам пластины.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>error_bar_type='ci95'</code> · <code>join=True</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Диаграмма рассеяния: положение пика КР Si от FWHM" loading="lazy" src="../../assets/visualization/graph_scatter.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Scatter</div>
+<span class="viz-badge">scatter</span>
+</div>
+<p class="viz-card__desc">Отдельные наблюдения (X, Y), окрашенные по категории Z (радиальная зона), выявляющие обратную связь между положением пика и уширением линии.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>scatter_size=42</code> · <code>alpha=0.82</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Линейный график: положение пика Si по слотам пластин" loading="lazy" src="../../assets/visualization/graph_line.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Line</div>
+<span class="viz-badge">line</span>
+</div>
+<p class="viz-card__desc">Линейные тренды средних значений по шести слотам пластин, сгруппированные по рецептам (As-Grown и Rapid Anneal) с автоматическими 95-% доверительными интервалами.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>error_bar_type='ci95'</code> · <code>DEFAULT_COLORS</code> · <code>line_width=2.0</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Линия + точки: ширина линии Si по слотам и зонам" loading="lazy" src="../../assets/visualization/graph_line_scatter.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Line + Scatter</div>
+<span class="viz-badge">line_scatter</span>
+</div>
+<p class="viz-card__desc">Сочетание соединённых линий и дискретных маркеров, подчёркивающее изменение ширины линии от слота к слоту в зонах Center, Mid и Edge.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>DEFAULT_COLORS</code> · <code>line_width=1.8</code> · <code>scatter_size=55</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Столбчатая диаграмма: средняя амплитуда Si по квадрантам и зонам" loading="lazy" src="../../assets/visualization/graph_bar.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Bar</div>
+<span class="viz-badge">bar</span>
+</div>
+<p class="viz-card__desc">Сгруппированная столбчатая диаграмма средней амплитуды КР Si по квадрантам и радиальным зонам с планками стандартного отклонения (±1σ).</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>show_bar_plot_error_bar=True</code> · <code>sd</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Ступенчатый график: профиль дифракции XRD (0002)" loading="lazy" src="../../assets/visualization/graph_step.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Step</div>
+<span class="viz-badge">step</span>
+</div>
+<p class="viz-card__desc">Кусочно-постоянные ступенчатые кривые для сравнения рефлексов Брэгга XRD (0002) GaN/AlN/Сапфир до и после отжига с полупрозрачной заливкой.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/xrd_binned_diffraction.csv">xrd_binned_diffraction.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>step_where='mid'</code> · <code>step_fill=True</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Планки погрешностей: калибровка напряжений КР с ошибками по X и Y" loading="lazy" src="../../assets/visualization/graph_errorbar.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Error Bar</div>
+<span class="viz-badge">errorbar</span>
+</div>
+<p class="viz-card__desc">Калибровочные зависимости с одновременным отображением явных числовых погрешностей <code>xerr</code> и <code>yerr</code> для Si (100), Si (111) и SiGe 20 %.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/calibration_raman_stress_errors.csv">calibration_raman_stress_errors.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>xerr_col</code> &amp; <code>yerr_col</code> · <code>connect=True</code></div>
+</div>
+</div>
+</div>
+</div>
+<h3 id="statistical-distribution-plots">Статистика и распределения<a class="headerlink" href="#statistical-distribution-plots" title="Permanent link">&para;</a></h3>
+<div class="viz-grid">
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Ящик с усами: распределение FWHM Si по квадрантам и зонам" loading="lazy" src="../../assets/visualization/graph_box.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Box</div>
+<span class="viz-badge">box</span>
+</div>
+<p class="viz-card__desc">Сводка с вырезами медианы для сравнения разброса FWHM Si по квадрантам и радиальным зонам с отображением выбросов.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>box_notch=False</code> · <code>box_show_fliers=True</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Скрипичная диаграмма: распределение двухосных напряжений по зонам" loading="lazy" src="../../assets/visualization/graph_violin.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Violin</div>
+<span class="viz-badge">violin</span>
+</div>
+<p class="viz-card__desc">Сглаженные ядерной оценкой плотности скрипки раскрывают бимодальные и асимметричные распределения напряжений по зонам и рецептам с внутренними квартилями.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>violin_show_box=True</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Гистограмма с KDE: положение пика Si по рецептам" loading="lazy" src="../../assets/visualization/graph_histogram.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Histogram</div>
+<span class="viz-badge">histogram</span>
+</div>
+<p class="viz-card__desc">Одномерная гистограмма частот по рецептам с полупрозрачными столбцами и кривыми KDE; также доступны ступенчатый, плотностный, составной и CDF режимы.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>hist_bins=24</code> · <code>hist_kde=True</code> · <code>alpha=0.55</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="KDE-график: ядерная оценка плотности напряжений по зонам" loading="lazy" src="../../assets/visualization/graph_kde.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Density (KDE)</div>
+<span class="viz-badge">kde</span>
+</div>
+<p class="viz-card__desc">Гладкая заполненная оценка плотности, разделяющая растягивающие и сжимающие напряжения в зонах Center, Mid и Edge с настраиваемой шириной окна.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>kde_fill=True</code> · <code>kde_bw_adjust=0.9</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="График ECDF: эмпирическая функция распределения положения Si" loading="lazy" src="../../assets/visualization/graph_ecdf.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">ECDF</div>
+<span class="viz-badge">ecdf</span>
+</div>
+<p class="viz-card__desc">Точная функция распределения без разбиения на корзины для сравнения пластин As-Grown и Rapid Anneal и быстрой оценки квантилей и сдвига процесса.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>line_width=2.1</code> · <code>DEFAULT_COLORS</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Strip-график: отдельные измерения амплитуды Si по зонам и квадрантам" loading="lazy" src="../../assets/visualization/graph_strip.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Strip</div>
+<span class="viz-badge">strip</span>
+</div>
+<p class="viz-card__desc">Категориальный график с детерминированным горизонтальным джиттером и разделением по цвету Z, показывающий все исходные измерения за сводной статистикой.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>strip_jitter=0.22</code> · <code>DEFAULT_COLORS</code> · <code>alpha=0.78</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="2D-гистограмма (Hexbin): плотность положения Si от FWHM" loading="lazy" src="../../assets/visualization/graph_hist2d.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">2D Histogram</div>
+<span class="viz-badge">hist2d</span>
+</div>
+<p class="viz-card__desc">Гексагональное двумерное разбиение (доступен и прямоугольный режим) для наглядного отображения больших облаков (X, Y) без перенасыщения точками.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>hist2d_mode='hexbin'</code> · <code>bins=16</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+</div>
+<h3 id="spectroscopy-multivariate-plots">Спектроскопия и многомерные графики<a class="headerlink" href="#spectroscopy-multivariate-plots" title="Permanent link">&para;</a></h3>
+<div class="viz-grid">
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Линия тренда: линейная калибровка напряжений КР с 95-% ДИ и уравнениями" loading="lazy" src="../../assets/visualization/graph_trendline.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Trendline</div>
+<span class="viz-badge">trendline</span>
+</div>
+<p class="viz-card__desc">Полиномиальная регрессия (степени 1–10) с 95-% доверительными полосами, опциональной точкой привязки и блоком с уравнениями и значениями R<sup>2</sup>.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/calibration_raman_stress_errors.csv">calibration_raman_stress_errors.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>order=1</code> · <code>show_ci=True</code> · <code>show_eq_box=True</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Каскадный график Waterfall: серия КР MoS2 от числа слоёв" loading="lazy" src="../../assets/visualization/graph_waterfall.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Waterfall</div>
+<span class="viz-badge">waterfall</span>
+</div>
+<p class="viz-card__desc">Вертикально смещённые спектры от монослоя до объёмного MoS<sub>2</sub> с полупрозрачной заливкой, демонстрирующие противоположный сдвиг мод E<sub>2g</sub><sup>1</sup> и A<sub>1g</sub>.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/mos2_raman_waterfall_series.csv">mos2_raman_waterfall_series.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>waterfall_fill=True</code> · <code>DEFAULT_COLORS</code> · автосдвиг</div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Матрица корреляции Пирсона для параметров подгонки Si" loading="lazy" src="../../assets/visualization/graph_corr_matrix.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Correlation Matrix</div>
+<span class="viz-badge">corr_matrix</span>
+</div>
+<p class="viz-card__desc">Аннотированная тепловая карта корреляции Пирсона (также поддерживаются Спирмен и Кендалл) между положением, FWHM, амплитудой, площадью, напряжением и температурой.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>corr_method='pearson'</code> · <code>corr_annotate=True</code> · <code>x_rot=30</code></div>
+</div>
+</div>
+</div>
+</div>
+<h3 id="spatial-mapping-plots">Пространственные и картографические графики<a class="headerlink" href="#spatial-mapping-plots" title="Permanent link">&para;</a></h3>
+<div class="viz-grid">
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Карта пластины 200 мм: двухосные напряжения" loading="lazy" src="../../assets/visualization/graph_wafer.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Wafer</div>
+<span class="viz-badge">wafer</span>
+</div>
+<p class="viz-card__desc">Круглая тепловая карта пластины 200 мм, интерполированная по 49 полярным точкам (как в <code>wafers_NEW.maps</code>) с маркерами сайтов, стандартной палитрой <code>jet</code> и статистикой (Mean, 3σ, Min, Max).</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>Slot_1</code> · <code>wafer_size=200</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="2D-карта: расщепление мод MoS2 по сетке VBF" loading="lazy" src="../../assets/visualization/graph_2dmap.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">2D Map</div>
+<span class="viz-badge">2Dmap</span>
+</div>
+<p class="viz-card__desc">Регулярная 2D-карта реального расщепления мод КР (Δω = A<sub>1g</sub> − E<sub>2g</sub><sup>1</sup> ≈ 19,0–19,7 cm<sup>−1</sup>), экспортированного из <code>2_MoS2_map.txt</code>, с билинейным сглаживанием.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/mos2_fitted_2d_grid.csv">mos2_fitted_2d_grid.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>heatmap_smoothing=True</code> · <code>zmin=18.9</code> · <code>zmax=19.8</code> · <code>jet</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Контурная карта: изолинии напряжений пластины 200 мм" loading="lazy" src="../../assets/visualization/graph_contour.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Contour</div>
+<span class="viz-badge">contour</span>
+</div>
+<p class="viz-card__desc">Заполненная контурная карта по нерегулярным точкам (X, Y, Z) с 12 подписанными уровнями, отображающими радиальный градиент и термический очаг.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>contour_levels=12</code> · <code>filled=True</code> · <code>labels=True</code></div>
+</div>
+</div>
+</div>
+</div>
+<hr />
+<h2 id="advanced-customization-style-presets">Расширенная настройка и пресеты стилей<a class="headerlink" href="#advanced-customization-style-presets" title="Permanent link">&para;</a></h2>
+<p>Каждый график <code>MGraph</code> поддерживает дополнительные оси (<code>y2</code>, <code>y3</code>, <code>x2</code>), шкалы linear/log/symlog, заголовки и подзаголовки, управление рамками/делениями/сеткой, интерактивные аннотации (<code>vline</code>, <code>hline</code>, <code>vspan</code>, <code>hspan</code>, <code>box</code>, <code>arrow</code>, <code>text</code>, <code>callout</code>), врезки масштабирования, разрывы осей X/Y, пресеты в один клик и многопанельный компоновщик (<code>compose_multipanel_figure_from_widgets</code>).</p>
+<div class="viz-grid viz-grid--2col">
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Двойная ось Y: интенсивность ФЛ (лог-шкала) и ширина запрещённой зоны Варшни" loading="lazy" src="../../assets/visualization/graph_custom_twin_log.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Двойные оси, лог-шкала и подзаголовок</div>
+<span class="viz-badge">y2 + ylogscale</span>
+</div>
+<p class="viz-card__desc">Одновременный вывод температурного гашения ФЛ на три порядка (левая логарифмическая ось Y) и сужения запрещённой зоны Варшни (правая ось <code>y2</code>) с подзаголовком и внутренними делениями.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/pl_temperature_dual_axis.csv">pl_temperature_dual_axis.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>ylogscale=True</code> · <code>y2='Bandgap_eV'</code> · <code>tick_direction='in'</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="MoS2 1L и Bulk с аннотациями span, line, callout и врезкой увеличения" loading="lazy" src="../../assets/visualization/graph_custom_annotations_inset.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Аннотации и врезка масштабирования</div>
+<span class="viz-badge">Inset + Callout</span>
+</div>
+<p class="viz-card__desc">Сочетает полупрозрачную полосу (<code>vspan</code>), опорную линию (<code>vline</code>), выноску со стрелкой (<code>callout</code>) и связанную увеличенную врезку дублета E<sub>2g</sub><sup>1</sup>.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/mos2_raman_waterfall_series.csv">mos2_raman_waterfall_series.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>inset_enabled=True</code> · <code>inset_xmin=377</code> · <code>inset_xmax=391</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Широкий спектр КР Si и графена с разрывом оси X" loading="lazy" src="../../assets/visualization/graph_custom_broken_axis.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Разрыв оси X</div>
+<span class="viz-badge">axis_breaks</span>
+</div>
+<p class="viz-card__desc">Разделяет широкий спектр КР на пустом участке (600–1250 cm<sup>−1</sup>) диагональными метками, чтобы пик Si (~520 cm<sup>−1</sup>) и полосы D/G графена заполняли всё поле рисунка.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/graphene_si_wide_raman.csv">graphene_si_wide_raman.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>axis_breaks={'x': {'start': 600, 'end': 1250}}</code></div>
+</div>
+</div>
+</div>
+<div class="viz-card">
+<div class="viz-card__media">
+<p><img alt="Многопанельный рисунок 2x2 со сравнением четырёх пресетов стилей" loading="lazy" src="../../assets/visualization/graph_style_presets_multipanel.png" /></p>
+</div>
+<div class="viz-card__body">
+<div class="viz-card__header">
+<div class="viz-card__title">Многопанельная компоновка и пресеты</div>
+<span class="viz-badge">Multi-Panel</span>
+</div>
+<p class="viz-card__desc">Четыре одинаковых калибровочных графика в пресетах (<code>publication</code>, <code>minimal</code>, <code>classic_scientific</code>, <code>grayscale</code>), собранные в единую сетку с общими осями и метками панелей.</p>
+<div class="viz-card__meta">
+<div class="viz-card__meta-item">
+<p><strong>Набор данных:</strong> <a href="../../assets/datasets/graphs/calibration_raman_stress_errors.csv">calibration_raman_stress_errors.csv</a></p>
+</div>
+<div class="viz-card__meta-item">**Параметры:** <code>compose_multipanel_figure_from_widgets(rows=2, cols=2)</code></div>
+</div>
+</div>
+</div>
+</div>
+<h3 id="built-in-style-presets-themes">Справочник встроенных пресетов стилей<a class="headerlink" href="#built-in-style-presets-themes" title="Permanent link">&para;</a></h3>
+<p>Все <strong>10 встроенных пресетов стилей</strong> заданы в <code>spectroview/model/graphs/style_presets.py</code> и полностью отделяют оформление от привязки данных и аннотаций:</p>
+<table>
+<thead>
+<tr>
+<th>Пресет</th>
+<th>Тема</th>
+<th>Палитра</th>
+<th>Описание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spectroview_light</code></td>
+<td>Светлая</td>
+<td><code>default</code></td>
+<td>Стандартный светлый аналитический стиль SPECTROview.</td>
+</tr>
+<tr>
+<td><code>spectroview_dark</code></td>
+<td>Тёмная</td>
+<td><code>tol_bright</code></td>
+<td>Тёмная тема SPECTROview с тонкой пунктирной сеткой и Tol Bright.</td>
+</tr>
+<tr>
+<td><code>publication</code></td>
+<td>Светлая</td>
+<td><code>publication_nature</code></td>
+<td>Журнальный стиль с внутренними делениями и палитрой в духе Nature.</td>
+</tr>
+<tr>
+<td><code>minimal</code></td>
+<td>Светлая</td>
+<td><code>tol_muted</code></td>
+<td>Минималистичный стиль без верхних/правых рамок и палитрой Tol Muted.</td>
+</tr>
+<tr>
+<td><code>classic_scientific</code></td>
+<td>Светлая</td>
+<td><code>Dark2</code></td>
+<td>Классический академический стиль с засечками и палитрой Dark2.</td>
+</tr>
+<tr>
+<td><code>presentation</code></td>
+<td>Светлая</td>
+<td><code>tol_bright</code></td>
+<td>Высокая читаемость для презентаций: крупные шрифты и толстые линии.</td>
+</tr>
+<tr>
+<td><code>high_contrast</code></td>
+<td>Светлая</td>
+<td><code>high_contrast</code></td>
+<td>Контрастный стиль повышенной доступности с усиленными осями.</td>
+</tr>
+<tr>
+<td><code>grayscale</code></td>
+<td>Светлая</td>
+<td><code>grayscale</code></td>
+<td>Чёрно-белый стиль для печати с различимыми градациями серого.</td>
+</tr>
+<tr>
+<td><code>colorblind_safe</code></td>
+<td>Светлая</td>
+<td><code>okabe_ito</code></td>
+<td>Безопасная для дальтонизма палитра Okabe-Ito с аккуратной сеткой.</td>
+</tr>
+<tr>
+<td><code>dark_presentation</code></td>
+<td>Тёмная</td>
+<td><code>okabe_ito</code></td>
+<td>Контрастный тёмный стиль для слайдов с палитрой Okabe-Ito.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="dedicated-datasets-coverage-matrix">Выделенные наборы данных и матрица покрытия<a class="headerlink" href="#dedicated-datasets-coverage-matrix" title="Permanent link">&para;</a></h2>
+<p>Все наборы ниже расположены в <code>docs/assets/datasets/</code> (отдельно от <code>examples/</code>), занимают менее 1 МБ и воспроизводятся детерминированно командой:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">QT_QPA_PLATFORM</span><span class="o">=</span>offscreen<span class="w"> </span>python3<span class="w"> </span>scripts/generate_doc_visualization_assets.py
+</code></pre></div>
+<p>Точные положения пиков, ширины линий, базовые линии, физические зависимости и уровни шума записаны в <a href="../../assets/datasets/ground_truth_parameters.json">ground_truth_parameters.json</a>.</p>
+<h3 id="dataset-collection">Коллекция наборов данных<a class="headerlink" href="#dataset-collection" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Набор данных</th>
+<th>Область</th>
+<th>Научный сценарий</th>
+<th>Формат и размер</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../assets/datasets/spectra/silicon_mos2_single_raman.txt">silicon_mos2_single_raman.txt</a></td>
+<td>Spectra</td>
+<td>Напряжённый спектр КР MoS<sub>2</sub>/Si (E<sub>2g</sub><sup>1</sup>, A<sub>1g</sub>, 2LA, Si)</td>
+<td>2-кол TSV · 500 тчк</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/spectra/graphene_defect_raman_with_bg.txt">graphene_defect_raman_with_bg.txt</a></td>
+<td>Spectra</td>
+<td>Дефектный CVD-графен + сильная флуоресценция</td>
+<td>2-кол TSV · 750 тчк</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_080K.txt">InGaN_PL_080K.txt</a> – <a href="../../assets/datasets/spectra/gan_pl_temperature_series/InGaN_PL_320K.txt">InGaN_PL_320K.txt</a></td>
+<td>Spectra</td>
+<td>Серия ФЛ InGaN/GaN, 9 спектров (80–320 K, токены)</td>
+<td>9 × TSV · 320 тчк</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/spectra/perovskite_trpl_decay.txt">perovskite_trpl_decay.txt</a></td>
+<td>Spectra</td>
+<td>Биэкспоненциальное затухание TRPL (4 декады)</td>
+<td>2-кол TSV · 320 тчк</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/spectra/gaas_si_fano_asymmetric.txt">gaas_si_fano_asymmetric.txt</a></td>
+<td>Spectra</td>
+<td>Асимметричный резонанс Фано в p-легированном Si</td>
+<td>2-кол TSV · 350 тчк</td>
+</tr>
+<tr>
+<td><a href="https://github.com/CEA-MetroCarac/SPECTROview/blob/main/examples/fit_benchmarking_data/2_MoS2_map.txt">2_MoS2_map.txt</a></td>
+<td>Maps</td>
+<td>Реальная экспериментальная карта КР CVD MoS<sub>2</sub> 40 × 38 (<code>examples/</code>)</td>
+<td>Tab-карта · 1 520 × 575</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/maps/mos2_flake_hyperspectral_map.csv">mos2_flake_hyperspectral_map.csv</a></td>
+<td>Maps</td>
+<td>Синтетический островок MoS<sub>2</sub> 24 × 24 (монослой, бислой и граница)</td>
+<td>Карта <code>;</code> · 576 × 130</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/maps/si_wafer_200mm_strain_map.csv">si_wafer_200mm_strain_map.csv</a></td>
+<td>Maps</td>
+<td>Пластина Si 200 мм (полярная сетка 49 тчк, <code>wafers_NEW.maps</code>)</td>
+<td>Карта <code>;</code> · 49 × 75</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/maps/heterojunction_linescan_profile.csv">heterojunction_linescan_profile.csv</a></td>
+<td>Maps</td>
+<td>Коллинеарный 1D-скан Si / Si<sub>0,7</sub>Ge<sub>0,3</sub> / Si</td>
+<td>Карта <code>;</code> · 45 × 110</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/graphs/wafer_metrology_multi_lot.csv">wafer_metrology_multi_lot.csv</a></td>
+<td>Graphs</td>
+<td>Метрология партий (6 слотов × 49 тчк, 3 зоны, 4 квадранта, 2 рецепта)</td>
+<td>CSV · 294 × 14</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/graphs/calibration_raman_stress_errors.csv">calibration_raman_stress_errors.csv</a></td>
+<td>Graphs</td>
+<td>Калибровка напряжений КР с ошибками по X и Y</td>
+<td>CSV · 36 × 5</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/graphs/xrd_binned_diffraction.csv">xrd_binned_diffraction.csv</a></td>
+<td>Graphs</td>
+<td>Профиль XRD (0002) до и после отжига</td>
+<td>CSV · 180 × 3</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/graphs/mos2_raman_waterfall_series.csv">mos2_raman_waterfall_series.csv</a></td>
+<td>Graphs</td>
+<td>Серия КР MoS<sub>2</sub> по толщине (1L–Bulk)</td>
+<td>CSV · 260 × 6</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/graphs/mos2_fitted_2d_grid.csv">mos2_fitted_2d_grid.csv</a></td>
+<td>Graphs</td>
+<td>Реальная сетка Δω MoS<sub>2</sub> из VBF-подгонки <code>2_MoS2_map.txt</code></td>
+<td>CSV · 1 520 × 8</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/graphs/pl_temperature_dual_axis.csv">pl_temperature_dual_axis.csv</a></td>
+<td>Graphs</td>
+<td>Интенсивность ФЛ (3 декады) и ширина зоны Варшни</td>
+<td>CSV · 16 × 5</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/graphs/graphene_si_wide_raman.csv">graphene_si_wide_raman.csv</a></td>
+<td>Graphs</td>
+<td>Широкий диапазон КР с пустым окном (600–1250 cm<sup>−1</sup>)</td>
+<td>CSV · 420 × 3</td>
+</tr>
+<tr>
+<td><a href="../../assets/datasets/ground_truth_parameters.json">ground_truth_parameters.json</a></td>
+<td>Метаданные</td>
+<td>Seed, аналитические параметры пиков, модели и шум</td>
+<td>JSON · 8.3 KB</td>
+</tr>
+</tbody>
+</table>
+<h3 id="feature-coverage-matrix">Матрица покрытия возможностей<a class="headerlink" href="#feature-coverage-matrix" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Рабочая область</th>
+<th>Функция визуализации</th>
+<th>Набор данных</th>
+<th>Рисунок</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spectra Viewer</td>
+<td>Одиночный спектр и диапазоны RGB</td>
+<td><code>silicon_mos2_single_raman.txt</code></td>
+<td><code>spectra_single_raman_brackets.png</code></td>
+</tr>
+<tr>
+<td>Spectra Viewer</td>
+<td>Исходный спектр, arPLS, пики VBF, подписи, невязка и шум</td>
+<td><code>graphene_defect_raman_with_bg.txt</code></td>
+<td><code>spectra_raw_baseline_fit_residual.png</code></td>
+</tr>
+<tr>
+<td>Spectra Viewer</td>
+<td>Лог-шкала Y, точечный стиль и подгонка <code>DecayBiExp</code></td>
+<td><code>perovskite_trpl_decay.txt</code></td>
+<td><code>spectra_trpl_log_dot_fit.png</code></td>
+</tr>
+<tr>
+<td>Spectra Viewer</td>
+<td>Наложение, сдвиг по Y и шкала по токенам</td>
+<td><code>gan_pl_temperature_series/</code></td>
+<td><code>spectra_overlay_waterfall_shift.png</code></td>
+</tr>
+<tr>
+<td>Spectra Viewer</td>
+<td>Неразрушающая нормализация по максимуму</td>
+<td><code>gan_pl_temperature_series/</code></td>
+<td><code>spectra_normalization_comparison.png</code></td>
+</tr>
+<tr>
+<td>Spectra Viewer</td>
+<td>Режим 2D-тепловой карты интенсивности</td>
+<td><code>gan_pl_temperature_series/</code></td>
+<td><code>spectra_heatmap_mode.png</code></td>
+</tr>
+<tr>
+<td>Spectra Viewer</td>
+<td>Интерактивный 3D-вид спектров</td>
+<td><code>gan_pl_temperature_series/</code></td>
+<td><code>spectra_3d_view.png</code></td>
+</tr>
+<tr>
+<td>Spectra Viewer</td>
+<td>Live Maps 1D RGB-серии и отношение R/B</td>
+<td><code>gan_pl_temperature_series/</code></td>
+<td><code>spectra_live_rgb_variation.png</code></td>
+</tr>
+<tr>
+<td>Map Viewer</td>
+<td>2D-тепловая карта пиковой интенсивности (с фильтром выбросов)</td>
+<td><code>examples/fit_benchmarking_data/2_MoS2_map.txt</code></td>
+<td><code>map_2d_intensity.png</code></td>
+</tr>
+<tr>
+<td>Map Viewer</td>
+<td>Карта положения пика VBF</td>
+<td><code>examples/fit_benchmarking_data/2_MoS2_map.txt</code></td>
+<td><code>map_2d_peak_position.png</code></td>
+</tr>
+<tr>
+<td>Map Viewer</td>
+<td>Билинейно сглаженная карта FWHM</td>
+<td><code>examples/fit_benchmarking_data/2_MoS2_map.txt</code></td>
+<td><code>map_2d_fwhm_smoothed.png</code></td>
+</tr>
+<tr>
+<td>Map Viewer</td>
+<td>Пороговое маскирование (удаление подложки)</td>
+<td><code>examples/fit_benchmarking_data/2_MoS2_map.txt</code></td>
+<td><code>map_2d_masked_area.png</code></td>
+</tr>
+<tr>
+<td>Map Viewer</td>
+<td>Интерактивный выбор 2 точек и профиль</td>
+<td><code>examples/fit_benchmarking_data/2_MoS2_map.txt</code></td>
+<td><code>map_2d_selection_profile.png</code></td>
+</tr>
+<tr>
+<td>Map Viewer</td>
+<td>Круглая карта пластины 200 мм (49 тчк) + статистика</td>
+<td><code>si_wafer_200mm_strain_map.csv</code></td>
+<td><code>map_wafer_200mm_stats.png</code></td>
+</tr>
+<tr>
+<td>Map Viewer</td>
+<td>Многоканальные 2D RGB Live-карты</td>
+<td><code>examples/fit_benchmarking_data/2_MoS2_map.txt</code></td>
+<td><code>map_live_rgb_2d.png</code></td>
+</tr>
+<tr>
+<td>Map Viewer</td>
+<td>Автоматический коллинеарный 1D-профиль</td>
+<td><code>heterojunction_linescan_profile.csv</code></td>
+<td><code>maps_1d_profile.png</code></td>
+</tr>
+<tr>
+<td>Graph Workspace</td>
+<td>Все 20 стилей из <code>PLOT_STYLES</code></td>
+<td><code>graphs/*.csv</code></td>
+<td><code>graph_&lt;style&gt;.png</code> (20 рис.)</td>
+</tr>
+<tr>
+<td>Graph Workspace</td>
+<td>Двойные оси (<code>y2</code>), лог-шкала, подзаголовок и деления</td>
+<td><code>pl_temperature_dual_axis.csv</code></td>
+<td><code>graph_custom_twin_log.png</code></td>
+</tr>
+<tr>
+<td>Graph Workspace</td>
+<td>Аннотации (<code>vspan</code>, <code>vline</code>, <code>callout</code>) и врезка zoom</td>
+<td><code>mos2_raman_waterfall_series.csv</code></td>
+<td><code>graph_custom_annotations_inset.png</code></td>
+</tr>
+<tr>
+<td>Graph Workspace</td>
+<td>Разрыв оси X на пустых участках</td>
+<td><code>graphene_si_wide_raman.csv</code></td>
+<td><code>graph_custom_broken_axis.png</code></td>
+</tr>
+<tr>
+<td>Graph Workspace</td>
+<td>Многопанельная компоновка и пресеты стилей</td>
+<td><code>calibration_raman_stress_errors.csv</code></td>
+<td><code>graph_style_presets_multipanel.png</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Примечание по аудиту графиков с областями</p>
+<p>В SPECTROview нет отдельного типа <code>area</code> в <code>PLOT_STYLES</code>; заливка области встроена напрямую в <code>step</code> (<code>step_fill=True</code>), <code>kde</code> (<code>kde_fill=True</code>), <code>waterfall</code> (<code>waterfall_fill=True</code>) и <code>trendline</code> (<code>trendline_show_ci=True</code>).</p>
+</div>
+<p>Подробные руководства и программное управление:</p>
+<ul>
+<li><a href="../user_manual/spectra_maps/">Рабочие области «Спектры» и «Карты»</a> — просмотрщики, нормализация, режим карты, 3D-вид и Live Maps.</li>
+<li><a href="../user_manual/graphs/">Рабочая область «Графики»</a> — настройка графиков, шаблоны стилей, фильтрация и статистика.</li>
+<li><a href="../api/graphs/">Справочник API: визуализация данных (Graphs)</a> — создание всех 20 стилей графиков через <code>spectroview.api.graphs</code>.</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+  
+
+
+  
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  К началу
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+        
+      
+      <nav class="md-footer__inner md-grid" aria-label="Нижний колонтитул" >
+        
+          
+          <a href="../user_manual/shortcuts/" class="md-footer__link md-footer__link--prev" aria-label="Назад: Горячие клавиши и советы">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Назад
+              </span>
+              <div class="md-ellipsis">
+                Горячие клавиши и советы
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../user_manual/ai_agent/" class="md-footer__link md-footer__link--next" aria-label="Вперед: ИИ-агент">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Вперед
+              </span>
+              <div class="md-ellipsis">
+                ИИ-агент
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2024-2026 CEA-Leti / Van Hoan Le
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/CEA-MetroCarac/SPECTROview" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://pypi.org/project/spectroview/" target="_blank" rel="noopener" title="pypi.org" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.expand", "navigation.top", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.path", "toc.integrate", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="../../javascripts/lightbox.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/zh/user_manual/ai_agent/">
       
       
-        <link rel="prev" href="../shortcuts/">
+        <link rel="prev" href="../../data_visualization/">
       
       
         <link rel="next" href="../../developer/">
@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -76,7 +76,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -371,6 +371,25 @@
         </a>
       </li>
     
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../data_visualization/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  数据可视化
+
+      </a>
+    </li>
   
 
       
@@ -960,6 +979,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data_visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据可视化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -1054,10 +1100,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#opening-the-panel" class="md-nav__link">
+  <a href="#opening-the-window" class="md-nav__link">
     <span class="md-ellipsis">
       
-        打开面板
+        打开窗口
       
     </span>
   </a>
@@ -1366,7 +1412,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1388,14 +1434,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1704,7 +1750,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1726,14 +1772,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1953,7 +1999,7 @@
 <p>SPECTROview 内置了一套完整且<strong>可选</strong>的 AI 能力层，让您能够通过自然语言直接驱动所有工作区 —— <strong>光谱</strong> (Spectra)、<strong>二维图谱</strong> (Maps) 与 <strong>图表</strong> (Graphs)，无需反复点击界面或编写脚本。</p>
 <p>两个统一入口共享完全相同的 <strong>71 个桌面端 MCP 工具</strong>、<strong>10 个只读资源</strong> 与 <strong>3 个工作流提示</strong>：</p>
 <ol>
-<li><strong>内置 AI 对话</strong> —— 停靠在 SPECTROview 界面右侧的聊天面板（<code>Ctrl + Shift + A</code>），可连接本地（Ollama）或云端大语言模型。</li>
+<li><strong>内置 AI 对话</strong> —— 从 SPECTROview 启动的独立聊天窗口（<code>Ctrl + Shift + A</code>），可连接本地（Ollama）或云端大语言模型。</li>
 <li><strong>外部 AI 宿主（本地 MCP 服务器）</strong> —— 本地 <a href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</a> 端点（<code>http://127.0.0.1:8765/mcp</code>），供外部 AI 客户端与编程智能体直接操控正在运行的 SPECTROview 会话。</li>
 </ol>
 <div class="admonition note">
@@ -1977,7 +2023,7 @@
 <tbody>
 <tr>
 <td><strong>运行位置</strong></td>
-<td>SPECTROview 内部（右侧停靠面板）</td>
+<td>SPECTROview 独立窗口（可拖移至多显示器）</td>
 <td>任意支持 MCP 的外部客户端或 IDE</td>
 </tr>
 <tr>
@@ -2046,13 +2092,13 @@
 </div>
 <hr />
 <h3 id="2-integrated-ai-chat"><strong>2. 内置 AI 对话</strong><a class="headerlink" href="#2-integrated-ai-chat" title="Permanent link">&para;</a></h3>
-<p><strong>内置 AI 对话</strong>停靠在主窗口右侧，与 <strong>光谱</strong>、<strong>二维图谱</strong> 和 <strong>图表</strong> 工作区并排显示。</p>
-<h4 id="opening-the-panel"><strong>打开面板</strong><a class="headerlink" href="#opening-the-panel" title="Permanent link">&para;</a></h4>
+<p><strong>内置 AI 对话</strong>以独立顶层窗口打开，与 <strong>光谱</strong>、<strong>二维图谱</strong> 和 <strong>图表</strong> 工作区相互独立，可自由缩放或移动至副屏。</p>
+<h4 id="opening-the-window"><strong>打开窗口</strong><a class="headerlink" href="#opening-the-window" title="Permanent link">&para;</a></h4>
 <ul>
 <li>点击顶部菜单栏右侧的 <strong>SPECTROview AI 助手</strong> (AI Chat Agent) 按钮（位于 <strong>检查更新</strong> 之前）。</li>
 <li>或按下快捷键 <strong><code>Ctrl + Shift + A</code></strong>。</li>
 </ul>
-<p>拖动分隔条可自由调整面板宽度，点击标题栏 <strong><code>✕</code></strong> 即可隐藏面板。</p>
+<p>若窗口已打开或已最小化，再次点击按钮或按下快捷键会将其还原并置于前台。请使用系统原生的窗口控制按钮进行最小化、最大化或关闭。</p>
 <h4 id="supported-llm-providers"><strong>支持的 LLM 服务商</strong><a class="headerlink" href="#supported-llm-providers" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -2106,7 +2152,7 @@
 </div>
 <h4 id="configuring-a-provider-and-model"><strong>配置服务商与模型</strong><a class="headerlink" href="#configuring-a-provider-and-model" title="Permanent link">&para;</a></h4>
 <ol>
-<li>在面板底部的对话输入工具栏中选择服务商（<code>Ollama (local)</code>、<code>OpenAI</code>、<code>Anthropic</code>、<code>Mistral</code>、<code>Gemini</code>、<code>DeepSeek</code> 或 <code>Custom</code>）。</li>
+<li>在窗口底部的对话输入工具栏中选择服务商（<code>Ollama (local)</code>、<code>OpenAI</code>、<code>Anthropic</code>、<code>Mistral</code>、<code>Gemini</code>、<code>DeepSeek</code> 或 <code>Custom</code>）。</li>
 <li>
 <p>如使用云端或自定义端点，打开 <strong>设置</strong> (Settings，<code>Ctrl + Shift + S</code> → <strong>AI 设置</strong> 标签页，详见 <a href="../settings/#4-ai-settings-ai-settings-tab">设置</a>)：</p>
 </li>
@@ -2127,9 +2173,11 @@
 </blockquote>
 <h4 id="interface-history-voice-dictation"><strong>界面、历史记录与语音听写</strong><a class="headerlink" href="#interface-history-voice-dictation" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>顶部标题栏</strong>：可编辑的<strong>对话标题</strong>以及 <strong>历史记录</strong>、<strong>新建对话</strong>、<strong>清空对话</strong> 和 <strong>关闭面板 (<code>✕</code>)</strong> 按钮。</li>
-<li><strong>彩色消息气泡</strong>：🔵 <strong>蓝色</strong>（用户消息）、🟢 <strong>绿色</strong>（AI 回复，支持 Markdown/表格/公式）、🔴 <strong>红色</strong>（错误提示，会写入历史记录且不清除已有进度）。每条气泡均显示时间戳（<code>YY-MM-DD HH:MM</code>）、<strong>📋 复制</strong> 和 <strong>↩ 回复</strong>（AI 消息）。</li>
-<li><strong>输入卡片</strong>：自适应多行输入框（<code>Enter</code> 发送，<code>Shift + Enter</code> 换行）、服务商/模型选择器、刷新按钮、可选语音麦克风（<strong>🎤</strong>）以及 <strong>发送 ▶ / 停止 ■</strong> 按钮。</li>
+<li><strong>顶部标题栏</strong>：紧凑的 36px 单行栏，包含可编辑的<strong>对话标题</strong>以及 <strong>历史记录</strong>、<strong>新建对话</strong> 和 <strong>清空对话</strong> 按钮；最小化、最大化与关闭使用原生窗口控制按钮。</li>
+<li><strong>全宽彩色消息卡片</strong>：用户与 AI 消息卡片均横向铺满整个对话窗口，便于阅读宽表格与长输出：🔵 <strong>蓝色</strong>（用户消息）、🟢 <strong>绿色</strong>（AI 回复，支持 Markdown/表格/公式）、🔴 <strong>红色</strong>（错误提示，会写入历史记录且不清除已有进度）。每条卡片均显示时间戳（<code>YY-MM-DD HH:MM</code>）、<strong>📋 复制</strong> 和 <strong>↩ 回复</strong>（AI 消息）。</li>
+<li><strong>可点击的图表引用</strong>：当 AI 创建、更新或引用图表时（如 <code>[Graph #1](spectroview://graph/1)</code> 或 <code>Graph #2</code>），点击链接可直接切换至 <strong>图表</strong> 工作区，还原（如已最小化）并前置对应的图表子窗口。重新打开历史对话后引用依然有效；若图表已关闭，会弹出简短提示而不会报错。</li>
+<li><strong>可折叠工具活动与步骤时间线</strong>：多轮工具调用会将每一轮的中间说明和工具调用从最终回答中分离，集中显示在可折叠的步骤区域内。每条工具调用均实时显示状态（<code>运行中…</code> 及已用时间、✓ 成功及耗时、错误标记或 <code>已停止</code>）、单行参数摘要，以及点击展开的详情抽屉（格式化 JSON 参数与结果、超长输出展开按钮和复制按钮）——并完整保存在历史记录中（重新加载时默认折叠）。</li>
+<li><strong>紧凑输入卡片</strong>：精简内外边距的自适应多行输入框（<code>Enter</code> 发送，<code>Shift + Enter</code> 换行）、服务商/模型选择器、刷新按钮、可选语音麦克风（<strong>🎤</strong>）以及 <strong>发送 ▶ / 停止 ■</strong> 按钮。</li>
 <li><strong>历史记录对话框</strong>：实时搜索标题、<strong>已置顶</strong> 分组及按时间分类（<strong>今天</strong>、<strong>昨天</strong>、<strong>本周</strong>、<strong>更早</strong>），显示精确时间戳与消息数，支持置顶/重命名/复制/删除以及保留置顶项的 <strong>全部删除</strong>。</li>
 </ul>
 <p>语音听写为可选功能，需安装：</p>
@@ -2246,6 +2294,7 @@
 <li><strong>已知时注明材料或光谱窗口</strong> —— 帮助智能体直接锁定 <code>detect_peaks(xmin=..., xmax=...)</code> 窗口，避免强基底峰干扰。</li>
 <li><strong>使用准确的列名与图表 ID</strong> —— 智能体能够看到实时数据结构，精确名称可消除歧义。</li>
 <li><strong>使用较小的本地 Ollama 模型？</strong> —— 每次请求尽量控制在 1–2 个操作，优先选择明确支持工具调用的模型，并配置足够的 <code>num_ctx</code>。</li>
+<li><strong>针对大型工作流调整循环上限</strong> —— 内置 AI 对话默认单次请求最多执行 <strong>200</strong> 轮工具调用，可在 <strong>设置 → AI 设置 → AI 智能体行为</strong> 中调整为 <strong>50</strong>–<strong>1000</strong>。</li>
 <li><strong>使用外部 MCP 客户端时保持 SPECTROview 运行</strong> —— 外部宿主连接的是当前桌面会话。</li>
 </ul>
 <h4 id="troubleshooting-integrated-ai-chat-connection-error"><strong>故障排除：内置 AI 对话（“Connection error.”）</strong><a class="headerlink" href="#troubleshooting-integrated-ai-chat-connection-error" title="Permanent link">&para;</a></h4>
@@ -2298,7 +2347,7 @@
 <tbody>
 <tr>
 <td><code>Ctrl + Shift + A</code></td>
-<td>显示 / 隐藏内置 AI 对话面板</td>
+<td>打开或前置内置 AI 对话窗口</td>
 </tr>
 <tr>
 <td><code>Ctrl + Shift + S</code></td>
@@ -2353,7 +2402,7 @@
       <nav class="md-footer__inner md-grid" aria-label="页脚" >
         
           
-          <a href="../shortcuts/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 快捷键与技巧">
+          <a href="../../data_visualization/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 数据可视化">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2363,7 +2412,7 @@
                 上一页
               </span>
               <div class="md-ellipsis">
-                快捷键与技巧
+                数据可视化
               </div>
             </div>
           </a>
@@ -2450,6 +2499,8 @@
       <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
+      
+        <script src="../../../javascripts/lightbox.js"></script>
       
         <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
       

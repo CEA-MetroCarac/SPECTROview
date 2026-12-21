@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/de/user_manual/ai_agent/">
       
       
-        <link rel="prev" href="../shortcuts/">
+        <link rel="prev" href="../../data_visualization/">
       
       
         <link rel="next" href="../../developer/">
@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -76,7 +76,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -371,6 +371,25 @@
         </a>
       </li>
     
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../data_visualization/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Datenvisualisierung
+
+      </a>
+    </li>
   
 
       
@@ -960,6 +979,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data_visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datenvisualisierung
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -1054,10 +1100,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#opening-the-panel" class="md-nav__link">
+  <a href="#opening-the-window" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Panel öffnen
+        Fenster öffnen
       
     </span>
   </a>
@@ -1366,7 +1412,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1388,14 +1434,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1704,7 +1750,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1726,14 +1772,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1953,7 +1999,7 @@
 <p>SPECTROview bietet eine vollständige, <strong>optionale</strong> KI-Schicht, mit der Sie jeden Arbeitsbereich — <strong>Spektren</strong> (Spectra), <strong>Karten</strong> (Maps) und <strong>Diagramme</strong> (Graphs) — in natürlicher Sprache steuern können, ohne manuelles Klicken oder eigene Skripte.</p>
 <p>Zwei einheitliche Schnittstellen bieten exakt dieselben <strong>71 Desktop-MCP-Tools</strong>, <strong>10 schreibgeschützten Ressourcen</strong> und <strong>3 Workflow-Prompts</strong>:</p>
 <ol>
-<li><strong>Integrierter KI-Chat</strong> — ein direkt in SPECTROview angedocktes Seitenpanel (<code>Ctrl + Shift + A</code>) mit freier Wahl zwischen lokalem (Ollama) und Cloud-LLM.</li>
+<li><strong>Integrierter KI-Chat</strong> — ein eigenständiges Fenster aus SPECTROview (<code>Ctrl + Shift + A</code>) mit freier Wahl zwischen lokalem (Ollama) und Cloud-LLM.</li>
 <li><strong>Externe KI-Harnesses (lokaler MCP-Server)</strong> — ein lokaler <a href="https://modelcontextprotocol.io">Model-Context-Protocol-(MCP)</a>-Endpunkt (<code>http://127.0.0.1:8765/mcp</code>), über den externe KI-Clients und Coding-Agenten eine laufende SPECTROview-Sitzung steuern.</li>
 </ol>
 <div class="admonition note">
@@ -1977,7 +2023,7 @@
 <tbody>
 <tr>
 <td><strong>Ausführungsort</strong></td>
-<td>In SPECTROview (rechtes Seitenpanel)</td>
+<td>Eigenständiges SPECTROview-Fenster (auf mehreren Monitoren verschiebbar)</td>
 <td>Jeder externe MCP-kompatible Client oder jede IDE</td>
 </tr>
 <tr>
@@ -2046,13 +2092,13 @@
 </div>
 <hr />
 <h3 id="2-integrated-ai-chat"><strong>2. Integrierter KI-Chat</strong><a class="headerlink" href="#2-integrated-ai-chat" title="Permanent link">&para;</a></h3>
-<p>Der <strong>integrierte KI-Chat</strong> dockt rechts im Hauptfenster neben den Arbeitsbereichen <strong>Spektren</strong>, <strong>Karten</strong> und <strong>Diagramme</strong> an.</p>
-<h4 id="opening-the-panel"><strong>Panel öffnen</strong><a class="headerlink" href="#opening-the-panel" title="Permanent link">&para;</a></h4>
+<p>Der <strong>integrierte KI-Chat</strong> öffnet sich als eigenständiges Top-Level-Fenster neben den Arbeitsbereichen <strong>Spektren</strong>, <strong>Karten</strong> und <strong>Diagramme</strong>, sodass Sie ihn frei skalieren oder auf einen zweiten Monitor verschieben können.</p>
+<h4 id="opening-the-window"><strong>Fenster öffnen</strong><a class="headerlink" href="#opening-the-window" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Klicken Sie auf die Schaltfläche <strong>SPECTROview KI-Assistent</strong> (AI Chat Agent) rechts in der oberen Menüleiste (direkt vor <strong>Nach Updates suchen</strong>).</li>
 <li>Oder drücken Sie <strong><code>Ctrl + Shift + A</code></strong>.</li>
 </ul>
-<p>Ziehen Sie den Splitter zum Anpassen der Breite, oder klicken Sie auf <strong><code>✕</code></strong> in der Kopfzeile, um das Panel auszublenden.</p>
+<p>Ist das Fenster bereits geöffnet oder minimiert, wird es durch Schaltfläche oder Tastenkürzel wiederhergestellt und in den Vordergrund geholt. Verwenden Sie die nativen Fenstersteuerungen zum Minimieren, Maximieren oder Schließen.</p>
 <h4 id="supported-llm-providers"><strong>Unterstützte LLM-Anbieter</strong><a class="headerlink" href="#supported-llm-providers" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -2127,9 +2173,11 @@
 </blockquote>
 <h4 id="interface-history-voice-dictation"><strong>Oberfläche, Verlauf &amp; Spracheingabe</strong><a class="headerlink" href="#interface-history-voice-dictation" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Obere Kopfzeile</strong>: Editierbarer <strong>Gesprächstitel</strong> sowie <strong>Chat-Verlauf</strong>, <strong>Neuer Chat</strong>, <strong>Chat leeren</strong> und <strong>Schließen (<code>✕</code>)</strong>.</li>
-<li><strong>Farbcodierter Nachrichtenverlauf</strong>: 🔵 <strong>Blau</strong> (Ihre Nachrichten), 🟢 <strong>Grün</strong> (KI-Antworten mit Markdown, Tabellen und Gleichungen), 🔴 <strong>Rot</strong> (Fehlermeldungen, die im Verlauf gespeichert werden, ohne bisherigen Fortschritt zu löschen). Jede Blase zeigt Zeitstempel (<code>YY-MM-DD HH:MM</code>), <strong>📋 Kopieren</strong> und <strong>↩ Antworten</strong> (bei KI-Nachrichten).</li>
-<li><strong>Eingabekarte</strong>: Automatisch wachsendes mehrzeiliges Textfeld (<code>Enter</code> zum Senden, <code>Shift + Enter</code> für Zeilenumbruch), Anbieter-/Modellauswahl, Aktualisieren, optionales Mikrofon (<strong>🎤</strong>) und <strong>Senden ▶ / Stopp ■</strong>.</li>
+<li><strong>Obere Kopfzeile</strong>: Kompakte 36-px-Leiste mit editierbarem <strong>Gesprächstitel</strong> sowie <strong>Chat-Verlauf</strong>, <strong>Neuer Chat</strong> und <strong>Chat leeren</strong>. Minimieren, Maximieren und Schließen erfolgen über die nativen Fenstersteuerungen.</li>
+<li><strong>Farbcodierter Nachrichtenverlauf über die volle Breite</strong>: Sowohl Benutzer- als auch KI-Nachrichtenkarten erstrecken sich über die gesamte Fensterbreite für optimale Lesbarkeit und breite Tabellen: 🔵 <strong>Blau</strong> (Ihre Nachrichten), 🟢 <strong>Grün</strong> (KI-Antworten mit Markdown, Tabellen und Gleichungen), 🔴 <strong>Rot</strong> (Fehlermeldungen, die im Verlauf gespeichert werden, ohne bisherigen Fortschritt zu löschen). Jede Karte zeigt Zeitstempel (<code>YY-MM-DD HH:MM</code>), <strong>📋 Kopieren</strong> und <strong>↩ Antworten</strong> (bei KI-Nachrichten).</li>
+<li><strong>Klickbare Diagramm-Verweise</strong>: Wenn die KI Diagramme erstellt, aktualisiert oder zitiert (z. B. <code>[Graph #1](spectroview://graph/1)</code> oder <code>Graph #2</code>), wechselt ein Klick auf den Link direkt in den Arbeitsbereich <strong>Diagramme</strong>, stellt das Unterfenster bei Bedarf wieder her und holt es nach vorne. Die Links bleiben auch beim erneuten Öffnen gespeicherter Gespräche aktiv; wurde ein Diagramm inzwischen geschlossen, erscheint ein kurzer Hinweis.</li>
+<li><strong>Einklappbare Tool-Aktivität &amp; Schritt-Zeitleiste</strong>: Mehrstufige Antworten trennen Zwischentexte und Tool-Aufrufe jedes Durchgangs in einem einklappbaren Aktivitätsbereich über der finalen Antwort. Jeder Tool-Aufruf zeigt den Live-Status (<code>Läuft…</code> mit Laufzeit, ✓ Erfolg mit Dauer, Fehler-Badge oder <code>Gestoppt</code>), eine kompakte einzeilige Argument-Zusammenfassung sowie aufklappbare Detailansichten (formatierte JSON-Argumente, Ergebnisse, vollständige Ausgabe bei Kürzung und Kopier-Schaltflächen) — vollständig im Verlauf gespeichert (beim Neuladen standardmäßig eingeklappt).</li>
+<li><strong>Kompakte Eingabekarte</strong>: Reduzierte Abstände und automatisch wachsendes mehrzeiliges Textfeld (<code>Enter</code> zum Senden, <code>Shift + Enter</code> für Zeilenumbruch), Anbieter-/Modellauswahl, Aktualisieren, optionales Mikrofon (<strong>🎤</strong>) und <strong>Senden ▶ / Stopp ■</strong>.</li>
 <li><strong>Verlaufsdialog</strong>: Echtzeit-Titelsuche, Bereich <strong>ANGEHEFTET</strong> sowie chronologische Gruppen (<strong>HEUTE</strong>, <strong>GESTERN</strong>, <strong>DIESE WOCHE</strong>, <strong>ÄLTER</strong>), exakte Zeitstempel, Nachrichtenanzahl, Anheften/Umbenennen/Duplizieren/Löschen und sicheres <strong>Alle löschen</strong> unter Beibehaltung angehefteter Unterhaltungen.</li>
 </ul>
 <p>Die Spracheingabe ist optional und benötigt:</p>
@@ -2246,6 +2294,7 @@
 <li><strong>Material oder Spektralfenster angeben, wenn bekannt</strong> — so zielt der Agent sofort auf das richtige <code>detect_peaks(xmin=..., xmax=...)</code>-Fenster, ohne dass starke Substrat-Peaks stören.</li>
 <li><strong>Exakte Spaltennamen und Diagramm-IDs nutzen</strong> — der Agent kennt Ihr Live-Schema; exakte Namen verhindern Verwechslungen.</li>
 <li><strong>Kleines lokales Ollama-Modell?</strong> — beschränken Sie Anfragen auf ein bis zwei Aktionen, wählen Sie ein Tool-Calling-fähiges Modell und achten Sie auf ein ausreichend großes <code>num_ctx</code>.</li>
+<li><strong>Schleifenlimit für große Workflows anpassen</strong> — der integrierte KI-Chat erlaubt standardmäßig <strong>200</strong> Tool-Aufruf-Schritte pro Anfrage und lässt sich unter <strong>Einstellungen → KI-Einstellungen → Verhalten des KI-Agenten</strong> zwischen <strong>50</strong> und <strong>1000</strong> einstellen.</li>
 <li><strong>SPECTROview für externe MCP-Clients geöffnet lassen</strong> — externe Harnesses verbinden sich mit der laufenden Desktop-Sitzung.</li>
 </ul>
 <h4 id="troubleshooting-integrated-ai-chat-connection-error"><strong>Fehlerbehebung: Integrierter KI-Chat („Connection error.“)</strong><a class="headerlink" href="#troubleshooting-integrated-ai-chat-connection-error" title="Permanent link">&para;</a></h4>
@@ -2298,7 +2347,7 @@
 <tbody>
 <tr>
 <td><code>Ctrl + Shift + A</code></td>
-<td>Integrierten KI-Chat umschalten</td>
+<td>Integriertes KI-Chat-Fenster öffnen oder fokussieren</td>
 </tr>
 <tr>
 <td><code>Ctrl + Shift + S</code></td>
@@ -2353,7 +2402,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Fußzeile" >
         
           
-          <a href="../shortcuts/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Tastenkürzel &amp; Tipps">
+          <a href="../../data_visualization/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Datenvisualisierung">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2363,7 +2412,7 @@
                 Zurück
               </span>
               <div class="md-ellipsis">
-                Tastenkürzel & Tipps
+                Datenvisualisierung
               </div>
             </div>
           </a>
@@ -2450,6 +2499,8 @@
       <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
+      
+        <script src="../../../javascripts/lightbox.js"></script>
       
         <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
       

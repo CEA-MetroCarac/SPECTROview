@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/ru/user_manual/ai_agent/">
       
       
-        <link rel="prev" href="../shortcuts/">
+        <link rel="prev" href="../../data_visualization/">
       
       
         <link rel="next" href="../../developer/">
@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -76,7 +76,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -371,6 +371,25 @@
         </a>
       </li>
     
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../data_visualization/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Визуализация данных
+
+      </a>
+    </li>
   
 
       
@@ -960,6 +979,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data_visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Визуализация данных
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -1054,10 +1100,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#opening-the-panel" class="md-nav__link">
+  <a href="#opening-the-window" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Открытие панели
+        Открытие окна
       
     </span>
   </a>
@@ -1366,7 +1412,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1388,14 +1434,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1704,7 +1750,7 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1726,14 +1772,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1953,7 +1999,7 @@
 <p>SPECTROview включает полноценный <strong>необязательный</strong> ИИ-уровень, который позволяет управлять всеми рабочими областями — <strong>Спектры</strong> (Spectra), <strong>Карты</strong> (Maps) и <strong>Графики</strong> (Graphs) — на естественном языке без ручных кликов и скриптов.</p>
 <p>Два единых интерфейса предоставляют доступ к одним и тем же <strong>71 настольному инструменту MCP</strong>, <strong>10 ресурсам только для чтения</strong> и <strong>3 промптам рабочих процессов</strong>:</p>
 <ol>
-<li><strong>Встроенный ИИ-чат</strong> — боковая панель внутри SPECTROview (<code>Ctrl + Shift + A</code>), подключаемая к локальной (Ollama) или облачной LLM.</li>
+<li><strong>Встроенный ИИ-чат</strong> — отдельное окно, запускаемое из SPECTROview (<code>Ctrl + Shift + A</code>) и подключаемое к локальной (Ollama) или облачной LLM.</li>
 <li><strong>Внешние ИИ-клиенты (локальный MCP-сервер)</strong> — локальная конечная точка <a href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</a> (<code>http://127.0.0.1:8765/mcp</code>), позволяющая внешним ИИ-агентам и IDE управлять активным сеансом SPECTROview.</li>
 </ol>
 <div class="admonition note">
@@ -1977,7 +2023,7 @@
 <tbody>
 <tr>
 <td><strong>Где работает</strong></td>
-<td>Внутри SPECTROview (правая боковая панель)</td>
+<td>Отдельное окно SPECTROview (можно перенести на другой монитор)</td>
 <td>Любой внешний клиент или IDE с поддержкой MCP</td>
 </tr>
 <tr>
@@ -2046,13 +2092,13 @@
 </div>
 <hr />
 <h3 id="2-integrated-ai-chat"><strong>2. Встроенный ИИ-чат</strong><a class="headerlink" href="#2-integrated-ai-chat" title="Permanent link">&para;</a></h3>
-<p><strong>Встроенный ИИ-чат</strong> закреплён в правой части главного окна рядом с рабочими областями <strong>Спектры</strong>, <strong>Карты</strong> и <strong>Графики</strong>.</p>
-<h4 id="opening-the-panel"><strong>Открытие панели</strong><a class="headerlink" href="#opening-the-panel" title="Permanent link">&para;</a></h4>
+<p><strong>Встроенный ИИ-чат</strong> открывается в отдельном окне верхнего уровня рядом с рабочими областями <strong>Спектры</strong>, <strong>Карты</strong> и <strong>Графики</strong> — его можно свободно изменять по размеру или перенести на второй монитор.</p>
+<h4 id="opening-the-window"><strong>Открытие окна</strong><a class="headerlink" href="#opening-the-window" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Нажмите кнопку <strong>ИИ-ассистент SPECTROview</strong> (AI Chat Agent) в правой части верхней строки меню (перед <strong>Проверить обновления</strong>).</li>
 <li>Или нажмите <strong><code>Ctrl + Shift + A</code></strong>.</li>
 </ul>
-<p>Перетаскивайте разделитель для изменения ширины панели или нажмите <strong><code>✕</code></strong> в заголовке, чтобы скрыть её.</p>
+<p>Если окно уже открыто или свёрнуто, повторное нажатие кнопки или сочетания клавиш восстанавливает его и выводит на передний план. Для сворачивания, разворачивания и закрытия используйте стандартные элементы управления окна.</p>
 <h4 id="supported-llm-providers"><strong>Поддерживаемые провайдеры LLM</strong><a class="headerlink" href="#supported-llm-providers" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -2127,9 +2173,11 @@
 </blockquote>
 <h4 id="interface-history-voice-dictation"><strong>Интерфейс, история и голосовой ввод</strong><a class="headerlink" href="#interface-history-voice-dictation" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Верхняя панель</strong>: редактируемый <strong>заголовок диалога</strong>, а также кнопки <strong>История чата</strong>, <strong>Новый чат</strong>, <strong>Очистить чат</strong> и <strong>Закрыть (<code>✕</code>)</strong>.</li>
-<li><strong>Цветовая индикация сообщений</strong>: 🔵 <strong>Синий</strong> (ваши сообщения), 🟢 <strong>Зелёный</strong> (ответы ИИ с Markdown, таблицами и формулами), 🔴 <strong>Красный</strong> (ошибки, сохраняемые в истории без удаления промежуточного прогресса). В каждом блоке есть время (<code>YY-MM-DD HH:MM</code>), <strong>📋 Копировать</strong> и <strong>↩ Ответить</strong> (для ответов ИИ).</li>
-<li><strong>Карточка ввода</strong>: автоматически расширяемое поле (<code>Enter</code> — отправка, <code>Shift + Enter</code> — новая строка), селекторы провайдера/модели, кнопка обновления, микрофон (<strong>🎤</strong>) и <strong>Отправить ▶ / Стоп ■</strong>.</li>
+<li><strong>Верхняя панель</strong>: компактная строка высотой 36 px с редактируемым <strong>заголовком диалога</strong>, а также кнопками <strong>История чата</strong>, <strong>Новый чат</strong> и <strong>Очистить чат</strong>. Сворачивание, разворачивание и закрытие выполняются стандартными кнопками окна.</li>
+<li><strong>Сообщения на всю ширину с цветовой индикацией</strong>: карточки сообщений пользователя и ИИ занимают всю ширину окна чата для удобного чтения и отображения широких таблиц: 🔵 <strong>Синий</strong> (ваши сообщения), 🟢 <strong>Зелёный</strong> (ответы ИИ с Markdown, таблицами и формулами), 🔴 <strong>Красный</strong> (ошибки, сохраняемые в истории без удаления промежуточного прогресса). В каждом блоке есть время (<code>YY-MM-DD HH:MM</code>), <strong>📋 Копировать</strong> и <strong>↩ Ответить</strong> (для ответов ИИ).</li>
+<li><strong>Кликабельные ссылки на графики</strong>: когда ИИ создаёт, обновляет или упоминает графики (например, <code>[Graph #1](spectroview://graph/1)</code> или <code>Graph #2</code>), клик по ссылке переключает приложение на вкладку <strong>Графики</strong>, разворачивает подокно графика (если оно было свёрнуто) и выводит его на передний план. Ссылки сохраняют работоспособность при повторном открытии диалогов из истории; если график уже закрыт, отображается краткое уведомление.</li>
+<li><strong>Сворачиваемая история инструментов и шагов</strong>: В многошаговых ответах промежуточные пояснения и вызовы инструментов каждого шага отделены от итогового ответа и сгруппированы в сворачиваемом блоке. Каждый вызов отображает статус в реальном времени (<code>Выполняется…</code> со временем работы, ✓ успех с длительностью, отметка ошибки или <code>Остановлено</code>), краткую сводку аргументов в одну строку и раскрываемую панель деталей (отформатированные JSON-аргументы, результат, кнопка показа полного вывода и копирование) — всё сохраняется в истории переписки (свёрнуто по умолчанию при повторном открытии).</li>
+<li><strong>Компактная карточка ввода</strong>: уменьшенные отступы и автоматически расширяемое поле (<code>Enter</code> — отправка, <code>Shift + Enter</code> — новая строка), селекторы провайдера/модели, кнопка обновления, микрофон (<strong>🎤</strong>) и <strong>Отправить ▶ / Стоп ■</strong>.</li>
 <li><strong>Диалог истории</strong>: мгновенный поиск по заголовкам, раздел <strong>ЗАКРЕПЛЁННЫЕ</strong> и хронологические группы (<strong>СЕГОДНЯ</strong>, <strong>ВЧЕРА</strong>, <strong>НА ЭТОЙ НЕДЕЛЕ</strong>, <strong>РАНЕЕ</strong>), точные метки времени, число сообщений, закрепление/переименование/дублирование/удаление и безопасное <strong>Удалить все</strong> (сохраняет закреплённые диалоги).</li>
 </ul>
 <p>Голосовая диктовка опциональна и требует установки:</p>
@@ -2246,6 +2294,7 @@
 <li><strong>Указывайте материал или окно, если они известны</strong> — агент сразу выберет нужный диапазон <code>detect_peaks(xmin=..., xmax=...)</code> без влияния сильных пиков подложки.</li>
 <li><strong>Используйте точные имена столбцов и ID графиков</strong> — агент видит живые схемы, а точные имена исключают двусмысленность.</li>
 <li><strong>Малая локальная модель Ollama?</strong> — формулируйте 1–2 действия за запрос, выбирайте модели с поддержкой вызова инструментов и задавайте достаточный <code>num_ctx</code>.</li>
+<li><strong>Настройка лимита шагов для сложных сценариев</strong> — встроенный ИИ-чат по умолчанию выполняет до <strong>200</strong> шагов вызова инструментов на запрос; значение регулируется от <strong>50</strong> до <strong>1000</strong> в <strong>Настройки → Настройки ИИ → Поведение ИИ-агента</strong>.</li>
 <li><strong>Держите SPECTROview открытым для внешних MCP-клиентов</strong> — они подключаются к активному настольному окну.</li>
 </ul>
 <h4 id="troubleshooting-integrated-ai-chat-connection-error"><strong>Устранение неполадок: встроенный ИИ-чат («Connection error.»)</strong><a class="headerlink" href="#troubleshooting-integrated-ai-chat-connection-error" title="Permanent link">&para;</a></h4>
@@ -2298,7 +2347,7 @@
 <tbody>
 <tr>
 <td><code>Ctrl + Shift + A</code></td>
-<td>Открыть / скрыть встроенный ИИ-чат</td>
+<td>Открыть или вывести на передний план окно ИИ-чата</td>
 </tr>
 <tr>
 <td><code>Ctrl + Shift + S</code></td>
@@ -2353,7 +2402,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Нижний колонтитул" >
         
           
-          <a href="../shortcuts/" class="md-footer__link md-footer__link--prev" aria-label="Назад: Горячие клавиши и советы">
+          <a href="../../data_visualization/" class="md-footer__link md-footer__link--prev" aria-label="Назад: Визуализация данных">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2363,7 +2412,7 @@
                 Назад
               </span>
               <div class="md-ellipsis">
-                Горячие клавиши и советы
+                Визуализация данных
               </div>
             </div>
           </a>
@@ -2450,6 +2499,8 @@
       <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
+      
+        <script src="../../../javascripts/lightbox.js"></script>
       
         <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
       

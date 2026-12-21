@@ -1627,6 +1627,25 @@ class TestMinorTicksLogic:
         assert vg._resolve_minor_ticks("left") == False
         assert isinstance(vg.ax.yaxis.get_minor_locator(), NullLocator)
 
+    def test_dense_categorical_axis_with_publication_preset_suppresses_minor_maxticks(self, vg, caplog):
+        import logging
+        from matplotlib.ticker import NullLocator
+
+        n = 370
+        df = pd.DataFrame({
+            "Cat": [f"cat_{i}" for i in range(n)],
+            "Val": np.linspace(1.0, 10.0, n),
+        })
+        _configure(vg, x="Cat", y=["Val"], plot_style="scatter")
+        vg.minor_ticks_top = True
+        vg.minor_ticks_right = True
+        with caplog.at_level(logging.WARNING, logger="matplotlib.ticker"):
+            vg.plot(df)
+            vg.figure.canvas.draw()
+        assert isinstance(vg.ax.xaxis.get_minor_locator(), NullLocator)
+        assert not isinstance(vg.ax.yaxis.get_minor_locator(), NullLocator)
+        assert "MAXTICKS" not in caplog.text
+
 
 class TestInteractionPerformance:
     """Resize debouncing and fast pan (layout suspended while dragging)."""

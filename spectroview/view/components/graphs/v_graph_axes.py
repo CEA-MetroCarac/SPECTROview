@@ -308,6 +308,29 @@ class GraphAxesStyleMixin:
             return False
         return False
 
+    @staticmethod
+    def _axis_allows_auto_minor_ticks(axis) -> bool:
+        """Return False when linear AutoMinorLocator would exceed MAXTICKS (e.g. dense categorical axes)."""
+        if axis.get_scale() != 'linear':
+            return True
+        try:
+            major_locs = axis.get_majorticklocs()
+        except Exception:
+            return True
+        if len(major_locs) < 2:
+            return True
+        diffs = np.diff(np.sort(np.asarray(major_locs, dtype=float)))
+        pos_diffs = diffs[diffs > 0]
+        if len(pos_diffs) == 0:
+            return False
+        min_step = float(np.min(pos_diffs))
+        lo, hi = axis.get_view_interval()
+        span = abs(float(hi) - float(lo))
+        if min_step <= 0 or not np.isfinite(span):
+            return False
+        max_ticks = getattr(axis.get_minor_locator(), 'MAXTICKS', 1000)
+        return (span / min_step) * 5.0 < max_ticks * 0.8
+
     def _set_grid(self):
         """Add grid for the plot (supports linear & log scale automatically)."""
         is_wafer = (self.plot_style == 'wafer')
@@ -322,6 +345,13 @@ class GraphAxesStyleMixin:
         show_minor_left = False if is_wafer else self._resolve_minor_ticks('left')
         show_minor_top = False if is_wafer else self._resolve_minor_ticks('top')
         show_minor_right = False if is_wafer else self._resolve_minor_ticks('right')
+
+        if (show_minor_bottom or show_minor_top) and not self._axis_allows_auto_minor_ticks(self.ax.xaxis):
+            show_minor_bottom = False
+            show_minor_top = False
+        if (show_minor_left or show_minor_right) and not self._axis_allows_auto_minor_ticks(self.ax.yaxis):
+            show_minor_left = False
+            show_minor_right = False
 
         self.ax.tick_params(
             which='major',

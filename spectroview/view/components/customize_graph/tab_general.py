@@ -49,7 +49,7 @@ class TabGeneral(QWidget):
     """Category 1: General & Typography."""
 
     KEYWORDS = [
-        "general", "theme", "dark", "light", "figure theme", "grid",
+        "general", "preset", "style preset", "theme", "dark", "light", "figure theme", "grid",
         "rotation", "x label rotation", "angle", "font", "fonts",
         "font size", "size", "typography", "title", "title font",
         "axis label", "tick label", "colorbar", "colorbar font",
@@ -74,6 +74,29 @@ class TabGeneral(QWidget):
 
     def _setup_ui(self) -> None:
         self._scroll, _container, layout = create_scrollable_container(self)
+
+        # ───── Style Preset ─────
+        self.grp_preset = QGroupBox()
+        bind_title(self.grp_preset, "Style preset:")
+        preset_row = QHBoxLayout(self.grp_preset)
+        preset_row.setContentsMargins(8, 8, 8, 8)
+        preset_row.setSpacing(6)
+        self._combo_style_preset = QComboBox()
+        preset_items = [("Custom / Keep current", "")] + [
+            (name.replace("_", " ").title(), name) for name in STYLE_PRESET_NAMES
+        ]
+        bind_combo_items(self._combo_style_preset, preset_items)
+        self._combo_style_preset.setMinimumWidth(160)
+        bind_tooltip(self._combo_style_preset, "Choose a built-in scientific style preset and click Apply Preset.")
+        self._combo_style_preset.currentIndexChanged.connect(self._on_preset_combo_changed)
+        preset_row.addWidget(self._combo_style_preset)
+        self._btn_apply_preset = QPushButton()
+        bind_text(self._btn_apply_preset, "Apply Preset")
+        bind_tooltip(self._btn_apply_preset, "Apply the selected built-in preset's theme, palette, fonts, grid, and line defaults.")
+        self._btn_apply_preset.clicked.connect(self._on_apply_preset_clicked)
+        preset_row.addWidget(self._btn_apply_preset)
+        preset_row.addStretch()
+        layout.addWidget(self.grp_preset)
 
         # ───── Display & Grid ─────
         self.grp_display = QGroupBox()
@@ -120,28 +143,6 @@ class TabGeneral(QWidget):
 
         theme_row.addStretch()
         display_layout.addLayout(theme_row)
-
-        # Style preset row
-        preset_row = QHBoxLayout()
-        lbl_preset = QLabel()
-        bind_text(lbl_preset, "Style preset:")
-        preset_row.addWidget(lbl_preset)
-        self._combo_style_preset = QComboBox()
-        preset_items = [("Custom / Keep current", "")] + [
-            (name.replace("_", " ").title(), name) for name in STYLE_PRESET_NAMES
-        ]
-        bind_combo_items(self._combo_style_preset, preset_items)
-        self._combo_style_preset.setMinimumWidth(160)
-        bind_tooltip(self._combo_style_preset, "Choose a built-in scientific style preset and click Apply Preset.")
-        self._combo_style_preset.currentIndexChanged.connect(self._on_preset_combo_changed)
-        preset_row.addWidget(self._combo_style_preset)
-        self._btn_apply_preset = QPushButton()
-        bind_text(self._btn_apply_preset, "Apply Preset")
-        bind_tooltip(self._btn_apply_preset, "Apply the selected built-in preset's theme, palette, fonts, grid, and line defaults.")
-        self._btn_apply_preset.clicked.connect(self._on_apply_preset_clicked)
-        preset_row.addWidget(self._btn_apply_preset)
-        preset_row.addStretch()
-        display_layout.addLayout(preset_row)
 
         # Grid styling row
         grid_style_row = QHBoxLayout()
@@ -501,6 +502,7 @@ class TabGeneral(QWidget):
     def highlight_search(self, query: str) -> None:
         """Highlight matching groupboxes based on search query."""
         q = query.strip().lower()
+        self.grp_preset.setStyleSheet("")
         self.grp_display.setStyleSheet("")
         self.grp_fonts.setStyleSheet("")
         self._sorting_group.setStyleSheet("")
@@ -508,11 +510,17 @@ class TabGeneral(QWidget):
         if not q:
             return
 
+        preset_terms = ["preset", "style preset", "publication", "minimal", "grayscale", "colorblind"]
         display_terms = ["display", "theme", "dark", "light", "grid", "rotation", "angle"]
         font_terms = ["font", "size", "typography", "title", "label", "tick", "colorbar", "pt"]
         sort_terms = ["sort", "sorting", "order", "intelligent", "z", "hue"]
 
         first_match: Optional[QWidget] = None
+        if any(t in q or q in t for t in preset_terms):
+            self.grp_preset.setStyleSheet(highlight_group_style())
+            if first_match is None:
+                first_match = self.grp_preset
+
         if any(t in q or q in t for t in display_terms):
             self.grp_display.setStyleSheet(highlight_group_style())
             if first_match is None:

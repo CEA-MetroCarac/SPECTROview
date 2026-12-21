@@ -285,6 +285,12 @@ class TestStylesPalettesAndCustomizeDialog:
         try:
             vg.plot(sci_df)
             dlg = CustomizeGraphDialog(vg, graph_id=1)
+            gen_layout = dlg.tab_general._scroll.widget().layout()
+            assert gen_layout.itemAt(0).widget() is dlg.tab_general.grp_preset
+            assert gen_layout.itemAt(1).widget() is dlg.tab_general.grp_display
+            dlg.tab_general.highlight_search("preset")
+            assert "border: 1.5px solid #3B82F6" in dlg.tab_general.grp_preset.styleSheet()
+            dlg.tab_general.highlight_search("")
             for preset_name in ("minimal", "publication", "spectroview_dark"):
                 preset = get_style_preset(preset_name)
                 idx = dlg.tab_general._combo_style_preset.findData(preset_name)

@@ -559,9 +559,14 @@ QSS_TEMPLATE = r"""
         color: @text_primary;
         border: 1px solid @border;
         border-radius: 8px;
-        padding: 4px;
+        padding: 2px;
         selection-background-color: @surface_hover;
         selection-color: @text_primary;
+    }
+
+    QComboBox QAbstractItemView::item {
+        padding: 3px 6px;
+        min-height: 20px;
     }
 
     QSpinBox, QDoubleSpinBox {

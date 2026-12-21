@@ -12,6 +12,7 @@ MGraph/VGraph as export_width_mm/export_height_mm.
 """
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QComboBox, QSpinBox, QDoubleSpinBox, QCheckBox, QFileDialog, QWidget,
@@ -56,6 +57,18 @@ _JOURNAL_PRESETS = {
     "Science - single column (55 mm)": (55.0, 45.0, 300),
     "Generic - half page (90x68mm, 300dpi)": (90.0, 68.0, 300),
 }
+
+
+def _configure_combo(
+    combo: QComboBox, min_width: int, popup_min_width: int | None = None
+) -> None:
+    """Ensure combobox and dropdown popup are wide enough to never elide items to '...'."""
+    combo.setMinimumWidth(min_width)
+    combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+    view = combo.view()
+    if view is not None:
+        view.setMinimumWidth(popup_min_width or min_width)
+        view.setTextElideMode(Qt.TextElideMode.ElideNone)
 
 
 def export_with_theme_override(graph_widget, filepath, fmt, dpi, transparent, theme_key, size_inches=None):
@@ -108,6 +121,7 @@ class _ExportSettingsPanel(QWidget):
         fmt_row.addWidget(lbl_fmt)
         self.combo_format = QComboBox()
         self.combo_format.addItems(list(_FORMAT_EXTENSIONS.keys()))
+        _configure_combo(self.combo_format, 100, 110)
         fmt_row.addWidget(self.combo_format)
         fmt_row.addStretch()
         layout.addLayout(fmt_row)
@@ -119,6 +133,7 @@ class _ExportSettingsPanel(QWidget):
         self.spin_dpi = QSpinBox()
         self.spin_dpi.setRange(72, 1200)
         self.spin_dpi.setSingleStep(50)
+        self.spin_dpi.setMinimumWidth(80)
         dpi_row.addWidget(self.spin_dpi)
         note = QLabel()
         bind_text(note, "(export resolution -- separate from the on-screen canvas DPI)")
@@ -140,6 +155,7 @@ class _ExportSettingsPanel(QWidget):
             self.combo_theme,
             [("Light Mode", "light"), ("Dark Mode", "dark")],
         )
+        _configure_combo(self.combo_theme, 130, 140)
         theme_row.addWidget(self.combo_theme)
         theme_row.addStretch()
         layout.addLayout(theme_row)
@@ -196,7 +212,7 @@ class VExportDialog(QDialog):
 
         bind_window_title(self, "Export Graph {id}", id=graph_widget.graph_id)
         self.setModal(True)
-        self.resize(420, 340)
+        self.resize(500, 340)
 
         self._setup_ui()
         self._load_physical_size()
@@ -227,6 +243,7 @@ class VExportDialog(QDialog):
                 ("Generic - half page (90x68mm, 300dpi)", "Generic - half page (90x68mm, 300dpi)"),
             ],
         )
+        _configure_combo(self.combo_preset, 240, 280)
         self.combo_preset.currentIndexChanged.connect(
             lambda _idx: self._on_preset_selected(combo_data_or_text(self.combo_preset))
         )
@@ -255,6 +272,7 @@ class VExportDialog(QDialog):
 
         self.combo_unit = QComboBox()
         self.combo_unit.addItems(["mm", "in"])
+        _configure_combo(self.combo_unit, 76, 84)
         self.combo_unit.currentTextChanged.connect(self._on_unit_changed)
         size_row.addWidget(self.combo_unit)
 
@@ -389,7 +407,7 @@ class VFigureExportDialog(QDialog):
         else:
             bind_window_title(self, "Export Figure")
         self.setModal(True)
-        self.resize(420, 220)
+        self.resize(440, 220)
 
         self._setup_ui(default_theme_key)
 
@@ -469,7 +487,7 @@ class VBatchExportDialog(QDialog):
 
         bind_window_title(self, "Export All Graphs")
         self.setModal(True)
-        self.resize(420, 260)
+        self.resize(440, 260)
 
         self._setup_ui()
 

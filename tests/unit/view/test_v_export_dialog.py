@@ -364,3 +364,36 @@ class TestVFigureExportDialog:
 
         assert seen == ["dark", "light"]
         assert os.path.exists(target)
+
+
+class TestExportDialogComboboxSizing:
+    def test_comboboxes_do_not_elide_or_clip(self, qapp, excel_df):
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QComboBox
+
+        vg = _plotted_graph(qapp, excel_df)
+        single = VExportDialog(vg)
+        figure_dlg = VFigureExportDialog(vg.canvas)
+        batch = VBatchExportDialog({1: vg})
+
+        combos = [
+            single.panel.combo_format,
+            single.panel.combo_theme,
+            single.combo_preset,
+            single.combo_unit,
+            figure_dlg.panel.combo_format,
+            figure_dlg.panel.combo_theme,
+            batch.panel.combo_format,
+            batch.panel.combo_theme,
+        ]
+        for combo in combos:
+            assert combo.sizeAdjustPolicy() == QComboBox.SizeAdjustPolicy.AdjustToContents
+            assert combo.minimumWidth() >= 76
+            view = combo.view()
+            assert view is not None
+            assert view.minimumWidth() >= combo.minimumWidth()
+            assert view.textElideMode() == Qt.TextElideMode.ElideNone
+
+        assert single.panel.spin_dpi.minimumWidth() >= 80
+        assert figure_dlg.panel.spin_dpi.minimumWidth() >= 80
+        assert batch.panel.spin_dpi.minimumWidth() >= 80

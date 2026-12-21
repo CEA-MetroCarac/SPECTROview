@@ -28,7 +28,7 @@ from spectroview.i18n import bind_text, bind_tooltip, bind_window_title, tr
 from spectroview.viewmodel.common.export_utils import export_figure_to_file
 from spectroview.view.components.common.v_notification import show_notification
 from spectroview.view.components.graphs.v_export_dialog import (
-    _ExportSettingsPanel, _MM_PER_INCH, gw_display_name,
+    _ExportSettingsPanel, _MM_PER_INCH, _configure_combo, gw_display_name,
 )
 
 _LABEL_STYLES = ["a, b, c, ...", "A, B, C, ...", "i, ii, iii, ...", "1, 2, 3, ..."]
@@ -262,6 +262,7 @@ class VMultiPanelDialog(QDialog):
         label_row.addWidget(self.cb_panel_labels)
         self.combo_label_style = QComboBox()
         self.combo_label_style.addItems(_LABEL_STYLES)
+        _configure_combo(self.combo_label_style, 110, 120)
         label_row.addWidget(self.combo_label_style)
         label_row.addStretch()
         layout.addLayout(label_row)

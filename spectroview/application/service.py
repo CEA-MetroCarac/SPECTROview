@@ -170,10 +170,7 @@ class SpectroviewApplicationAPI(
             self._application.tabWidget.setCurrentWidget(self._graphs_workspace)
             if graph_id is not None:
                 try:
-                    gid = int(graph_id)
-                    entry = self._graphs_workspace.graph_widgets.get(gid)
-                    if entry and len(entry) >= 3 and entry[2]:
-                        self._graphs_workspace.mdi_area.setActiveSubWindow(entry[2])
+                    self._graphs_workspace.activate_graph(int(graph_id))
                 except Exception:
                     pass
         self._call(call)

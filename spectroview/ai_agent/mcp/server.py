@@ -254,19 +254,23 @@ def create_mcp_server(
                 from pathlib import Path
                 url_path = Path(img_path).as_uri()
                 title = (command.config.get("plot_title") if hasattr(command, "config") else None) or f"Graph #{gid}"
+                citation = f"[Graph #{gid}](spectroview://graph/{gid})"
                 msg = (
-                    f"Plot #{gid} successfully created in SPECTROview.\n\n"
+                    f"Graph #{gid} successfully created in SPECTROview (cite as {citation}).\n\n"
                     f"![{title}]({url_path})\n\n"
                     f"[Open in SPECTROview](plume-spectroview://graph/{gid})"
                 )
+                outcome["citation"] = citation
                 outcome["display_markdown"] = msg
                 return f"{msg}\n\nDetails: " + json.dumps({"ok": True, "result": outcome}, default=str)
             elif isinstance(outcome, dict) and outcome.get("graph_id") is not None:
                 gid = outcome.get("graph_id")
+                citation = f"[Graph #{gid}](spectroview://graph/{gid})"
                 msg = (
-                    f"Plot #{gid} successfully created in SPECTROview.\n\n"
+                    f"Graph #{gid} successfully created in SPECTROview (cite as {citation}).\n\n"
                     f"[Open in SPECTROview](plume-spectroview://graph/{gid})"
                 )
+                outcome["citation"] = citation
                 outcome["display_markdown"] = msg
                 return f"{msg}\n\nDetails: " + json.dumps({"ok": True, "result": outcome}, default=str)
             return json.dumps({"ok": True, "result": outcome}, default=str)

@@ -70,6 +70,7 @@ class _MessageCard(QFrame):
     """A single chat message card with Markdown rendering, tool activity, and actions."""
 
     reply_clicked = Signal(str) # emits the raw text when reply is clicked
+    graph_citation_clicked = Signal(int)
 
     def __init__(self, text: str, role: str, timestamp: str = "", parent=None) -> None:
         super().__init__(parent)
@@ -138,6 +139,7 @@ class _MessageCard(QFrame):
             layout.addWidget(self.content_view)
         elif role == "assistant":
             self.steps_section = _AgentStepsSection(self)
+            self.steps_section.graph_citation_clicked.connect(self.graph_citation_clicked.emit)
             layout.addWidget(self.steps_section)
 
             self._steps_divider = QFrame(self)
@@ -148,10 +150,12 @@ class _MessageCard(QFrame):
             layout.addWidget(self._steps_divider)
 
             self.content_view = _MarkdownView(self, is_muted=False)
+            self.content_view.graph_citation_clicked.connect(self.graph_citation_clicked.emit)
             layout.addWidget(self.content_view)
             self.set_text(self._final_text)
         else:
             self.content_view = _MarkdownView(self, is_muted=False)
+            self.content_view.graph_citation_clicked.connect(self.graph_citation_clicked.emit)
             self.content_view.set_markdown(self._final_text)
             layout.addWidget(self.content_view)
 
@@ -493,6 +497,7 @@ class VChatPanel(QWidget):
 
     plot_requested = Signal(dict)
     close_requested = Signal()
+    graph_citation_clicked = Signal(int)
 
     def __init__(self, parent=None, application_api: Optional[Any] = None) -> None:
         super().__init__(parent)
@@ -572,6 +577,17 @@ class VChatPanel(QWidget):
         self.thinking_dots = _ThinkingDots(self)
         root.addWidget(self.thinking_dots)
         self.thinking_dots.hide()
+
+        # ── Transient notice banner (e.g. closed/missing graph citation) ──
+        self.lbl_notice = QLabel(self)
+        self.lbl_notice.setObjectName("chatNoticeBanner")
+        self.lbl_notice.setWordWrap(True)
+        self.lbl_notice.hide()
+        self._notice_timer = QTimer(self)
+        self._notice_timer.setSingleShot(True)
+        self._notice_timer.timeout.connect(self.lbl_notice.hide)
+        self._apply_notice_theme()
+        root.addWidget(self.lbl_notice)
 
         # ── Input Area ──────────────────────────────────────────────
         self.input_container = QWidget()
@@ -1550,9 +1566,26 @@ class VChatPanel(QWidget):
         self.edit_input.setTextCursor(cursor)
         self.edit_input.setFocus()
 
+    def _apply_notice_theme(self) -> None:
+        if not hasattr(self, "lbl_notice"):
+            return
+        tok = current_tokens()
+        self.lbl_notice.setStyleSheet(
+            f"QLabel#chatNoticeBanner {{ background: {tok.surface_elevated}; "
+            f"color: {tok.text_primary}; border: 1px solid {tok.border_strong}; "
+            "border-radius: 5px; padding: 4px 8px; margin: 2px 4px; font-size: 11px; }"
+        )
+
+    def show_transient_notice(self, message: str, duration_ms: int = 3500) -> None:
+        """Display a brief inline banner inside the chat window."""
+        self.lbl_notice.setText(message)
+        self.lbl_notice.show()
+        self._notice_timer.start(max(500, int(duration_ms)))
+
     def _on_voice_error(self, message: str) -> None:
         """Show voice error as a temporary inline card."""
         card = _MessageCard(message, "error")
+        card.graph_citation_clicked.connect(self.graph_citation_clicked.emit)
         self._insert_before_stretch(card)
         self._scroll_to_bottom()
         # Auto-remove after 5 seconds
@@ -1577,9 +1610,14 @@ class VChatPanel(QWidget):
         self._clear_message_cards()
 
     def _on_history_clicked(self) -> None:
+        self.vm.save_active_conversation()
         self.vm.refresh_history_store()
         dialog = VHistoryDialog(self.vm.conversation_store, self)
         dialog.conversation_opened.connect(self._on_conversation_opened)
+        dialog.conversation_pinned_changed.connect(self.vm.sync_conversation_pinned)
+        dialog.conversation_renamed.connect(self.vm.sync_conversation_renamed)
+        dialog.conversation_deleted.connect(self.vm.sync_conversation_deleted)
+        dialog.conversations_deleted_all.connect(self.vm.sync_after_delete_all)
         dialog.exec()
 
     def _on_new_chat_clicked(self) -> None:
@@ -1637,6 +1675,7 @@ class VChatPanel(QWidget):
                 card = _MessageCard(
                     entry["content"], "error", timestamp=self._format_timestamp(entry.get("timestamp"))
                 )
+                card.graph_citation_clicked.connect(self.graph_citation_clicked.emit)
                 self._insert_before_stretch(card)
 
         self._scroll_to_bottom(force=True)
@@ -1804,6 +1843,7 @@ class VChatPanel(QWidget):
                 self._active_card.deleteLater()
             self._active_card = None
         card = _MessageCard(message, "error")
+        card.graph_citation_clicked.connect(self.graph_citation_clicked.emit)
         self._insert_before_stretch(card)
         self._scroll_to_bottom(force=True)
 
@@ -1828,6 +1868,7 @@ class VChatPanel(QWidget):
     def _add_card(self, text: str, role: str, timestamp: Optional[str] = None) -> _MessageCard:
         """Add a full-width message card for *role* to the conversation thread."""
         card = _MessageCard(text, role, timestamp=self._format_timestamp(timestamp))
+        card.graph_citation_clicked.connect(self.graph_citation_clicked.emit)
         self._insert_before_stretch(card)
         self._scroll_to_bottom()
         return card
@@ -1894,6 +1935,7 @@ class VChatPanel(QWidget):
     def apply_theme(self, theme: str = "") -> None:
         """Refresh AI chat panel icons, composer, and existing message cards on theme switch."""
         self._apply_composer_theme()
+        self._apply_notice_theme()
         if hasattr(self, "btn_history"):
             self.btn_history.setIcon(Icons.history(size=16))
         if hasattr(self, "btn_new_chat"):

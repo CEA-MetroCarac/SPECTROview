@@ -444,7 +444,7 @@ Die frühere manuelle Auswahlliste für die Prompt-Stufe (`cbb_prompt_tier`: Aut
 Hilfs-Widgets:
 
 - **`_MessageCard`**: gestaltete Nachrichtenblase; Assistentenkarten betten einen einklappbaren `_AgentStepsSection`-Bereich über dem `_MarkdownView` der finalen Antwort ein
-- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): einklappbare Schritt-Zeitleiste, kompakte Tool-Zeilen mit Laufzeit-Timer, verzögert erstellte JSON-Detailbereiche (Argumente/Ergebnis) und breiten-gecachtes Markdown-Rendering; `VMChat.conversation_entries()` rekonstruiert die Zeitleiste abwärtskompatibel aus gespeicherten Verläufen
+- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): einklappbare Schritt-Zeitleiste, kompakte Tool-Zeilen mit Laufzeit-Timer, verzögert erstellte JSON-Detailbereiche (Argumente/Ergebnis) und breiten-gecachtes Markdown-Rendering mit klickbaren Diagramm-Verweisen (`spectroview://graph/<id>`, Weiterleitung an `Main._on_chat_graph_citation_clicked()` → `VWorkspaceGraphs.activate_graph()`); `VMChat.conversation_entries()` rekonstruiert die Zeitleiste abwärtskompatibel aus gespeicherten Verläufen
 - **`_ChatLineEdit`** / Eingabebereich: emittiert `send_requested` beim Drücken der Eingabetaste
 
 ---

@@ -213,6 +213,10 @@ class VHistoryDialog(QDialog):
     """Dialog showing conversation history with timestamps, layout, rename, pin, delete, and delete all."""
 
     conversation_opened = Signal(str)  # Emits conv_id
+    conversation_pinned_changed = Signal(str, bool)  # Emits (conv_id, pinned)
+    conversation_renamed = Signal(str, str)  # Emits (conv_id, new_title)
+    conversation_deleted = Signal(str)  # Emits conv_id
+    conversations_deleted_all = Signal()
 
     def __init__(self, store: MConversationStore, parent=None):
         super().__init__(parent)
@@ -397,7 +401,9 @@ class VHistoryDialog(QDialog):
         summary = self.store.get_summary(conv_id)
         if not summary:
             return
-        self.store.set_pinned(conv_id, not summary.pinned)
+        new_pinned = not summary.pinned
+        if self.store.set_pinned(conv_id, new_pinned):
+            self.conversation_pinned_changed.emit(conv_id, new_pinned)
         self._reload_and_render(self.search_input.text())
 
     def _on_rename(self, conv_id: str) -> None:
@@ -408,12 +414,11 @@ class VHistoryDialog(QDialog):
         new_title, ok = QInputDialog.getText(
             self, tr("Rename Conversation"), tr("New title:"), text=summary.title
         )
-        if ok and new_title.strip():
-            conv = self.store.load_conversation(conv_id)
-            if conv:
-                conv.rename(new_title.strip())
-                conv.save(self.store.folder_path)
-                self._reload_and_render(self.search_input.text())
+        cleaned = new_title.strip()
+        if ok and cleaned:
+            if self.store.rename_conversation(conv_id, cleaned):
+                self.conversation_renamed.emit(conv_id, cleaned)
+            self._reload_and_render(self.search_input.text())
 
     def _on_duplicate(self, conv_id: str) -> None:
         conv = self.store.load_conversation(conv_id)
@@ -431,7 +436,8 @@ class VHistoryDialog(QDialog):
             QMessageBox.No,
         )
         if reply == QMessageBox.Yes:
-            self.store.delete_conversation(conv_id)
+            if self.store.delete_conversation(conv_id):
+                self.conversation_deleted.emit(conv_id)
             self._reload_and_render(self.search_input.text())
 
     def _on_delete_all(self) -> None:
@@ -455,5 +461,7 @@ class VHistoryDialog(QDialog):
         )
         if reply != QMessageBox.Yes:
             return
-        self.store.delete_all(keep_pinned=True)
+        deleted = self.store.delete_all(keep_pinned=True)
+        if deleted > 0:
+            self.conversations_deleted_all.emit()
         self._reload_and_render(self.search_input.text())

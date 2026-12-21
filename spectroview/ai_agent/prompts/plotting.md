@@ -109,6 +109,10 @@ When providing filters, you must supply a list of valid pandas query strings.
 **CRITICAL**: You MUST use quotes around string values inside your query strings. Failure to do so will cause the query to fail. For example, use `["Zone != 'Edge'"]` instead of `["Zone != Edge"]` and `["Type == 'Control'"]` instead of `["Type == Control"]`. Smaller models in particular must pay close attention to this.
 To filter multiple values for the same column, use `in`: e.g. `["Slot in [2, 6, 8, 10]"]`.
 
+## Citing Created & Updated Graphs
+
+Whenever you create, update, or reference graphs in your final response, cite each graph inline using the exact `graph_id` returned by `plot_graph`, `plot_graphs`, `update_graph`, or `list_graphs` formatted as `[Graph #<id>](spectroview://graph/<id>)` (or `[<short label> (Graph #<id>)](spectroview://graph/<id>)`). Users can click these citations to focus the corresponding MDI subwindow directly in the Graphs workspace.
+
 ## Deleting Graphs
 
 When the user wants to close or delete graphs, call the `delete_graph` tool.

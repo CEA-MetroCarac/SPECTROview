@@ -592,7 +592,8 @@ class VMChat(QObject):
         self.new_conversation()
 
     def load_conversation(self, conv: MConversation) -> None:
-        self._save_history_to_file()
+        if self._conversation.id != conv.id:
+            self._save_history_to_file()
         self._conversation = conv
         self.conversation_changed.emit(conv.title)
         
@@ -763,6 +764,51 @@ class VMChat(QObject):
             return messages[index].get("content", "")
         return None
 
+    def save_active_conversation(self) -> None:
+        """Persist the active conversation if it contains messages."""
+        self._save_history_to_file()
+
+    def sync_conversation_pinned(self, conv_id: str, pinned: bool) -> None:
+        """Keep the active conversation aligned after pinning/unpinning in history."""
+        if self._conversation.id != conv_id:
+            return
+        self._conversation.pinned = bool(pinned)
+        summary = self.conversation_store.get_summary(conv_id)
+        if summary is not None:
+            if summary.filepath:
+                self._conversation._filepath = summary.filepath
+            if summary.modified_at:
+                self._conversation.modified_at = summary.modified_at
+
+    def sync_conversation_renamed(self, conv_id: str, new_title: str) -> None:
+        """Keep the active conversation aligned after renaming in history."""
+        if self._conversation.id != conv_id:
+            return
+        self._conversation.title = new_title
+        summary = self.conversation_store.get_summary(conv_id)
+        if summary is not None:
+            if summary.filepath:
+                self._conversation._filepath = summary.filepath
+            if summary.modified_at:
+                self._conversation.modified_at = summary.modified_at
+        self.conversation_changed.emit(self._conversation.title)
+
+    def sync_conversation_deleted(self, conv_id: str) -> None:
+        """Reset active conversation without resurrecting a file deleted in history."""
+        if self._conversation.id != conv_id:
+            return
+        self._conversation = self.conversation_store.create_conversation()
+        self.conversation_changed.emit(self._conversation.title)
+
+    def sync_after_delete_all(self) -> None:
+        """Reset active conversation if it was removed by Delete All (unpinned)."""
+        if (
+            self._conversation.message_count > 0
+            and self.conversation_store.get_summary(self._conversation.id) is None
+        ):
+            self._conversation = self.conversation_store.create_conversation()
+            self.conversation_changed.emit(self._conversation.title)
+
     def rename_conversation(self, title: str) -> None:
         """Rename the active conversation and persist it."""
         self._conversation.rename(title)
@@ -787,7 +833,8 @@ class VMChat(QObject):
         if self._conversation.message_count > 0:
             history_folder = self._settings.get_history_folder()
             self._history_folder = history_folder
-            self._conversation.save(history_folder)
+            if self._conversation.save(history_folder):
+                self.conversation_store.upsert_summary(self._conversation)
 
     def _build_messages(self) -> List[Dict[str, str]]:
         """Assemble the full message list = system prompt + conversation history."""

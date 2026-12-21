@@ -428,7 +428,7 @@ class ChatResult:
 辅助控件：
 
 - **`_MessageCard`**：带样式的消息气泡；助手消息卡片在最终回答 `_MarkdownView` 上方嵌入可折叠的 `_AgentStepsSection`
-- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`**（`v_chat_widgets.py`）：可折叠多轮时间线、带实时计时器的单行工具条目、按需懒加载的 JSON 参数/结果详情抽屉以及带宽度缓存的 Markdown 渲染；`VMChat.conversation_entries()` 负责将历史 JSON（兼容旧格式）分组还原为结构化时间线
+- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`**（`v_chat_widgets.py`）：可折叠多轮时间线、带实时计时器的单行工具条目、按需懒加载的 JSON 参数/结果详情抽屉以及带宽度缓存的 Markdown 渲染，支持可点击的图表引用（`spectroview://graph/<id>`，经 `Main._on_chat_graph_citation_clicked()` → `VWorkspaceGraphs.activate_graph()` 激活子窗口）；`VMChat.conversation_entries()` 负责将历史 JSON（兼容旧格式）分组还原为结构化时间线
 - **`_ChatLineEdit`** / 输入区域：按下 Enter 键时发射 `send_requested`。
 
 ---

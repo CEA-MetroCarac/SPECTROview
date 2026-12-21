@@ -138,6 +138,74 @@ class TestConversationPinningAndHistory:
         assert store.get_summary(conv2.id) is not None
         assert store.get_summary(conv1.id) is None
 
+    def test_pin_persists_across_fresh_store_and_deduplicates_files(self, tmp_path):
+        import json
+        import os
+        import time
+        from spectroview.ai_agent.m_conversation_store import MConversationStore
+
+        store = MConversationStore(str(tmp_path))
+        conv = store.create_conversation()
+        conv.add_message("user", "MoS2 wafer mapping")
+        conv.save(str(tmp_path))
+        old_path = conv._filepath
+
+        # Create a stale duplicate file with the same ID and unpinned state
+        stale_path = tmp_path / f"stale_copy_{conv.id}.json"
+        stale_data = json.loads(open(old_path, "r", encoding="utf-8").read())
+        stale_data["pinned"] = False
+        stale_data["modified_at"] = "2020-01-01T00:00:00"
+        stale_path.write_text(json.dumps(stale_data), encoding="utf-8")
+        os.utime(stale_path, (time.time() - 3600, time.time() - 3600))
+
+        # Pin via store — should atomically save pinned=True and clean duplicate files
+        assert store.set_pinned(conv.id, True) is True
+        remaining = list(tmp_path.glob(f"*_{conv.id}.json"))
+        assert len(remaining) == 1
+
+        # Fresh store instance (simulating app restart / reopening history dialog)
+        reopened_store = MConversationStore(str(tmp_path))
+        summary = reopened_store.get_summary(conv.id)
+        assert summary is not None
+        assert summary.pinned is True
+
+        # Unpin persists too
+        assert reopened_store.set_pinned(conv.id, False) is True
+        reopened_store2 = MConversationStore(str(tmp_path))
+        assert reopened_store2.get_summary(conv.id).pinned is False
+
+    def test_set_pinned_returns_false_and_keeps_index_when_save_fails(self, tmp_path, monkeypatch):
+        from spectroview.ai_agent.m_conversation_store import MConversationStore
+
+        store = MConversationStore(str(tmp_path))
+        conv = store.create_conversation()
+        conv.add_message("user", "Save failure case")
+        conv.save(str(tmp_path))
+
+        monkeypatch.setattr(MConversation, "save", lambda self, folder=None, *, force=False: False)
+        assert store.set_pinned(conv.id, True) is False
+        assert store.get_summary(conv.id).pinned is False
+
+    def test_scan_folder_prefers_newest_file_for_duplicate_id(self, tmp_path):
+        import json
+        from spectroview.ai_agent.m_conversation_store import MConversationStore
+
+        conv = MConversation()
+        conv.add_message("user", "Duplicate test")
+        older = tmp_path / f"a_older_{conv.id}.json"
+        newer = tmp_path / f"z_newer_{conv.id}.json"
+        base = {
+            "id": conv.id,
+            "title": conv.title,
+            "created_at": "2026-01-01T10:00:00",
+            "messages": conv.messages,
+        }
+        older.write_text(json.dumps({**base, "pinned": False, "modified_at": "2026-01-01T10:00:00"}), encoding="utf-8")
+        newer.write_text(json.dumps({**base, "pinned": True, "modified_at": "2026-01-02T10:00:00"}), encoding="utf-8")
+
+        store = MConversationStore(str(tmp_path))
+        assert store.get_summary(conv.id).pinned is True
+
 
 
 class TestReplyContext:

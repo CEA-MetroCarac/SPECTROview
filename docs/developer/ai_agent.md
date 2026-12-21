@@ -469,7 +469,7 @@ The previous manual prompt-tier combobox (`cbb_prompt_tier`: Auto / Full / Small
 Helper widgets:
 
 - **`_MessageCard`**: styled message bubble; assistant cards embed an `_AgentStepsSection` above the final answer `_MarkdownView` with a subtle divider
-- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): collapsible multi-turn timeline, single-line tool rows with live elapsed timer, lazy-built JSON Arguments/Result drawers (bounded scrollable height with truncation toggle), and width-cached Markdown rendering
+- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): collapsible multi-turn timeline, single-line tool rows with live elapsed timer, lazy-built JSON Arguments/Result drawers (bounded scrollable height with truncation toggle), and width-cached Markdown rendering with clickable graph citation links (`spectroview://graph/<id>`, auto-linking plain-text references outside code/links, routed to `Main._on_chat_graph_citation_clicked()` → `VWorkspaceGraphs.activate_graph()`)
 - **`_ChatLineEdit`** / input area: emits `send_requested` on Enter key
 
 ---

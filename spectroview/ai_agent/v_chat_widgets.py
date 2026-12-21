@@ -12,12 +12,13 @@ components styled from ``spectroview.view.theme`` tokens and localized via
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import markdown
-from PySide6.QtCore import Qt, QTimer, QSize, Signal
-from PySide6.QtGui import QFont, QPainter
+from PySide6.QtCore import Qt, QTimer, QSize, QUrl, Signal
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QPainter
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -232,8 +233,151 @@ class _ElidedLabel(QLabel):
         painter.drawText(rect, int(self.alignment() | Qt.AlignVCenter), elided)
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# Graph / Figure citation parsing & HTML linkification
+# ═══════════════════════════════════════════════════════════════════════════
+
+_GRAPH_CITATION_URL_RE = re.compile(
+    r"^(?:plume-)?spectroview://graph/(\d+)(?:/|\?|#|$)",
+    re.IGNORECASE,
+)
+
+_HTML_TAG_OR_TEXT_RE = re.compile(r"(<[^>]+>)")
+_HREF_ATTR_RE = re.compile(
+    r"""href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
+    re.IGNORECASE,
+)
+_CLASS_ATTR_RE = re.compile(
+    r"""class\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
+    re.IGNORECASE,
+)
+_GRAPH_TEXT_REF_RE = re.compile(
+    r"(?<![A-Za-z0-9_])"
+    r"(?:Graphs?|Graphiques?|Diagramme?|Графики?|图表)\s*#?\s*\d+"
+    r"(?:\s*(?:,|/|&|\band\b|\bet\b|\bund\b|\bи\b|[–—-])\s*#\s*\d+)*",
+    re.IGNORECASE,
+)
+_SINGLE_GRAPH_NUM_RE = re.compile(r"(\d+)")
+
+
+def parse_graph_citation_url(url: str) -> Optional[int]:
+    """Return the positive integer graph ID from a graph citation URL, or ``None``."""
+    if not url:
+        return None
+    m = _GRAPH_CITATION_URL_RE.match(url.strip())
+    if not m:
+        return None
+    gid = int(m.group(1))
+    return gid if gid >= 1 else None
+
+
+def _ensure_cite_class(open_anchor_tag: str) -> str:
+    """Add ``graph-cite`` CSS class to an HTML ``<a>`` opening tag."""
+    cm = _CLASS_ATTR_RE.search(open_anchor_tag)
+    if cm:
+        existing = cm.group(1) if cm.group(1) is not None else (
+            cm.group(2) if cm.group(2) is not None else (cm.group(3) or "")
+        )
+        classes = existing.split()
+        if "graph-cite" in classes:
+            return open_anchor_tag
+        updated = f'class="{existing} graph-cite"'
+        return open_anchor_tag[: cm.start()] + updated + open_anchor_tag[cm.end() :]
+    return open_anchor_tag[:-1] + ' class="graph-cite">'
+
+
+def _linkify_graph_text_segment(text: str) -> str:
+    """Convert plain-text graph references (e.g. ``Graph #1``, ``Graphs #1, #2``) to anchors."""
+    if not text:
+        return text
+
+    def _replace_run(match: re.Match[str]) -> str:
+        run = match.group(0)
+        # Find leading keyword + first number, then any chained `#N` entries.
+        first_num = _SINGLE_GRAPH_NUM_RE.search(run)
+        if not first_num:
+            return run
+        parts: List[str] = []
+        first_gid = int(first_num.group(1))
+        lead_text = run[: first_num.end()]
+        if first_gid >= 1:
+            parts.append(
+                f'<a class="graph-cite" href="spectroview://graph/{first_gid}">{lead_text}</a>'
+            )
+        else:
+            parts.append(lead_text)
+        rest = run[first_num.end() :]
+        pos = 0
+        for cm in re.finditer(r"#\s*(\d+)", rest):
+            parts.append(rest[pos : cm.start()])
+            gid = int(cm.group(1))
+            token = cm.group(0)
+            if gid >= 1:
+                parts.append(
+                    f'<a class="graph-cite" href="spectroview://graph/{gid}">{token}</a>'
+                )
+            else:
+                parts.append(token)
+            pos = cm.end()
+        parts.append(rest[pos:])
+        return "".join(parts)
+
+    return _GRAPH_TEXT_REF_RE.sub(_replace_run, text)
+
+
+def linkify_graph_citations(html: str) -> str:
+    """Decorate graph citation links and auto-link plain-text graph references.
+
+    Skips text inside ``<a>``, ``<code>``, and ``<pre>`` elements so code blocks
+    and existing links are never corrupted.
+    """
+    if not html:
+        return html
+    tokens = _HTML_TAG_OR_TEXT_RE.split(html)
+    out: List[str] = []
+    anchor_depth = 0
+    code_depth = 0
+    pre_depth = 0
+
+    for tok in tokens:
+        if not tok:
+            continue
+        if tok.startswith("<") and tok.endswith(">"):
+            lower = tok.lower()
+            if lower.startswith("<a ") or lower == "<a>":
+                hm = _HREF_ATTR_RE.search(tok)
+                if hm:
+                    href = (
+                        hm.group(1) if hm.group(1) is not None else (
+                            hm.group(2) if hm.group(2) is not None else (hm.group(3) or "")
+                        )
+                    )
+                    if parse_graph_citation_url(href) is not None:
+                        tok = _ensure_cite_class(tok)
+                anchor_depth += 1
+            elif lower.startswith("</a"):
+                anchor_depth = max(0, anchor_depth - 1)
+            elif lower.startswith("<code") and not lower.endswith("/>"):
+                code_depth += 1
+            elif lower.startswith("</code"):
+                code_depth = max(0, code_depth - 1)
+            elif lower.startswith("<pre") and not lower.endswith("/>"):
+                pre_depth += 1
+            elif lower.startswith("</pre"):
+                pre_depth = max(0, pre_depth - 1)
+            out.append(tok)
+        else:
+            if anchor_depth == 0 and code_depth == 0 and pre_depth == 0:
+                out.append(_linkify_graph_text_segment(tok))
+            else:
+                out.append(tok)
+    return "".join(out)
+
+
 class _MarkdownView(QTextBrowser):
-    """Frameless, auto-sizing Markdown view with width-change caching."""
+    """Frameless, auto-sizing Markdown view with width-change caching and graph citations."""
+
+    graph_citation_clicked = Signal(int)
 
     def __init__(self, parent: Optional[QWidget] = None, is_muted: bool = False) -> None:
         super().__init__(parent)
@@ -242,6 +386,7 @@ class _MarkdownView(QTextBrowser):
         self._last_width: int = -1
 
         self.setOpenExternalLinks(False)
+        self.setOpenLinks(False)
         self.setFrameShape(QFrame.NoFrame)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -249,19 +394,45 @@ class _MarkdownView(QTextBrowser):
         self.setMinimumWidth(10)
         self.setStyleSheet("background: transparent; border: none;")
 
+        self.anchorClicked.connect(self._on_anchor_clicked)
+        self.highlighted.connect(self._on_anchor_highlighted)
+
     @property
     def raw_markdown(self) -> str:
         return self._raw_markdown
+
+    def _on_anchor_clicked(self, url: QUrl) -> None:
+        gid = parse_graph_citation_url(url.toString())
+        if gid is not None:
+            self.graph_citation_clicked.emit(gid)
+            return
+        if url.scheme().lower() in ("http", "https"):
+            QDesktopServices.openUrl(url)
+
+    def _on_anchor_highlighted(self, url: QUrl) -> None:
+        gid = parse_graph_citation_url(url.toString())
+        if gid is not None:
+            self.setToolTip(
+                tr("Click to open Graph #{graph_id} in Graphs workspace", graph_id=gid)
+            )
+        else:
+            self.setToolTip("")
 
     def _build_css(self) -> str:
         tok = current_tokens()
         text_color = tok.text_secondary if self._is_muted else tok.text_primary
         font_size = "11px" if self._is_muted else "12px"
         margin_v = "2px" if self._is_muted else "4px"
+        c = QColor(tok.accent)
+        cite_alpha = "0.18" if tok.is_dark else "0.12"
+        cite_bg = f"rgba({c.red()}, {c.green()}, {c.blue()}, {cite_alpha})"
         return (
             "<style>"
             f"body {{ color: {text_color}; font-size: {font_size}; margin: 0; padding: 0; }}"
             f"p {{ margin: {margin_v} 0; }}"
+            f"a {{ color: {tok.accent}; }}"
+            f"a.graph-cite {{ color: {tok.accent}; background-color: {cite_bg}; "
+            "font-weight: 600; text-decoration: none; }"
             "table { border-collapse: collapse; width: 100%; margin-bottom: 8px; }"
             "th, td { border: 1px solid rgba(128, 128, 128, 0.3); padding: 5px; text-align: left; }"
             "th { background-color: rgba(128, 128, 128, 0.2); }"
@@ -276,6 +447,7 @@ class _MarkdownView(QTextBrowser):
         self._raw_markdown = text or ""
         normalized = ensure_markdown_spacing(self._raw_markdown)
         html = markdown.markdown(normalized, extensions=["tables", "fenced_code", "codehilite"])
+        html = linkify_graph_citations(html)
         self.setUpdatesEnabled(False)
         try:
             self.setHtml(self._build_css() + html)
@@ -735,6 +907,8 @@ class _ToolCallItem(QFrame):
 class _AgentStepsSection(QFrame):
     """Collapsible timeline grouping intermediate narrations and tool calls."""
 
+    graph_citation_clicked = Signal(int)
+
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setObjectName("chatStepsSection")
@@ -821,6 +995,7 @@ class _AgentStepsSection(QFrame):
         if not text or not text.strip():
             return None
         view = _MarkdownView(self._body, is_muted=True)
+        view.graph_citation_clicked.connect(self.graph_citation_clicked.emit)
         view.set_markdown(text)
         self._narration_views.append(view)
         self._body_layout.addWidget(view)

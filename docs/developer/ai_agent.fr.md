@@ -393,7 +393,7 @@ Fenêtre indépendante `QWidget` (`Qt.Window`, sans parent) ouverte par `Main.op
 
 **Éditeur (`chatComposerFrame`)** : carte arrondie (6 px) à marges compactes `(6, 4, 6, 4)` dans un conteneur `(4, 2, 4, 4)`, regroupant la zone multi-lignes auto-extensible (`_ChatLineEdit`) et la barre inférieure (`cbb_provider`, `cbb_model`, `btn_refresh_models`, `btn_mic`, `btn_send`).
 
-Widgets auxiliaires : `_MessageCard` (bulle alignée selon l'interlocuteur avec section `_AgentStepsSection` repliable au-dessus du `_MarkdownView`), `_ToolCallItem` (`v_chat_widgets.py`, tiroirs JSON Arguments/Résultat construits à la demande), et `_ChatLineEdit` (`send_requested` sur `Enter`). `VMChat.conversation_entries()` regroupe les messages enregistrés pour reconstruire la chronologie (compatible avec les anciens journaux JSON).
+Widgets auxiliaires : `_MessageCard` (bulle alignée selon l'interlocuteur avec section `_AgentStepsSection` repliable au-dessus du `_MarkdownView`), `_ToolCallItem` (`v_chat_widgets.py`, tiroirs JSON Arguments/Résultat construits à la demande), et `_ChatLineEdit` (`send_requested` sur `Enter`). `_MarkdownView` rend les citations `[Graph #<id>](spectroview://graph/<id>)` (ainsi que les références texte hors blocs de code) cliquables via `Main._on_chat_graph_citation_clicked()` → `VWorkspaceGraphs.activate_graph()`. `VMChat.conversation_entries()` regroupe les messages enregistrés pour reconstruire la chronologie (compatible avec les anciens journaux JSON).
 
 ---
 

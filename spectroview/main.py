@@ -542,6 +542,9 @@ class Main(QMainWindow):
 
         self._chat_panel = VChatPanel(None, application_api=self.application_api)
         self._chat_panel.plot_requested.connect(self._on_chat_plot_requested)
+        self._chat_panel.graph_citation_clicked.connect(
+            self._on_chat_graph_citation_clicked
+        )
 
         # Keep chat window in sync with workspace dataframes
         def sync_chat_dfs_full(*args):
@@ -631,6 +634,27 @@ class Main(QMainWindow):
         self._chat_panel.activateWindow()
         if hasattr(self._chat_panel, "focus_input"):
             self._chat_panel.focus_input()
+
+    def _on_chat_graph_citation_clicked(self, graph_id: int) -> None:
+        """Switch to Graphs workspace and focus the cited graph MDI subwindow."""
+        ws = getattr(self, "v_graphs_workspace", None)
+        if ws is not None and int(graph_id) in getattr(ws, "graph_widgets", {}):
+            self.tabWidget.setCurrentWidget(ws)
+            if ws.activate_graph(int(graph_id)):
+                if self.isMinimized():
+                    self.showNormal()
+                self.raise_()
+                self.activateWindow()
+                return
+        msg = tr(
+            "Graph #{graph_id} is no longer open in the Graphs workspace.",
+            graph_id=graph_id,
+        )
+        if self._chat_panel is not None and hasattr(
+            self._chat_panel, "show_transient_notice"
+        ):
+            self._chat_panel.show_transient_notice(msg)
+        self.show_notification(msg, notification_type="warning")
 
     def _on_chat_plot_requested(self, plot_config: dict):
         """Apply the AI-suggested plot configuration or graph update to the Graphs workspace.

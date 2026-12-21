@@ -470,15 +470,44 @@ class GraphsMdiMixin:
 
         self.cbb_graph_list.blockSignals(False)
 
+    def activate_graph(self, graph_id: int) -> bool:
+        """Restore, raise, and activate the MDI subwindow for *graph_id*.
+
+        Returns ``True`` if the graph subwindow exists and was activated,
+        or ``False`` if it has been closed/deleted.
+        """
+        from shiboken6 import isValid
+
+        try:
+            gid = int(graph_id)
+        except (TypeError, ValueError):
+            return False
+        entry = self.graph_widgets.get(gid)
+        if not entry or len(entry) < 3:
+            return False
+        sub_window = entry[2]
+        if sub_window is None or not isValid(sub_window):
+            return False
+        if sub_window.isMinimized():
+            sub_window.showNormal()
+        sub_window.show()
+        sub_window.raise_()
+        self.mdi_area.setActiveSubWindow(sub_window)
+        if hasattr(self, "cbb_graph_list") and self.cbb_graph_list is not None:
+            idx = self.cbb_graph_list.findData(gid)
+            if idx >= 0 and self.cbb_graph_list.currentIndex() != idx:
+                self.cbb_graph_list.blockSignals(True)
+                self.cbb_graph_list.setCurrentIndex(idx)
+                self.cbb_graph_list.blockSignals(False)
+        return True
+
     def _on_graph_selected_toolbar(self):
         """Handle graph selection."""
         index = self.cbb_graph_list.currentIndex()
         if index >= 0:
             graph_id = self.cbb_graph_list.currentData()
-            if graph_id and graph_id in self.graph_widgets:
-                _, _, sub_window = self.graph_widgets[graph_id]
-                self.mdi_area.setActiveSubWindow(sub_window)
-                sub_window.showNormal()
+            if graph_id is not None:
+                self.activate_graph(graph_id)
 
     def _on_minimize_all(self):
         """Minimize all windows."""

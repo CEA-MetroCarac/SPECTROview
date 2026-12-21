@@ -428,7 +428,7 @@ class ChatResult:
 Вспомогательные виджеты:
 
 - **`_MessageCard`**: стилизованное облачко сообщения; карточки ассистента содержат сворачиваемый блок `_AgentStepsSection` над `_MarkdownView` итогового ответа
-- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): сворачиваемая лента шагов, однострочные записи инструментов с таймером, лениво создаваемые JSON-панели деталей (Аргументы/Результат) и кэшируемый Markdown-рендеринг; `VMChat.conversation_entries()` восстанавливает ленту из истории с поддержкой старых JSON-логов
+- **`_AgentStepsSection`** / **`_ToolCallItem`** / **`_MarkdownView`** (`v_chat_widgets.py`): сворачиваемая лента шагов, однострочные записи инструментов с таймером, лениво создаваемые JSON-панели деталей (Аргументы/Результат) и кэшируемый Markdown-рендеринг с кликабельными ссылками на графики (`spectroview://graph/<id>`, переход через `Main._on_chat_graph_citation_clicked()` → `VWorkspaceGraphs.activate_graph()`); `VMChat.conversation_entries()` восстанавливает ленту из истории с поддержкой старых JSON-логов
 - **`_ChatLineEdit`** / область ввода: испускает `send_requested` при нажатии Enter
 
 ---

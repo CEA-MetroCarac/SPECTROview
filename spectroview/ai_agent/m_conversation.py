@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 import uuid
 from datetime import datetime
 from typing import List, Dict, Optional, Any
@@ -125,18 +126,21 @@ class MConversation:
         new_conv.modified_at = datetime.now().isoformat()
         return new_conv
 
-    def save(self, folder: Optional[str] = None) -> None:
-        """Write the conversation to a JSON file."""
-        if not self.messages:
-            return # Don't save empty conversations
-            
+    def save(self, folder: Optional[str] = None, *, force: bool = False) -> bool:
+        """Atomically write the conversation to a JSON file.
+
+        Returns ``True`` when the file was written, ``False`` otherwise.
+        """
+        if not self.messages and not force:
+            return False  # Don't save empty conversations unless explicitly requested
+
         import re
         safe_title = re.sub(r'[^a-zA-Z0-9_\-]', '_', self.title)
         safe_title = safe_title[:40].strip('_')
         if not safe_title:
             safe_title = "Untitled"
         new_filename = f"{safe_title}_{self.id}.json"
-            
+
         # If folder is provided, update filepath
         if folder:
             new_filepath = os.path.join(folder, new_filename)
@@ -144,39 +148,61 @@ class MConversation:
             folder_path = os.path.dirname(self._filepath)
             new_filepath = os.path.join(folder_path, new_filename)
         else:
-            return # Can't save without a path
+            return False  # Can't save without a path
 
-        # Remove old file if filepath changed
-        if self._filepath and self._filepath != new_filepath and os.path.exists(self._filepath):
-            try:
-                os.remove(self._filepath)
-            except Exception:
-                pass
-                
-        self._filepath = new_filepath
+        old_filepath = self._filepath
 
         # Create dir if not exists
-        folder_path = os.path.dirname(self._filepath)
+        folder_path = os.path.dirname(new_filepath)
         if folder_path and not os.path.exists(folder_path):
             try:
-                os.makedirs(folder_path)
-            except Exception:
-                pass
+                os.makedirs(folder_path, exist_ok=True)
+            except Exception as e:
+                print(f"Error creating conversation folder: {e}")
+                return False
 
         data = {
             "id": self.id,
             "title": self.title,
-            "pinned": self.pinned,
+            "pinned": bool(self.pinned),
             "created_at": self.created_at,
             "modified_at": self.modified_at,
             "messages": self.messages
         }
-        
+
+        tmp_path: Optional[str] = None
         try:
-            with open(self._filepath, 'w', encoding='utf-8') as f:
+            fd, tmp_path = tempfile.mkstemp(
+                prefix=".conv_", suffix=".tmp", dir=folder_path or None
+            )
+            with os.fdopen(fd, 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
+                f.flush()
+            os.replace(tmp_path, new_filepath)
+            tmp_path = None
         except Exception as e:
             print(f"Error saving conversation: {e}")
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+            return False
+
+        # Remove old file if filepath changed
+        if (
+            old_filepath
+            and os.path.normcase(os.path.abspath(old_filepath))
+            != os.path.normcase(os.path.abspath(new_filepath))
+            and os.path.exists(old_filepath)
+        ):
+            try:
+                os.remove(old_filepath)
+            except Exception:
+                pass
+
+        self._filepath = new_filepath
+        return True
 
     def load(self, filepath: str) -> None:
         """Deserialize from JSON."""

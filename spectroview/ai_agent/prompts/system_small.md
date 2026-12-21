@@ -102,8 +102,7 @@ the same call unchanged, and do not give up after one error.
 Always reply in the SAME LANGUAGE the user wrote in. French prompt →
 French reply. English prompt → English reply. Never switch languages.
 
-After successful tool calls, reply with ONE short sentence (e.g. "All
-requested plots have been created successfully."). NEVER list or recap
-each plot's axes, filters, hue, grid, or title — the user already sees
-the graphs. Only elaborate if a tool failed or you made a non-obvious
-assumption.
+After successful tool calls, reply with ONE short sentence (e.g. "Created
+[Graph #1](spectroview://graph/1) successfully."). Cite every created or
+referenced graph as `[Graph #<id>](spectroview://graph/<id>)` using its exact
+`graph_id`. NEVER list or recap each plot's axes, filters, hue, grid, or title.

@@ -554,16 +554,28 @@ def test_data_visualization_page_covers_all_plot_styles_and_lightbox():
     ]
     assert not missing_styles, f"Plot styles missing from showcase gallery: {missing_styles}"
     assert "viz-placeholder" not in content, "Showcase gallery still contains placeholder blocks"
+    assert "user_manual_images/" not in content, "Showcase gallery should use dedicated native figures"
+    assert "paper/" not in content, "Showcase gallery should use dedicated native figures"
 
     viz_assets = sorted(
         re.findall(r"assets/visualization/([A-Za-z0-9_.-]+\.png)", content)
     )
-    assert len(viz_assets) == 23, f"Expected 23 showcase images, found {len(viz_assets)}"
+    assert len(viz_assets) == 40, f"Expected 40 showcase images, found {len(viz_assets)}"
     missing_files = [
         name for name in viz_assets
         if not (DOCS_DIR / "assets" / "visualization" / name).is_file()
     ]
     assert not missing_files, f"Missing showcase image files: {missing_files}"
+
+    dataset_links = sorted(
+        set(re.findall(r"\((assets/datasets/[A-Za-z0-9_./-]+)\)", content))
+    )
+    assert dataset_links, "Expected dedicated dataset download links in data_visualization.md"
+    missing_datasets = [
+        rel for rel in dataset_links
+        if not (DOCS_DIR / rel).is_file()
+    ]
+    assert not missing_datasets, f"Missing dataset files linked from gallery: {missing_datasets}"
 
     lightbox_js = DOCS_DIR / "javascripts" / "lightbox.js"
     assert lightbox_js.is_file(), "Missing docs/javascripts/lightbox.js"

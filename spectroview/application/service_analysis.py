@@ -484,6 +484,7 @@ class ApplicationAnalysisMixin:
             from spectroview.application.service import _json_value
             from spectroview.model.spectra.heatmap import (
                 build_heatmap_grid,
+                classify_spatial_map,
                 resolve_wafer_map_type,
             )
 
@@ -499,15 +500,23 @@ class ApplicationAnalysisMixin:
                     raise ApplicationAPIError("NO_ACTIVE_MAP", "No map is active.")
 
             md = self._maps_vm.store.get_map_data(name)
-            mtype = map_type or getattr(self._maps_vm, "map_type", "2Dmap")
-            if mtype and str(mtype).strip().lower() in ("wafer", "wafer_auto", "auto_wafer"):
-                cx = cy = None
-                coords = getattr(md, "coords", None) if md is not None else None
-                if coords is not None and len(coords) > 0:
-                    c_arr = np.asarray(coords, dtype=float)
-                    if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
-                        cx, cy = c_arr[:, 0], c_arr[:, 1]
-                mtype = resolve_wafer_map_type(mtype, cx, cy)
+            cx = cy = None
+            meta = getattr(md, "map_metadata", None) if md is not None else None
+            coords = getattr(md, "coords", None) if md is not None else None
+            if coords is not None and len(coords) > 0:
+                c_arr = np.asarray(coords, dtype=float)
+                if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
+                    cx, cy = c_arr[:, 0], c_arr[:, 1]
+            if map_type is not None:
+                mtype = resolve_wafer_map_type(map_type, cx, cy, metadata=meta) or "2Dmap"
+            else:
+                cls = classify_spatial_map(cx, cy, meta) if cx is not None else None
+                if cls and cls["geometry"] in ("2d_grid", "line_scan"):
+                    mtype = "2Dmap"
+                elif cls and cls["geometry"] == "wafer" and cls["confidence"] == "high" and cls["suggested_map_type"]:
+                    mtype = cls["suggested_map_type"]
+                else:
+                    mtype = getattr(self._maps_vm, "map_type", "2Dmap")
             df = self._maps_vm.df_fit_results
             if df is None or df.empty:
                 self._maps_vm.collect_fit_results()
@@ -560,64 +569,66 @@ class ApplicationAnalysisMixin:
                 "max_xy": [round(float(x[max_idx]), 4), round(float(y[max_idx]), 4)],
             }
 
-            # Zone & quadrant stats (prefer native Zone/Quadrant columns when populated)
+            # Zone & quadrant stats apply to wafer maps (omitted for 2D spatial grids)
+            is_wafer_map = str(mtype).strip().lower() != "2dmap"
             zone_stats: Dict[str, Dict[str, Any]] = {}
-            if "Zone" in sub.columns and sub["Zone"].notna().any():
-                for zname, grp in sub.dropna(subset=["Zone"]).groupby("Zone"):
-                    vals = grp[column].to_numpy(dtype=float)
-                    zone_stats[str(zname)] = {
-                        "count": int(len(vals)),
-                        "mean": round(float(np.mean(vals)), 4),
-                        "std": round(float(np.std(vals)), 4),
-                        "min": round(float(np.min(vals)), 4),
-                        "max": round(float(np.max(vals)), 4),
-                    }
-            else:
-                r = np.hypot(x, y)
-                rmax = float(np.max(r)) if r.size else 0.0
-                if rmax > 0:
-                    for zname, mask in (
-                        ("center", r <= rmax / 3.0),
-                        ("mid", (r > rmax / 3.0) & (r <= 2.0 * rmax / 3.0)),
-                        ("edge", r > 2.0 * rmax / 3.0),
+            quadrant_stats: Dict[str, Dict[str, Any]] = {}
+            if is_wafer_map:
+                if "Zone" in sub.columns and sub["Zone"].notna().any():
+                    for zname, grp in sub.dropna(subset=["Zone"]).groupby("Zone"):
+                        vals = grp[column].to_numpy(dtype=float)
+                        zone_stats[str(zname)] = {
+                            "count": int(len(vals)),
+                            "mean": round(float(np.mean(vals)), 4),
+                            "std": round(float(np.std(vals)), 4),
+                            "min": round(float(np.min(vals)), 4),
+                            "max": round(float(np.max(vals)), 4),
+                        }
+                else:
+                    r = np.hypot(x, y)
+                    rmax = float(np.max(r)) if r.size else 0.0
+                    if rmax > 0:
+                        for zname, mask in (
+                            ("center", r <= rmax / 3.0),
+                            ("mid", (r > rmax / 3.0) & (r <= 2.0 * rmax / 3.0)),
+                            ("edge", r > 2.0 * rmax / 3.0),
+                        ):
+                            if np.any(mask):
+                                vals = z[mask]
+                                zone_stats[zname] = {
+                                    "count": int(np.sum(mask)),
+                                    "mean": round(float(np.mean(vals)), 4),
+                                    "std": round(float(np.std(vals)), 4),
+                                    "min": round(float(np.min(vals)), 4),
+                                    "max": round(float(np.max(vals)), 4),
+                                }
+
+                if "Quadrant" in sub.columns and sub["Quadrant"].notna().any():
+                    for qname, grp in sub.dropna(subset=["Quadrant"]).groupby("Quadrant"):
+                        vals = grp[column].to_numpy(dtype=float)
+                        quadrant_stats[str(qname)] = {
+                            "count": int(len(vals)),
+                            "mean": round(float(np.mean(vals)), 4),
+                            "std": round(float(np.std(vals)), 4),
+                            "min": round(float(np.min(vals)), 4),
+                            "max": round(float(np.max(vals)), 4),
+                        }
+                else:
+                    for qname, mask in (
+                        ("Q1", (x < 0) & (y < 0)),
+                        ("Q2", (x < 0) & (y > 0)),
+                        ("Q3", (x > 0) & (y > 0)),
+                        ("Q4", (x > 0) & (y < 0)),
                     ):
                         if np.any(mask):
                             vals = z[mask]
-                            zone_stats[zname] = {
+                            quadrant_stats[qname] = {
                                 "count": int(np.sum(mask)),
                                 "mean": round(float(np.mean(vals)), 4),
                                 "std": round(float(np.std(vals)), 4),
                                 "min": round(float(np.min(vals)), 4),
                                 "max": round(float(np.max(vals)), 4),
                             }
-
-            quadrant_stats: Dict[str, Dict[str, Any]] = {}
-            if "Quadrant" in sub.columns and sub["Quadrant"].notna().any():
-                for qname, grp in sub.dropna(subset=["Quadrant"]).groupby("Quadrant"):
-                    vals = grp[column].to_numpy(dtype=float)
-                    quadrant_stats[str(qname)] = {
-                        "count": int(len(vals)),
-                        "mean": round(float(np.mean(vals)), 4),
-                        "std": round(float(np.std(vals)), 4),
-                        "min": round(float(np.min(vals)), 4),
-                        "max": round(float(np.max(vals)), 4),
-                    }
-            else:
-                for qname, mask in (
-                    ("Q1", (x < 0) & (y < 0)),
-                    ("Q2", (x < 0) & (y > 0)),
-                    ("Q3", (x > 0) & (y > 0)),
-                    ("Q4", (x > 0) & (y < 0)),
-                ):
-                    if np.any(mask):
-                        vals = z[mask]
-                        quadrant_stats[qname] = {
-                            "count": int(np.sum(mask)),
-                            "mean": round(float(np.mean(vals)), 4),
-                            "std": round(float(np.std(vals)), 4),
-                            "min": round(float(np.min(vals)), 4),
-                            "max": round(float(np.max(vals)), 4),
-                        }
 
             payload: Dict[str, Any] = {
                 "map_name": name,

@@ -20,7 +20,7 @@ Top-level optional arguments (do NOT nest in `other_properties`; omit unless ask
 ## Grouping, Spatial & Updating
 
 - "group by Zone" / "colour by Zone" / "split by Zone" → `z="Zone"`, keeping `x` and `y` unchanged (NOT `x="Zone"`).
-- `wafer` / `2Dmap`: `x`=X-coord, `y`=Y-coord, `z`=measured value. Never set `spines_visible` on `wafer`.
+- `wafer` / `2Dmap`: `x`=X-coord, `y`=Y-coord, `z`=measured value. Use `2Dmap` for rectangular grids (`geometry=2Dmap`) and `wafer` ONLY for circular wafers (`geometry=wafer`); ask if ambiguous. Never set `spines_visible` on `wafer`.
 - `update_graph`: send ONLY what the user asked to change — omit everything else (`update_graph` keeps omitted values).
 - Multi-map calibration: `apply_x_correction(..., apply_all=True)`. Multi-column derivation: `transform_dataframe(..., new_columns={...})`.
 - On tool errors, read the message and retry with corrected arguments.

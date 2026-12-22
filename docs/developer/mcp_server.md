@@ -115,14 +115,14 @@ or a stable error code and message:
 | Tool | Purpose | Access |
 |---|---|---|
 | `list_datasets` | Spectra, maps, and DataFrames with stable IDs | Read |
-| `get_dataset_info` | Shape, X range, preprocessing/fit state, spatial bounds, inferred wafer diameter, metadata | Read |
+| `get_dataset_info` | Shape, X range, preprocessing/fit state, spatial bounds & geometry (`2d_grid`/`wafer`/`line_scan`/`ambiguous`), inferred wafer diameter (wafer only), metadata | Read |
 | `list_spectra` | Paginated listing of spectra with active state, coords, and fit convergence | Read |
 | `get_spectrum` | Raw or processed X/Y plus optional baseline, bestfit, peaks, residuals, fit params | Read |
 | `get_current_spectrum` | Selected Spectra/Maps spectrum | Read |
 | `load_files` | Load spectral files, maps, DataFrames, or `.spectra`/`.maps`/`.graphs` archives | Write |
 | `load_dataframe` | Load CSV/TSV/Excel directly into Graphs workspace | Write |
 | `select_spectra` | Select spectra by name, index, all, or spatial ROI (`region`) | Write |
-| `select_map` | Select active map, optional `map_type` (supports `'wafer'` auto-detection), and comparison maps | Write |
+| `select_map` | Select active map, optional `map_type` (`'2Dmap'`, `'Wafer_*mm'`, `'wafer'`, or `'auto'`), and comparison maps | Write |
 | `select_dataframe` | Select active DataFrame in Graphs workspace | Write |
 | `set_spectra_active` | Include/exclude spectra from batch processing and fitting | Write |
 | `extract_map_spectra` | Copy selected/ROI map spectra into the Spectra workspace | Write |
@@ -143,7 +143,7 @@ or a stable error code and message:
 | `subtract_baseline` | Subtract an already-configured baseline | Destructive write |
 | `apply_x_correction` | Align a measured Si peak to 520.7 cm⁻¹ (supports `apply_all=True` or undo) | Write |
 | `reset_preprocessing` | Reset `all`, `baseline`, `normalization`, or `x_correction` | Destructive write |
-| `detect_peaks` | Detect candidate peaks, SNR, baseline estimate, and suggested FWHM (optional `xmin`/`xmax` window; lazy `scipy.signal`) | Read |
+| `detect_peaks` | Noise-adaptive peak detection (SNR, empirical FWHM, asymmetry, baseline, `calibration_hint`; scans map `p95` when `spectrum` omitted; lazy `scipy.signal`/`scipy.ndimage`) | Read |
 | `list_fitting_models` | List all 8 VBF models, parameter names, 7 baseline modes, defaults | Read |
 | `get_fit_configuration` | Read current fit model dictionary | Read |
 | `set_fit_configuration` | Build validated VBF model (peaks, bounds, constraints, range, baseline, optimizer) | Destructive write |
@@ -155,7 +155,7 @@ or a stable error code and message:
 | `fit_spectrum` | Start VBF fit (`scope`: `auto`, `selected`, `active_map`, `all`; optional `wait=true`) | Destructive write |
 | `get_fit_status` | Fit activity, progress %, message, timings, convergence counts | Read |
 | `cancel_fit` | Stop an in-progress fit via `stop_fit()` | Destructive write |
-| `get_fit_results` | Collect/paginate results, filter convergence, return `r2_summary`, send to Graphs | Write |
+| `get_fit_results` | Collect/paginate results, filter convergence, `r2_summary`, `fit_quality` (missing-peak residual & bound-pegging warnings), send to Graphs | Write |
 | `enrich_fit_results` | Add derived column via expression or filename token split | Write |
 | `send_results_to_graphs` | Push collected fit results into Graphs workspace | Write |
 
@@ -176,7 +176,7 @@ Supported baseline modes: `arpls`, `airpls`, `asls`, `modpoly`,
 | `run_pca` | PCA via native `MMVA`, optional send to Graphs | Write |
 | `run_nmf` | NMF via native `MMVA`, optional send to Graphs | Write |
 | `compute_spectral_parameters` | All 8 native band parameters and intensity ratio | Write |
-| `get_map_heatmap` | Spatial extrema and wafer zone/quadrant stats (optional `include_grid=True` for raw 2D grid, filtered per `dataset_id`) | Read |
+| `get_map_heatmap` | Spatial extrema and wafer zone/quadrant stats (omitted for `2Dmap`; optional `include_grid=True` for raw 2D grid, filtered per `dataset_id`) | Read |
 | `extract_map_profile` | Line profile across heatmap grid (optional `dataset_id`; lazy `RegularGridInterpolator`) | Write |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Read |
 

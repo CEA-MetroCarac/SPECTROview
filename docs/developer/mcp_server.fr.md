@@ -114,14 +114,14 @@ ou un code d'erreur stable et son message :
 | Outil | Objectif | Accès |
 |---|---|---|
 | `list_datasets` | Catalogue des spectres, cartes et DataFrames avec identifiants stables | Lecture |
-| `get_dataset_info` | Forme, plage X, état prétraitement/fit, bornes spatiales, diamètre wafer inféré, métadonnées | Lecture |
+| `get_dataset_info` | Forme, plage X, état prétraitement/fit, bornes et géométrie spatiale (`2d_grid`/`wafer`/`line_scan`/`ambiguous`), diamètre wafer inféré (wafer uniquement), métadonnées | Lecture |
 | `list_spectra` | Liste paginée des spectres (état actif, coordonnées, convergence) | Lecture |
 | `get_spectrum` | X/Y bruts ou traités plus baseline, meilleur ajustement, pics, résidus, paramètres | Lecture |
 | `get_current_spectrum` | Spectre sélectionné dans Spectra/Maps | Lecture |
 | `load_files` | Charger spectres, cartes, DataFrames ou archives `.spectra`/`.maps`/`.graphs` | Écriture |
 | `load_dataframe` | Charger un CSV/TSV/Excel directement dans Graphs | Écriture |
 | `select_spectra` | Sélectionner par nom, indice, tout, ou région spatiale (`region`) | Écriture |
-| `select_map` | Choisir la carte active, `map_type` (détection auto via `'wafer'`) et les cartes de comparaison | Écriture |
+| `select_map` | Choisir la carte active, `map_type` (`'2Dmap'`, `'Wafer_*mm'`, `'wafer'` ou `'auto'`) et les cartes de comparaison | Écriture |
 | `select_dataframe` | Choisir le DataFrame actif dans Graphs | Écriture |
 | `set_spectra_active` | Inclure/exclure des spectres du traitement et de l'ajustement par lots | Écriture |
 | `extract_map_spectra` | Copier des spectres sélectionnés/ROI de la carte vers Spectra | Écriture |
@@ -142,7 +142,7 @@ ou un code d'erreur stable et son message :
 | `subtract_baseline` | Soustraire une ligne de base déjà configurée | Écriture destructive |
 | `apply_x_correction` | Aligner un pic Si mesuré sur 520,7 cm⁻¹ (`apply_all=True` ou annuler) | Écriture |
 | `reset_preprocessing` | Réinitialiser `all`, `baseline`, `normalization` ou `x_correction` | Écriture destructive |
-| `detect_peaks` | Détecter pics candidats, SNR, baseline estimée et FWHM (fenêtre `xmin`/`xmax` optionnelle ; `scipy.signal` différé) | Lecture |
+| `detect_peaks` | Détection adaptative au bruit (SNR, FWHM empirique, asymétrie, baseline, `calibration_hint` ; scan `p95` si `spectrum` omis ; `scipy.signal`/`scipy.ndimage` différés) | Lecture |
 | `list_fitting_models` | Lister les 8 modèles VBF, leurs paramètres, 7 baselines et options par défaut | Lecture |
 | `get_fit_configuration` | Lire le modèle d'ajustement courant | Lecture |
 | `set_fit_configuration` | Construire un modèle VBF validé (pics, bornes, contraintes, plage, baseline, optimiseur) | Écriture destructive |
@@ -154,7 +154,7 @@ ou un code d'erreur stable et son message :
 | `fit_spectrum` | Démarrer VBF (`scope`: `auto`, `selected`, `active_map`, `all`; `wait=true` optionnel) | Écriture destructive |
 | `get_fit_status` | État d'avancement, %, message, temps, nombre de spectres convergés | Lecture |
 | `cancel_fit` | Arrêter un ajustement en cours via `stop_fit()` | Écriture destructive |
-| `get_fit_results` | Collecter/paginer, filtrer par convergence, `r2_summary`, envoi vers Graphs | Écriture |
+| `get_fit_results` | Collecter/paginer, filtrer par convergence, `r2_summary`, `fit_quality` (pics résiduels manquants & bornes atteintes), envoi vers Graphs | Écriture |
 | `enrich_fit_results` | Ajouter une colonne par expression ou découpage du nom de fichier | Écriture |
 | `send_results_to_graphs` | Envoyer les résultats de fit vers Graphs | Écriture |
 
@@ -175,7 +175,7 @@ Modes de ligne de base pris en charge : `arpls`, `airpls`, `asls`, `modpoly`,
 | `run_pca` | ACP via `MMVA` natif, envoi optionnel vers Graphs | Écriture |
 | `run_nmf` | NMF via `MMVA` natif, envoi optionnel vers Graphs | Écriture |
 | `compute_spectral_parameters` | 8 métriques de bande natives et ratio d'intensité | Écriture |
-| `get_map_heatmap` | Extrema spatiaux et stats par zones/quadrants (`include_grid=True` pour la grille 2D brute, filtrée par `dataset_id`) | Lecture |
+| `get_map_heatmap` | Extrema spatiaux et stats zones/quadrants wafer (vides pour `2Dmap` ; `include_grid=True` pour la grille 2D brute, filtrée par `dataset_id`) | Lecture |
 | `extract_map_profile` | Profil le long d'un segment sur la carte (`dataset_id` optionnel ; `RegularGridInterpolator` différé) | Écriture |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Lecture |
 

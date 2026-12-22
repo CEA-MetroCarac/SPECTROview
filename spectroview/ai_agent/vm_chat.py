@@ -1178,8 +1178,19 @@ class VMChat(QObject):
                     parts.append(
                         f"coords X=[{float(sx[0]):.1f}, {float(sx[1]):.1f}] Y=[{float(sy[0]):.1f}, {float(sy[1]):.1f}]"
                     )
+                geom = spatial.get("geometry")
                 inferred_d = spatial.get("inferred_wafer_diameter")
-                if inferred_d is not None:
+                if geom == "wafer" and inferred_d is not None:
+                    parts.append(f"geometry=wafer, inferred_wafer={int(round(float(inferred_d)))}mm")
+                elif geom == "2d_grid":
+                    ux = spatial.get("unique_x", "?")
+                    uy = spatial.get("unique_y", "?")
+                    parts.append(f"geometry=2Dmap ({ux}x{uy} grid)")
+                elif geom == "line_scan":
+                    parts.append("geometry=line_scan")
+                elif geom == "ambiguous":
+                    parts.append("geometry=ambiguous (inspect metadata or ask user: 2Dmap vs wafer)")
+                elif inferred_d is not None:
                     parts.append(f"inferred_wafer={int(round(float(inferred_d)))}mm")
             if info.get("fit_configured"):
                 parts.append("fit_configured=True")

@@ -8,6 +8,7 @@ import pytest
 
 from spectroview.model.spectra.heatmap import (
     STANDARD_WAFER_DIAMETERS,
+    classify_spatial_map,
     infer_wafer_diameter,
     infer_wafer_diameter_from_dataframe,
     resolve_wafer_map_type,
@@ -160,3 +161,132 @@ class TestInferWaferDiameterFromDataFrame:
             infer_wafer_diameter_from_dataframe(None, "X", "Y", map_type="Wafer_100mm") == 100.0
         )
         assert infer_wafer_diameter_from_dataframe(df, "X", "Y", default=300.0) == 300.0
+
+
+class TestClassifySpatialMap:
+    def test_synthetic_regular_2d_grids(self):
+        xs, ys = np.meshgrid(np.linspace(0.0, 10.0, 11), np.linspace(0.0, 10.0, 11))
+        res = classify_spatial_map(xs.ravel(), ys.ravel())
+        assert res["geometry"] == "2d_grid"
+        assert res["confidence"] == "high"
+        assert res["grid_regular"] is True
+        assert res["grid_fill_ratio"] == pytest.approx(1.0)
+        assert res["inferred_wafer_diameter"] is None
+        assert res["suggested_map_type"] == "2Dmap"
+        assert res["suggested_plot_style"] == "2Dmap"
+
+    def test_um_metadata_marks_2d_grid_even_small_extent(self):
+        xs, ys = np.meshgrid(np.linspace(-3.0, 3.0, 5), np.linspace(-3.0, 3.0, 5))
+        res = classify_spatial_map(
+            xs.ravel(), ys.ravel(), metadata={"X Step Size (µm)": "1.500"}
+        )
+        assert res["geometry"] == "2d_grid"
+        assert res["confidence"] == "high"
+        assert res["coord_unit"] == "µm"
+        assert res["suggested_map_type"] == "2Dmap"
+        assert res["inferred_wafer_diameter"] is None
+
+    def test_optical_slit_um_does_not_misclassify_wafer(self):
+        angles = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+        x = np.concatenate([[0.0], 45.0 * np.cos(angles), 89.0 * np.cos(angles)])
+        y = np.concatenate([[0.0], 45.0 * np.sin(angles), 89.0 * np.sin(angles)])
+        res = classify_spatial_map(x, y, metadata={"Slit Opening (µm)": "50"})
+        assert res["geometry"] == "wafer"
+        assert res["confidence"] == "high"
+        assert res["coord_unit"] is None
+        assert res["inferred_wafer_diameter"] == 200.0
+        assert res["suggested_map_type"] == "Wafer_200mm"
+        assert res["suggested_plot_style"] == "wafer"
+
+    @pytest.mark.parametrize(
+        "radius,expected_diam,expected_type",
+        [
+            (48.0, 100.0, "Wafer_100mm"),
+            (95.0, 200.0, "Wafer_200mm"),
+            (145.0, 300.0, "Wafer_300mm"),
+        ],
+    )
+    def test_clipped_circular_die_grid_is_wafer(self, radius, expected_diam, expected_type):
+        xs, ys = np.meshgrid(np.arange(-radius, radius + 1.0, 10.0), np.arange(-radius, radius + 1.0, 10.0))
+        mask = np.hypot(xs, ys) <= radius
+        res = classify_spatial_map(xs[mask], ys[mask])
+        assert res["geometry"] == "wafer"
+        assert res["confidence"] == "high"
+        assert res["inferred_wafer_diameter"] == expected_diam
+        assert res["suggested_map_type"] == expected_type
+        assert res["suggested_plot_style"] == "wafer"
+
+    def test_single_quadrant_wafer_sector(self):
+        xs, ys = np.meshgrid(np.arange(0.0, 50.0, 4.0), np.arange(0.0, 50.0, 4.0))
+        mask = np.hypot(xs, ys) <= 48.0
+        res = classify_spatial_map(xs[mask], ys[mask])
+        assert res["geometry"] == "wafer"
+        assert res["inferred_wafer_diameter"] == 100.0
+        assert res["suggested_plot_style"] == "wafer"
+
+    def test_three_point_wafer_rim(self):
+        x = np.array([-89.0, 0.0, 89.0])
+        y = np.array([0.0, 89.0, 0.0])
+        res = classify_spatial_map(x, y)
+        assert res["geometry"] == "wafer"
+        assert res["inferred_wafer_diameter"] == 200.0
+        assert res["suggested_map_type"] == "Wafer_200mm"
+
+    def test_collinear_1d_line_scan(self):
+        t = np.linspace(0.0, 12.0, 25)
+        res = classify_spatial_map(t, t * 0.5)
+        assert res["geometry"] == "line_scan"
+        assert res["confidence"] == "high"
+        assert res["suggested_map_type"] == "2Dmap"
+        assert res["suggested_plot_style"] == "line"
+
+    def test_ambiguous_geometries(self):
+        # 2x2 corners at +/-50 mm without metadata
+        res_2x2 = classify_spatial_map([-50.0, -50.0, 50.0, 50.0], [-50.0, 50.0, -50.0, 50.0])
+        assert res_2x2["geometry"] == "ambiguous"
+        assert res_2x2["suggested_map_type"] is None
+        assert res_2x2["suggested_plot_style"] is None
+
+        # Random sub-mm scatter without µm metadata
+        rng = np.random.default_rng(7)
+        res_rand = classify_spatial_map(rng.uniform(-2.0, 2.0, 25), rng.uniform(-2.0, 2.0, 25))
+        assert res_rand["geometry"] == "ambiguous"
+        assert res_rand["suggested_map_type"] is None
+
+    def test_resolve_auto_and_2dmap_aliases(self):
+        xs, ys = np.meshgrid(np.linspace(0.0, 5.0, 6), np.linspace(0.0, 5.0, 6))
+        assert resolve_wafer_map_type("auto", xs.ravel(), ys.ravel()) == "2Dmap"
+        assert resolve_wafer_map_type("2d_map", [-89.0, 89.0], [0.0, 0.0]) == "2Dmap"
+        assert resolve_wafer_map_type("auto", [-89.0, 0.0, 89.0], [0.0, 89.0, 0.0]) == "Wafer_200mm"
+        assert resolve_wafer_map_type("auto") == "2Dmap"
+
+    def test_real_example_maps(self):
+        from pathlib import Path
+        from spectroview.viewmodel.maps.vm_workspace_maps import VMWorkspaceMaps
+        from spectroview.model.m_settings import MSettings
+
+        examples = Path(__file__).resolve().parents[3] / "examples"
+        vm = VMWorkspaceMaps(MSettings())
+
+        vm.load_map_files([str(examples / "fit_benchmarking_data" / "3_3721map.wdf")])
+        name_wdf = vm.store.map_names[-1]
+        md_wdf = vm.store.get_map_data(name_wdf)
+        res_wdf = classify_spatial_map(md_wdf.coords[:, 0], md_wdf.coords[:, 1], md_wdf.map_metadata)
+        assert res_wdf["geometry"] == "2d_grid"
+        assert res_wdf["confidence"] == "high"
+        assert res_wdf["inferred_wafer_diameter"] is None
+        assert res_wdf["suggested_map_type"] == "2Dmap"
+        assert res_wdf["suggested_plot_style"] == "2Dmap"
+
+        vm.load_map_files([str(examples / "fit_benchmarking_data" / "2_MoS2_map.txt")])
+        md_txt = vm.store.get_map_data(vm.store.map_names[-1])
+        res_txt = classify_spatial_map(md_txt.coords[:, 0], md_txt.coords[:, 1], md_txt.map_metadata)
+        assert res_txt["geometry"] == "2d_grid"
+        assert res_txt["inferred_wafer_diameter"] is None
+
+        vm.load_work(str(examples / "wafers_NEW.maps"))
+        md_wf = vm.store.get_map_data(vm.store.map_names[-1])
+        res_wf = classify_spatial_map(md_wf.coords[:, 0], md_wf.coords[:, 1], md_wf.map_metadata)
+        assert res_wf["geometry"] == "wafer"
+        assert res_wf["inferred_wafer_diameter"] == 200.0
+        assert res_wf["suggested_map_type"] == "Wafer_200mm"

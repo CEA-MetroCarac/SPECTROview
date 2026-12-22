@@ -257,7 +257,7 @@ def register_desktop_extensions(
         map_type: Optional[str] = None,
         comparison_maps: Optional[List[str]] = None,
     ) -> dict:
-        """Select the active map, optionally set map_type ('2Dmap', 'Wafer_100mm', 'Wafer_200mm', 'Wafer_300mm', or 'wafer' to auto-detect from coordinates), and choose comparison maps."""
+        """Select active map, set map_type ('2Dmap', 'Wafer_100mm', 'Wafer_200mm', 'Wafer_300mm', 'wafer', or 'auto'), and comparison maps."""
         return application_result("select_map", map_name, map_type, comparison_maps)
 
     @mcp.tool(annotations=STATE_CHANGE)
@@ -384,10 +384,9 @@ def register_desktop_extensions(
         xmin: Optional[float] = None,
         xmax: Optional[float] = None,
     ) -> dict:
-        """Detect candidate peak positions, SNR, baseline estimate, and suggested FWHM.
+        """Noise-adaptive peak detection (x0, SNR, empirical FWHM, asymmetry, baseline, calibration_hint; scans map p95 if spectrum omitted).
 
-        Optionally restrict detection to [xmin, xmax] so weak peaks (e.g. MoS2
-        E12g/A1g) are not drowned out by strong substrate peaks or spikes.
+        Optionally restrict to [xmin, xmax] for targeted inspection.
         """
         return application_result(
             "detect_peaks", dataset_id, spectrum, prominence, min_distance_points, max_peaks, xmin, xmax
@@ -441,13 +440,7 @@ def register_desktop_extensions(
         derived_columns: Optional[List[Dict[str, str]]] = None,
         timeout: Annotated[float, Field(ge=1.0, le=600.0)] = 120.0,
     ) -> dict:
-        """Run an end-to-end VBF batch fitting workflow across loaded spectra or maps.
-
-        Orchestrates native SPECTROview operations (optional map_type including
-        'Wafer_100mm'/'Wafer_200mm'/'Wafer_300mm' or 'wafer' for auto-detection, reset,
-        crop/baseline/peak configuration, VBF fit, result collection, optional
-        derived columns, and in-memory transfer to the Graphs workspace).
-        """
+        """Run end-to-end VBF batch fitting (map_type: '2Dmap'|'Wafer_*mm'|'wafer'|'auto', crop, baseline, fit, collect, derived_columns, Graphs transfer)."""
         peaks_payload = [p.model_dump(exclude_none=True) for p in peaks]
         bl_payload = baseline.model_dump(exclude_none=True) if baseline is not None else None
         fp_payload = fit_params.model_dump(exclude_none=True) if fit_params is not None else None
@@ -607,10 +600,9 @@ def register_desktop_extensions(
         map_type: Optional[str] = None,
         include_grid: bool = False,
     ) -> dict:
-        """Return spatial extrema and wafer zone/quadrant statistics for a map fit column.
+        """Return spatial extrema (and wafer zone/quadrant stats for wafer maps) for a map fit column.
 
-        Set include_grid=True only when raw 2D grid arrays are needed. Passing
-        map_type='wafer' automatically detects 100/200/300 mm from the map coordinates.
+        Set include_grid=True only for raw 2D grid arrays. map_type supports '2Dmap', 'Wafer_*mm', 'wafer', or 'auto'.
         """
         return application_result("get_map_heatmap", column, dataset_id, grid_size, method, map_type, include_grid)
 

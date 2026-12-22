@@ -89,14 +89,14 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | 工具 | 用途 | 权限 |
 |---|---|---|
 | `list_datasets` | 列出所有光谱、成像及 DataFrame 及稳定 ID | 只读 |
-| `get_dataset_info` | 数据形状、X 范围、预处理/拟合状态、空间边界、推断晶圆直径与元数据 | 只读 |
+| `get_dataset_info` | 数据形状、X 范围、预处理/拟合状态、空间边界与几何类型（`2d_grid`/`wafer`/`line_scan`/`ambiguous`）、推断晶圆直径（仅 wafer）与元数据 | 只读 |
 | `list_spectra` | 分页列出光谱（启用状态、坐标、拟合收敛状态） | 只读 |
 | `get_spectrum` | 原始/处理后 X/Y 以及可选基线、拟合曲线、分峰、残差与参数 | 只读 |
 | `get_current_spectrum` | 获取 Spectra/Maps 当前选中光谱 | 只读 |
 | `load_files` | 加载光谱、成像、DataFrame 或 `.spectra`/`.maps`/`.graphs` 工作区 | 写入 |
 | `load_dataframe` | 直接加载 CSV/TSV/Excel 到 Graphs | 写入 |
 | `select_spectra` | 按名称、索引、全选或空间 ROI (`region`) 选择光谱 | 写入 |
-| `select_map` | 选择当前成像、`map_type`（支持 `'wafer'` 自动识别）及对比成像 | 写入 |
+| `select_map` | 选择当前成像、`map_type`（`'2Dmap'`、`'Wafer_*mm'`、`'wafer'` 或 `'auto'`）及对比成像 | 写入 |
 | `select_dataframe` | 选择 Graphs 中的当前 DataFrame | 写入 |
 | `set_spectra_active` | 启用或排除参与批处理/拟合的光谱 | 写入 |
 | `extract_map_spectra` | 将选中/ROI 成像光谱提取到 Spectra 工作区 | 写入 |
@@ -117,7 +117,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `subtract_baseline` | 扣除已配置的基线 | 破坏性写入 |
 | `apply_x_correction` | 将实测 Si 峰校准至 520.7 cm⁻¹（支持 `apply_all=True` 或撤销） | 写入 |
 | `reset_preprocessing` | 重置 `all`、`baseline`、`normalization` 或 `x_correction` | 破坏性写入 |
-| `detect_peaks` | 检测候选峰位、信噪比、基线估计与建议 FWHM（支持 `xmin`/`xmax` 窗口；惰性 `scipy.signal`） | 只读 |
+| `detect_peaks` | 噪声自适应寻峰（信噪比、实测 FWHM、不对称度、基线、`calibration_hint`；省略 `spectrum` 时扫描图谱 `p95`；惰性 `scipy.signal`/`scipy.ndimage`） | 只读 |
 | `list_fitting_models` | 列出 8 种 VBF 模型、参数名、7 种基线模式及默认设置 | 只读 |
 | `get_fit_configuration` | 读取当前拟合模型配置 | 只读 |
 | `set_fit_configuration` | 构建经校验的 VBF 拟合模型（峰、边界、约束、范围、基线、优化器） | 破坏性写入 |
@@ -129,7 +129,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `fit_spectrum` | 启动 VBF 拟合（`scope`：`auto`、`selected`、`active_map`、`all`；可选 `wait=true`） | 破坏性写入 |
 | `get_fit_status` | 查看拟合进度%、消息、耗时及收敛数量 | 只读 |
 | `cancel_fit` | 通过 `stop_fit()` 停止正在运行的拟合 | 破坏性写入 |
-| `get_fit_results` | 汇总/分页读取拟合结果、筛选收敛、`r2_summary`、发送到 Graphs | 写入 |
+| `get_fit_results` | 汇总/分页读取拟合结果、筛选收敛、`r2_summary`、`fit_quality`（漏峰残差与触边警告）、发送到 Graphs | 写入 |
 | `enrich_fit_results` | 通过表达式或文件名拆分新增衍生列 | 写入 |
 | `send_results_to_graphs` | 将拟合结果推送到 Graphs 工作区 | 写入 |
 
@@ -148,7 +148,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `run_pca` | 调用原生 `MMVA` 执行 PCA，可选发送到 Graphs | 写入 |
 | `run_nmf` | 调用原生 `MMVA` 执行 NMF，可选发送到 Graphs | 写入 |
 | `compute_spectral_parameters` | 8 种原生光谱波段参数与强度比值 | 写入 |
-| `get_map_heatmap` | 返回空间极值与晶圆分区/象限统计（按 `dataset_id` 隔离，需原始 2D 网格时设 `include_grid=True`） | 只读 |
+| `get_map_heatmap` | 返回空间极值与晶圆分区/象限统计（`2Dmap` 下省略分区统计；按 `dataset_id` 隔离，需原始 2D 网格时设 `include_grid=True`） | 只读 |
 | `extract_map_profile` | 提取热图线段剖面（可选 `dataset_id`；惰性导入 `RegularGridInterpolator`） | 写入 |
 | `spectroscopy_calculator` | `spot_size`、`penetration_depth`、`absolute_units`、`raman_shift` | 只读 |
 

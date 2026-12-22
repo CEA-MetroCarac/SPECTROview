@@ -113,14 +113,14 @@ oder einen stabilen Fehlercode:
 | Tool | Zweck | Zugriff |
 |---|---|---|
 | `list_datasets` | Katalog aller Spektren, Karten und DataFrames mit stabilen IDs | Lesen |
-| `get_dataset_info` | Form, X-Bereich, Vorverarbeitungs-/Fit-Status, Raumkoordinaten, erkannter Wafer-Durchmesser, Metadaten | Lesen |
+| `get_dataset_info` | Form, X-Bereich, Vorverarbeitungs-/Fit-Status, Raumkoordinaten und -geometrie (`2d_grid`/`wafer`/`line_scan`/`ambiguous`), Wafer-Durchmesser (nur Wafer), Metadaten | Lesen |
 | `list_spectra` | Paginierte Spektrenliste mit Aktivstatus, Koordinaten und Konvergenz | Lesen |
 | `get_spectrum` | Roh- oder verarbeitete X/Y-Werte sowie Baseline, Fit, Peaks, Residuen und Parameter | Lesen |
 | `get_current_spectrum` | Ausgewähltes Spektrum in Spectra/Maps | Lesen |
 | `load_files` | Spektren, Karten, DataFrames oder `.spectra`/`.maps`/`.graphs`-Archive laden | Schreiben |
 | `load_dataframe` | CSV/TSV/Excel direkt in Graphs laden | Schreiben |
 | `select_spectra` | Auswahl per Name, Index, alle oder räumlicher ROI (`region`) | Schreiben |
-| `select_map` | Aktive Karte, optional `map_type` (Auto-Erkennung über `'wafer'`) und Vergleichskarten wählen | Schreiben |
+| `select_map` | Aktive Karte, optional `map_type` (`'2Dmap'`, `'Wafer_*mm'`, `'wafer'` oder `'auto'`) und Vergleichskarten wählen | Schreiben |
 | `select_dataframe` | Aktiven DataFrame in Graphs wählen | Schreiben |
 | `set_spectra_active` | Spektren für Batch-Verarbeitung und Fitting ein-/ausschließen | Schreiben |
 | `extract_map_spectra` | Ausgewählte/ROI-Kartenspektren nach Spectra kopieren | Schreiben |
@@ -141,7 +141,7 @@ oder einen stabilen Fehlercode:
 | `subtract_baseline` | Konfigurierte Baseline abziehen | Destruktives Schreiben |
 | `apply_x_correction` | Gemessenen Si-Peak auf 520,7 cm⁻¹ ausrichten (`apply_all=True` oder rückgängig) | Schreiben |
 | `reset_preprocessing` | `all`, `baseline`, `normalization` oder `x_correction` zurücksetzen | Destruktives Schreiben |
-| `detect_peaks` | Kandidaten-Peaks, SNR, Baseline-Schätzung und FWHM (optionales `xmin`/`xmax`-Fenster; `scipy.signal` verzögert) | Lesen |
+| `detect_peaks` | Rauschadaptive Peak-Erkennung (SNR, empirische FWHM, Asymmetrie, Baseline, `calibration_hint`; `p95`-Scan bei weggelassenem `spectrum`; verzögertes `scipy.signal`/`scipy.ndimage`) | Lesen |
 | `list_fitting_models` | Alle 8 VBF-Modelle, Parameter, 7 Baseline-Modi und Standardwerte | Lesen |
 | `get_fit_configuration` | Aktuelles Fit-Modell lesen | Lesen |
 | `set_fit_configuration` | Validiertes VBF-Modell erstellen (Peaks, Grenzen, Constraints, Bereich, Baseline, Optimierer) | Destruktives Schreiben |
@@ -153,7 +153,7 @@ oder einen stabilen Fehlercode:
 | `fit_spectrum` | VBF-Fit starten (`scope`: `auto`, `selected`, `active_map`, `all`; optional `wait=true`) | Destruktives Schreiben |
 | `get_fit_status` | Fit-Fortschritt, %, Meldung, Laufzeiten und Konvergenzanzahl | Lesen |
 | `cancel_fit` | Laufenden Fit über `stop_fit()` beenden | Destruktives Schreiben |
-| `get_fit_results` | Ergebnisse sammeln/paginieren, Konvergenz filtern, `r2_summary`, an Graphs senden | Schreiben |
+| `get_fit_results` | Ergebnisse sammeln/paginieren, Konvergenz filtern, `r2_summary`, `fit_quality` (Restpeak- & Grenzwarnungen), an Graphs senden | Schreiben |
 | `enrich_fit_results` | Abgeleitete Spalte per Ausdruck oder Dateinamen-Split ergänzen | Schreiben |
 | `send_results_to_graphs` | Fit-Ergebnisse an Graphs senden | Schreiben |
 
@@ -174,7 +174,7 @@ Unterstützte Baseline-Modi: `arpls`, `airpls`, `asls`, `modpoly`,
 | `run_pca` | PCA über natives `MMVA`, optional an Graphs senden | Schreiben |
 | `run_nmf` | NMF über natives `MMVA`, optional an Graphs senden | Schreiben |
 | `compute_spectral_parameters` | 8 native Bandparameter und Intensitätsverhältnis | Schreiben |
-| `get_map_heatmap` | Räumliche Extrema samt Wafer-Zonen-/Quadrantenstatistik (`include_grid=True` für das 2D-Rohraster, gefiltert nach `dataset_id`) | Lesen |
+| `get_map_heatmap` | Räumliche Extrema samt Wafer-Zonen-/Quadrantenstatistik (leer bei `2Dmap`; `include_grid=True` für das 2D-Rohraster, gefiltert nach `dataset_id`) | Lesen |
 | `extract_map_profile` | Linienprofil über das Kartenraster (optional `dataset_id`; `RegularGridInterpolator` verzögert) | Schreiben |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Lesen |
 

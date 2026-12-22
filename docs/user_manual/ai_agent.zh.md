@@ -42,9 +42,9 @@ flowchart LR
 |---|---|
 | **应用、数据集与工作区** | 加载单谱、2D/晶圆成像、DataFrame 与原生归档（`TXT`、`CSV`、`WDF`、`SPC`、`L6S`/`L6M`、`NGS`/`NGC`、`.spectra`/`.maps`/`.graphs`、`.xlsx`/`.xls`）；查看数据形状、范围、元数据与当前选择；切换工作区；启用或排除光谱；从 Maps 提取空间 ROI 至 Spectra；保存工作区；导出光谱与结果表。 |
 | **光谱预处理** | 裁剪光谱范围；光谱归一化；按 Si 参考峰（`520.7 cm⁻¹`）校准 X 轴；配置并扣除全部 **7 种基线模式**（`arpls`、`airpls`、`asls`、`modpoly`、`sonneveld_vesser`、支持自动端点锚定的 `Linear` 以及 `Polynomial`）；一键重置预处理。 |
-| **寻峰与 VBF 批量拟合** | 支持窗口寻峰（`xmin`/`xmax`）并输出基线、噪声与 SNR 估计，避免强基底峰或尖峰掩盖弱信号；配置全部 **8 种 VBF 峰/衰减模型**（`Lorentzian`、`Gaussian`、`PseudoVoigt`、`GaussianAsym`、`LorentzianAsym`、`Fano`、`DecaySingleExp`、`DecayBiExp`）；读写 JSON 拟合模板；执行单谱或多晶圆批拟合（`run_batch_fit_workflow` 默认扣除基线并返回紧凑参数摘要与 `fit_quality` 诊断）；计算衍生列；将拟合结果**内存直传**至 **图表** 工作区。 |
+| **寻峰与 VBF 批量拟合** | 支持全谱或窗口（`xmin`/`xmax`）噪声自适应寻峰，输出基线、噪声、SNR、实测 FWHM、不对称度与 Si `calibration_hint`（对图谱自动扫描 `p95` 以发现局部样品峰）；配置全部 **8 种 VBF 峰/衰减模型**（`Lorentzian`、`Gaussian`、`PseudoVoigt`、`GaussianAsym`、`LorentzianAsym`、`Fano`、`DecaySingleExp`、`DecayBiExp`）；读写 JSON 拟合模板；执行单谱或批拟合（`run_batch_fit_workflow` 默认扣除基线并返回含漏峰残差与触边警告的 `fit_quality` 诊断）；计算衍生列；将拟合结果**内存直传**至 **图表** 工作区。 |
 | **数据分析、MVA 与空间工具** | 查询与筛选 DataFrame；计算描述性统计、分位数、分组对比与 Pearson/Spearman 相关性；运行原生 **PCA** 与 **NMF**；计算 8 种光谱波段指标与强度比；生成**按晶圆隔离**的 2D 热力图与 `Zone`/`Quadrant` 统计；提取空间剖面曲线；调用 4 种光谱计算器（`spot_size`、`penetration_depth`、`absolute_units`、`raman_shift`）。 |
-| **原生图表工作区与导出** | 创建并编辑全部 **9 种原生图表样式**（`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`）；在 `wafer` 图中根据空间坐标自动识别晶圆直径（`100`、`200` 或 `300` mm，也可通过 `wafer_size` 手动指定）；定制全部可变 `MGraph` 属性（`other_properties`）、坐标轴缩放/范围、标注、插图、断轴与配色；应用样式模板与绘图配方；撤销/重做；导出出版级图像（`PNG`、`TIFF`、`SVG`、`PDF`、`EPS`，72–1200 DPI、透明背景、主题覆写、期刊预设）；拼装带共享坐标轴与子图编号的多面板图。 |
+| **原生图表工作区与导出** | 创建并编辑全部 **9 种原生图表样式**（`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`）；自动区分矩形 **2D 空间成像**（`2Dmap`）与圆形 **晶圆图**（`wafer`，自动识别 `100`、`200` 或 `300` mm 直径，也可通过 `wafer_size` 指定），几何不明确时主动询问用户；定制全部可变 `MGraph` 属性（`other_properties`）、坐标轴缩放/范围、标注、插图、断轴与配色；应用样式模板与绘图配方；撤销/重做；导出出版级图像（`PNG`、`TIFF`、`SVG`、`PDF`、`EPS`，72–1200 DPI、透明背景、主题覆写、期刊预设）；拼装带共享坐标轴与子图编号的多面板图。 |
 
 !!! tip "无需提前准备 Graphs DataFrame"
     您**不需要**先手动拟合光谱或导出 CSV/Excel 再请 AI 分析。只要光谱或晶圆图谱已加载到 **光谱** 或 **二维图谱** 工作区，智能体就会直接检查数据、运行 VBF 拟合、在内存中汇总结果至 **图表** 工作区，并自动生成原生图表。

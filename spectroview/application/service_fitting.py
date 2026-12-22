@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
+import pandas as pd
 
 from spectroview.application.errors import ApplicationAPIError
 
@@ -422,7 +423,8 @@ class ApplicationFittingMixin:
         xmax: Optional[float] = None,
     ) -> Dict[str, Any]:
         def read():
-            from scipy.signal import find_peaks
+            from scipy.ndimage import percentile_filter
+            from scipy.signal import find_peaks, peak_widths
 
             kind, name = self._split_dataset_id(dataset_id)
             if kind not in ("spectra", "map"):
@@ -433,20 +435,47 @@ class ApplicationFittingMixin:
             md = vm.store.get_map_data(name)
             if md is None:
                 self._dataset_not_found(dataset_id)
+
+            spec_mode = None
+            row: Optional[int] = None
             if spectrum is None:
                 row = 0
+                spec_name = md.fnames[0]
             elif isinstance(spectrum, int):
                 row = spectrum
+                if row < 0 or row >= md.n_spectra:
+                    raise ApplicationAPIError("SPECTRUM_NOT_FOUND", f"Spectrum index {row} out of range.")
+                spec_name = md.fnames[row]
             else:
-                try:
-                    row = md.fnames.index(str(spectrum))
-                except ValueError as exc:
-                    raise ApplicationAPIError("SPECTRUM_NOT_FOUND", f"Spectrum {spectrum!r} not found.") from exc
-            if row < 0 or row >= md.n_spectra:
-                raise ApplicationAPIError("SPECTRUM_NOT_FOUND", f"Spectrum index {row} out of range.")
+                spec_str = str(spectrum)
+                if spec_str in md.fnames:
+                    row = md.fnames.index(spec_str)
+                    spec_name = md.fnames[row]
+                elif spec_str.strip().lower() in ("mean", "p95"):
+                    spec_mode = spec_str.strip().lower()
+                    spec_name = f"<{spec_mode}>"
+                else:
+                    raise ApplicationAPIError("SPECTRUM_NOT_FOUND", f"Spectrum {spectrum!r} not found.")
+
+            def _aggregate_active(mode_name: str) -> np.ndarray:
+                act = (
+                    np.asarray(md.is_active, dtype=bool)
+                    if getattr(md, "is_active", None) is not None and len(md.is_active) == md.n_spectra
+                    else np.ones(md.n_spectra, dtype=bool)
+                )
+                act_idx = np.where(act)[0]
+                if act_idx.size == 0:
+                    act_idx = np.arange(md.n_spectra)
+                if act_idx.size > 512:
+                    pick = np.linspace(0, act_idx.size - 1, 512, dtype=int)
+                    act_idx = act_idx[pick]
+                mat = np.asarray(md.y_matrix[act_idx], dtype=float)
+                if mode_name == "mean":
+                    return np.nanmean(mat, axis=0)
+                return np.nanpercentile(mat, 95, axis=0)
 
             x = np.asarray(md.x_axis, dtype=float)
-            y = np.asarray(md.y_matrix[row], dtype=float)
+            y = _aggregate_active(spec_mode) if spec_mode is not None else np.asarray(md.y_matrix[row], dtype=float)
             if len(x) < 3:
                 return {"dataset_id": dataset_id, "spectrum_index": row, "peaks": []}
 
@@ -470,47 +499,174 @@ class ApplicationFittingMixin:
                 x_win = x
                 y_win = y
 
-            baseline_est = float(np.nanpercentile(y_win, 10))
-            diffs = np.diff(y_win)
-            finite_diffs = diffs[np.isfinite(diffs)]
-            noise_est = (
-                float(np.median(np.abs(finite_diffs - np.median(finite_diffs))) / (0.6745 * math.sqrt(2.0)))
-                if len(finite_diffs) > 0
-                else 0.0
-            )
-            y_span = float(np.nanmax(y_win) - np.nanmin(y_win))
-            prom = float(prominence) if prominence is not None else max(y_span * 0.05, 1e-12)
-            idx, props = find_peaks(y_win, prominence=prom, distance=max(1, int(min_distance_points)))
-            order = np.argsort(props["prominences"])[::-1][: max(1, int(max_peaks))]
+            # Ensure ascending X order while keeping orig_indices aligned to md.x_axis
+            if x_win[0] > x_win[-1]:
+                x_win = x_win[::-1]
+                y_win = y_win[::-1]
+                orig_indices = orig_indices[::-1]
+
             dx = float(np.median(np.abs(np.diff(x_win)))) if len(x_win) > 1 else 1.0
-            peaks = []
-            for oi in order:
-                wi = int(idx[oi])
-                pi = int(orig_indices[wi])
-                amp = float(y_win[wi])
-                p_prom = float(props["prominences"][oi])
-                height_above_bl = amp - baseline_est
-                peaks.append({
-                    "index": pi,
-                    "x0": float(x_win[wi]),
-                    "amplitude": amp,
-                    "prominence": p_prom,
-                    "height_above_baseline": float(height_above_bl),
-                    "snr_estimate": float(height_above_bl / noise_est) if noise_est > 1e-12 else None,
-                    "suggested_fwhm": round(max(dx * 4.0, 1.0), 4),
-                })
+            win_idx_pos = np.arange(len(x_win), dtype=float)
+
+            def _clean_y(y_raw: np.ndarray) -> np.ndarray:
+                arr = np.asarray(y_raw, dtype=float).copy()
+                finite = np.isfinite(arr)
+                if not np.all(finite):
+                    if np.any(finite):
+                        arr[~finite] = np.interp(win_idx_pos[~finite], win_idx_pos[finite], arr[finite])
+                    else:
+                        arr[:] = 0.0
+                return arr
+
+            def _extract_peaks_1d(
+                xw: np.ndarray,
+                yw_raw: np.ndarray,
+                orig_idx: np.ndarray,
+                source_label: str,
+            ) -> tuple[List[Dict[str, Any]], float, float, np.ndarray, float]:
+                yw = _clean_y(yw_raw)
+                if len(yw) >= 4:
+                    d2 = np.diff(yw, n=2)
+                    noise_est = float(
+                        np.median(np.abs(d2 - np.median(d2))) / (0.6745 * math.sqrt(6.0))
+                    )
+                else:
+                    d1 = np.diff(yw)
+                    noise_est = (
+                        float(np.median(np.abs(d1 - np.median(d1))) / (0.6745 * math.sqrt(2.0)))
+                        if len(d1) > 0
+                        else 0.0
+                    )
+                # Clamp extreme negative CCD bad-pixel pits before rolling baseline estimation
+                q10, q50, q90 = np.percentile(yw, [10, 50, 90])
+                iqr_hi = max(float(q90 - q50), noise_est * 3.0, 1e-9)
+                pit_floor = float(q10) - 2.0 * iqr_hi
+                yw_clean = np.maximum(yw, pit_floor)
+
+                if len(yw_clean) >= 15:
+                    win_pts = max(15, min(251, len(yw_clean) // 4))
+                    local_bl = percentile_filter(yw_clean, percentile=15, size=win_pts, mode="nearest")
+                else:
+                    local_bl = np.full_like(yw_clean, float(np.percentile(yw_clean, 15)))
+                y_corr = np.maximum(yw_clean - local_bl, 0.0)
+                pos_span = float(np.max(y_corr))
+
+                if prominence is not None and float(prominence) > 0:
+                    prom = float(prominence)
+                elif noise_est > 1e-12:
+                    prom = max(noise_est * 5.0, pos_span * 0.005, 1e-12)
+                else:
+                    prom = max(pos_span * 0.01, 1e-12)
+
+                found_idx, props = find_peaks(
+                    y_corr, prominence=prom, distance=max(1, int(min_distance_points))
+                )
+                found: List[Dict[str, Any]] = []
+                if len(found_idx) > 0:
+                    widths_pts, _, left_ips, right_ips = peak_widths(
+                        y_corr, found_idx, rel_height=0.5
+                    )
+                    for k, wi_raw in enumerate(found_idx):
+                        wi = int(wi_raw)
+                        height_above_bl = float(y_corr[wi])
+                        snr_val = (height_above_bl / noise_est) if noise_est > 1e-12 else None
+                        # Reject single-pixel cosmic-ray/bad-pixel spikes
+                        if len(xw) > 60 and widths_pts[k] < 1.3 and (snr_val is None or snr_val < 40.0):
+                            continue
+                        # Reject flat baseline shoulders adjacent to negative pits
+                        if yw[wi] <= local_bl[wi] + max(noise_est * 3.0, 1e-12):
+                            continue
+                        x0_val = float(xw[wi])
+                        left_x = float(np.interp(left_ips[k], win_idx_pos, xw))
+                        right_x = float(np.interp(right_ips[k], win_idx_pos, xw))
+                        fwhm_x = max(right_x - left_x, dx * 1.5)
+                        asym = (right_x - x0_val) / max(x0_val - left_x, dx * 0.5)
+                        found.append({
+                            "index": int(orig_idx[wi]),
+                            "x0": round(x0_val, 4),
+                            "amplitude": round(float(yw[wi]), 4),
+                            "prominence": round(float(props["prominences"][k]), 4),
+                            "height_above_baseline": round(height_above_bl, 4),
+                            "snr_estimate": round(snr_val, 2) if snr_val is not None else None,
+                            "suggested_fwhm": round(fwhm_x, 4),
+                            "asymmetry": round(asym, 3),
+                            "source": source_label,
+                        })
+                bl_est = float(np.median(local_bl))
+                return found, bl_est, noise_est, local_bl, pos_span
+
+            primary_source = spec_mode if spec_mode is not None else "spectrum"
+            peaks, baseline_est, noise_est, local_bl, pos_span = _extract_peaks_1d(
+                x_win, y_win, orig_indices, primary_source
+            )
+
+            # On multi-spectrum maps with default spectrum=None, also scan the active-pixel
+            # 95th-percentile envelope so localized flake/feature peaks absent at row 0 are found.
+            if spectrum is None and md.n_spectra > 1:
+                y_p95_full = _aggregate_active("p95")
+                y_p95_win = y_p95_full[orig_indices]
+                p95_peaks, _, _, _, _ = _extract_peaks_1d(
+                    x_win, y_p95_win, orig_indices, "map_p95"
+                )
+                for p95 in p95_peaks:
+                    min_sep = max(0.6 * p95["suggested_fwhm"], dx * max(3, int(min_distance_points)))
+                    if all(abs(p95["x0"] - p["x0"]) > min_sep for p in peaks):
+                        peaks.append(p95)
+
+            peaks.sort(key=lambda p: p["prominence"], reverse=True)
+            peaks = peaks[: max(1, int(max_peaks))]
             peaks.sort(key=lambda p: p["x0"])
-            return {
+
+            # Recommend baseline mode from curvature residual of the rolling baseline
+            if len(local_bl) >= 3:
+                lin_trend = np.linspace(float(local_bl[0]), float(local_bl[-1]), len(local_bl))
+                bl_curve = float(np.max(np.abs(local_bl - lin_trend)))
+            else:
+                bl_curve = 0.0
+            recommended_baseline = (
+                "arpls" if bl_curve > max(noise_est * 4.0, pos_span * 0.04, 1e-12) else "Linear"
+            )
+
+            # Optional Si calibration hint when X axis is uncalibrated and covers 508..533 cm^-1
+            calibration_hint = None
+            xcorr_val = float(getattr(md, "xcorrection_value", 0.0) or 0.0)
+            win_lo, win_hi = float(np.min(x_win)), float(np.max(x_win))
+            if abs(xcorr_val) <= 1e-9 and win_lo <= 508.0 and win_hi >= 533.0:
+                si_candidates = [
+                    p for p in peaks
+                    if 508.0 <= p["x0"] <= 533.0
+                    and p["suggested_fwhm"] <= 25.0
+                    and (p["snr_estimate"] is None or p["snr_estimate"] >= 15.0)
+                ]
+                if si_candidates:
+                    si_best = max(si_candidates, key=lambda p: p["prominence"])
+                    shift = round(si_best["x0"] - 520.7, 4)
+                    if 1.0 <= abs(shift) <= 12.5:
+                        calibration_hint = {
+                            "detected_si_x0": si_best["x0"],
+                            "reference_si_x0": 520.7,
+                            "shift_cm1": shift,
+                            "note": (
+                                "Possible uncalibrated Si Raman peak (~520.7 cm^-1); "
+                                "call apply_x_correction if sample is on Si substrate."
+                            ),
+                        }
+
+            result: Dict[str, Any] = {
                 "dataset_id": dataset_id,
                 "spectrum_index": row,
-                "spectrum_name": md.fnames[row],
-                "x_range": [float(np.nanmin(x_win)), float(np.nanmax(x_win))],
-                "full_x_range": full_x_range,
-                "window_y_range": [float(np.nanmin(y_win)), float(np.nanmax(y_win))],
-                "baseline_estimate": baseline_est,
-                "noise_estimate": noise_est,
+                "spectrum_name": spec_name,
+                "x_range": [round(win_lo, 4), round(win_hi, 4)],
+                "full_x_range": [round(full_x_range[0], 4), round(full_x_range[1], 4)],
+                "window_y_range": [round(float(np.nanmin(y_win)), 4), round(float(np.nanmax(y_win)), 4)],
+                "baseline_estimate": round(baseline_est, 4),
+                "noise_estimate": round(noise_est, 4),
+                "recommended_baseline": recommended_baseline,
                 "peaks": peaks,
             }
+            if calibration_hint is not None:
+                result["calibration_hint"] = calibration_hint
+            return result
 
         return self._call(read)
 
@@ -1117,6 +1273,109 @@ class ApplicationFittingMixin:
             if failed_active > 0:
                 warnings.append(f"{failed_active} active spectrum/spectra failed to converge.")
 
+            # Vectorized bound-pegging & structured positive residual (missing-peak) checks
+            checked_bound_cols: set[str] = set()
+            for name in vm.store.map_names:
+                md = vm.store.get_map_data(name)
+                if md is None or not md.has_fit_results():
+                    continue
+                fm = md.fit_model or {}
+                pmodels = fm.get("peak_models") or {}
+                plabels = fm.get("peak_labels") or []
+                for idx_str, mdict in pmodels.items():
+                    if not isinstance(mdict, dict) or not mdict:
+                        continue
+                    try:
+                        pidx = int(idx_str)
+                    except (TypeError, ValueError):
+                        continue
+                    label = plabels[pidx] if 0 <= pidx < len(plabels) else f"Peak{pidx + 1}"
+                    params = next(iter(mdict.values()))
+                    if not isinstance(params, dict):
+                        continue
+                    for pname in ("x0", "fwhm"):
+                        col = f"{pname}_{label}"
+                        if col in checked_bound_cols or col not in dataframe.columns:
+                            continue
+                        pinfo = params.get(pname)
+                        if not isinstance(pinfo, dict) or not pinfo.get("vary", True):
+                            continue
+                        min_b = pinfo.get("min")
+                        max_b = pinfo.get("max")
+                        if min_b is None or max_b is None:
+                            continue
+                        min_f, max_f = float(min_b), float(max_b)
+                        if not (math.isfinite(min_f) and math.isfinite(max_f) and max_f > min_f):
+                            continue
+                        vals = pd.to_numeric(dataframe[col], errors="coerce").dropna().to_numpy(dtype=float)
+                        if vals.size == 0:
+                            continue
+                        tol = 0.01 * (max_f - min_f)
+                        pegged_n = int(np.count_nonzero((vals <= min_f + tol) | (vals >= max_f - tol)))
+                        if pegged_n > 0 and (pegged_n / vals.size) >= 0.25:
+                            checked_bound_cols.add(col)
+                            warnings.append(
+                                f"Parameter '{col}' hit its fit bound ([{min_f:.4g}, {max_f:.4g}]) "
+                                f"in {pegged_n}/{vals.size} spectra; widen max_shift/fwhm bounds or adjust initial x0."
+                            )
+
+                # Structured positive residual check (missing unmodeled peaks)
+                y_bf = getattr(md, "Y_bestfit", None)
+                x_ax = np.asarray(md.x_axis, dtype=float)
+                if y_bf is not None and len(x_ax) >= 8 and len(y_bf) == md.n_spectra:
+                    act = (
+                        np.asarray(md.is_active, dtype=bool)
+                        if getattr(md, "is_active", None) is not None and len(md.is_active) == md.n_spectra
+                        else np.ones(md.n_spectra, dtype=bool)
+                    )
+                    if md.fit_success is not None and len(md.fit_success) == md.n_spectra:
+                        act = act & np.asarray(md.fit_success, dtype=bool)
+                    valid_rows = np.where(act & np.any(np.asarray(y_bf, dtype=float) != 0.0, axis=1))[0]
+                    if valid_rows.size > 0:
+                        if valid_rows.size > 256:
+                            valid_rows = valid_rows[np.linspace(0, valid_rows.size - 1, 256, dtype=int)]
+                        y_obs = np.asarray(md.y_matrix[valid_rows], dtype=float)
+                        y_mod = np.asarray(y_bf[valid_rows], dtype=float)
+                        if y_obs.shape == y_mod.shape:
+                            res_mat = y_obs - y_mod
+                            if x_ax[0] > x_ax[-1]:
+                                x_ax = x_ax[::-1]
+                                res_mat = res_mat[:, ::-1]
+                                y_mod = y_mod[:, ::-1]
+                            if res_mat.shape[0] == 1:
+                                res_p90 = res_mat[0]
+                                mod_hi, mod_lo = float(np.nanmax(y_mod[0])), float(np.nanmin(y_mod[0]))
+                            else:
+                                res_p90 = np.nanpercentile(res_mat, 90, axis=0)
+                                mod_hi = float(np.nanmax(np.nanpercentile(y_mod, 90, axis=0)))
+                                mod_lo = float(np.nanmin(np.nanpercentile(y_mod, 10, axis=0)))
+                            sig_span = max(mod_hi - mod_lo, 0.0)
+                            d2_res = np.diff(res_mat, n=2, axis=1)
+                            fin_d2 = d2_res[np.isfinite(d2_res)]
+                            sigma_res = (
+                                float(np.median(np.abs(fin_d2 - np.median(fin_d2))) / (0.6745 * math.sqrt(6.0)))
+                                if fin_d2.size > 0
+                                else 0.0
+                            )
+                            thresh = max(sigma_res * 6.0, sig_span * 0.08, 1e-9)
+                            res_pos = np.nan_to_num(res_p90, nan=0.0)
+                            if float(np.max(res_pos)) > thresh:
+                                from scipy.signal import find_peaks
+
+                                r_idx, r_props = find_peaks(
+                                    np.maximum(res_pos, 0.0),
+                                    height=thresh,
+                                    prominence=thresh * 0.6,
+                                    width=2,
+                                )
+                                if r_idx.size > 0:
+                                    top_k = np.argsort(r_props["prominences"])[::-1][:3]
+                                    xs = sorted(round(float(x_ax[r_idx[k]]), 1) for k in top_k)
+                                    warnings.append(
+                                        f"Unmodeled positive residual peak(s) near X={xs} in '{name}'; "
+                                        "consider adding missing peak component(s)."
+                                    )
+
             fit_quality = {
                 "total_spectra": total_active,
                 "converged_count": converged_active,
@@ -1166,9 +1425,12 @@ class ApplicationFittingMixin:
                 "UNSUPPORTED_WORKSPACE", "run_batch_fit_workflow requires workspace 'spectra' or 'maps'."
             )
 
-        if target_workspace == "maps" and map_type:
+        if target_workspace == "maps":
             def _set_mtype():
-                from spectroview.model.spectra.heatmap import resolve_wafer_map_type
+                from spectroview.model.spectra.heatmap import (
+                    classify_spatial_map,
+                    resolve_wafer_map_type,
+                )
 
                 cur = self._maps_vm.current_map_name
                 if not cur and self._maps_vm.store.map_names:
@@ -1177,12 +1439,28 @@ class ApplicationFittingMixin:
                 if cur:
                     md = self._maps_vm.store.get_map_data(cur)
                     cx = cy = None
+                    meta = getattr(md, "map_metadata", None) if md is not None else None
                     coords = getattr(md, "coords", None) if md is not None else None
                     if coords is not None and len(coords) > 0:
                         c_arr = np.asarray(coords, dtype=float)
                         if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
                             cx, cy = c_arr[:, 0], c_arr[:, 1]
-                    self._maps_vm.map_type = resolve_wafer_map_type(map_type, cx, cy)
+                    if map_type:
+                        resolved = resolve_wafer_map_type(map_type, cx, cy, metadata=meta)
+                        if resolved is not None:
+                            self._sync_maps_workspace_map_type(resolved)
+                    elif cx is not None:
+                        cls = classify_spatial_map(cx, cy, meta)
+                        cur_mt = getattr(self._maps_vm, "map_type", "2Dmap")
+                        if cls["geometry"] in ("2d_grid", "line_scan") and cur_mt != "2Dmap":
+                            self._sync_maps_workspace_map_type("2Dmap")
+                        elif (
+                            cls["geometry"] == "wafer"
+                            and cls["confidence"] == "high"
+                            and cls["suggested_map_type"]
+                            and cur_mt == "2Dmap"
+                        ):
+                            self._sync_maps_workspace_map_type(cls["suggested_map_type"])
             self._call(_set_mtype)
 
         if reset_first:
@@ -1218,6 +1496,8 @@ class ApplicationFittingMixin:
             "derived_columns": [],
             "sent_to_graphs_as": None,
         }
+        if target_workspace == "maps":
+            result["map_type"] = self._call(lambda: getattr(self._maps_vm, "map_type", "2Dmap"))
 
         if collect and fit_out.get("status") == "completed":
             res_out = self.get_fit_results(
@@ -1228,9 +1508,23 @@ class ApplicationFittingMixin:
             )
             added_cols: List[str] = []
             for spec in (derived_columns or []):
-                col_name = str(spec.get("name", "")).strip()
-                expr = str(spec.get("expression", "")).strip()
-                if col_name and expr:
+                if not isinstance(spec, dict) or not spec:
+                    continue
+                if "name" in spec or "column" in spec or "column_name" in spec:
+                    col_name = str(
+                        spec.get("name") or spec.get("column") or spec.get("column_name") or ""
+                    ).strip()
+                    expr = str(
+                        spec.get("expression") or spec.get("expr") or spec.get("formula") or ""
+                    ).strip()
+                    pairs = [(col_name, expr)] if col_name and expr else []
+                else:
+                    pairs = [
+                        (str(k).strip(), str(v).strip())
+                        for k, v in spec.items()
+                        if str(k).strip() and str(v).strip()
+                    ]
+                for col_name, expr in pairs:
                     self.enrich_fit_results(
                         target_workspace,
                         mode="expression",

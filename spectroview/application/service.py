@@ -152,6 +152,16 @@ class SpectroviewApplicationAPI(
             "UNSUPPORTED_WORKSPACE", "This operation applies only to spectra or maps."
         )
 
+    def _sync_maps_workspace_map_type(self, resolved_map_type: str) -> None:
+        """Update maps ViewModel ``map_type`` and notify the GUI view if attached."""
+        self._maps_vm.map_type = resolved_map_type
+        ws = getattr(self._application, "v_maps_workspace", None)
+        if ws is not None and hasattr(ws, "_on_map_type_changed"):
+            try:
+                ws._on_map_type_changed(resolved_map_type)
+            except Exception:
+                pass
+
     # ------------------------------------------------------------------
     # Existing AppContext surface (used by the graph/DataFrame MCP tools)
     # ------------------------------------------------------------------
@@ -370,26 +380,27 @@ class SpectroviewApplicationAPI(
             if kind == "map" and coords is not None and len(coords) > 0:
                 c_arr = np.asarray(coords, dtype=float)
                 if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
-                    from spectroview.model.spectra.heatmap import (
-                        infer_wafer_diameter,
-                        wafer_map_type_for_diameter,
+                    from spectroview.model.spectra.heatmap import classify_spatial_map
+
+                    cls = classify_spatial_map(
+                        c_arr[:, 0], c_arr[:, 1], getattr(md, "map_metadata", None)
                     )
-                    r_arr = np.hypot(c_arr[:, 0], c_arr[:, 1])
-                    finite_r = r_arr[np.isfinite(r_arr)]
-                    max_r = round(float(np.max(finite_r)), 3) if finite_r.size else None
-                    inferred_diam = infer_wafer_diameter(c_arr[:, 0], c_arr[:, 1])
                     spatial = {
                         "x_range": [float(np.nanmin(c_arr[:, 0])), float(np.nanmax(c_arr[:, 0]))],
                         "y_range": [float(np.nanmin(c_arr[:, 1])), float(np.nanmax(c_arr[:, 1]))],
                         "unique_x": int(len(np.unique(c_arr[:, 0]))),
                         "unique_y": int(len(np.unique(c_arr[:, 1]))),
-                        "max_radius": max_r,
-                        "inferred_wafer_diameter": inferred_diam,
-                        "suggested_map_type": (
-                            wafer_map_type_for_diameter(inferred_diam)
-                            if inferred_diam is not None
-                            else None
-                        ),
+                        "max_radius": cls["max_radius"],
+                        "geometry": cls["geometry"],
+                        "confidence": cls["confidence"],
+                        "grid_regular": cls["grid_regular"],
+                        "grid_fill_ratio": cls["grid_fill_ratio"],
+                        "x_step": cls["x_step"],
+                        "y_step": cls["y_step"],
+                        "coord_unit": cls["coord_unit"],
+                        "inferred_wafer_diameter": cls["inferred_wafer_diameter"],
+                        "suggested_map_type": cls["suggested_map_type"],
+                        "suggested_plot_style": cls["suggested_plot_style"],
                     }
             return _json_value({
                 "dataset_id": dataset_id,
@@ -467,8 +478,34 @@ class SpectroviewApplicationAPI(
             matrix = md.y_matrix if processed else md.Y0
             y = matrix[row]
             total = len(x)
-            if total > max_points:
-                indices = np.linspace(0, total - 1, int(max_points), dtype=int)
+            target_pts = int(max_points)
+            if total > target_pts:
+                if target_pts <= 2:
+                    indices = np.array([0, total - 1], dtype=int)
+                else:
+                    y_num = np.asarray(y, dtype=float)
+                    finite_all = y_num[np.isfinite(y_num)]
+                    global_base = float(np.median(finite_all)) if finite_all.size else 0.0
+                    bins = np.array_split(np.arange(1, total - 1), target_pts - 2)
+                    chosen = [0]
+                    for b in bins:
+                        if b.size == 0:
+                            continue
+                        yb = y_num[b]
+                        finite_mask_b = np.isfinite(yb)
+                        if not np.any(finite_mask_b):
+                            chosen.append(int(b[0]))
+                        else:
+                            yb_max_arr = np.where(finite_mask_b, yb, -np.inf)
+                            yb_min_arr = np.where(finite_mask_b, yb, np.inf)
+                            i_max = int(np.argmax(yb_max_arr))
+                            i_min = int(np.argmin(yb_min_arr))
+                            if (yb[i_max] - global_base) >= (global_base - yb[i_min]):
+                                chosen.append(int(b[i_max]))
+                            else:
+                                chosen.append(int(b[i_min]))
+                    chosen.append(total - 1)
+                    indices = np.sort(np.asarray(chosen, dtype=int))
                 x_out, y_out = x[indices], y[indices]
             else:
                 indices = None
@@ -478,17 +515,37 @@ class SpectroviewApplicationAPI(
                 return np.round(np.asarray(arr, dtype=float), 4).tolist()
 
             y_summary = None
+            prominent_peaks_x: List[float] = []
             if len(x) and len(y):
                 finite_mask = np.isfinite(y)
                 if np.any(finite_mask):
-                    fy = y[finite_mask]
-                    fx = x[finite_mask]
+                    fy = np.asarray(y[finite_mask], dtype=float)
+                    fx = np.asarray(x[finite_mask], dtype=float)
                     peak_idx = int(np.argmax(fy))
                     y_summary = {
                         "min": round(float(np.min(fy)), 4),
                         "max": round(float(np.max(fy)), 4),
                         "peak_x": round(float(fx[peak_idx]), 4),
                     }
+                    if fy.size >= 5:
+                        from scipy.signal import find_peaks
+
+                        order_x = np.argsort(fx)
+                        sx_arr, sy_arr = fx[order_x], fy[order_x]
+                        d2 = np.diff(sy_arr, n=2)
+                        noise_2d = (
+                            float(np.median(np.abs(d2 - np.median(d2))) / (0.6745 * (6.0 ** 0.5)))
+                            if d2.size > 0
+                            else 0.0
+                        )
+                        pos_span = float(np.max(sy_arr) - np.percentile(sy_arr, 10))
+                        prom_thr = max(5.0 * noise_2d, 0.02 * pos_span, 1e-12)
+                        p_idx, p_props = find_peaks(sy_arr, prominence=prom_thr, distance=3)
+                        if p_idx.size > 0:
+                            top_order = np.argsort(p_props["prominences"])[::-1][:6]
+                            prominent_peaks_x = sorted(
+                                round(float(sx_arr[p_idx[k]]), 4) for k in top_order
+                            )
 
             payload: Dict[str, Any] = {
                 "dataset_id": dataset_id,
@@ -501,6 +558,7 @@ class SpectroviewApplicationAPI(
                 "downsampled": len(x_out) != total,
                 "coordinates": _round_list(md.coords[row]) if len(md.coords) > row else None,
                 "y_summary": y_summary,
+                "prominent_peaks_x": prominent_peaks_x,
                 "x": _round_list(x_out),
                 "y": _round_list(y_out),
             }

@@ -11,7 +11,7 @@ _BULKY_TOOL_FIELDS = frozenset({
     "values", "distance", "scores", "loadings",
     "spectrum_names", "selected_preview", "values_preview",
     "scores_preview", "weights_preview", "labels_preview",
-    "peaks", "spectra", "batch",
+    "spectra", "batch",
 })
 
 _BULKY_TOOL_DICTS = frozenset({

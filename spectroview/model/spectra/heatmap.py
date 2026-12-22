@@ -8,7 +8,7 @@ depending on Qt.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -17,8 +17,17 @@ import pandas as pd
 STANDARD_WAFER_DIAMETERS: Tuple[float, ...] = (100.0, 200.0, 300.0)
 _WAFER_RIM_TOLERANCE_RATIO: float = 0.04
 _GENERIC_WAFER_MAP_TYPES = frozenset({"wafer", "wafer_auto", "auto_wafer"})
+_GENERIC_2DMAP_TYPES = frozenset({"2dmap", "2d_map", "2d", "grid"})
+_AUTO_MAP_TYPES = frozenset({"auto", "auto_detect"})
 _WAFER_MM_RE = re.compile(r"wafer[_-]?(\d+)\s*mm", re.IGNORECASE)
 _SPATIAL_SUBSET_COLS = frozenset({"zone", "quadrant"})
+_SPATIAL_META_KEY_RE = re.compile(
+    r"^(?:x|y|stage[\s_]*x|stage[\s_]*y|x[\s_]*step|y[\s_]*step|"
+    r"x[\s_]*range|y[\s_]*range|map[\s_]*size|scan[\s_]*size|step[\s_]*size)\b",
+    re.IGNORECASE,
+)
+_UM_UNIT_RE = re.compile(r"(?:µm|μm|\bum\b|microm|micron)", re.IGNORECASE)
+_MM_UNIT_RE = re.compile(r"(?:\bmm\b|millim)", re.IGNORECASE)
 
 
 def infer_wafer_diameter(
@@ -77,16 +86,229 @@ def wafer_diameter_from_map_type(map_type: Optional[str]) -> Optional[float]:
     return None
 
 
+def _parse_spatial_metadata_cues(
+    metadata: Optional[Dict[str, Any]],
+) -> Tuple[Optional[str], bool]:
+    """Extract spatial coordinate unit (``'µm'``/``'mm'``) and wafer mention from metadata.
+
+    Only coordinate/stage/step/range keys are inspected for units so optical
+    parameters such as ``'Slit Opening (µm)'`` never masquerade as map scale.
+    """
+    if not isinstance(metadata, dict) or not metadata:
+        return None, False
+    coord_unit: Optional[str] = None
+    has_wafer_meta = False
+    for raw_k, raw_v in metadata.items():
+        k_str = str(raw_k).strip()
+        v_str = str(raw_v).strip() if raw_v is not None else ""
+        if "wafer" in k_str.lower() or "wafer" in v_str.lower():
+            has_wafer_meta = True
+        if coord_unit is None and _SPATIAL_META_KEY_RE.match(k_str):
+            combined = f"{k_str} {v_str}"
+            if _UM_UNIT_RE.search(combined):
+                coord_unit = "µm"
+            elif _MM_UNIT_RE.search(combined):
+                coord_unit = "mm"
+    return coord_unit, has_wafer_meta
+
+
+def _axis_regularity(u: np.ndarray) -> Tuple[bool, Optional[float]]:
+    """Return ``(is_regular, median_step)`` for sorted unique 1D coordinates."""
+    if u.size < 2:
+        return False, None
+    diffs = np.diff(u)
+    med = float(np.median(diffs))
+    if med <= 1e-12:
+        return False, None
+    rel_err = np.abs(diffs - med) / med
+    is_reg = bool(float(np.percentile(rel_err, 95)) <= 0.08 and float(np.max(rel_err)) <= 0.15)
+    return is_reg, round(med, 6)
+
+
+def classify_spatial_map(
+    x: Any,
+    y: Any,
+    metadata: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Classify spatial map coordinates as wafer, 2D grid, 1D line scan, or ambiguous.
+
+    Uses actual deduplicated coordinate geometry (regularity, grid fill ratio,
+    inscribed-circle vs bounding-box ratios) and spatial metadata cues without
+    relying on filenames or workspace names.
+    """
+    from spectroview.model.spectra.spectral_parameters import analyze_map_geometry
+
+    coord_unit, has_wafer_meta = _parse_spatial_metadata_cues(metadata)
+    empty_result: Dict[str, Any] = {
+        "geometry": "ambiguous",
+        "confidence": "low",
+        "unique_x": 0,
+        "unique_y": 0,
+        "site_count": 0,
+        "grid_regular": False,
+        "grid_fill_ratio": 0.0,
+        "x_step": None,
+        "y_step": None,
+        "max_radius": None,
+        "coord_unit": coord_unit,
+        "inferred_wafer_diameter": None,
+        "suggested_map_type": None,
+        "suggested_plot_style": None,
+    }
+    if x is None or y is None:
+        return empty_result
+    x_arr = pd.to_numeric(pd.Series(x), errors="coerce").to_numpy(dtype=np.float64)
+    y_arr = pd.to_numeric(pd.Series(y), errors="coerce").to_numpy(dtype=np.float64)
+    if x_arr.size == 0 or y_arr.size == 0 or x_arr.size != y_arr.size:
+        return empty_result
+
+    valid = np.isfinite(x_arr) & np.isfinite(y_arr)
+    if not np.any(valid):
+        return empty_result
+
+    xv = x_arr[valid]
+    yv = y_arr[valid]
+    sites = np.unique(np.round(np.column_stack([xv, yv]), 6), axis=0)
+    sx = sites[:, 0]
+    sy = sites[:, 1]
+    n_sites = int(len(sites))
+    max_r = float(np.max(np.hypot(sx, sy)))
+    ux = np.unique(np.round(sx, 5))
+    uy = np.unique(np.round(sy, 5))
+    nx = int(len(ux))
+    ny = int(len(uy))
+
+    base: Dict[str, Any] = {
+        "unique_x": nx,
+        "unique_y": ny,
+        "site_count": n_sites,
+        "grid_regular": False,
+        "grid_fill_ratio": round(float(n_sites) / float(max(nx * ny, 1)), 4),
+        "x_step": None,
+        "y_step": None,
+        "max_radius": round(max_r, 3),
+        "coord_unit": coord_unit,
+        "inferred_wafer_diameter": None,
+        "suggested_map_type": None,
+        "suggested_plot_style": None,
+    }
+    if n_sites < 2:
+        return {"geometry": "ambiguous", "confidence": "low", **base}
+
+    geom_1d = analyze_map_geometry(sites)
+    if geom_1d.ndim == 1:
+        return {
+            "geometry": "line_scan",
+            "confidence": "high",
+            **base,
+            "suggested_map_type": "2Dmap",
+            "suggested_plot_style": "line",
+        }
+
+    x_reg, x_step = _axis_regularity(ux)
+    y_reg, y_step = _axis_regularity(uy)
+    grid_regular = bool(x_reg and y_reg and nx >= 2 and ny >= 2)
+    grid_fill_ratio = float(n_sites) / float(max(nx * ny, 1))
+    base["grid_regular"] = grid_regular
+    base["grid_fill_ratio"] = round(grid_fill_ratio, 4)
+    base["x_step"] = x_step
+    base["y_step"] = y_step
+
+    xmin, xmax = float(np.min(sx)), float(np.max(sx))
+    ymin, ymax = float(np.min(sy)), float(np.max(sy))
+    x_span = xmax - xmin
+    y_span = ymax - ymin
+    max_span = max(x_span, y_span, 1e-12)
+    cx_mid = 0.5 * (xmin + xmax)
+    cy_mid = 0.5 * (ymin + ymax)
+    hx = max(0.5 * x_span, 1e-12)
+    hy = max(0.5 * y_span, 1e-12)
+    max_norm_r = float(np.max(np.hypot((sx - cx_mid) / hx, (sy - cy_mid) / hy)))
+    box_corner_r = float(np.hypot(np.max(np.abs(sx)), np.max(np.abs(sy))))
+    origin_radial_ratio = (max_r / box_corner_r) if box_corner_r > 1e-12 else 1.0
+    center_offset_ratio = float(np.hypot(cx_mid, cy_mid)) / (0.5 * max_span)
+
+    if has_wafer_meta and coord_unit != "µm":
+        diam = infer_wafer_diameter(sx, sy) or 200.0
+        return {
+            "geometry": "wafer",
+            "confidence": "high",
+            **base,
+            "inferred_wafer_diameter": diam,
+            "suggested_map_type": wafer_map_type_for_diameter(diam),
+            "suggested_plot_style": "wafer",
+        }
+    if coord_unit == "µm" and not has_wafer_meta:
+        return {
+            "geometry": "2d_grid",
+            "confidence": "high",
+            **base,
+            "suggested_map_type": "2Dmap",
+            "suggested_plot_style": "2Dmap",
+        }
+    if grid_regular and grid_fill_ratio >= 0.90 and max_norm_r >= 1.20 and not has_wafer_meta:
+        if nx >= 3 and ny >= 3:
+            return {
+                "geometry": "2d_grid",
+                "confidence": "high",
+                **base,
+                "suggested_map_type": "2Dmap",
+                "suggested_plot_style": "2Dmap",
+            }
+        if max_r < 20.0 or center_offset_ratio > 1.2:
+            return {
+                "geometry": "2d_grid",
+                "confidence": "medium",
+                **base,
+                "suggested_map_type": "2Dmap",
+                "suggested_plot_style": "2Dmap",
+            }
+        return {"geometry": "ambiguous", "confidence": "low", **base}
+    if grid_regular and grid_fill_ratio >= 0.75 and (max_r < 20.0 or center_offset_ratio > 1.2) and not has_wafer_meta:
+        return {
+            "geometry": "2d_grid",
+            "confidence": "medium",
+            **base,
+            "suggested_map_type": "2Dmap",
+            "suggested_plot_style": "2Dmap",
+        }
+    if (
+        20.0 <= max_r <= 165.0
+        and max_r <= 2.2 * max_span
+        and grid_fill_ratio < 0.88
+        and (max_norm_r <= 1.12 or origin_radial_ratio <= 0.88 or not grid_regular)
+    ):
+        diam = infer_wafer_diameter(sx, sy)
+        return {
+            "geometry": "wafer",
+            "confidence": "high" if n_sites >= 8 else "medium",
+            **base,
+            "inferred_wafer_diameter": diam,
+            "suggested_map_type": wafer_map_type_for_diameter(diam) if diam is not None else None,
+            "suggested_plot_style": "wafer",
+        }
+    return {"geometry": "ambiguous", "confidence": "low", **base}
+
+
 def resolve_wafer_map_type(
     map_type: Optional[str],
     x: Any = None,
     y: Any = None,
+    metadata: Optional[Dict[str, Any]] = None,
 ) -> Optional[str]:
-    """Resolve generic wafer ``map_type`` aliases (e.g. ``'wafer'``) from coordinates."""
+    """Resolve generic wafer or ``'auto'`` ``map_type`` aliases from coordinates and metadata."""
     if map_type is None:
         return None
     raw = str(map_type).strip()
-    if raw.lower() in _GENERIC_WAFER_MAP_TYPES:
+    low = raw.lower()
+    if low in _GENERIC_2DMAP_TYPES:
+        return "2Dmap"
+    if low in _AUTO_MAP_TYPES:
+        if x is not None and y is not None:
+            cls = classify_spatial_map(x, y, metadata)
+            return cls["suggested_map_type"] or "2Dmap"
+        return "2Dmap"
+    if low in _GENERIC_WAFER_MAP_TYPES:
         if x is not None and y is not None:
             diam = infer_wafer_diameter(x, y)
             if diam is not None:

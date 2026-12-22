@@ -141,18 +141,49 @@ class ApplicationDatasetsMixin:
                 }
 
             if target == "maps":
+                from spectroview.model.spectra.heatmap import classify_spatial_map
+
                 before = set(self._maps_vm.store.map_names)
-                if len(resolved_paths) == 1 and resolved_paths[0].lower().endswith(".maps"):
+                is_saved_work = (
+                    len(resolved_paths) == 1 and resolved_paths[0].lower().endswith(".maps")
+                )
+                if is_saved_work:
                     self._maps_vm.load_work(resolved_paths[0])
                 else:
                     self._maps_vm.load_map_files(resolved_paths)
                 after = list(self._maps_vm.store.map_names)
                 loaded = [n for n in after if n not in before]
+                detected_geometry = None
+                cur_name = self._maps_vm.current_map_name or (loaded[0] if loaded else None)
+                if cur_name:
+                    md = self._maps_vm.store.get_map_data(cur_name)
+                    coords = getattr(md, "coords", None) if md is not None else None
+                    if coords is not None and len(coords) > 0:
+                        c_arr = np.asarray(coords, dtype=float)
+                        if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
+                            cls = classify_spatial_map(
+                                c_arr[:, 0], c_arr[:, 1], getattr(md, "map_metadata", None)
+                            )
+                            detected_geometry = cls["geometry"]
+                            if not is_saved_work:
+                                if (
+                                    cls["geometry"] == "wafer"
+                                    and cls["confidence"] == "high"
+                                    and cls["suggested_map_type"]
+                                ):
+                                    self._sync_maps_workspace_map_type(cls["suggested_map_type"])
+                                elif (
+                                    cls["geometry"] in ("2d_grid", "line_scan", "ambiguous")
+                                    and getattr(self._maps_vm, "map_type", "2Dmap") != "2Dmap"
+                                ):
+                                    self._sync_maps_workspace_map_type("2Dmap")
                 return {
                     "workspace": "maps",
                     "loaded": loaded,
                     "dataset_ids": [self._dataset_id("map", n) for n in loaded],
                     "total_datasets": len(after),
+                    "detected_geometry": detected_geometry,
+                    "map_type": getattr(self._maps_vm, "map_type", None),
                 }
 
             # Graphs workspace
@@ -288,7 +319,11 @@ class ApplicationDatasetsMixin:
                     c_arr = np.asarray(coords, dtype=float)
                     if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
                         cx, cy = c_arr[:, 0], c_arr[:, 1]
-                self._maps_vm.map_type = resolve_wafer_map_type(map_type, cx, cy)
+                resolved = resolve_wafer_map_type(
+                    map_type, cx, cy, metadata=getattr(md, "map_metadata", None)
+                )
+                if resolved is not None:
+                    self._sync_maps_workspace_map_type(resolved)
             return {
                 "map_name": self._maps_vm.current_map_name,
                 "map_type": self._maps_vm.map_type,

@@ -4,8 +4,9 @@ Use real function/tool calls — never output JSON text. Pass common options (`g
 
 1. **Scatter with hue**: `plot_graph(x="Slot", y="center_Si", z="Zone", plot_style="scatter", df_name="fit_results")`
 2. **Batch multi-style**: `plot_graphs(plots=[{"x": "Slot", "y": "FWHM_Si", "plot_style": "box", "df_name": "fit_results"}, {"x": "Slot", "y": "FWHM_Si", "plot_style": "scatter", "df_name": "fit_results"}])`
-3. **Wafer map**: `plot_graph(x="X", y="Y", z="center_Si", plot_style="wafer", df_name="fit_results")`
-4. **Histogram**: `plot_graph(x="FWHM_Si", plot_style="histogram", hist_bins=30, df_name="fit_results")`
+3. **Wafer map** (`geometry=wafer`): `plot_graph(x="X", y="Y", z="center_Si", plot_style="wafer", df_name="fit_results")`
+4. **2D spatial map** (`geometry=2Dmap`): `plot_graph(x="X", y="Y", z="x0_A1g", plot_style="2Dmap", df_name="map_fit")`
+5. **Histogram**: `plot_graph(x="FWHM_Si", plot_style="histogram", hist_bins=30, df_name="fit_results")`
 5. **Trendline**: `plot_graph(x="temperature", y="center_Si", plot_style="trendline", trendline_order=2, df_name="measurements")`
 6. **Filtered box plot**: `plot_graph(x="Zone", y="FWHM_Si", filters=["Slot > 5"], plot_style="box", df_name="fit_results")`
 7. **Update axis limits**: `update_graph(graph_id="3", ymin=3.5, ymax=4.2)`

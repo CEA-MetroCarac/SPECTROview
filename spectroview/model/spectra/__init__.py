@@ -3,6 +3,7 @@
 from spectroview.model.spectra.heatmap import (
     STANDARD_WAFER_DIAMETERS,
     build_heatmap_grid,
+    classify_spatial_map,
     get_wafer_radius,
     infer_wafer_diameter,
     infer_wafer_diameter_from_dataframe,
@@ -80,6 +81,7 @@ __all__ = [
     "analyze_map_geometry",
     "build_heatmap_grid",
     "build_map_gridder",
+    "classify_spatial_map",
     "compute_intensity_ratio",
     "compute_map_grid",
     "compute_series_spectral_parameter",

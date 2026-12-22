@@ -112,6 +112,7 @@ SERVER_INSTRUCTIONS = (
     "- NEVER set color_palette, style_preset, or call apply_graph_style unless the user explicitly asks for a specific color palette, color scheme, or style preset. Omit them so SPECTROview always uses its default color palettes across spectra, wafer/2D maps, and all other plot styles.\n"
     "- On update_graph, pass ONLY the properties the user asked to change; omitted properties keep their current value.\n"
     "- For wafer/2D maps: X MUST be the spatial X coordinate, Y MUST be spatial Y coordinate, and Z MUST be the physical metric/property.\n"
+    "- Match spatial plot_style to geometry: use '2Dmap' for regular rectangular grids (geometry=2Dmap), 'wafer' ONLY for circular wafer layouts (geometry=wafer); if ambiguous, inspect metadata or ask the user.\n"
     "- For wafer plots: omit wafer_size to automatically detect 100/200/300 mm from the spatial X/Y coordinates unless the user explicitly specifies a diameter.\n"
     "- Never invent column names. Always use the exact column names from the loaded DataFrame.\n"
     "- Keep conversational responses concise: summarize actions in a single factual sentence."

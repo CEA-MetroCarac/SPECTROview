@@ -26,6 +26,7 @@
 ## Spatial Plots (`wafer`, `2Dmap`, `contour`)
 
 - `x` = X-coordinate column, `y` = Y-coordinate column, `z` = measured metric (never put the metric in `y`).
+- Choose `plot_style="2Dmap"` for regular rectangular 2D spatial grids (`geometry=2Dmap`); use `plot_style="wafer"` ONLY for circular wafer coordinates (`geometry=wafer`). If geometry is ambiguous, inspect metadata or ask the user instead of defaulting to `wafer`.
 - For multiple wafer/map filters (e.g. slots 5, 6, 8), pass all dicts inside one `plot_graphs(plots=[...])` call.
 - Never pass `spines_visible` on `wafer` plots (only the left spine is shown by convention).
 

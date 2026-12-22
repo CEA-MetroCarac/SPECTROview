@@ -44,12 +44,15 @@ class SecretStore:
     def __init__(self, service: str = SERVICE_NAME) -> None:
         self._service = service
         self._settings = QSettings("CEA-Leti", "SPECTROview")
-        self._cache: dict[str, str] = {}
+        # NOTE: deliberately no per-instance value cache. Several MSettings
+        # instances (Settings dialog, AI chat panel, view-model...) each own a
+        # SecretStore; a private cache made a key saved by one instance
+        # invisible to the others ("API key missing" despite a saved key).
 
     def get_api_key(self, key_name: str) -> str:
         """Retrieve an API key for key_name (e.g. 'api_key_OpenAI')."""
-        if key_name in self._cache:
-            return self._cache[key_name]
+        # Pick up writes made by other SecretStore / QSettings instances.
+        self._settings.sync()
 
         val: Optional[str] = None
 
@@ -68,15 +71,12 @@ class SecretStore:
                 self._settings.remove(f"ai_chat/{key_name}")
                 self._settings.sync()
 
-        result = val or ""
-        self._cache[key_name] = result
-        return result
+        return val or ""
 
     def set_api_key(self, key_name: str, value: str) -> None:
         """Store or delete an API key for key_name."""
         val = str(value).strip() if value else ""
         if val:
-            self._cache[key_name] = val
             self._settings.setValue(f"_credentials/{key_name}", _obfuscate(val))
             # Clean any legacy cleartext value from QSettings ai_chat
             if self._settings.contains(f"ai_chat/{key_name}"):
@@ -87,7 +87,6 @@ class SecretStore:
 
     def delete_api_key(self, key_name: str) -> None:
         """Remove an API key from storage and cache."""
-        self._cache.pop(key_name, None)
         self._settings.remove(f"_credentials/{key_name}")
         if self._settings.contains(f"ai_chat/{key_name}"):
             self._settings.remove(f"ai_chat/{key_name}")

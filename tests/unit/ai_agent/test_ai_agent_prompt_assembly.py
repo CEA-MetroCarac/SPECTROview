@@ -80,3 +80,18 @@ class TestSmallTierIsGenuinelySmaller:
         assert "{dataframes_section}" not in small
         assert "{active_df_info}" not in small
         assert "{graphs_info}" not in small
+
+
+class TestDefaultColorPaletteGuidance:
+    def test_full_tier_preserves_default_color_palettes(self, vm, monkeypatch):
+        prompt = _full_tier_prompt(vm, monkeypatch)
+        assert "Never set `color_palette`, `style_preset`, or call `apply_graph_style`" in prompt
+        assert "default color palettes" in prompt.lower()
+        # `style_preset` must not be listed under Required Fields for Each Plot
+        required_section = prompt.split("### Required Fields for Each Plot", 1)[1].split("###", 1)[0]
+        assert "style_preset" not in required_section
+
+    def test_small_tier_preserves_default_color_palettes(self, vm):
+        small = _small_tier_prompt(vm)
+        assert "NEVER set `color_palette` or `style_preset`" in small
+        assert "default color palettes" in small.lower()

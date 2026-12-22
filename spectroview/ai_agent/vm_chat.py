@@ -1178,6 +1178,9 @@ class VMChat(QObject):
                     parts.append(
                         f"coords X=[{float(sx[0]):.1f}, {float(sx[1]):.1f}] Y=[{float(sy[0]):.1f}, {float(sy[1]):.1f}]"
                     )
+                inferred_d = spatial.get("inferred_wafer_diameter")
+                if inferred_d is not None:
+                    parts.append(f"inferred_wafer={int(round(float(inferred_d)))}mm")
             if info.get("fit_configured"):
                 parts.append("fit_configured=True")
             fit_n = info.get("fit_result_count")

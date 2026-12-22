@@ -1,0 +1,375 @@
+{
+  "seed": 20261221,
+  "generator": "scripts/generate_doc_visualization_assets.py",
+  "description": "Dedicated synthetic scientific datasets created for SPECTROview MkDocs Data Visualization documentation (independent of examples/).",
+  "spectra": {
+    "silicon_mos2_single_raman.txt": {
+      "type": "Raman",
+      "x_range_cm1": [
+        250.0,
+        600.0
+      ],
+      "n_points": 500,
+      "baseline": "linear: 110 + 0.14*(x - 250)",
+      "noise_sigma": 18.0,
+      "peaks": [
+        {
+          "name": "E2g",
+          "model": "Lorentzian",
+          "x0": 384.2,
+          "fwhm": 4.8,
+          "ampli": 1650.0
+        },
+        {
+          "name": "A1g",
+          "model": "Lorentzian",
+          "x0": 405.1,
+          "fwhm": 5.4,
+          "ampli": 2380.0
+        },
+        {
+          "name": "2LA_M",
+          "model": "Gaussian",
+          "x0": 452.0,
+          "fwhm": 18.0,
+          "ampli": 260.0
+        },
+        {
+          "name": "Si",
+          "model": "Lorentzian",
+          "x0": 520.4,
+          "fwhm": 3.2,
+          "ampli": 4850.0
+        }
+      ]
+    },
+    "graphene_defect_raman_with_bg.txt": {
+      "type": "Raman",
+      "x_range_cm1": [
+        1100.0,
+        2950.0
+      ],
+      "n_points": 750,
+      "baseline": "polynomial + broad Gaussian fluorescence",
+      "noise_sigma": 22.0,
+      "peaks": [
+        {
+          "name": "D",
+          "model": "Lorentzian",
+          "x0": 1350.0,
+          "fwhm": 34.0,
+          "ampli": 1850.0
+        },
+        {
+          "name": "G",
+          "model": "Lorentzian",
+          "x0": 1582.5,
+          "fwhm": 22.0,
+          "ampli": 2920.0
+        },
+        {
+          "name": "Dp",
+          "model": "Lorentzian",
+          "x0": 1620.0,
+          "fwhm": 16.0,
+          "ampli": 640.0
+        },
+        {
+          "name": "2D",
+          "model": "PseudoVoigt",
+          "x0": 2686.0,
+          "fwhm": 38.0,
+          "ampli": 2480.0,
+          "eta": 0.65
+        }
+      ]
+    },
+    "gan_pl_temperature_series": {
+      "type": "PL temperature series",
+      "x_range_nm": [
+        400.0,
+        520.0
+      ],
+      "n_points": 320,
+      "temperatures_K": [
+        80,
+        110,
+        140,
+        170,
+        200,
+        230,
+        260,
+        290,
+        320
+      ],
+      "records": [
+        {
+          "file": "InGaN_PL_080K.txt",
+          "temperature_K": 80,
+          "free_exciton_nm": 442.92,
+          "free_exciton_amp": 5121.4,
+          "localized_amp": 1950.0
+        },
+        {
+          "file": "InGaN_PL_110K.txt",
+          "temperature_K": 110,
+          "free_exciton_nm": 443.64,
+          "free_exciton_amp": 4864.5,
+          "localized_amp": 1502.2
+        },
+        {
+          "file": "InGaN_PL_140K.txt",
+          "temperature_K": 140,
+          "free_exciton_nm": 444.53,
+          "free_exciton_amp": 4471.8,
+          "localized_amp": 1157.3
+        },
+        {
+          "file": "InGaN_PL_170K.txt",
+          "temperature_K": 170,
+          "free_exciton_nm": 445.57,
+          "free_exciton_amp": 4050.1,
+          "localized_amp": 891.6
+        },
+        {
+          "file": "InGaN_PL_200K.txt",
+          "temperature_K": 200,
+          "free_exciton_nm": 446.74,
+          "free_exciton_amp": 3664.6,
+          "localized_amp": 686.8
+        },
+        {
+          "file": "InGaN_PL_230K.txt",
+          "temperature_K": 230,
+          "free_exciton_nm": 448.03,
+          "free_exciton_amp": 3336.4,
+          "localized_amp": 529.1
+        },
+        {
+          "file": "InGaN_PL_260K.txt",
+          "temperature_K": 260,
+          "free_exciton_nm": 449.42,
+          "free_exciton_amp": 3064.4,
+          "localized_amp": 407.6
+        },
+        {
+          "file": "InGaN_PL_290K.txt",
+          "temperature_K": 290,
+          "free_exciton_nm": 450.91,
+          "free_exciton_amp": 2840.7,
+          "localized_amp": 314.0
+        },
+        {
+          "file": "InGaN_PL_320K.txt",
+          "temperature_K": 320,
+          "free_exciton_nm": 452.49,
+          "free_exciton_amp": 2656.0,
+          "localized_amp": 241.9
+        }
+      ]
+    },
+    "perovskite_trpl_decay.txt": {
+      "type": "TRPL",
+      "x_range_ns": [
+        0.0,
+        80.0
+      ],
+      "n_points": 320,
+      "model": "DecayBiExp",
+      "params": {
+        "a1": 9200.0,
+        "tau1_ns": 2.8,
+        "a2": 1650.0,
+        "tau2_ns": 18.5,
+        "offset": 2.2
+      }
+    },
+    "gaas_si_fano_asymmetric.txt": {
+      "type": "Raman (Fano)",
+      "x_range_cm1": [
+        460.0,
+        570.0
+      ],
+      "n_points": 350,
+      "fano_params": {
+        "ampli": 3600.0,
+        "gamma": 7.5,
+        "x0": 519.2,
+        "q": -6.5
+      },
+      "secondary_lorentz": {
+        "ampli": 420.0,
+        "fwhm": 4.2,
+        "x0": 502.5
+      }
+    }
+  },
+  "maps": {
+    "mos2_flake_hyperspectral_map.csv": {
+      "grid_shape": [
+        24,
+        24
+      ],
+      "n_spectra": 576,
+      "n_channels": 130,
+      "wavenumber_range_cm1": [
+        350.0,
+        545.0
+      ],
+      "regions": {
+        "substrate": {
+          "Si_x0": 520.5,
+          "Si_amp": 3200.0
+        },
+        "monolayer": {
+          "E2g_x0": 385.3,
+          "A1g_x0": 403.5,
+          "delta_omega": 18.2
+        },
+        "bilayer": {
+          "E2g_x0": 383.3,
+          "A1g_x0": 405.8,
+          "delta_omega": 22.5
+        },
+        "grain_boundary": "broadened FWHM (+3.0 to +3.4 cm^-1) with tensile shift"
+      }
+    },
+    "si_wafer_200mm_strain_map.csv": {
+      "wafer_diameter_mm": 200.0,
+      "n_sites": 49,
+      "ring_layout": "1 + 8 + 16 + 24 (R = 0, 29.7, 59.3, 89.0 mm)",
+      "n_channels": 75,
+      "wavenumber_range_cm1": [
+        500.0,
+        540.0
+      ],
+      "radial_shift_cm1": "521.05 (center) -> 520.10 (edge)",
+      "thermal_hotspot_mm": [
+        46.0,
+        40.0
+      ]
+    },
+    "heterojunction_linescan_profile.csv": {
+      "n_points": 45,
+      "x_range_um": [
+        0.0,
+        44.0
+      ],
+      "y_um": 0.0,
+      "n_channels": 110,
+      "interfaces_um": [
+        12.0,
+        32.0
+      ],
+      "peaks_cm1": {
+        "GeGe": 295.0,
+        "SiGe": 406.0,
+        "SiSi": 520.4
+      }
+    }
+  },
+  "graphs": {
+    "wafer_metrology_multi_lot.csv": {
+      "n_rows": 294,
+      "n_sites_per_wafer": 49,
+      "wafer_diameter_mm": 200.0,
+      "columns": [
+        "X_mm",
+        "Y_mm",
+        "Slot",
+        "Zone",
+        "Quadrant",
+        "Recipe",
+        "Si_Position_cm1",
+        "Si_FWHM_cm1",
+        "Si_Amplitude",
+        "Si_PeakArea",
+        "Stress_MPa",
+        "Strain_pct",
+        "LaserPower_mW",
+        "Temperature_C"
+      ],
+      "stress_relation": "Stress_MPa = -434 * (Si_Position_cm1 - 520.5)"
+    },
+    "calibration_raman_stress_errors.csv": {
+      "n_rows": 36,
+      "materials": {
+        "Si (100)": {
+          "slope_cm1_per_MPa": -0.0023,
+          "intercept_cm1": 520.5
+        },
+        "Si (111)": {
+          "slope_cm1_per_MPa": -0.00182,
+          "intercept_cm1": 520.48
+        },
+        "SiGe 20%": {
+          "slope_cm1_per_MPa": -0.00268,
+          "intercept_cm1": 513.2
+        }
+      }
+    },
+    "xrd_binned_diffraction.csv": {
+      "n_rows": 180,
+      "bragg_peaks_deg": {
+        "GaN_0002": 34.58,
+        "AlN_0002": 36.07,
+        "Sapphire_0006": 41.68
+      }
+    },
+    "mos2_raman_waterfall_series.csv": {
+      "n_rows": 260,
+      "layers": [
+        {
+          "name": "1L_MoS2",
+          "E2g_cm1": 385.2,
+          "A1g_cm1": 403.4,
+          "delta_omega_cm1": 18.2
+        },
+        {
+          "name": "2L_MoS2",
+          "E2g_cm1": 383.6,
+          "A1g_cm1": 405.5,
+          "delta_omega_cm1": 21.9
+        },
+        {
+          "name": "3L_MoS2",
+          "E2g_cm1": 382.9,
+          "A1g_cm1": 406.8,
+          "delta_omega_cm1": 23.9
+        },
+        {
+          "name": "4L_MoS2",
+          "E2g_cm1": 382.5,
+          "A1g_cm1": 407.6,
+          "delta_omega_cm1": 25.1
+        },
+        {
+          "name": "Bulk_MoS2",
+          "E2g_cm1": 382.1,
+          "A1g_cm1": 408.4,
+          "delta_omega_cm1": 26.3
+        }
+      ]
+    },
+    "pl_temperature_dual_axis.csv": {
+      "n_rows": 16,
+      "varshni_params": {
+        "E0_eV": 1.519,
+        "alpha_eV_K": 0.0005405,
+        "beta_K": 204.0
+      }
+    },
+    "graphene_si_wide_raman.csv": {
+      "n_rows": 420,
+      "silent_zone_cm1": [
+        600.0,
+        1250.0
+      ],
+      "peaks_cm1": {
+        "Si": 520.5,
+        "D": 1350.0,
+        "G": 1582.0
+      }
+    }
+  }
+}

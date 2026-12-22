@@ -113,14 +113,14 @@ oder einen stabilen Fehlercode:
 | Tool | Zweck | Zugriff |
 |---|---|---|
 | `list_datasets` | Katalog aller Spektren, Karten und DataFrames mit stabilen IDs | Lesen |
-| `get_dataset_info` | Form, X-Bereich, Vorverarbeitungs-/Fit-Status, Raumkoordinaten, Metadaten | Lesen |
+| `get_dataset_info` | Form, X-Bereich, Vorverarbeitungs-/Fit-Status, Raumkoordinaten, erkannter Wafer-Durchmesser, Metadaten | Lesen |
 | `list_spectra` | Paginierte Spektrenliste mit Aktivstatus, Koordinaten und Konvergenz | Lesen |
 | `get_spectrum` | Roh- oder verarbeitete X/Y-Werte sowie Baseline, Fit, Peaks, Residuen und Parameter | Lesen |
 | `get_current_spectrum` | Ausgewähltes Spektrum in Spectra/Maps | Lesen |
 | `load_files` | Spektren, Karten, DataFrames oder `.spectra`/`.maps`/`.graphs`-Archive laden | Schreiben |
 | `load_dataframe` | CSV/TSV/Excel direkt in Graphs laden | Schreiben |
 | `select_spectra` | Auswahl per Name, Index, alle oder räumlicher ROI (`region`) | Schreiben |
-| `select_map` | Aktive Karte, optional `map_type` und Vergleichskarten wählen | Schreiben |
+| `select_map` | Aktive Karte, optional `map_type` (Auto-Erkennung über `'wafer'`) und Vergleichskarten wählen | Schreiben |
 | `select_dataframe` | Aktiven DataFrame in Graphs wählen | Schreiben |
 | `set_spectra_active` | Spektren für Batch-Verarbeitung und Fitting ein-/ausschließen | Schreiben |
 | `extract_map_spectra` | Ausgewählte/ROI-Kartenspektren nach Spectra kopieren | Schreiben |
@@ -194,9 +194,9 @@ alle offenen Diagramme angewendet werden.
 | `describe_graph_capabilities` | Alle 20 Plot-Typen, Achsenanforderungen, 10 Stilvoreinstellungen, Paletten und Anpassungsschema abrufen | Lesen |
 | `list_graphs` | Vollständige typisierte `MGraph`-Konfigurationen | Lesen |
 | `get_active_graph` | Konfiguration des aktiven Diagramms | Lesen |
-| `plot_graph` | Natives Diagramm erstellen (`x`/`y` optional für unäre/Matrix-Stile; optional `style_preset`) | Schreiben |
-| `plot_graphs` | Mehrere Diagramme als Batch erstellen; optional `recipe_name` speichern | Schreiben |
-| `update_graph` | Typisiertes Teil-Update aller veränderlichen `MGraph`-Felder plus optional `style_preset` | Schreiben |
+| `plot_graph` | Natives Diagramm erstellen (`x`/`y` optional für unäre/Matrix-Stile; optional `style_preset`; `wafer_size` automatisch erkannt, wenn weggelassen) | Schreiben |
+| `plot_graphs` | Mehrere Diagramme als Batch erstellen (automatische `wafer_size`-Erkennung je Plot); optional `recipe_name` speichern | Schreiben |
+| `update_graph` | Typisiertes Teil-Update aller veränderlichen `MGraph`-Felder plus optional `style_preset` und `wafer_size` | Schreiben |
 | `duplicate_graph` | Offenes Diagramm duplizieren | Schreiben |
 | `delete_graph` | Bestimmte oder alle Diagramme schließen | Destruktives Schreiben |
 | `undo_graph_action` | Letzte Aktion in Graphs rückgängig machen | Schreiben |

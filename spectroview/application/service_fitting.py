@@ -1168,12 +1168,21 @@ class ApplicationFittingMixin:
 
         if target_workspace == "maps" and map_type:
             def _set_mtype():
+                from spectroview.model.spectra.heatmap import resolve_wafer_map_type
+
                 cur = self._maps_vm.current_map_name
                 if not cur and self._maps_vm.store.map_names:
                     cur = self._maps_vm.store.map_names[0]
                     self._maps_vm.select_map(cur)
                 if cur:
-                    self._maps_vm.map_type = str(map_type)
+                    md = self._maps_vm.store.get_map_data(cur)
+                    cx = cy = None
+                    coords = getattr(md, "coords", None) if md is not None else None
+                    if coords is not None and len(coords) > 0:
+                        c_arr = np.asarray(coords, dtype=float)
+                        if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
+                            cx, cy = c_arr[:, 0], c_arr[:, 1]
+                    self._maps_vm.map_type = resolve_wafer_map_type(map_type, cx, cy)
             self._call(_set_mtype)
 
         if reset_first:

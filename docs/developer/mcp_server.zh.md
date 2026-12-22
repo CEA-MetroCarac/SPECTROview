@@ -89,14 +89,14 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | 工具 | 用途 | 权限 |
 |---|---|---|
 | `list_datasets` | 列出所有光谱、成像及 DataFrame 及稳定 ID | 只读 |
-| `get_dataset_info` | 数据形状、X 范围、预处理/拟合状态、空间边界与元数据 | 只读 |
+| `get_dataset_info` | 数据形状、X 范围、预处理/拟合状态、空间边界、推断晶圆直径与元数据 | 只读 |
 | `list_spectra` | 分页列出光谱（启用状态、坐标、拟合收敛状态） | 只读 |
 | `get_spectrum` | 原始/处理后 X/Y 以及可选基线、拟合曲线、分峰、残差与参数 | 只读 |
 | `get_current_spectrum` | 获取 Spectra/Maps 当前选中光谱 | 只读 |
 | `load_files` | 加载光谱、成像、DataFrame 或 `.spectra`/`.maps`/`.graphs` 工作区 | 写入 |
 | `load_dataframe` | 直接加载 CSV/TSV/Excel 到 Graphs | 写入 |
 | `select_spectra` | 按名称、索引、全选或空间 ROI (`region`) 选择光谱 | 写入 |
-| `select_map` | 选择当前成像、`map_type` 及对比成像 | 写入 |
+| `select_map` | 选择当前成像、`map_type`（支持 `'wafer'` 自动识别）及对比成像 | 写入 |
 | `select_dataframe` | 选择 Graphs 中的当前 DataFrame | 写入 |
 | `set_spectra_active` | 启用或排除参与批处理/拟合的光谱 | 写入 |
 | `extract_map_spectra` | 将选中/ROI 成像光谱提取到 Spectra 工作区 | 写入 |
@@ -161,9 +161,9 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `describe_graph_capabilities` | 发现全部 20 种图表类型、坐标轴要求、10 个样式预设、调色板及自定义 schema | 只读 |
 | `list_graphs` | 列出完整类型化 `MGraph` 配置 | 只读 |
 | `get_active_graph` | 获取当前活动图表配置 | 只读 |
-| `plot_graph` | 校验并创建原生图表（一元/矩阵样式的 `x`/`y` 可选；可选 `style_preset`） | 写入 |
-| `plot_graphs` | 批量创建图表，可选保存 `recipe_name` | 写入 |
-| `update_graph` | 对任意可变 `MGraph` 字段执行部分更新，并可选传入 `style_preset` | 写入 |
+| `plot_graph` | 校验并创建原生图表（一元/矩阵样式的 `x`/`y` 可选；可选 `style_preset`；省略 `wafer_size` 时自动识别直径） | 写入 |
+| `plot_graphs` | 批量创建图表（逐图自动识别 `wafer_size`），可选保存 `recipe_name` | 写入 |
+| `update_graph` | 对任意可变 `MGraph` 字段执行部分更新，并可选传入 `style_preset` 与 `wafer_size` | 写入 |
 | `duplicate_graph` | 复制已有图表 | 写入 |
 | `delete_graph` | 关闭指定或全部图表 | 破坏性写入 |
 | `undo_graph_action` | 撤销 Graphs 最近操作 | 写入 |

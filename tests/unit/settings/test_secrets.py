@@ -79,6 +79,33 @@ class TestUnifiedSecretStore:
         assert store2.get_api_key("api_key_Legacy") == "sk-legacy-raw-123"
 
 
+class TestCrossInstanceVisibility:
+    """Regression: a key saved via one store must be visible to other live stores."""
+
+    def test_key_saved_after_other_instance_read_is_visible(self, qapp):
+        chat_store = SecretStore()
+        settings_store = SecretStore()
+
+        # Chat panel reads first (key not configured yet)
+        assert chat_store.get_api_key("api_key_Custom") == ""
+
+        # Settings dialog saves the key afterwards
+        settings_store.set_api_key("api_key_Custom", "sk-custom-123")
+        assert chat_store.get_api_key("api_key_Custom") == "sk-custom-123"
+
+        # ... and deletion is visible too
+        settings_store.delete_api_key("api_key_Custom")
+        assert chat_store.get_api_key("api_key_Custom") == ""
+
+    def test_msettings_instances_share_ai_keys(self, qapp):
+        reader = MSettings()
+        writer = MSettings()
+        assert reader.get_ai_value("api_key_Custom", "", str) == ""
+        writer.set_ai_value("api_key_Custom", "sk-shared")
+        assert reader.get_ai_value("api_key_Custom", "", str) == "sk-shared"
+        writer.set_ai_value("api_key_Custom", "")
+
+
 class TestExportExcludesSecrets:
     def test_config_dict_never_contains_credentials(self, qapp):
         m_settings = MSettings()

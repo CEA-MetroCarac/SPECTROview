@@ -34,6 +34,7 @@ from spectroview.model.graphs.graph_control import (
 
 from spectroview.model.graphs.plot_registry import validate_plot_axes
 from spectroview.model.graphs.style_presets import BUILTIN_STYLE_PRESETS, get_style_preset
+from spectroview.model.spectra.heatmap import infer_wafer_diameter_from_dataframe
 
 # Spelled out rather than derived from spectroview.PLOT_STYLES: MCP builds each
 # tool's JSON Schema from these annotations, so the literal must be statically
@@ -59,7 +60,7 @@ class SinglePlotConfig(BaseModel):
     y: Optional[Union[str, List[str]]] = Field(default=None, description="Column name(s) for Y-axis (string or list of strings). Optional for 'histogram', 'kde', 'ecdf', and 'corr_matrix'.")
     plot_style: PlotStyle = Field(description="Visual style (20 supported types; call describe_graph_capabilities for details).")
     z: Optional[str] = Field(default=None, description="Grouping / colour (hue) column. For 'wafer', '2Dmap', and 'contour', the metric value.")
-    style_preset: Optional[StylePresetName] = Field(default=None, description="Optional built-in scientific style preset applied before explicit overrides.")
+    style_preset: Optional[StylePresetName] = Field(default=None, description="Optional built-in style preset. OMIT unless the user explicitly asks for a named preset/theme — setting it overrides SPECTROview's default color palette.")
     filters: Optional[List[str]] = Field(default=None, description="Optional list of pandas query strings to filter data (e.g. [\"Zone != 'Edge'\", \"Slot in [2, 6, 8, 10]\"]).")
     df_name: str = Field(default="", description="Optional target DataFrame name. If empty, uses the active one.")
     grid: Optional[bool] = Field(default=None, description="Show grid lines.")
@@ -73,12 +74,13 @@ class SinglePlotConfig(BaseModel):
     ymax: Optional[float] = Field(default=None, description="Y-axis upper limit.")
     zmin: Optional[float] = Field(default=None, description="Z-axis lower limit.")
     zmax: Optional[float] = Field(default=None, description="Z-axis upper limit.")
-    color_palette: Optional[str] = Field(default=None, description="Color palette name (e.g. 'jet', 'viridis').")
+    color_palette: Optional[str] = Field(default=None, description="Optional color palette/colormap override. OMIT unless the user explicitly requests a specific color palette or color scheme — leave unset so SPECTROview uses its default color palette for every plot style.")
     xlogscale: Optional[bool] = Field(default=None, description="Log scale on X axis.")
     ylogscale: Optional[bool] = Field(default=None, description="Log scale on Y axis.")
     scatter_size: Optional[int] = Field(default=None, description="Marker size for scatter/point.")
     hist_bins: Optional[int] = Field(default=None, description="Number of histogram bins.")
     trendline_order: Optional[int] = Field(default=None, description="Polynomial order for trendline.")
+    wafer_size: Optional[float] = Field(default=None, description="Wafer diameter in mm (100, 200, or 300) for 'wafer' plots. Omit to auto-detect from the spatial X/Y coordinates.")
     other_properties: Optional[GraphPatch] = Field(default=None, description="Typed advanced graph patch.")
 
 
@@ -107,8 +109,10 @@ SERVER_INSTRUCTIONS = (
     "- Do NOT add grid lines unless explicitly requested (grid default is false).\n"
     "- Leave optional fields (xlabel, ylabel, zlabel, xmin, xmax, ymin, ymax, zmin, zmax, color_palette, other_properties) "
     "unset unless the user explicitly requested them. Supply only fields the user asked for.\n"
+    "- NEVER set color_palette, style_preset, or call apply_graph_style unless the user explicitly asks for a specific color palette, color scheme, or style preset. Omit them so SPECTROview always uses its default color palettes across spectra, wafer/2D maps, and all other plot styles.\n"
     "- On update_graph, pass ONLY the properties the user asked to change; omitted properties keep their current value.\n"
     "- For wafer/2D maps: X MUST be the spatial X coordinate, Y MUST be spatial Y coordinate, and Z MUST be the physical metric/property.\n"
+    "- For wafer plots: omit wafer_size to automatically detect 100/200/300 mm from the spatial X/Y coordinates unless the user explicitly specifies a diameter.\n"
     "- Never invent column names. Always use the exact column names from the loaded DataFrame.\n"
     "- Keep conversational responses concise: summarize actions in a single factual sentence."
 )
@@ -675,6 +679,19 @@ def create_mcp_server(
             return f"Error evaluating query: {error}"
         return format_query_result(result)
 
+    def _active_map_type() -> Optional[str]:
+        getter = getattr(context, "get_active_map", None)
+        if not callable(getter):
+            return None
+        try:
+            info = getter()
+        except Exception:
+            return None
+        if isinstance(info, dict):
+            mtype = info.get("map_type")
+            return str(mtype) if mtype else None
+        return None
+
     def _prepare_single_plot(d: dict) -> tuple[Optional[dict], Optional[str]]:
         x = d.get("x")
         y = d.get("y")
@@ -721,7 +738,7 @@ def create_mcp_server(
             "grid", "plot_title", "xlabel", "ylabel", "zlabel",
             "xmin", "xmax", "ymin", "ymax", "zmin", "zmax",
             "color_palette", "xlogscale", "ylogscale",
-            "scatter_size", "hist_bins", "trendline_order",
+            "scatter_size", "hist_bins", "trendline_order", "wafer_size",
         )
         named = {k: d[k] for k in named_keys if k in d and d[k] is not None}
         merged_adv = _merge_properties(other_properties, **named)
@@ -748,6 +765,18 @@ def create_mcp_server(
             "filters": filters or [],
             "df_name": target_df_name,
         })
+
+        if plot_style == "wafer" and "wafer_size" not in config:
+            norm_filters = _normalize_filters(filters)
+            detected = infer_wafer_diameter_from_dataframe(
+                target_df,
+                x,
+                y_list[0] if y_list else None,
+                filters=norm_filters,
+                map_type=_active_map_type(),
+            )
+            if detected is not None:
+                config["wafer_size"] = detected
 
         try:
             config = normalize_graph_patch(config, dataframe=target_df)
@@ -860,8 +889,8 @@ def create_mcp_server(
             "unchanged. Use z — never x — when the user says 'group by', 'colour by', "
             "'split by', 'per', or 'for each' a categorical column."))] = None,
         style_preset: Annotated[Optional[StylePresetName], Field(description=(
-            "Optional built-in scientific style preset (e.g. 'publication', 'minimal', "
-            "'presentation', 'colorblind_safe', 'grayscale', 'high_contrast'). Applied before explicit overrides."
+            "Optional built-in style preset. OMIT unless the user explicitly asks for a named preset/theme "
+            "(e.g. 'publication', 'minimal', 'colorblind_safe', 'grayscale') — setting it overrides SPECTROview's default color palette."
         ))] = None,
         filters: Optional[List[str]] = None,
         df_name: str = "",
@@ -876,12 +905,13 @@ def create_mcp_server(
         ymax: Annotated[Optional[float], Field(description="Y-axis upper limit. Omit unless the user provides a numeric value.")] = None,
         zmin: Annotated[Optional[float], Field(description="Z-axis lower limit. Omit unless the user provides a numeric value.")] = None,
         zmax: Annotated[Optional[float], Field(description="Z-axis upper limit. Omit unless the user provides a numeric value.")] = None,
-        color_palette: Annotated[Optional[str], Field(description="Color palette name. Default 'jet'. Only set if the user requests a specific palette (e.g. 'viridis', 'plasma').")] = None,
+        color_palette: Annotated[Optional[str], Field(description="Optional color palette/colormap override. OMIT unless the user explicitly requests a specific palette or color scheme — leave unset so SPECTROview uses its default color palette automatically across wafer/2D maps, spectra, and all other plot styles.")] = None,
         xlogscale: Annotated[Optional[bool], Field(description="Log scale on the X axis. Default false.")] = None,
         ylogscale: Annotated[Optional[bool], Field(description="Log scale on the Y axis. Default false.")] = None,
         scatter_size: Annotated[Optional[int], Field(description="Marker size for scatter/point plots.")] = None,
         hist_bins: Annotated[Optional[int], Field(description="Number of histogram bins.")] = None,
         trendline_order: Annotated[Optional[int], Field(description="Polynomial order for trendline plots.")] = None,
+        wafer_size: Annotated[Optional[float], Field(description="Wafer diameter in mm (100, 200, or 300) for 'wafer' plots. Omit to auto-detect from the spatial X/Y coordinates.")] = None,
         other_properties: Annotated[Optional[GraphPatch], Field(description=(
             "Typed advanced graph patch. It exposes every mutable MGraph customization, including "
             "secondary axes, ticks/spines, font and figure settings, per-series legend_properties, "
@@ -915,7 +945,8 @@ def create_mcp_server(
             "xlabel": xlabel, "ylabel": ylabel, "zlabel": zlabel, "xmin": xmin, "xmax": xmax,
             "ymin": ymin, "ymax": ymax, "zmin": zmin, "zmax": zmax, "color_palette": color_palette,
             "xlogscale": xlogscale, "ylogscale": ylogscale, "scatter_size": scatter_size,
-            "hist_bins": hist_bins, "trendline_order": trendline_order, "other_properties": other_properties,
+            "hist_bins": hist_bins, "trendline_order": trendline_order, "wafer_size": wafer_size,
+            "other_properties": other_properties,
         }
         config, err = _prepare_single_plot(d)
         if err is not None:
@@ -971,13 +1002,14 @@ def create_mcp_server(
         ymax: Annotated[Optional[float], Field(description="Y-axis upper limit.")] = None,
         zmin: Annotated[Optional[float], Field(description="Z-axis lower limit.")] = None,
         zmax: Annotated[Optional[float], Field(description="Z-axis upper limit.")] = None,
-        color_palette: Annotated[Optional[str], Field(description="Color palette name, e.g. 'jet', 'viridis'.")] = None,
+        color_palette: Annotated[Optional[str], Field(description="Optional color palette/colormap override. OMIT unless the user explicitly asks to change the color palette or color scheme.")] = None,
         xlogscale: Annotated[Optional[bool], Field(description="Log scale on the X axis.")] = None,
         ylogscale: Annotated[Optional[bool], Field(description="Log scale on the Y axis.")] = None,
         scatter_size: Annotated[Optional[int], Field(description="Marker size for scatter/point plots.")] = None,
         hist_bins: Annotated[Optional[int], Field(description="Number of histogram bins.")] = None,
         trendline_order: Annotated[Optional[int], Field(description="Polynomial order for trendline plots.")] = None,
-        style_preset: Annotated[Optional[StylePresetName], Field(description="Optional built-in scientific style preset applied before explicit overrides.")] = None,
+        wafer_size: Annotated[Optional[float], Field(description="Wafer diameter in mm (100, 200, or 300) for 'wafer' plots. Omit to keep the current value (or auto-detect when switching to plot_style='wafer').")] = None,
+        style_preset: Annotated[Optional[StylePresetName], Field(description="Optional built-in style preset. OMIT unless the user explicitly asks to apply a named style preset or color scheme.")] = None,
         other_properties: Annotated[Optional[GraphPatch], Field(description=(
             "Typed partial graph patch exposing every mutable Graph workspace property. Use it for "
             "advanced or multi-property changes; omitted fields are preserved and explicit null clears "
@@ -1007,6 +1039,7 @@ def create_mcp_server(
             xmin=xmin, xmax=xmax, ymin=ymin, ymax=ymax, zmin=zmin, zmax=zmax,
             color_palette=color_palette, xlogscale=xlogscale, ylogscale=ylogscale,
             scatter_size=scatter_size, hist_bins=hist_bins, trendline_order=trendline_order,
+            wafer_size=wafer_size,
         )
         preset_fields = get_style_preset(style_preset) if style_preset else {}
         update_props = {**preset_fields, **merged_adv}
@@ -1040,15 +1073,40 @@ def create_mcp_server(
             targets = [(graph_number, graphs[graph_number])]
 
         normalized_by_target = []
+        active_mtype = _active_map_type() if update_props.get("plot_style") == "wafer" and "wafer_size" not in update_props else None
         for target_id, current in targets:
-            df_key = current.get("df_name", current.get("df", ""))
+            df_key = update_props.get("df_name", current.get("df_name", current.get("df", "")))
             target_df = context.get_dataframe(df_key)
             filter_error = _validate_filters(update_props.get("filters"), target_df)
             if filter_error is not None:
                 return f"{filter_error} This update was NOT applied; please fix the filter and retry."
+            target_patch = dict(update_props)
+            if (
+                target_patch.get("plot_style") == "wafer"
+                and "wafer_size" not in target_patch
+                and current.get("plot_style", current.get("style")) != "wafer"
+                and target_df is not None
+            ):
+                eff_x = target_patch.get("x") if "x" in target_patch else current.get("x")
+                eff_y = target_patch.get("y") if "y" in target_patch else current.get("y")
+                eff_y0 = eff_y[0] if isinstance(eff_y, list) and eff_y else eff_y
+                raw_filters = target_patch.get("filters") if "filters" in target_patch else current.get("filters")
+                try:
+                    eff_filters = _normalize_filters(raw_filters)
+                except GraphValidationError:
+                    eff_filters = None
+                detected = infer_wafer_diameter_from_dataframe(
+                    target_df,
+                    eff_x,
+                    eff_y0,
+                    filters=eff_filters,
+                    map_type=active_mtype,
+                )
+                if detected is not None:
+                    target_patch["wafer_size"] = detected
             try:
                 normalized_by_target.append(normalize_graph_patch(
-                    update_props,
+                    target_patch,
                     current=current,
                     dataframe=target_df,
                 ))
@@ -1057,6 +1115,21 @@ def create_mcp_server(
                     f"Error: update is invalid for graph {target_id} ({exc}). "
                     "No graphs were updated; please correct the properties and retry."
                 )
+
+        # If updating 'all' yielded distinct auto-detected wafer sizes per
+        # target, submit one UpdatePlot per target; otherwise keep one patch.
+        distinct_wafer_sizes = {p.get("wafer_size") for p in normalized_by_target}
+        if graph_key == "all" and len(targets) > 1 and len(distinct_wafer_sizes) > 1:
+            results = [
+                _submit_command(
+                    UpdatePlot(graph_id=str(tid), properties=patch),
+                    f"Update for graph {tid} successfully validated and queued for the Graphs workspace.",
+                )
+                for (tid, _), patch in zip(targets, normalized_by_target)
+            ]
+            return results[-1] if include_application_tools else (
+                f"Update for {len(targets)} graphs successfully validated and queued for the Graphs workspace."
+            )
 
         # One queued patch is sufficient when every target normalized to the
         # same values (the usual case).  Context-specific legend resets are

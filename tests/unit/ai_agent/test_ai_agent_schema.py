@@ -14,7 +14,11 @@ from mcp.client._memory import InMemoryTransport
 
 from spectroview import PLOT_STYLES
 from spectroview.ai_agent.agent.ports import RecordingContext
-from spectroview.ai_agent.mcp.server import VALID_PLOT_STYLES, create_mcp_server
+from spectroview.ai_agent.mcp.server import (
+    SERVER_INSTRUCTIONS,
+    VALID_PLOT_STYLES,
+    create_mcp_server,
+)
 from spectroview.ai_agent.utils.plot_utils import VALID_PLOT_STYLES as PLOT_UTILS_STYLES
 from spectroview.model.graphs.m_graph import MGraph
 
@@ -72,7 +76,7 @@ class TestPlotGraphSchema:
         props = schema["properties"]
         for name in ("grid", "plot_title", "xlabel", "ylabel", "zlabel",
                      "xmin", "xmax", "ymin", "ymax", "zmin", "zmax",
-                     "color_palette", "xlogscale", "ylogscale"):
+                     "color_palette", "xlogscale", "ylogscale", "wafer_size"):
             assert name in props, f"{name!r} should be a named top-level parameter"
         assert "description" in props["grid"]
 
@@ -98,7 +102,7 @@ class TestUpdateGraphSchema:
     def test_update_graph_has_same_named_parameters_as_plot_graph(self):
         schema = _list_tools()["update_graph"]
         props = schema["properties"]
-        for name in ("grid", "plot_title", "color_palette"):
+        for name in ("grid", "plot_title", "color_palette", "wafer_size"):
             assert name in props
 
     def test_update_graph_base_fields_are_all_optional(self):
@@ -131,4 +135,31 @@ class TestPlotGraphsSchema:
         assert "plots" in schema["properties"]
         assert schema["required"] == ["plots"]
         assert schema["properties"]["plots"]["type"] == "array"
+        # SinglePlotConfig must also expose top-level wafer_size
+        item_ref = schema["properties"]["plots"]["items"]["$ref"]
+        definition = schema
+        for part in item_ref.removeprefix("#/").split("/"):
+            definition = definition[part]
+        assert "wafer_size" in definition["properties"]
+
+
+class TestDefaultPaletteInstructions:
+    def test_server_instructions_forbid_unprompted_palette_or_preset(self):
+        assert "NEVER set color_palette, style_preset, or call apply_graph_style" in SERVER_INSTRUCTIONS
+        assert "default color palettes" in SERVER_INSTRUCTIONS.lower()
+
+    def test_plot_and_update_schemas_instruct_omitting_palette_and_preset(self):
+        tools = _list_tools()
+        for tool_name in ("plot_graph", "update_graph"):
+            props = tools[tool_name]["properties"]
+            assert "omit" in props["color_palette"]["description"].lower()
+            assert "omit" in props["style_preset"]["description"].lower()
+
+        batch_schema = tools["plot_graphs"]
+        item_ref = batch_schema["properties"]["plots"]["items"]["$ref"]
+        item_def = batch_schema
+        for part in item_ref.removeprefix("#/").split("/"):
+            item_def = item_def[part]
+        assert "omit" in item_def["properties"]["color_palette"]["description"].lower()
+        assert "omit" in item_def["properties"]["style_preset"]["description"].lower()
 

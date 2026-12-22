@@ -493,6 +493,11 @@ class GraphsMdiMixin:
         sub_window.show()
         sub_window.raise_()
         self.mdi_area.setActiveSubWindow(sub_window)
+        # Update the top-level window's remembered focus widget so a
+        # subsequent activateWindow() (e.g. when clicking a citation in the
+        # standalone AI Chat window while Main is inactive) does not restore
+        # focus to the previously focused subwindow and revert the selection.
+        sub_window.setFocus(Qt.FocusReason.OtherFocusReason)
         if hasattr(self, "cbb_graph_list") and self.cbb_graph_list is not None:
             idx = self.cbb_graph_list.findData(gid)
             if idx >= 0 and self.cbb_graph_list.currentIndex() != idx:

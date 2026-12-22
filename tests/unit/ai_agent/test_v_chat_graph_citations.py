@@ -223,3 +223,133 @@ class TestMainGraphCitationIntegration:
                 win.close()
                 win.deleteLater()
             qapp.processEvents()
+
+    def test_citation_click_updates_focus_and_survives_window_reactivation(
+        self, qapp, monkeypatch
+    ):
+        """Clicking a citation while Main is inactive must update Main's focus
+        widget to the cited subwindow so async window reactivation cannot revert
+        selection back to the previously focused graph."""
+        from PySide6.QtCore import QEvent, Qt
+        from PySide6.QtGui import QFocusEvent
+        from shiboken6 import isValid
+        import spectroview.main as main_mod
+
+        monkeypatch.setattr(main_mod.Main, "_prewarm_ai_chat", lambda self: None)
+        monkeypatch.setattr(VChatPanel, "_refresh_status", lambda self: None)
+
+        win = main_mod.Main()
+        try:
+            win.show()
+            qapp.processEvents()
+            df1 = pd.DataFrame({"X": [1.0, 2.0, 3.0], "Y": [10.0, 20.0, 30.0]})
+            df2 = pd.DataFrame({"A": [1.0, 2.0, 3.0], "B": [5.0, 15.0, 25.0]})
+            ws = win.v_graphs_workspace
+            ws.vm.dataframes["df1"] = df1
+            ws.vm.dataframes["df2"] = df2
+            ws.vm._emit_dataframes_list()
+            qapp.processEvents()
+
+            assert ws.create_plot_from_config(
+                "df1", {"df_name": "df1", "x": "X", "y": ["Y"], "plot_style": "line"}
+            )
+            assert ws.create_plot_from_config(
+                "df2", {"df_name": "df2", "x": "A", "y": ["B"], "plot_style": "scatter"}
+            )
+            g1, g2 = sorted(ws.graph_widgets.keys())
+            _, _, sub1 = ws.graph_widgets[g1]
+            gw2, _, sub2 = ws.graph_widgets[g2]
+
+            win.tabWidget.setCurrentWidget(ws)
+            qapp.processEvents()
+            ws.mdi_area.setActiveSubWindow(sub2)
+            gw2.canvas.setFocus()
+            qapp.processEvents()
+
+            # Simulate standalone AI Chat holding OS focus while Main is inactive.
+            win.open_ai_chat()
+            qapp.sendEvent(win, QEvent(QEvent.Type.WindowDeactivate))
+            qapp.processEvents()
+
+            # Capture Main's remembered focus widget right before activateWindow()
+            # (on Windows, activateWindow() delivers WindowActivate asynchronously).
+            orig_activate_window = win.activateWindow
+            captured_focus = {}
+
+            def _capture_then_activate():
+                captured_focus["widget"] = win.focusWidget()
+                orig_activate_window()
+
+            monkeypatch.setattr(win, "activateWindow", _capture_then_activate)
+
+            # First verify with Graphs tab already active and sub2's canvas focused.
+            win._chat_panel.graph_citation_clicked.emit(g1)
+            qapp.processEvents()
+
+            focus_after = captured_focus.get("widget")
+            assert focus_after is not None
+            assert focus_after is sub1 or sub1.isAncestorOf(focus_after)
+
+            # Replay the FocusIn Qt sends to the remembered focus widget on reactivation.
+            qapp.sendEvent(
+                focus_after,
+                QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.ActiveWindowFocusReason),
+            )
+            qapp.processEvents()
+
+            assert ws.mdi_area.activeSubWindow() is sub1
+            assert ws.cbb_graph_list.currentData() == g1
+            assert (
+                ws.mdi_area.subWindowList(ws.mdi_area.WindowOrder.StackingOrder)[-1]
+                is sub1
+            )
+
+            # Also verify switching from another tab (Maps) with sub1 originally focused.
+            win.tabWidget.setCurrentWidget(win.v_maps_workspace)
+            qapp.sendEvent(win, QEvent(QEvent.Type.WindowDeactivate))
+            qapp.processEvents()
+
+            captured_focus.clear()
+            win._chat_panel.graph_citation_clicked.emit(g2)
+            qapp.processEvents()
+
+            focus_after_tab = captured_focus.get("widget")
+            assert focus_after_tab is not None
+            assert focus_after_tab is sub2 or sub2.isAncestorOf(focus_after_tab)
+
+            qapp.sendEvent(
+                focus_after_tab,
+                QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.ActiveWindowFocusReason),
+            )
+            qapp.processEvents()
+
+            assert win.tabWidget.currentWidget() is ws
+            assert ws.mdi_area.activeSubWindow() is sub2
+            assert ws.cbb_graph_list.currentData() == g2
+            assert (
+                ws.mdi_area.subWindowList(ws.mdi_area.WindowOrder.StackingOrder)[-1]
+                is sub2
+            )
+
+            # Verify activate_graph explicitly transfers focus to sub1 even when
+            # Qt's offscreen QPA updates focusWidget() implicitly during
+            # setActiveSubWindow (Win32 does not while Main is inactive).
+            focus_calls = []
+            orig_set_focus = sub1.setFocus
+
+            def _record_set_focus(*args):
+                focus_calls.append(args)
+                return orig_set_focus(*args)
+
+            monkeypatch.setattr(sub1, "setFocus", _record_set_focus)
+            assert ws.activate_graph(g1) is True
+            assert len(focus_calls) >= 1
+        finally:
+            chat_win = getattr(win, "_chat_panel", None)
+            if chat_win is not None and isValid(chat_win):
+                chat_win.close()
+                chat_win.deleteLater()
+            if isValid(win):
+                win.close()
+                win.deleteLater()
+            qapp.processEvents()

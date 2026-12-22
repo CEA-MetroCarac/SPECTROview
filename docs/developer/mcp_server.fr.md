@@ -140,7 +140,7 @@ ou un code d'erreur stable et son message :
 | `normalize_spectrum` | Diviser par un `factor` explicite ou `mode="max"` | Écriture |
 | `configure_baseline` | Configurer (et soustraire) l'un des 7 modes (`Linear` s'ancre aux extrémités si `points` est omis) | Écriture destructive |
 | `subtract_baseline` | Soustraire une ligne de base déjà configurée | Écriture destructive |
-| `apply_x_correction` | Aligner un pic Si mesuré sur 520,7 cm⁻¹ (ou annuler) | Écriture |
+| `apply_x_correction` | Aligner un pic Si mesuré sur 520,7 cm⁻¹ (`apply_all=True` ou annuler) | Écriture |
 | `reset_preprocessing` | Réinitialiser `all`, `baseline`, `normalization` ou `x_correction` | Écriture destructive |
 | `detect_peaks` | Détecter pics candidats, SNR, baseline estimée et FWHM (fenêtre `xmin`/`xmax` optionnelle ; `scipy.signal` différé) | Lecture |
 | `list_fitting_models` | Lister les 8 modèles VBF, leurs paramètres, 7 baselines et options par défaut | Lecture |
@@ -171,11 +171,11 @@ Modes de ligne de base pris en charge : `arpls`, `airpls`, `asls`, `modpoly`,
 | `query_dataframe` | Requête/agrégation pandas validée | Lecture |
 | `get_statistics` | Statistiques descriptives sur des colonnes | Lecture |
 | `analyze_dataframe` | Statistiques, quantiles, `group_by`, corrélations Pearson/Spearman | Lecture |
-| `transform_dataframe` | Filtrer et/ou créer une colonne calculée | Écriture |
+| `transform_dataframe` | Filtrer et/ou créer une ou plusieurs colonnes calculées (`new_columns` ou expression unique) | Écriture |
 | `run_pca` | ACP via `MMVA` natif, envoi optionnel vers Graphs | Écriture |
 | `run_nmf` | NMF via `MMVA` natif, envoi optionnel vers Graphs | Écriture |
 | `compute_spectral_parameters` | 8 métriques de bande natives et ratio d'intensité | Écriture |
-| `get_map_heatmap` | Grille 2D interpolée (filtrée par `dataset_id`) et stats par zones/quadrants wafer | Lecture |
+| `get_map_heatmap` | Extrema spatiaux et stats par zones/quadrants (`include_grid=True` pour la grille 2D brute, filtrée par `dataset_id`) | Lecture |
 | `extract_map_profile` | Profil le long d'un segment sur la carte (`dataset_id` optionnel ; `RegularGridInterpolator` différé) | Écriture |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Lecture |
 

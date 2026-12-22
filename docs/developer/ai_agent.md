@@ -159,6 +159,17 @@ a synthetic `get_context(uri)` tool whose `uri` enum lists exactly the resources
 currently available — which also constrains grammar-guided local models to a
 real URI. Resources added by any server appear there with no client change.
 
+### **Token efficiency, prompt caching & telemetry**
+
+To keep multi-step desktop MCP workflows fast and economical across all providers:
+
+- **Schema compaction (`mcp/hub.py`)**: `_compact_schema()` collapses the duplicated `$defs/GraphPatch` reference into a compact typed object schema (the raw MCP server retains the full typed `GraphPatch`), merges nullable `anyOf` unions, drops redundant `title` / `default: null` keys and duplicate `plots` on `plot_graph`, prunes unused `$defs`, and trims redundant `Args:` blocks. `_minify_json_text()` minifies JSON tool and resource responses using `separators=(",", ": ")` (including hybrid `Details:` envelopes).
+- **Workspace-aware, turn-stable tool selection (`vm_chat.py`)**: `select_tools_for_turn()` scopes requests to the 28 Graphs/DataFrame tools only when DataFrames are loaded, zero Spectra/Maps datasets are loaded, and no spectral/map/fit/MVA/calculator keywords appear; `load_files` and other workspace-expanding calls upgrade the turn back to all 73 tools automatically. `list_mcp_tools()` always exposes the complete catalog.
+- **Prefix-cache-friendly system prompts**: `_build_system_prompt_parts()` keeps all static Markdown fragments first (`98.5%` byte-identical prefix across turns) and appends live workspace, DataFrame, graph, and language context at the end under `# Live SPECTROview Context`. `AnthropicWorker` attaches ephemeral `cache_control` breakpoints on the last tool schema and static system prefix block.
+- **Per-turn read-only cache & compaction**: Identical read-only tool calls within one user turn reuse cached outputs (with >600-char hits shortened to a pointer) and invalidate on any write tool. `MConversation._compact_tool_content()` parses hybrid `Details:` envelopes, strips bulky arrays/dicts, and defaults to `keep_recent_tool_turns=1` while keeping on-disk JSON logs lossless.
+- **Compact tool payloads & loop reduction**: `get_spectrum` (MCP default `max_points=250`) and `extract_map_profile` round arrays to 4 decimals, `get_map_heatmap` defaults to compact `spatial_extrema` without the 40×40 grid on MCP (`include_grid=False`), `create_graph` skips synchronous 150-DPI PNG preview renders by default (`render_preview_image=False`), `apply_x_correction` supports `apply_all=True`, `transform_dataframe` supports multi-column `new_columns={...}` with `evaluate_pandas_expression` fallback, and `safe_eval` enables pure scalar builtins (`len`, `round`, `int`, `min`, `max`, etc.) while keeping dangerous builtins blocked.
+- **Provider usage telemetry**: `LLMWorker`, `APIWorker` (with `stream_options={"include_usage": True}` fallback and `reasoning_content` separation), and `AnthropicWorker` emit normalized `usage_received` dicts (`input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `total_tokens`). `VMChat` accumulates per-turn totals in `last_turn_metrics`, emits `turn_usage_updated`, persists `usage` in disk history (excluded from LLM context), and displays a compact badge in `_AgentStepsSection`.
+
 ---
 
 ## **Module Structure**

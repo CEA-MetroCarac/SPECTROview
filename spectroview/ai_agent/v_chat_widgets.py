@@ -82,6 +82,30 @@ def format_duration(duration_ms: Optional[int]) -> str:
     return f"{mins}m {rem_s}s"
 
 
+def _fmt_tok(count: int) -> str:
+    n = max(0, int(count))
+    if n >= 1_000_000:
+        return f"{n / 1_000_000.0:.1f}M"
+    if n >= 1000:
+        return f"{n / 1000.0:.1f}k"
+    return str(n)
+
+
+def format_token_usage(usage: Optional[Dict[str, Any]]) -> str:
+    """Format normalized token-usage metrics as a concise summary badge."""
+    if not isinstance(usage, dict):
+        return ""
+    in_tok = int(usage.get("input_tokens") or 0)
+    out_tok = int(usage.get("output_tokens") or 0)
+    cached_tok = int(usage.get("cached_tokens") or 0)
+    if not (in_tok or out_tok):
+        return ""
+    text = tr("{input} in · {output} out", input=_fmt_tok(in_tok), output=_fmt_tok(out_tok))
+    if cached_tok > 0:
+        text += " · " + tr("{cached} cached", cached=_fmt_tok(cached_tok))
+    return text
+
+
 def _compact_value(value: Any, max_len: int = 28) -> str:
     """Render a single tool argument value concisely for the collapsed row."""
     if isinstance(value, bool):
@@ -917,6 +941,7 @@ class _AgentStepsSection(QFrame):
         self._tool_items: List[_ToolCallItem] = []
         self._narration_views: List[_MarkdownView] = []
         self._cancelled: bool = False
+        self._token_usage: Optional[Dict[str, Any]] = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -1047,6 +1072,13 @@ class _AgentStepsSection(QFrame):
                 item.set_cancelled()
         self._refresh_header()
 
+    def set_token_usage(self, usage: Optional[Dict[str, Any]]) -> None:
+        """Display aggregated token-usage telemetry in the steps header."""
+        self._token_usage = dict(usage) if isinstance(usage, dict) else None
+        if format_token_usage(self._token_usage):
+            self.show()
+        self._refresh_header()
+
     # ── Header summary & theme ───────────────────────────────────────
 
     def _tool_names_preview(self) -> str:
@@ -1115,6 +1147,9 @@ class _AgentStepsSection(QFrame):
         dur_str = format_duration(total_ms)
         if dur_str:
             parts.append(dur_str)
+        tok_str = format_token_usage(self._token_usage)
+        if tok_str:
+            parts.append(tok_str)
 
         summary = " · ".join(parts)
         if not self._expanded:

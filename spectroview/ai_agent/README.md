@@ -118,6 +118,13 @@ only valid directly after the assistant message carrying its `tool_calls`, so
 between them, and the Anthropic backend translates the pair into
 `tool_use`/`tool_result` blocks (`m_llm_client.anthropic_messages`).
 
+## Token Efficiency & Telemetry
+
+- **Compact MCP schemas (`mcp/hub.py`)**: `_compact_schema()` collapses duplicated `$defs/GraphPatch` refs (raw server schemas stay exhaustive), drops redundant `title`/`default: null`/duplicate `plots`, prunes unused `$defs`, and minifies JSON outputs with `separators=(",", ": ")`.
+- **Turn-stable tool selection (`vm_chat.py`)**: `select_tools_for_turn()` scopes pure DataFrame/Graph turns to 28 tools and upgrades to all 73 mid-turn on `load_files`/`select_map`/`set_active_workspace`.
+- **Static-prefix prompt caching**: `_build_system_prompt_parts()` separates the static Markdown prefix (`98.5%`) from `# Live SPECTROview Context`, and `AnthropicWorker` sets ephemeral `cache_control` breakpoints.
+- **Usage telemetry & read cache**: All three workers emit normalized `usage_received` dicts accumulated in `VMChat.last_turn_metrics` and rendered in `_AgentStepsSection`. `_turn_readonly_cache` deduplicates repeated read-only calls inside one user turn, and `safe_eval` / `apply_x_correction(apply_all=True)` / `transform_dataframe(new_columns={...})` prevent avoidable retry loops.
+
 ---
 
 ## MCP servers

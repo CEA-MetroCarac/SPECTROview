@@ -118,6 +118,13 @@ Le prompt système transporte toujours les noms des DataFrames, leurs dimensions
 
 Aucune API LLM ne gérant nativement les ressources MCP, le hub expose leur lecture via un outil synthétique `get_context(uri)` dont l'énumération `uri` liste exactement les ressources disponibles — contraignant du même coup les modèles locaux guidés par grammaire à une URI valide.
 
+### **Efficacité en jetons, mise en cache du prompt et télémétrie**
+
+- **Compaction des schémas (`mcp/hub.py`)** : `_compact_schema()` remplace la référence dupliquée `$defs/GraphPatch` par un objet compact (le serveur MCP brut conserve le `GraphPatch` complet), simplifie les unions `anyOf` nullables, retire `title` / `default: null` et le paramètre `plots` redondant sur `plot_graph`, élague les `$defs` inutilisés et minifie les retours JSON (`separators=(",", ": ")`).
+- **Sélection d'outils par espace de travail (`vm_chat.py`)** : `select_tools_for_turn()` limite aux 28 outils Graphs/DataFrame uniquement lorsque des DataFrames sont chargés sans spectres/cartes ni mots-clés spectraux, avec mise à niveau automatique vers les 73 outils dès qu'un outil élargissant l'espace (`load_files`, `select_map`, etc.) est appelé.
+- **Cache de préfixe et télémétrie** : `_build_system_prompt_parts()` place tout le contenu statique en tête (`98,5 %` du prompt) et le contexte dynamique à la fin sous `# Live SPECTROview Context`. `AnthropicWorker` ajoute des points de cache éphémères (`cache_control`). Les trois workers émettent `usage_received` (`input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `total_tokens`), affichés dans `_AgentStepsSection` via `turn_usage_updated`.
+- **Cache lecture seule par tour et réduction de boucles** : `_turn_readonly_cache` évite de réexécuter des lectures identiques dans un même tour ; `MConversation._compact_tool_content()` gère les enveloppes hybrides `Details:` avec `keep_recent_tool_turns=1` ; `apply_x_correction(apply_all=True)`, `transform_dataframe(new_columns={...})` et les builtins sûrs de `safe_eval` éliminent les itérations inutiles.
+
 ---
 
 ## **Structure du module**

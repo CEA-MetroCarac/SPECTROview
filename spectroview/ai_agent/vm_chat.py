@@ -217,6 +217,7 @@ class VMChat(QObject):
     assistant_step_finalized = Signal(str, bool)  # full_text, has_tool_calls
     tool_call_started = Signal(str, str, object)  # call_id, name, arguments_dict
     tool_call_finished = Signal(str, str, object, str, bool, int)  # call_id, name, arguments_dict, result_text, is_error, duration_ms
+    turn_usage_updated = Signal(dict)  # aggregated usage metrics for the active turn
 
     #: Hard stop on the tool-calling loop, so a model that keeps requesting
     #: tools instead of answering cannot spin forever.
@@ -225,6 +226,52 @@ class VMChat(QObject):
     #: allowing multi-step discover → inspect → fit → analyze → plot → export workflows.
     #: Configurable between 50 and 1000 via Settings → AI Settings.
     MAX_APP_AGENT_TURNS = MSettings.DEFAULT_AI_MAX_AGENT_TURNS
+
+    #: Tools exposed on DataFrame/Graphs-only turns (zero spectra/maps loaded
+    #: and no spectral/map/fit/MVA/calculator keywords in the request).
+    _DATAFRAME_GRAPH_TOOLS = frozenset({
+        "analyze_dataframe", "apply_graph_style", "apply_plot_recipe",
+        "compose_multipanel_figure", "delete_graph", "describe_graph_capabilities",
+        "duplicate_graph", "export_graph", "get_active_graph",
+        "get_active_workspace", "get_application_state", "get_context",
+        "list_graph_styles_and_recipes", "list_graphs", "load_dataframe",
+        "load_files", "plot_graph", "plot_graphs", "query_dataframe",
+        "redo_graph_action", "save_graph_style_template", "save_plot_recipe",
+        "select_dataframe", "set_active_workspace", "show_graph",
+        "transform_dataframe", "undo_graph_action", "update_graph",
+    })
+
+    #: Tool calls that expand the active workspace and upgrade the current
+    #: turn's tool catalog to the full set.
+    _WORKSPACE_EXPANDING_TOOLS = frozenset({
+        "load_files", "select_map", "set_active_workspace", "convert_renishaw_map",
+    })
+
+    #: Pure read-only tools whose identical results can be reused within one
+    #: user turn (cleared on start of turn and after any non-read-only tool call).
+    _READ_ONLY_TOOLS = frozenset({
+        "get_application_state", "get_active_workspace", "list_datasets",
+        "list_spectra", "get_dataset_info", "get_spectrum",
+        "get_current_spectrum", "get_active_map", "get_current_selection",
+        "detect_peaks", "list_fitting_models", "list_fit_model_templates",
+        "get_fit_configuration", "get_fit_status", "get_fit_results",
+        "query_dataframe", "get_statistics", "analyze_dataframe",
+        "get_map_heatmap", "spectroscopy_calculator", "list_graphs",
+        "get_active_graph", "describe_graph_capabilities",
+        "list_graph_styles_and_recipes", "get_context",
+    })
+
+    #: Keywords that keep the full tool catalog even when only DataFrames are loaded.
+    _SPECTRAL_TOOL_KEYWORDS_RE = re.compile(
+        r"\b(?:"
+        r"spectra|spectrum|spectral|map|maps|hypermap|wafer|wafers|raman|pl|photoluminescence|"
+        r"fit|fitting|fitted|peak|peaks|baseline|arpls|airpls|asls|modpoly|lorentz|gauss|voigt|fano|"
+        r"mva|pca|nmf|kmeans|cosmic|spike|calibrat|shift|normalize|normalise|smooth|crop|subtract|"
+        r"calculator|wavenumber|wavelength|energy|ev|bandgap|strain|doping|trpl|decay|renishaw|"
+        r"enrich|extract|heatmap|profile|template|export_spectral|export_results|send_results"
+        r")\b",
+        re.IGNORECASE,
+    )
 
     # Ollama model-name substrings that trigger small-model mode when the
     # parameter-count check (via `ollama show`) is unavailable/inconclusive.
@@ -267,6 +314,9 @@ class VMChat(QObject):
         self._pending_response: str = ""
         self._loop_count: int = 0
         self._cancelled: bool = False
+        self._active_turn_tools: Optional[List[Dict[str, Any]]] = None
+        self._turn_readonly_cache: Dict[tuple[str, str], str] = {}
+        self._turn_metrics: Dict[str, int] = self._empty_turn_metrics()
 
         self._settings = MSettings()
         self._history_folder = self._settings.get_history_folder()
@@ -303,6 +353,31 @@ class VMChat(QObject):
         """Tool schemas offered to the model, across every connected server."""
         return self._hub.list_tools()
 
+    @staticmethod
+    def _empty_turn_metrics() -> Dict[str, int]:
+        return {
+            "llm_requests": 0,
+            "tool_calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0,
+        }
+
+    @property
+    def last_turn_metrics(self) -> Dict[str, int]:
+        """Return a copy of token/request metrics accumulated for the latest turn."""
+        return dict(self._turn_metrics)
+
+    def _accumulate_turn_usage(self, step_usage: Optional[Dict[str, int]]) -> None:
+        self._turn_metrics["llm_requests"] += 1
+        if step_usage:
+            for key in ("input_tokens", "output_tokens", "cached_tokens", "reasoning_tokens", "total_tokens"):
+                self._turn_metrics[key] += int(step_usage.get(key) or 0)
+        if self._turn_metrics["total_tokens"] > 0:
+            self.turn_usage_updated.emit(dict(self._turn_metrics))
+
     @property
     def application_api(self) -> Optional[Any]:
         """The attached :class:`SpectroviewApplicationAPI`, or ``None``."""
@@ -334,6 +409,55 @@ class VMChat(QObject):
     def list_mcp_tools(self) -> List[Dict[str, Any]]:
         """Return every tool schema discovered by the MCP hub."""
         return self._hub.list_tools()
+
+    def _has_loaded_dataframes(self) -> bool:
+        api = self._application_api
+        if api is not None:
+            try:
+                if api.list_dataframes():
+                    return True
+            except Exception:  # noqa: BLE001
+                pass
+        return bool(self._dfs)
+
+    def _has_loaded_spectral_data(self) -> bool:
+        api = self._application_api
+        if api is None:
+            return False
+        try:
+            counts = (api.get_application_state() or {}).get("counts", {})
+            return bool(counts.get("spectra_datasets", 0) or counts.get("map_datasets", 0))
+        except Exception:  # noqa: BLE001
+            return False
+
+    def select_tools_for_turn(self, user_text: str) -> List[Dict[str, Any]]:
+        """Select the turn-stable MCP tool subset for *user_text*.
+
+        Scopes down to the compact Graphs/DataFrame tool set ONLY when
+        DataFrames are loaded, zero Spectra/Maps datasets are loaded, and
+        neither the current request nor recent user turns mention spectral,
+        map, fitting, MVA, or calculator keywords. All other turns expose the
+        full MCP catalog so tool accuracy is never compromised.
+        """
+        all_tools = self._mcp_tools_cache
+        if not self._has_loaded_dataframes() or self._has_loaded_spectral_data():
+            return all_tools
+
+        combined_parts = [user_text or ""]
+        recent_users = [
+            m.get("content", "")
+            for m in self._conversation.messages[-8:]
+            if m.get("role") == "user"
+        ]
+        combined_parts.extend(recent_users)
+        if self._SPECTRAL_TOOL_KEYWORDS_RE.search(" ".join(combined_parts)):
+            return all_tools
+
+        scoped = [
+            t for t in all_tools
+            if t.get("function", {}).get("name") in self._DATAFRAME_GRAPH_TOOLS
+        ]
+        return scoped if scoped else all_tools
 
     def list_mcp_resources(self):
         """Return every resource discovered by the MCP hub."""
@@ -561,6 +685,9 @@ class VMChat(QObject):
         self._pending_response = ""
         self._loop_count = 0
         self._cancelled = False
+        self._active_turn_tools = self.select_tools_for_turn(user_text)
+        self._turn_readonly_cache.clear()
+        self._turn_metrics = self._empty_turn_metrics()
 
         # Build the full message list for this request
         messages = self._build_messages()
@@ -573,7 +700,7 @@ class VMChat(QObject):
             on_chunk = self._on_chunk,
             on_done  = self._on_done,
             on_error = self._on_error,
-            tools    = self._mcp_tools_cache,
+            tools    = self._active_turn_tools,
             parent   = self,
             request_options = self._build_request_options(),
             on_thinking_chunk = self._on_thinking_chunk,
@@ -681,6 +808,22 @@ class VMChat(QObject):
             elif role == "assistant":
                 group = _ensure_assistant(i, ts)
                 group["index"] = i
+                msg_usage = msg.get("usage")
+                if isinstance(msg_usage, dict):
+                    agg = group.setdefault(
+                        "usage",
+                        {
+                            "input_tokens": 0,
+                            "output_tokens": 0,
+                            "cached_tokens": 0,
+                            "reasoning_tokens": 0,
+                            "total_tokens": 0,
+                            "llm_requests": 0,
+                        },
+                    )
+                    agg["llm_requests"] += 1
+                    for uk in ("input_tokens", "output_tokens", "cached_tokens", "reasoning_tokens", "total_tokens"):
+                        agg[uk] += int(msg_usage.get(uk) or 0)
                 tool_calls = msg.get("tool_calls") or []
                 if tool_calls:
                     if content.strip():
@@ -843,19 +986,17 @@ class VMChat(QObject):
         return messages
 
     def _build_system_prompt(self) -> str:
-        """Assemble the system prompt from modular Markdown files + dynamic DataFrame/graph context.
+        """Assemble the full system prompt with static prefix first for KV/prompt caching."""
+        static_prefix, dynamic_context = self._build_system_prompt_parts()
+        return static_prefix + dynamic_context
 
-        The static portions (identity, tool guidance, rules, knowledge) are
-        loaded from the ``ai_agent/`` subdirectories by :class:`PromptManager`.
-        Only the dynamic sections — DataFrame schemas and open-graph summaries —
-        are computed here at request time and substituted into the placeholders.
+    def _build_system_prompt_parts(self) -> tuple[str, str]:
+        """Return ``(static_prefix, dynamic_context)`` for prefix-cache-friendly prompts.
 
-        To change AI behaviour, edit the Markdown files in::
-
-            spectroview/ai_agent/prompts/
-            spectroview/ai_agent/rules/
-            spectroview/ai_agent/knowledge/
-            spectroview/ai_agent/examples/
+        The ``static_prefix`` contains only Markdown prompt/rule/knowledge/example
+        fragments (byte-identical across tool steps and workspace updates). All
+        mutable workspace, DataFrame, graph, and language context is appended in
+        ``dynamic_context`` at the very end under ``# Live SPECTROview Context``.
         """
         # ── 1. Build dynamic context from live workspaces, DataFrames, graphs ─
         api = self._application_api
@@ -909,7 +1050,7 @@ class VMChat(QObject):
         else:
             dataframes_section = "No DataFrames are currently loaded."
         active_df_info = (
-            f"\nThe currently active DataFrame in the UI is: {active_df_name!r}.\n"
+            f"\nActive DataFrame: {active_df_name!r}.\n"
             if active_df_name else ""
         )
 
@@ -933,27 +1074,43 @@ class VMChat(QObject):
 
         # ── 2. Assemble static prompt from Markdown files ────────────
         if self._is_small_model:
-            static_prompt = self._prompt_mgr.build_prompt(
+            static_prefix = self._prompt_mgr.build_prompt(
                 prompts=["system_small"],
                 rules=["general"],
                 examples=["examples_small"],
             )
         else:
-            static_prompt = self._prompt_mgr.build_prompt(
+            static_prefix = self._prompt_mgr.build_prompt(
                 prompts=["system", "chat", "plotting"],
                 rules=["general", "plotting", "spectroview"],
                 knowledge=["features"],
                 examples=["plotting_examples"],
             )
 
-        # ── 3. Inject dynamic context into the static prompt ──────────────
-        prompt = (
-            static_prompt
-            .replace("{workspaces_section}", workspaces_section)
-            .replace("{dataframes_section}", dataframes_section)
-            .replace("{active_df_info}", active_df_info)
-            .replace("{graphs_info}", graphs_info)
-        )
+        # Legacy custom template placeholder support if present.
+        if any(
+            marker in static_prefix
+            for marker in ("{workspaces_section}", "{dataframes_section}", "{active_df_info}", "{graphs_info}")
+        ):
+            static_prefix = (
+                static_prefix
+                .replace("{workspaces_section}", workspaces_section)
+                .replace("{dataframes_section}", dataframes_section)
+                .replace("{active_df_info}", active_df_info)
+                .replace("{graphs_info}", graphs_info)
+            )
+            dynamic_context = ""
+        else:
+            dynamic_context = (
+                "\n\n# Live SPECTROview Context\n\n"
+                "## Workspaces (Spectra, Maps, Graphs)\n\n"
+                f"{workspaces_section}\n\n"
+                "## Graphs Workspace DataFrames\n\n"
+                f"{dataframes_section}\n"
+                f"{active_df_info}\n"
+                f"{graphs_info}"
+            )
+
         _LANG_RESPONSE_HINTS = {
             "fr": "French (français)",
             "zh": "Simplified Chinese (简体中文)",
@@ -963,12 +1120,12 @@ class VMChat(QObject):
         active_lang = get_language()
         if active_lang in _LANG_RESPONSE_HINTS:
             lang_label = _LANG_RESPONSE_HINTS[active_lang]
-            prompt += (
-                f"\n\nRespond to the user in {lang_label}. Keep scientific "
+            dynamic_context += (
+                f"\nRespond to the user in {lang_label}. Keep scientific "
                 "symbols, units, DataFrame column names, plot style identifiers, "
                 "and tool arguments unchanged."
             )
-        return prompt
+        return static_prefix, dynamic_context
 
     @staticmethod
     def _format_workspaces_section(api: Any) -> str:
@@ -1162,7 +1319,28 @@ class VMChat(QObject):
                 f"Please retry this tool call with a single, well-formed JSON object."
             )
         else:
-            text = self._hub.call_tool(name, arguments)
+            cache_key: Optional[tuple[str, str]] = None
+            if name in self._READ_ONLY_TOOLS:
+                try:
+                    cache_key = (name, json.dumps(arguments, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+                except (TypeError, ValueError):
+                    cache_key = None
+            if cache_key is not None and cache_key in self._turn_readonly_cache:
+                cached = self._turn_readonly_cache[cache_key]
+                if len(cached) > 600:
+                    text = (
+                        f"[Duplicate read-only call in this turn: identical result already returned "
+                        f"above for '{name}' ({len(cached)} chars). Reuse the earlier output.]"
+                    )
+                else:
+                    text = cached
+            else:
+                text = self._hub.call_tool(name, arguments)
+                if cache_key is not None:
+                    if not self._is_tool_result_error(text):
+                        self._turn_readonly_cache[cache_key] = text
+                else:
+                    self._turn_readonly_cache.clear()
 
         return tool_call.get("id"), name, text
 
@@ -1184,17 +1362,23 @@ class VMChat(QObject):
         return False
 
     def _on_done(self, full_text: str, tool_calls: list) -> None:
+        pop_usage = getattr(self._client, "pop_last_usage", None)
+        step_usage = pop_usage() if callable(pop_usage) else None
+        self._accumulate_turn_usage(step_usage)
+
         # Record assistant turn in history
         if full_text or tool_calls:
             self._conversation.add_message(
-                "assistant", 
-                full_text or "", 
-                tool_calls=tool_calls if tool_calls else None
+                "assistant",
+                full_text or "",
+                tool_calls=tool_calls if tool_calls else None,
+                usage=step_usage,
             )
             self._save_history_to_file()
 
         if tool_calls:
             self._loop_count += 1
+            self._turn_metrics["tool_calls"] += len(tool_calls)
             max_turns = self.effective_max_agent_turns
             if self._loop_count > max_turns:
                 self.assistant_step_finalized.emit(full_text or "", False)
@@ -1230,6 +1414,9 @@ class VMChat(QObject):
                     duration_ms = int(round((time.monotonic() - t0) * 1000))
                     is_error = self._is_tool_result_error(res_text)
 
+                    if name_out in self._WORKSPACE_EXPANDING_TOOLS and not is_error:
+                        self._active_turn_tools = self._mcp_tools_cache
+
                     self._conversation.add_message(
                         "tool",
                         res_text,
@@ -1263,7 +1450,11 @@ class VMChat(QObject):
                     on_chunk=self._on_chunk,
                     on_done=self._on_done,
                     on_error=self._on_error,
-                    tools=self._mcp_tools_cache,
+                    tools=(
+                        self._active_turn_tools
+                        if self._active_turn_tools is not None
+                        else self._mcp_tools_cache
+                    ),
                     parent=self,
                     request_options=self._build_request_options(),
                     on_thinking_chunk=self._on_thinking_chunk,

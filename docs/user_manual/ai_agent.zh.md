@@ -109,7 +109,9 @@ pip install SpeechRecognition pyaudio
 #### **自主多步执行与小模型优化** { #autonomous-execution-small-model-optimization }
 
 - **多步科研智能体循环**：连接实时桌面应用时，单次请求最多可执行 **20 轮连续工具调用**，后续步骤立即可见前序创建的数据集、拟合结果与图表。
-- **智能上下文管理**：系统自动注入实时工作区状态（当前工作区、活动图谱与 `map_type`、已加载光谱/图谱的 X 范围与空间边界、拟合数量，以及 DataFrame 列模式与图表 ID）。长流程中较早的大体积数组/行数据会在发送给 LLM 前自动压缩，而磁盘保存的 JSON 对话日志保持无损。
+- **智能上下文管理**：实时工作区上下文被追加在便于前缀缓存的静态提示词末尾；紧凑 MCP 工具 Schema、按工作区动态筛选工具、单轮只读缓存以及旧工具结果自动压缩显著降低 Token 消耗，磁盘 JSON 对话日志仍保持无损。
+- **Token 用量显示**：当服务商返回用量指标（OpenAI、DeepSeek、Gemini、Mistral、Anthropic、Ollama 及兼容端点）时，智能体步骤标题栏会显示紧凑的 Token 徽章（输入、输出与缓存）。
+- **批量校准与多列派生**：多晶圆 X 轴校准（`apply_x_correction` 的 `apply_all=True`）和多列计算（`transform_dataframe` 的 `new_columns`）显著减少调用轮次，图表创建速度也更快。
 - **科研严谨性**：当用户未指明材料时，智能体会先检查光谱与候选峰位，清晰区分观察事实与科学假设，并提出针对性的确认问题，而非盲目拟合。
 - **小模型自动优化**：对于参数量低于约 10B 的本地 Ollama 模型（如 `qwen2.5-coder:7b`、`gemma3:4b`），SPECTROview 会自动切换至精简提示词层级并优化上下文预算。
 

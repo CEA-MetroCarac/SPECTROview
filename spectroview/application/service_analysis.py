@@ -44,6 +44,9 @@ class ApplicationAnalysisMixin:
                 sub = df
 
             num_cols = [str(c) for c in sub.select_dtypes(include=[np.number]).columns]
+            def _r4(val: Any) -> Any:
+                return round(float(val), 4) if val is not None and pd.notna(val) and math.isfinite(float(val)) else None
+
             stats: Dict[str, Any] = {}
             for col in num_cols:
                 s = pd.to_numeric(sub[col], errors="coerce").dropna()
@@ -51,13 +54,13 @@ class ApplicationAnalysisMixin:
                     continue
                 stats[col] = {
                     "count": int(len(s)),
-                    "mean": float(s.mean()),
-                    "std": float(s.std()) if len(s) > 1 else 0.0,
-                    "min": float(s.min()),
-                    "q25": float(s.quantile(0.25)),
-                    "median": float(s.median()),
-                    "q75": float(s.quantile(0.75)),
-                    "max": float(s.max()),
+                    "mean": _r4(s.mean()),
+                    "std": _r4(s.std()) if len(s) > 1 else 0.0,
+                    "min": _r4(s.min()),
+                    "q25": _r4(s.quantile(0.25)),
+                    "median": _r4(s.median()),
+                    "q75": _r4(s.quantile(0.75)),
+                    "max": _r4(s.max()),
                 }
 
             result: Dict[str, Any] = {
@@ -84,8 +87,8 @@ class ApplicationAnalysisMixin:
                         grouped[gkey] = {
                             c: {
                                 "count": int(counts.loc[gval, c]),
-                                "mean": float(means.loc[gval, c]) if pd.notna(means.loc[gval, c]) else None,
-                                "std": float(stds.loc[gval, c]) if pd.notna(stds.loc[gval, c]) else None,
+                                "mean": _r4(means.loc[gval, c]),
+                                "std": _r4(stds.loc[gval, c]),
                             }
                             for c in target_cols
                         }
@@ -107,17 +110,21 @@ class ApplicationAnalysisMixin:
                             pairs.append({
                                 "col_a": num_cols[i],
                                 "col_b": num_cols[j],
-                                "r": float(val),
+                                "r": round(float(val), 4),
                             })
                 pairs.sort(key=lambda p: abs(p["r"]), reverse=True)
-                result["correlations"] = {
+                corr_payload: Dict[str, Any] = {
                     "method": method,
-                    "matrix": {
-                        c1: {c2: (float(corr.loc[c1, c2]) if pd.notna(corr.loc[c1, c2]) else None) for c2 in num_cols}
-                        for c1 in num_cols
-                    },
                     "top_pairs": pairs[: max(1, int(top_n_correlations))],
                 }
+                if len(num_cols) <= 8:
+                    corr_payload["matrix"] = {
+                        c1: {c2: _r4(corr.loc[c1, c2]) for c2 in num_cols}
+                        for c1 in num_cols
+                    }
+                else:
+                    corr_payload["matrix_omitted_columns"] = len(num_cols)
+                result["correlations"] = corr_payload
 
             return _json_value(result)
 
@@ -130,8 +137,11 @@ class ApplicationAnalysisMixin:
         new_column_name: Optional[str] = None,
         new_column_expression: Optional[str] = None,
         output_df_name: Optional[str] = None,
+        new_columns: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         def mutate():
+            from spectroview.ai_agent.utils.safe_eval import evaluate_pandas_expression
+
             key = df_name or self._graphs_vm.selected_df_name or ""
             df = self._graphs_vm.get_dataframe(key)
             if df is None:
@@ -155,19 +165,46 @@ class ApplicationAnalysisMixin:
                         "EMPTY_RESULT",
                         "The supplied filters matched 0 rows.",
                     )
+
+            pending_cols: List[tuple[str, str]] = []
             if new_column_name:
                 if not new_column_expression:
                     raise ApplicationAPIError(
                         "INVALID_EXPRESSION",
                         "new_column_expression is required when new_column_name is set.",
                     )
-                try:
-                    out[str(new_column_name)] = out.eval(str(new_column_expression))
-                except Exception as exc:
+                pending_cols.append((str(new_column_name), str(new_column_expression)))
+            if new_columns:
+                if not isinstance(new_columns, dict):
                     raise ApplicationAPIError(
                         "INVALID_EXPRESSION",
-                        f"Failed to compute column {new_column_name!r}: {exc}",
-                    ) from exc
+                        "new_columns must be a mapping of {column_name: expression}.",
+                    )
+                for col_name, col_expr in new_columns.items():
+                    if not str(col_name).strip() or not isinstance(col_expr, str) or not col_expr.strip():
+                        raise ApplicationAPIError(
+                            "INVALID_EXPRESSION",
+                            f"Invalid entry in new_columns: {col_name!r} -> {col_expr!r}.",
+                        )
+                    pending_cols.append((str(col_name), col_expr.strip()))
+
+            for col_name, col_expr in pending_cols:
+                try:
+                    out[col_name] = out.eval(col_expr)
+                except Exception as eval_exc:
+                    val, err = evaluate_pandas_expression(out, col_expr)
+                    if err is not None:
+                        raise ApplicationAPIError(
+                            "INVALID_EXPRESSION",
+                            f"Failed to compute column {col_name!r}: {eval_exc} (fallback: {err})",
+                        ) from eval_exc
+                    try:
+                        out[col_name] = val
+                    except Exception as assign_exc:
+                        raise ApplicationAPIError(
+                            "INVALID_EXPRESSION",
+                            f"Failed to assign column {col_name!r}: {assign_exc}",
+                        ) from assign_exc
 
             target_name = str(output_df_name or key).strip()
             out = out.reset_index(drop=True)
@@ -177,6 +214,7 @@ class ApplicationAnalysisMixin:
                 "df_name": target_name,
                 "row_count": len(out),
                 "columns": [str(c) for c in out.columns],
+                **({"added_columns": [c for c, _ in pending_cols]} if pending_cols else {}),
             }
 
         return self._call(mutate)
@@ -440,6 +478,7 @@ class ApplicationAnalysisMixin:
         grid_size: int = 40,
         method: str = "linear",
         map_type: Optional[str] = None,
+        include_grid: bool = True,
     ) -> Dict[str, Any]:
         def read():
             from spectroview.application.service import _json_value
@@ -499,7 +538,16 @@ class ApplicationAnalysisMixin:
             z = sub[column].to_numpy(dtype=float)
 
             gsize = max(5, min(int(grid_size), 200))
-            gx, gy, gz = build_heatmap_grid(x, y, z, map_type=mtype, method=method, grid_size=gsize)
+            min_idx = int(np.argmin(z))
+            max_idx = int(np.argmax(z))
+            spatial_extrema = {
+                "min": round(float(z[min_idx]), 4),
+                "max": round(float(z[max_idx]), 4),
+                "mean": round(float(np.mean(z)), 4),
+                "std": round(float(np.std(z)), 4),
+                "min_xy": [round(float(x[min_idx]), 4), round(float(y[min_idx]), 4)],
+                "max_xy": [round(float(x[max_idx]), 4), round(float(y[max_idx]), 4)],
+            }
 
             # Zone & quadrant stats (prefer native Zone/Quadrant columns when populated)
             zone_stats: Dict[str, Dict[str, Any]] = {}
@@ -508,10 +556,10 @@ class ApplicationAnalysisMixin:
                     vals = grp[column].to_numpy(dtype=float)
                     zone_stats[str(zname)] = {
                         "count": int(len(vals)),
-                        "mean": float(np.mean(vals)),
-                        "std": float(np.std(vals)),
-                        "min": float(np.min(vals)),
-                        "max": float(np.max(vals)),
+                        "mean": round(float(np.mean(vals)), 4),
+                        "std": round(float(np.std(vals)), 4),
+                        "min": round(float(np.min(vals)), 4),
+                        "max": round(float(np.max(vals)), 4),
                     }
             else:
                 r = np.hypot(x, y)
@@ -526,10 +574,10 @@ class ApplicationAnalysisMixin:
                             vals = z[mask]
                             zone_stats[zname] = {
                                 "count": int(np.sum(mask)),
-                                "mean": float(np.mean(vals)),
-                                "std": float(np.std(vals)),
-                                "min": float(np.min(vals)),
-                                "max": float(np.max(vals)),
+                                "mean": round(float(np.mean(vals)), 4),
+                                "std": round(float(np.std(vals)), 4),
+                                "min": round(float(np.min(vals)), 4),
+                                "max": round(float(np.max(vals)), 4),
                             }
 
             quadrant_stats: Dict[str, Dict[str, Any]] = {}
@@ -538,10 +586,10 @@ class ApplicationAnalysisMixin:
                     vals = grp[column].to_numpy(dtype=float)
                     quadrant_stats[str(qname)] = {
                         "count": int(len(vals)),
-                        "mean": float(np.mean(vals)),
-                        "std": float(np.std(vals)),
-                        "min": float(np.min(vals)),
-                        "max": float(np.max(vals)),
+                        "mean": round(float(np.mean(vals)), 4),
+                        "std": round(float(np.std(vals)), 4),
+                        "min": round(float(np.min(vals)), 4),
+                        "max": round(float(np.max(vals)), 4),
                     }
             else:
                 for qname, mask in (
@@ -554,33 +602,39 @@ class ApplicationAnalysisMixin:
                         vals = z[mask]
                         quadrant_stats[qname] = {
                             "count": int(np.sum(mask)),
-                            "mean": float(np.mean(vals)),
-                            "std": float(np.std(vals)),
-                            "min": float(np.min(vals)),
-                            "max": float(np.max(vals)),
+                            "mean": round(float(np.mean(vals)), 4),
+                            "std": round(float(np.std(vals)), 4),
+                            "min": round(float(np.min(vals)), 4),
+                            "max": round(float(np.max(vals)), 4),
                         }
 
-            return _json_value({
+            payload: Dict[str, Any] = {
                 "map_name": name,
                 "map_type": mtype,
                 "column": column,
                 "point_count": int(len(sub)),
                 "grid_size": gsize,
-                "x_range": [float(np.min(x)), float(np.max(x))],
-                "y_range": [float(np.min(y)), float(np.max(y))],
+                "x_range": [round(float(np.min(x)), 4), round(float(np.max(x)), 4)],
+                "y_range": [round(float(np.min(y)), 4), round(float(np.max(y)), 4)],
                 "z_summary": {
-                    "min": float(np.min(z)),
-                    "mean": float(np.mean(z)),
-                    "median": float(np.median(z)),
-                    "std": float(np.std(z)),
-                    "max": float(np.max(z)),
+                    "min": round(float(np.min(z)), 4),
+                    "mean": round(float(np.mean(z)), 4),
+                    "median": round(float(np.median(z)), 4),
+                    "std": round(float(np.std(z)), 4),
+                    "max": round(float(np.max(z)), 4),
                 },
+                "spatial_extrema": spatial_extrema,
                 "zone_stats": zone_stats,
                 "quadrant_stats": quadrant_stats,
-                "grid_x": gx[0, :].tolist() if gx.ndim == 2 else gx.tolist(),
-                "grid_y": gy[:, 0].tolist() if gy.ndim == 2 else gy.tolist(),
-                "grid_z": gz.tolist(),
-            })
+            }
+            if include_grid:
+                gx, gy, gz = build_heatmap_grid(x, y, z, map_type=mtype, method=method, grid_size=gsize)
+                payload["grid_x"] = np.round(gx[0, :] if gx.ndim == 2 else gx, 4).tolist()
+                payload["grid_y"] = np.round(gy[:, 0] if gy.ndim == 2 else gy, 4).tolist()
+                payload["grid_z"] = np.round(gz, 4).tolist()
+            else:
+                payload["grid_omitted"] = True
+            return _json_value(payload)
 
         return self._call(read)
 
@@ -652,12 +706,12 @@ class ApplicationAnalysisMixin:
             return _json_value({
                 "map_name": name,
                 "column": column,
-                "start_xy": [float(start_xy[0]), float(start_xy[1])],
-                "end_xy": [float(end_xy[0]), float(end_xy[1])],
-                "distance": dist.tolist(),
-                "x": px.tolist(),
-                "y": py.tolist(),
-                "values": vals.tolist(),
+                "start_xy": [round(float(start_xy[0]), 4), round(float(start_xy[1]), 4)],
+                "end_xy": [round(float(end_xy[0]), 4), round(float(end_xy[1]), 4)],
+                "distance": np.round(dist, 4).tolist(),
+                "x": np.round(px, 4).tolist(),
+                "y": np.round(py, 4).tolist(),
+                "values": np.round(vals, 4).tolist(),
                 "sent_to_graphs_as": send_to_graphs_as,
             })
 

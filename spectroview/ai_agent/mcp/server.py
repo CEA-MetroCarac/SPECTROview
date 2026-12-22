@@ -248,6 +248,30 @@ def create_mcp_server(
                 })
             return f"Error: {exc}"
         if include_application_tools and outcome is not None:
+            def _slim_graph_outcome(data: Any) -> Any:
+                if not isinstance(data, dict):
+                    return data
+                slim: dict[str, Any] = {}
+                for k, v in data.items():
+                    if k == "display_markdown":
+                        continue
+                    if k == "configuration" and isinstance(v, dict):
+                        keep = (
+                            "df_name", "plot_style", "x", "y", "z", "y2", "y3", "x2",
+                            "filters", "plot_title", "xlabel", "ylabel", "zlabel",
+                            "xmin", "xmax", "ymin", "ymax", "zmin", "zmax",
+                            "grid", "color_palette", "style_preset",
+                            "xlogscale", "ylogscale", "hist_bins", "scatter_size",
+                            "trendline_order",
+                        )
+                        slim[k] = {
+                            ck: cv for ck, cv in v.items()
+                            if ck in keep and cv not in (None, "", [], {})
+                        }
+                    else:
+                        slim[k] = v
+                return slim
+
             if isinstance(outcome, dict) and outcome.get("image_path"):
                 gid = outcome.get("graph_id")
                 img_path = outcome.get("image_path")
@@ -260,9 +284,9 @@ def create_mcp_server(
                     f"![{title}]({url_path})\n\n"
                     f"[Open in SPECTROview](plume-spectroview://graph/{gid})"
                 )
-                outcome["citation"] = citation
-                outcome["display_markdown"] = msg
-                return f"{msg}\n\nDetails: " + json.dumps({"ok": True, "result": outcome}, default=str)
+                details = _slim_graph_outcome(outcome)
+                details["citation"] = citation
+                return f"{msg}\n\nDetails: " + json.dumps({"ok": True, "result": details}, default=str)
             elif isinstance(outcome, dict) and outcome.get("graph_id") is not None:
                 gid = outcome.get("graph_id")
                 citation = f"[Graph #{gid}](spectroview://graph/{gid})"
@@ -270,10 +294,10 @@ def create_mcp_server(
                     f"Graph #{gid} successfully created in SPECTROview (cite as {citation}).\n\n"
                     f"[Open in SPECTROview](plume-spectroview://graph/{gid})"
                 )
-                outcome["citation"] = citation
-                outcome["display_markdown"] = msg
-                return f"{msg}\n\nDetails: " + json.dumps({"ok": True, "result": outcome}, default=str)
-            return json.dumps({"ok": True, "result": outcome}, default=str)
+                details = _slim_graph_outcome(outcome)
+                details["citation"] = citation
+                return f"{msg}\n\nDetails: " + json.dumps({"ok": True, "result": details}, default=str)
+            return json.dumps({"ok": True, "result": _slim_graph_outcome(outcome)}, default=str)
         return queued_message
 
     # -------------------------------------------------------------------------
@@ -400,7 +424,7 @@ def create_mcp_server(
                 Field(description="Zero-based row index or exact spectrum name; defaults to row 0."),
             ] = None,
             processed: bool = True,
-            max_points: Annotated[int, Field(ge=2, le=10000)] = 1000,
+            max_points: Annotated[int, Field(ge=2, le=10000)] = 250,
             include_fit: bool = True,
         ) -> dict:
             """Return X/Y values for one spectrum, downsampled to a safe size.
@@ -423,7 +447,7 @@ def create_mcp_server(
         @mcp.tool(annotations=READ_ONLY)
         def get_current_spectrum(
             processed: bool = True,
-            max_points: Annotated[int, Field(ge=2, le=10000)] = 1000,
+            max_points: Annotated[int, Field(ge=2, le=10000)] = 250,
         ) -> dict:
             """Return the selected spectrum in the active Spectra/Maps workspace."""
             return _application_result("get_current_spectrum", processed, max_points)

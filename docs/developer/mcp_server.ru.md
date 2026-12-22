@@ -138,7 +138,7 @@ SPECTROview должен оставаться запущенным. Отключ
 | `normalize_spectrum` | Деление на `factor` или `mode="max"` | Запись |
 | `configure_baseline` | Настроить любой из 7 режимов бейзлайна (`Linear` автоматически привязывается к краям без `points`) | Разрушающая запись |
 | `subtract_baseline` | Вычесть настроенный бейзлайн | Разрушающая запись |
-| `apply_x_correction` | Выровнять пик Si по 520,7 см⁻¹ (или отменить) | Запись |
+| `apply_x_correction` | Выровнять пик Si по 520,7 см⁻¹ (`apply_all=True` или отмена) | Запись |
 | `reset_preprocessing` | Сброс `all`, `baseline`, `normalization` или `x_correction` | Разрушающая запись |
 | `detect_peaks` | Поиск пиков, SNR, оценка бейзлайна и FWHM (окно `xmin`/`xmax`; ленивый `scipy.signal`) | Чтение |
 | `list_fitting_models` | Все 8 моделей VBF, имена параметров, 7 режимов бейзлайна и значения по умолчанию | Чтение |
@@ -169,11 +169,11 @@ SPECTROview должен оставаться запущенным. Отключ
 | `query_dataframe` | Валидированный pandas-запрос / агрегация | Чтение |
 | `get_statistics` | Описательная статистика для столбцов | Чтение |
 | `analyze_dataframe` | Статистика, квантили, `group_by`, корреляции Пирсона/Спирмена | Чтение |
-| `transform_dataframe` | Фильтрация строк и/или вычисляемый столбец | Запись |
+| `transform_dataframe` | Фильтрация строк и/или вычисление одного или нескольких столбцов (`new_columns` или одиночное выражение) | Запись |
 | `run_pca` | PCA через нативный `MMVA`, опционально в Graphs | Запись |
 | `run_nmf` | NMF через нативный `MMVA`, опционально в Graphs | Запись |
 | `compute_spectral_parameters` | 8 нативных параметров полос и отношение интенсивностей | Запись |
-| `get_map_heatmap` | Интерполированная 2D-сетка (с фильтром по `dataset_id`) и статистика зон/квадрантов | Чтение |
+| `get_map_heatmap` | Пространственные экстремумы и статистика зон/квадрантов (`include_grid=True` для исходной 2D-сетки, фильтр по `dataset_id`) | Чтение |
 | `extract_map_profile` | Профиль вдоль отрезка (опционально `dataset_id`; `RegularGridInterpolator`) | Запись |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Чтение |
 

@@ -19,6 +19,31 @@ import numpy as np
 import pandas as pd
 
 
+_SAFE_BUILTINS = {
+    "abs": abs,
+    "all": all,
+    "any": any,
+    "bool": bool,
+    "dict": dict,
+    "enumerate": enumerate,
+    "float": float,
+    "int": int,
+    "len": len,
+    "list": list,
+    "max": max,
+    "min": min,
+    "pow": pow,
+    "range": range,
+    "round": round,
+    "set": set,
+    "sorted": sorted,
+    "str": str,
+    "sum": sum,
+    "tuple": tuple,
+    "zip": zip,
+}
+
+
 def evaluate_pandas_expression(df: pd.DataFrame, expr: str) -> Tuple[Optional[Any], Optional[str]]:
     """Evaluate *expr* against *df*, trying the safest option first.
 
@@ -47,10 +72,11 @@ def evaluate_pandas_expression(df: pd.DataFrame, expr: str) -> Tuple[Optional[An
     except Exception:
         pass  # fall back to eval() below — .query() can't express everything
 
-    safe_locals = {"df": df, "pd": pd, "np": np}
+    safe_locals = {**_SAFE_BUILTINS, "df": df, "pd": pd, "np": np}
+    reserved = {"df", "pd", "np"}
     for col in df.columns:
         col_str = str(col)
-        if col_str.isidentifier() and col_str not in safe_locals:
+        if col_str.isidentifier() and col_str not in reserved:
             safe_locals[col_str] = df[col]
 
     try:

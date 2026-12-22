@@ -9,35 +9,56 @@ _BULKY_TOOL_FIELDS = frozenset({
     "rows", "rows_preview", "x", "y", "y_baseline", "y_bestfit",
     "residuals", "y_peaks", "grid_x", "grid_y", "grid_z",
     "values", "distance", "scores", "loadings",
+    "spectrum_names", "selected_preview", "values_preview",
+    "scores_preview", "weights_preview", "labels_preview",
+    "peaks", "spectra", "batch",
+})
+
+_BULKY_TOOL_DICTS = frozenset({
+    "customization_properties", "style_presets", "matrix", "groups", "configuration",
 })
 
 
 def _strip_bulky_fields(obj: Any) -> Any:
-    """Recursively replace large list/array payloads with concise placeholders."""
+    """Recursively replace large list/array and dict payloads with concise placeholders."""
     if isinstance(obj, dict):
-        return {
-            k: (
-                f"[omitted from older turn: {len(v)} items]"
-                if k in _BULKY_TOOL_FIELDS and isinstance(v, list)
-                else _strip_bulky_fields(v)
-            )
-            for k, v in obj.items()
-        }
+        out: Dict[str, Any] = {}
+        for k, v in obj.items():
+            if k in _BULKY_TOOL_FIELDS and isinstance(v, list):
+                out[k] = f"[omitted from older turn: {len(v)} items]"
+            elif k in _BULKY_TOOL_DICTS and isinstance(v, dict) and len(v) > 6:
+                out[k] = f"[omitted from older turn: {len(v)} keys]"
+            else:
+                out[k] = _strip_bulky_fields(v)
+        return out
     if isinstance(obj, list):
         return [_strip_bulky_fields(item) for item in obj]
     return obj
 
 
-def _compact_tool_content(content: str, max_chars: int = 1800) -> str:
+def _compact_tool_content(content: str, max_chars: int = 1600) -> str:
     """Compact an older tool response for LLM context without touching disk logs."""
     if len(content) <= max_chars:
         return content
+
+    marker = "\n\nDetails: "
+    head = ""
+    json_candidate = content
+    if marker in content and not content.lstrip().startswith("{"):
+        head, json_candidate = content.split(marker, 1)
+
     try:
-        parsed = json.loads(content)
+        parsed = json.loads(json_candidate)
     except (TypeError, ValueError):
         parsed = None
+
     if isinstance(parsed, dict):
-        compacted = json.dumps(_strip_bulky_fields(parsed), ensure_ascii=False, separators=(",", ":"))
+        compacted_json = json.dumps(
+            _strip_bulky_fields(parsed),
+            ensure_ascii=False,
+            separators=(",", ": "),
+        )
+        compacted = (head + marker + compacted_json) if head else compacted_json
         if len(compacted) <= max_chars:
             return compacted
         return compacted[:max_chars] + "\n... [truncated older tool output; re-call tool if needed]"
@@ -74,6 +95,7 @@ class MConversation:
         tool_name: Optional[str] = None,
         duration_ms: Optional[int] = None,
         is_error: Optional[bool] = None,
+        usage: Optional[Dict[str, int]] = None,
     ) -> None:
         """Add a new message to the conversation."""
         msg = {
@@ -93,6 +115,8 @@ class MConversation:
             msg["duration_ms"] = duration_ms
         if is_error is not None:
             msg["is_error"] = is_error
+        if usage is not None:
+            msg["usage"] = dict(usage)
             
         self.messages.append(msg)
         self.modified_at = datetime.now().isoformat()
@@ -223,7 +247,7 @@ class MConversation:
     def to_llm_messages(
         self,
         max_context_messages: Optional[int] = None,
-        keep_recent_tool_turns: int = 2,
+        keep_recent_tool_turns: int = 1,
     ) -> List[Dict[str, str]]:
         """Convert to [{"role": ..., "content": ...}] format for the LLM API, including reply context.
 

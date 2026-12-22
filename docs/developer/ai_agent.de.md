@@ -144,6 +144,13 @@ selten ausschlaggebend; daher liegen sie hinter MCP-**Ressourcen**
 Keine LLM-API kennt nativ das Konzept einer Ressource, weshalb der Hub das Auslesen als
 synthetisches Tool `get_context(uri)` bereitstellt, dessen `uri`-Enum genau die aktuell verfügbaren Ressourcen auflistet — was zudem grammatikgesteuerte lokale Modelle auf eine reale URI einschränkt. Ressourcen, die von einem beliebigen Server hinzugefügt werden, erscheinen dort ohne Client-Änderung.
 
+### **Token-Effizienz, Prompt-Caching & Telemetrie** { #token-efficiency-prompt-caching-telemetry }
+
+- **Schema-Kompaktierung (`mcp/hub.py`)**: `_compact_schema()` ersetzt die duplizierte `$defs/GraphPatch`-Referenz durch ein kompaktes Objektschema (der rohe MCP-Server behält das vollständige `GraphPatch`), kollabiert optionale `anyOf`-Unions, entfernt `title` / `default: null` sowie das redundante `plots`-Feld in `plot_graph`, bereinigt ungenutzte `$defs` und minimiert JSON-Ausgaben (`separators=(",", ": ")`).
+- **Workspace-bewusste Tool-Auswahl (`vm_chat.py`)**: `select_tools_for_turn()` begrenzt reine DataFrame-/Graph-Anfragen auf 28 Tools und wechselt bei `load_files`/`select_map` automatisch auf alle 73 Tools.
+- **Präfix-Cache & Telemetrie**: `_build_system_prompt_parts()` trennt den statischen Präfix (`98,5 %`) vom dynamischen Anhang unter `# Live SPECTROview Context`; `AnthropicWorker` setzt ephemere `cache_control`-Breakpoints. Alle drei Worker senden normalisierte `usage_received`-Metriken (`input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `total_tokens`), die in `_AgentStepsSection` angezeigt werden.
+- **Lese-Cache & Schleifenreduktion**: `_turn_readonly_cache` dedupliziert identische Leseaufrufe je Zug; `MConversation._compact_tool_content()` komprimiert hybride `Details:`-Antworten (`keep_recent_tool_turns=1`); `apply_x_correction(apply_all=True)`, `transform_dataframe(new_columns={...})` und sichere Builtins in `safe_eval` reduzieren unnötige Iterationen.
+
 ---
 
 ## **Modulstruktur** { #module-structure }

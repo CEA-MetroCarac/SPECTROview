@@ -128,6 +128,13 @@ SPECTROview 还提供了一套完整的外部桌面端 MCP 配置文件。它复
 
 由于目前没有任何 LLM API 原生支持 MCP 资源概念，hub 将读取资源暴露为一个合成工具 `get_context(uri)`，其 `uri` 枚举精确列出当前可用的所有资源——这也同时将受语法约束引导的本地模型限定在真实有效的 URI 范围内。任何服务器新增的资源都会自动出现在这里，无需修改客户端代码。
 
+### **Token 优化、提示词缓存与用量遥测** { #token-efficiency-prompt-caching-telemetry }
+
+- **Schema 压缩（`mcp/hub.py`）**：`_compact_schema()` 将重复的 `$defs/GraphPatch` 引用替换为紧凑对象 Schema（原始 MCP 服务器仍保留完整 `GraphPatch`），折叠可空 `anyOf` 联合类型，移除 `title` / `default: null` 及 `plot_graph` 中重复的 `plots` 字段，清理未使用的 `$defs`，并使用 `separators=(",", ": ")` 压缩 JSON 工具返回。
+- **按工作区动态裁剪工具（`vm_chat.py`）**：`select_tools_for_turn()` 仅在已加载 DataFrame、无光谱/图谱且无光谱关键词时收敛至 28 个 Graphs/DataFrame 工具；调用 `load_files`/`select_map` 等扩展工具后自动恢复全部 73 个工具。
+- **前缀缓存与遥测**：`_build_system_prompt_parts()` 将静态内容置于开头（占 `98.5%`），动态上下文追加在 `# Live SPECTROview Context` 下；`AnthropicWorker` 为工具定义和静态前缀附加临时 `cache_control` 断点。三个 Worker 均发出标准化 `usage_received`（`input_tokens`、`output_tokens`、`cached_tokens`、`reasoning_tokens`、`total_tokens`），并在 `_AgentStepsSection` 中展示。
+- **单轮只读缓存与循环精简**：`_turn_readonly_cache` 避免同一轮内重复执行相同的只读工具；`MConversation._compact_tool_content()` 支持压缩混合 `Details:` 包络（默认 `keep_recent_tool_turns=1`）；`apply_x_correction(apply_all=True)`、`transform_dataframe(new_columns={...})` 及 `safe_eval` 安全内置函数显著减少无效重试。
+
 ---
 
 ## **模块结构** { #module-structure }

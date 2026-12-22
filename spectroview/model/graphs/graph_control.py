@@ -222,11 +222,8 @@ _FIELD_DESCRIPTIONS = {
 }
 
 
-def _human_description(name: str) -> str:
-    return _FIELD_DESCRIPTIONS.get(
-        name,
-        "Graph customization property: " + name.replace("_", " ") + ".",
-    )
+def _human_description(name: str) -> Optional[str]:
+    return _FIELD_DESCRIPTIONS.get(name)
 
 
 def _optional(annotation):
@@ -247,10 +244,9 @@ def _build_graph_patch_model():
         if model_field.name == "graph_id":
             continue
         annotation = _TYPE_OVERRIDES.get(model_field.name, model_field.type)
-        definitions[model_field.name] = (
-            _optional(annotation),
-            Field(default=None, description=_human_description(model_field.name)),
-        )
+        desc = _human_description(model_field.name)
+        field_spec = Field(default=None, description=desc) if desc is not None else Field(default=None)
+        definitions[model_field.name] = (_optional(annotation), field_spec)
     return create_model(
         "GraphPatch",
         __config__=ConfigDict(

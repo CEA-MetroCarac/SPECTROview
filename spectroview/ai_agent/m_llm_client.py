@@ -268,6 +268,7 @@ class LLMWorker(QThread):
     chunk_received  = Signal(str)
     thinking_chunk_received = Signal(str)
     response_ready  = Signal(str, list)
+    usage_received  = Signal(dict)
     error_occurred  = Signal(str)
 
     def __init__(
@@ -323,9 +324,11 @@ class LLMWorker(QThread):
             )
 
             tool_calls = []
+            last_chunk: Any = None
             for chunk in stream:
                 if self._is_cancelled:
                     break
+                last_chunk = chunk
 
                 message = chunk.get("message", {})
 
@@ -342,6 +345,18 @@ class LLMWorker(QThread):
                 if fragment:
                     self._full_response += fragment
                     self.chunk_received.emit(fragment)
+
+            if last_chunk is not None:
+                in_tok = int(last_chunk.get("prompt_eval_count") or 0) if isinstance(last_chunk, dict) else int(getattr(last_chunk, "prompt_eval_count", 0) or 0)
+                out_tok = int(last_chunk.get("eval_count") or 0) if isinstance(last_chunk, dict) else int(getattr(last_chunk, "eval_count", 0) or 0)
+                if in_tok or out_tok:
+                    self.usage_received.emit({
+                        "input_tokens": in_tok,
+                        "output_tokens": out_tok,
+                        "cached_tokens": 0,
+                        "reasoning_tokens": 0,
+                        "total_tokens": in_tok + out_tok,
+                    })
 
             self.response_ready.emit(self._full_response, tool_calls)
 
@@ -370,7 +385,9 @@ class APIWorker(QThread):
     """
 
     chunk_received  = Signal(str)
+    thinking_chunk_received = Signal(str)
     response_ready  = Signal(str, list)
+    usage_received  = Signal(dict)
     error_occurred  = Signal(str)
 
     def __init__(
@@ -429,23 +446,67 @@ class APIWorker(QThread):
             if self._max_tokens:
                 kwargs["max_tokens"] = self._max_tokens
 
-            stream = client.chat.completions.create(
-                model=self._model,
-                messages=self._messages,  # type: ignore[arg-type]
-                stream=True,
-                **kwargs
-            )
-            
+            try:
+                stream = client.chat.completions.create(
+                    model=self._model,
+                    messages=self._messages,  # type: ignore[arg-type]
+                    stream=True,
+                    stream_options={"include_usage": True},
+                    **kwargs,
+                )
+            except Exception as opt_exc:
+                # Some strict OpenAI-compatible custom endpoints reject stream_options.
+                status = getattr(opt_exc, "status_code", None)
+                exc_name = type(opt_exc).__name__
+                if isinstance(opt_exc, TypeError) or status == 400 or "BadRequest" in exc_name or "stream_options" in str(opt_exc).lower():
+                    stream = client.chat.completions.create(
+                        model=self._model,
+                        messages=self._messages,  # type: ignore[arg-type]
+                        stream=True,
+                        **kwargs,
+                    )
+                else:
+                    raise
+
             tool_calls_dict: Dict[int, Dict[str, Any]] = {}
+            final_usage: Optional[Dict[str, int]] = None
             for chunk in stream:
                 if self._is_cancelled:
                     break
+                usage_obj = getattr(chunk, "usage", None)
+                if usage_obj is not None:
+                    in_tok = int(getattr(usage_obj, "prompt_tokens", 0) or 0)
+                    out_tok = int(getattr(usage_obj, "completion_tokens", 0) or 0)
+                    tot_tok = int(getattr(usage_obj, "total_tokens", 0) or (in_tok + out_tok))
+                    prompt_details = getattr(usage_obj, "prompt_tokens_details", None)
+                    comp_details = getattr(usage_obj, "completion_tokens_details", None)
+                    cached_tok = int(
+                        getattr(prompt_details, "cached_tokens", None)
+                        or getattr(usage_obj, "prompt_cache_hit_tokens", None)
+                        or 0
+                    )
+                    reasoning_tok = int(
+                        getattr(comp_details, "reasoning_tokens", None) or 0
+                    )
+                    if in_tok or out_tok or tot_tok:
+                        final_usage = {
+                            "input_tokens": in_tok,
+                            "output_tokens": out_tok,
+                            "cached_tokens": cached_tok,
+                            "reasoning_tokens": reasoning_tok,
+                            "total_tokens": tot_tok,
+                        }
+
                 choices = getattr(chunk, "choices", None)
                 if not choices:
                     continue
                 delta = getattr(choices[0], "delta", None)
                 if delta is None:
                     continue
+
+                reasoning_fragment = getattr(delta, "reasoning_content", None) or ""
+                if reasoning_fragment:
+                    self.thinking_chunk_received.emit(reasoning_fragment)
 
                 raw_tcs = getattr(delta, "tool_calls", None)
                 if raw_tcs:
@@ -493,6 +554,9 @@ class APIWorker(QThread):
                 for _, tc in sorted(tool_calls_dict.items())
             ]
 
+            if final_usage is not None:
+                self.usage_received.emit(final_usage)
+
             self.response_ready.emit(self._full_response, tool_calls)
 
         except Exception as exc:               # noqa: BLE001
@@ -511,8 +575,21 @@ class APIWorker(QThread):
 # OpenAI shapes straight through makes the API reject the request, so both are
 # translated here — as pure functions, so the mapping is testable without a key.
 
-def anthropic_tools(tools: Optional[List[Dict[str, Any]]]) -> Optional[List[Dict[str, Any]]]:
-    """Convert OpenAI-style tool schemas to Anthropic's ``input_schema`` form."""
+_ANTHROPIC_DYNAMIC_MARKER = "\n\n# Live SPECTROview Context"
+
+
+def anthropic_tools(
+    tools: Optional[List[Dict[str, Any]]],
+    *,
+    cache_control: bool = False,
+) -> Optional[List[Dict[str, Any]]]:
+    """Convert OpenAI-style tool schemas to Anthropic's ``input_schema`` form.
+
+    When *cache_control* is ``True``, attaches an ephemeral prompt-caching
+    breakpoint on the final tool definition so the entire tool catalog can be
+    reused across multi-step agent turns. Defaults to ``False`` to preserve
+    exact ``{"name", "description", "input_schema"}`` shapes for callers/tests.
+    """
     if not tools:
         return None
     converted: List[Dict[str, Any]] = []
@@ -523,7 +600,47 @@ def anthropic_tools(tools: Optional[List[Dict[str, Any]]]) -> Optional[List[Dict
             "description": fn.get("description", "") or "",
             "input_schema": fn.get("parameters") or {"type": "object", "properties": {}},
         })
+    if cache_control and converted:
+        last = dict(converted[-1])
+        last["cache_control"] = {"type": "ephemeral"}
+        converted[-1] = last
     return converted
+
+
+def anthropic_system_blocks(
+    system_prompt: str,
+    *,
+    cache_control: bool = False,
+    min_cache_chars: int = 2048,
+) -> Any:
+    """Build Anthropic ``system`` blocks with optional static-prefix caching."""
+    if not system_prompt:
+        return system_prompt
+    if not cache_control:
+        return system_prompt
+    if _ANTHROPIC_DYNAMIC_MARKER in system_prompt:
+        static_prefix, tail = system_prompt.split(_ANTHROPIC_DYNAMIC_MARKER, 1)
+        if len(static_prefix) >= min_cache_chars:
+            return [
+                {
+                    "type": "text",
+                    "text": static_prefix,
+                    "cache_control": {"type": "ephemeral"},
+                },
+                {
+                    "type": "text",
+                    "text": _ANTHROPIC_DYNAMIC_MARKER.lstrip("\n") + tail,
+                },
+            ]
+    if len(system_prompt) >= min_cache_chars:
+        return [
+            {
+                "type": "text",
+                "text": system_prompt,
+                "cache_control": {"type": "ephemeral"},
+            }
+        ]
+    return system_prompt
 
 
 def _tool_use_input(raw_arguments: Any) -> Dict[str, Any]:
@@ -609,7 +726,9 @@ class AnthropicWorker(QThread):
     """
 
     chunk_received  = Signal(str)
+    thinking_chunk_received = Signal(str)
     response_ready  = Signal(str, list)
+    usage_received  = Signal(dict)
     error_occurred  = Signal(str)
 
     def __init__(
@@ -674,8 +793,8 @@ class AnthropicWorker(QThread):
                 "messages": messages,
             }
             if system_prompt:
-                kwargs["system"] = system_prompt
-            tools = anthropic_tools(self._tools)
+                kwargs["system"] = anthropic_system_blocks(system_prompt, cache_control=True)
+            tools = anthropic_tools(self._tools, cache_control=True)
             if tools:
                 kwargs["tools"] = tools
 
@@ -686,6 +805,22 @@ class AnthropicWorker(QThread):
                     self._full_response += text
                     self.chunk_received.emit(text)
                 final = stream.get_final_message()
+
+            usage_obj = getattr(final, "usage", None)
+            if usage_obj is not None:
+                raw_in = int(getattr(usage_obj, "input_tokens", 0) or 0)
+                out_tok = int(getattr(usage_obj, "output_tokens", 0) or 0)
+                cache_read = int(getattr(usage_obj, "cache_read_input_tokens", 0) or 0)
+                cache_write = int(getattr(usage_obj, "cache_creation_input_tokens", 0) or 0)
+                in_tok = raw_in + cache_read + cache_write
+                if in_tok or out_tok:
+                    self.usage_received.emit({
+                        "input_tokens": in_tok,
+                        "output_tokens": out_tok,
+                        "cached_tokens": cache_read,
+                        "reasoning_tokens": 0,
+                        "total_tokens": in_tok + out_tok,
+                    })
 
             # Tool calls are only complete once the stream is; read them off
             # the assembled message and re-emit in the OpenAI shape the rest
@@ -735,6 +870,15 @@ class LLMClient:
         self._api_key:   str = ""
         self._base_url:  str = ""
         self._api_model: str = ""
+        self._last_usage: Optional[Dict[str, int]] = None
+
+    def pop_last_usage(self) -> Optional[Dict[str, int]]:
+        """Return and clear the most recently reported token-usage dict."""
+        usage, self._last_usage = self._last_usage, None
+        return usage
+
+    def _capture_usage(self, usage: Dict[str, int]) -> None:
+        self._last_usage = dict(usage) if usage else None
 
     # ------------------------------------------------------------------
     # Provider configuration
@@ -952,6 +1096,9 @@ class LLMClient:
                 ),
             )
 
+        self._last_usage = None
+        if hasattr(self._worker, "usage_received"):
+            self._worker.usage_received.connect(self._capture_usage)
         self._worker.chunk_received.connect(on_chunk)
         self._worker.response_ready.connect(on_done)
         self._worker.error_occurred.connect(on_error)
@@ -969,7 +1116,7 @@ class LLMClient:
         if hasattr(worker, "cancel"):
             worker.cancel()
         for signal_name in ("chunk_received", "thinking_chunk_received",
-                            "response_ready", "error_occurred"):
+                            "usage_received", "response_ready", "error_occurred"):
             signal = getattr(worker, signal_name, None)
             if signal:
                 try:

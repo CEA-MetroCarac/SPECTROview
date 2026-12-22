@@ -109,7 +109,9 @@ pip install SpeechRecognition pyaudio
 #### **Autonome Ausführung & Optimierung für kleine Modelle** { #autonomous-execution-small-model-optimization }
 
 - **Mehrstufige wissenschaftliche Agentenschleife**: Bis zu **20 verkettete Tool-Züge** pro Anfrage in der Live-Anwendung; Datensätze, Fits und Diagramme aus früheren Schritten sind sofort verfügbar.
-- **Intelligentes Kontextmanagement**: Live-Kontext (aktiver Arbeitsbereich, aktive Karte samt `map_type`, geladene Spektren/Karten mit X-Bereich, Raumgrenzen und Fit-Anzahl sowie DataFrame-Schemata und offene Diagramm-IDs) wird stets übergeben. Ältere umfangreiche Tool-Ausgaben werden für das LLM automatisch komprimiert, während die gespeicherte JSON-Verlaufsdatei verlustfrei bleibt.
+- **Intelligentes Kontextmanagement**: Live-Kontext wird am Ende eines cache-freundlichen statischen Prompts angehängt. Kompakte MCP-Tool-Schemas, arbeitsbereichsbewusste Tool-Auswahl, ein Lese-Cache pro Zug und die automatische Komprimierung älterer Tool-Ausgaben senken den Token-Verbrauch deutlich, während die JSON-Verlaufsdatei auf dem Datenträger verlustfrei bleibt.
+- **Token-Verbrauchsanzeige**: Meldet der Anbieter Nutzungsmetriken (OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Ollama und kompatible Endpunkte), zeigt die Kopfzeile der Agentenschritte ein kompaktes Token-Badge (Eingabe, Ausgabe, Cache).
+- **Batch-Kalibrierung & Mehrfachspalten**: Multi-Wafer-X-Kalibrierung (`apply_x_correction` mit `apply_all=True`) und Mehrfachspalten-Berechnungen (`transform_dataframe` mit `new_columns`) benötigen weniger Schritte, und die Diagrammerstellung reagiert schneller.
 - **Wissenschaftliche Sorgfalt**: Ist das Material nicht angegeben, prüft der Agent zuerst Spektrum und Kandidaten-Peaks, trennt beobachtete Fakten von Hypothesen und stellt eine gezielte Rückfrage statt blind ein Modell anzupassen.
 - **Automatische Optimierung kleiner Modelle**: Für lokale Ollama-Modelle unter ca. 10 Mrd. Parametern (z. B. `qwen2.5-coder:7b`, `gemma3:4b`) aktiviert SPECTROview automatisch eine kompakte Prompt-Stufe und ein angepasstes Kontextbudget.
 

@@ -394,8 +394,8 @@ class SpectroviewApplicationAPI(
                 "fit_result_count": int(np.count_nonzero(md.fit_success))
                 if md.fit_success is not None else 0,
                 "spatial": spatial,
-                "spectrum_names": list(md.fnames[:100]),
-                "spectrum_names_truncated": len(md.fnames) > 100,
+                "spectrum_names": list(md.fnames[:12]),
+                "spectrum_names_truncated": len(md.fnames) > 12,
                 "metadata": copy.deepcopy(md.map_metadata),
             })
 
@@ -459,6 +459,22 @@ class SpectroviewApplicationAPI(
                 indices = None
                 x_out, y_out = x, y
 
+            def _round_list(arr) -> list:
+                return np.round(np.asarray(arr, dtype=float), 4).tolist()
+
+            y_summary = None
+            if len(x) and len(y):
+                finite_mask = np.isfinite(y)
+                if np.any(finite_mask):
+                    fy = y[finite_mask]
+                    fx = x[finite_mask]
+                    peak_idx = int(np.argmax(fy))
+                    y_summary = {
+                        "min": round(float(np.min(fy)), 4),
+                        "max": round(float(np.max(fy)), 4),
+                        "peak_x": round(float(fx[peak_idx]), 4),
+                    }
+
             payload: Dict[str, Any] = {
                 "dataset_id": dataset_id,
                 "spectrum_index": row,
@@ -468,38 +484,39 @@ class SpectroviewApplicationAPI(
                 "total_points": total,
                 "returned_points": len(x_out),
                 "downsampled": len(x_out) != total,
-                "coordinates": md.coords[row].tolist() if len(md.coords) > row else None,
-                "x": x_out.tolist(),
-                "y": y_out.tolist(),
+                "coordinates": _round_list(md.coords[row]) if len(md.coords) > row else None,
+                "y_summary": y_summary,
+                "x": _round_list(x_out),
+                "y": _round_list(y_out),
             }
 
             if include_fit and processed:
                 if getattr(md, "Y_baseline", None) is not None and len(md.Y_baseline) > row:
                     bl = md.Y_baseline[row]
                     if len(bl) == total:
-                        payload["y_baseline"] = (bl[indices] if indices is not None else bl).tolist()
+                        payload["y_baseline"] = _round_list(bl[indices] if indices is not None else bl)
                 if getattr(md, "Y_bestfit", None) is not None and len(md.Y_bestfit) > row:
                     bf = md.Y_bestfit[row]
                     if len(bf) == total and np.any(bf != 0):
                         bf_out = bf[indices] if indices is not None else bf
-                        payload["y_bestfit"] = bf_out.tolist()
-                        payload["residuals"] = (y_out - bf_out).tolist()
+                        payload["y_bestfit"] = _round_list(bf_out)
+                        payload["residuals"] = _round_list(y_out - bf_out)
                 if getattr(md, "Y_peaks", None):
                     peaks_out = []
                     for curve in md.Y_peaks:
                         if curve is not None and len(curve) > row and len(curve[row]) == total:
                             c = curve[row]
-                            peaks_out.append((c[indices] if indices is not None else c).tolist())
+                            peaks_out.append(_round_list(c[indices] if indices is not None else c))
                     if peaks_out:
                         payload["y_peaks"] = peaks_out
                 if getattr(md, "fit_success", None) is not None and len(md.fit_success) > row:
                     payload["fit_converged"] = bool(md.fit_success[row])
                 if getattr(md, "fit_r2", None) is not None and len(md.fit_r2) > row:
-                    payload["fit_r2"] = float(md.fit_r2[row])
+                    payload["fit_r2"] = round(float(md.fit_r2[row]), 6)
                 if getattr(md, "peak_params", None) is not None and getattr(md, "param_names", None):
                     if len(md.peak_params) > row:
                         payload["fitted_parameters"] = {
-                            str(p): float(v)
+                            str(p): round(float(v), 4)
                             for p, v in zip(md.param_names, md.peak_params[row])
                         }
 

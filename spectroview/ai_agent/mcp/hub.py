@@ -25,13 +25,15 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import json
 import logging
+import re
 import sys
 import threading
 import time
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
 from spectroview.ai_agent.mcp.config import ServerSpec, load_server_specs
 
@@ -53,17 +55,153 @@ QUALIFIER = "__"
 CONTEXT_TOOL = "get_context"
 
 
-def _compact_schema(obj: Any) -> Any:
-    """Recursively strip redundant Pydantic ``title`` keys from JSON schemas.
+_COMPACT_GRAPH_PATCH_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": True,
+    "description": (
+        "Partial MGraph customization patch (only requested keys; omitted "
+        "values are preserved). Call describe_graph_capabilities for valid "
+        "property names and enum values."
+    ),
+}
 
-    Saves ~22 KB (~6K tokens) per LLM turn across the 71-tool desktop catalog
-    without removing any type, description, enum, constraint, or required field.
-    """
+_ARGS_BLOCK_RE = re.compile(
+    r"\n\s*Args:\s*\n.*?(?=\n\s*(?:Returns:|Raises:|Note:|Notes:|Example:|Examples:)\s*\n|\Z)",
+    re.DOTALL,
+)
+
+
+def _collect_refs(obj: Any, refs: Set[str]) -> None:
+    """Collect every referenced ``$defs`` name in *obj*."""
     if isinstance(obj, dict):
-        return {k: _compact_schema(v) for k, v in obj.items() if k != "title"}
+        ref = obj.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#/$defs/"):
+            refs.add(ref.removeprefix("#/$defs/"))
+        for v in obj.values():
+            _collect_refs(v, refs)
+    elif isinstance(obj, list):
+        for item in obj:
+            _collect_refs(item, refs)
+
+
+def _compact_node(obj: Any) -> Any:
+    """Recursively compact a JSON schema node without losing constraints."""
     if isinstance(obj, list):
-        return [_compact_schema(v) for v in obj]
-    return obj
+        return [_compact_node(v) for v in obj]
+    if not isinstance(obj, dict):
+        return obj
+
+    # Substitute bulky GraphPatch $ref with a compact typed object.
+    if obj.get("$ref") == "#/$defs/GraphPatch":
+        return dict(_COMPACT_GRAPH_PATCH_SCHEMA)
+
+    # Collapse Pydantic nullable unions: anyOf: [T, {"type": "null"}] -> T
+    any_of = obj.get("anyOf")
+    if isinstance(any_of, list) and len(any_of) == 2:
+        non_null = [b for b in any_of if b != {"type": "null"}]
+        if len(non_null) == 1 and isinstance(non_null[0], dict):
+            merged = dict(non_null[0])
+            for k, v in obj.items():
+                if k in ("anyOf", "title") or (k == "default" and v is None):
+                    continue
+                if k not in merged:
+                    merged[k] = v
+            return _compact_node(merged)
+
+    out: Dict[str, Any] = {}
+    for k, v in obj.items():
+        if k == "title":
+            continue
+        if k == "default" and v is None:
+            continue
+        out[k] = _compact_node(v)
+    return out
+
+
+def _compact_description(description: str) -> str:
+    """Trim redundant ``Args:`` blocks duplicated by JSON Schema parameters."""
+    if not description or len(description) <= 280:
+        return description
+    trimmed = _ARGS_BLOCK_RE.sub("", description).strip()
+    return trimmed if trimmed else description
+
+
+def _compact_schema(
+    obj: Any,
+    *,
+    tool_name: str = "",
+    has_batch_plot_tool: bool = False,
+) -> Any:
+    """Compact MCP tool JSON schemas for LLM requests without touching server schemas.
+
+    Strips redundant Pydantic ``title`` and ``default: null`` keys, collapses
+    nullable ``anyOf: [T, null]`` unions, replaces the duplicated 25 KB
+    ``$defs/GraphPatch`` reference with a compact object schema (full schema
+    remains discoverable on the raw MCP server and via
+    ``describe_graph_capabilities``), drops the redundant ``plots`` parameter
+    from ``plot_graph`` when ``plot_graphs`` is available, and prunes unused
+    ``$defs`` entries.
+    """
+    compacted = _compact_node(obj)
+    if not isinstance(compacted, dict):
+        return compacted
+
+    if tool_name == "plot_graph" and has_batch_plot_tool:
+        props = compacted.get("properties")
+        if isinstance(props, dict) and "plots" in props:
+            props.pop("plots", None)
+        req = compacted.get("required")
+        if isinstance(req, list) and "plots" in req:
+            compacted["required"] = [r for r in req if r != "plots"]
+
+    defs = compacted.get("$defs")
+    if isinstance(defs, dict):
+        # Iteratively retain only $defs reachable from the root schema.
+        root_without_defs = {k: v for k, v in compacted.items() if k != "$defs"}
+        reachable: Set[str] = set()
+        _collect_refs(root_without_defs, reachable)
+        expanded: Set[str] = set()
+        while reachable - expanded:
+            pending = reachable - expanded
+            expanded |= pending
+            for def_name in pending:
+                if def_name in defs:
+                    _collect_refs(defs[def_name], reachable)
+        pruned = {k: v for k, v in defs.items() if k in expanded}
+        if pruned:
+            compacted["$defs"] = pruned
+        else:
+            compacted.pop("$defs", None)
+
+    return compacted
+
+
+def _minify_json_text(text: str) -> str:
+    """Minify JSON payloads using ``separators=(",", ": ")`` (keeps colon space).
+
+    Also handles hybrid ``"<summary>\\n\\nDetails: {<json>}"`` tool envelopes.
+    Returns *text* unchanged if it is not valid JSON.
+    """
+    if not text:
+        return text
+    stripped = text.strip()
+    if stripped.startswith(("{", "[")):
+        try:
+            parsed = json.loads(stripped)
+            return json.dumps(parsed, ensure_ascii=False, separators=(",", ": "))
+        except (TypeError, ValueError):
+            return text
+    marker = "\n\nDetails: "
+    if marker in text:
+        head, tail = text.split(marker, 1)
+        tail_stripped = tail.strip()
+        if tail_stripped.startswith(("{", "[")):
+            try:
+                parsed = json.loads(tail_stripped)
+                return head + marker + json.dumps(parsed, ensure_ascii=False, separators=(",", ": "))
+            except (TypeError, ValueError):
+                return text
+    return text
 
 
 @dataclass(frozen=True)
@@ -304,6 +442,11 @@ class MCPHub:
             for tool in tools:
                 counts[tool.name] = counts.get(tool.name, 0) + 1
 
+        has_batch_plot_tool = any(
+            tool.name == "plot_graphs"
+            for tools in per_server.values()
+            for tool in tools
+        )
         self._tools = []
         self._tool_refs = {}
         for server_id, tools in per_server.items():
@@ -315,8 +458,12 @@ class MCPHub:
                     "type": "function",
                     "function": {
                         "name": exposed,
-                        "description": tool.description,
-                        "parameters": _compact_schema(tool.input_schema),
+                        "description": _compact_description(tool.description or ""),
+                        "parameters": _compact_schema(
+                            tool.input_schema,
+                            tool_name=tool.name,
+                            has_batch_plot_tool=has_batch_plot_tool,
+                        ),
                     },
                 })
 
@@ -440,9 +587,10 @@ class MCPHub:
             result = self._submit(session.read_resource(uri))
         except Exception as exc:                # noqa: BLE001
             return f"Error reading resource {uri}: {exc}"
-        return "\n".join(
+        raw_text = "\n".join(
             c.text for c in getattr(result, "contents", []) if hasattr(c, "text")
         )
+        return _minify_json_text(raw_text)
 
     @property
     def connected_servers(self) -> List[str]:
@@ -453,5 +601,5 @@ class MCPHub:
 def _result_text(result: Any) -> str:
     """Flatten an MCP tool result into the text handed back to the model."""
     content = getattr(result, "content", None) or []
-    parts = [c.text for c in content if hasattr(c, "text")]
+    parts = [_minify_json_text(c.text) for c in content if hasattr(c, "text")]
     return "\n".join(parts) if parts else str(result)

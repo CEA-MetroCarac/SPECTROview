@@ -75,7 +75,11 @@ class ApplicationGraphsMixin:
         merged.update(config)
         return merged
 
-    def create_graph(self, configuration: Dict[str, Any]) -> Dict[str, Any]:
+    def create_graph(
+        self,
+        configuration: Dict[str, Any],
+        render_preview_image: bool = False,
+    ) -> Dict[str, Any]:
         def mutate():
             config = copy.deepcopy(configuration)
             dataframe_name = config.get("df_name") or self._graphs_vm.selected_df_name
@@ -116,34 +120,35 @@ class ApplicationGraphsMixin:
             gid = created[-1]
             self._application.tabWidget.setCurrentWidget(self._graphs_workspace)
             image_path = None
-            entry = self._graphs_workspace.graph_widgets.get(gid)
-            if entry and entry[0]:
-                widget = entry[0]
-                fig = getattr(widget, "figure", None)
-                if fig is None and hasattr(widget, "plot_widget"):
-                    fig = getattr(widget.plot_widget, "figure", None)
-                if fig is not None:
-                    import logging
-                    import tempfile
-                    import time
+            if render_preview_image:
+                entry = self._graphs_workspace.graph_widgets.get(gid)
+                if entry and entry[0]:
+                    widget = entry[0]
+                    fig = getattr(widget, "figure", None)
+                    if fig is None and hasattr(widget, "plot_widget"):
+                        fig = getattr(widget.plot_widget, "figure", None)
+                    if fig is not None:
+                        import logging
+                        import tempfile
+                        import time
 
-                    temp_dir = Path(tempfile.gettempdir()) / "spectroview_plots"
-                    temp_dir.mkdir(parents=True, exist_ok=True)
-                    dest = temp_dir / f"spectroview_graph_{gid}_{int(time.time() * 1000)}.png"
-                    try:
-                        canvas = getattr(widget, "canvas", None)
-                        if canvas is not None and hasattr(canvas, "draw"):
-                            try:
-                                canvas.draw()
-                            except Exception:
-                                pass
-                        fig.savefig(str(dest), format="png", dpi=150, bbox_inches="tight")
-                        if dest.is_file() and dest.stat().st_size > 0:
-                            image_path = str(dest)
-                    except Exception as exc:
-                        logging.getLogger(__name__).warning(
-                            "Failed to save graph figure to %s: %s", dest, exc
-                        )
+                        temp_dir = Path(tempfile.gettempdir()) / "spectroview_plots"
+                        temp_dir.mkdir(parents=True, exist_ok=True)
+                        dest = temp_dir / f"spectroview_graph_{gid}_{int(time.time() * 1000)}.png"
+                        try:
+                            canvas = getattr(widget, "canvas", None)
+                            if canvas is not None and hasattr(canvas, "draw"):
+                                try:
+                                    canvas.draw()
+                                except Exception:
+                                    pass
+                            fig.savefig(str(dest), format="png", dpi=150, bbox_inches="tight")
+                            if dest.is_file() and dest.stat().st_size > 0:
+                                image_path = str(dest)
+                        except Exception as exc:
+                            logging.getLogger(__name__).warning(
+                                "Failed to save graph figure to %s: %s", dest, exc
+                            )
             return {"graph_id": gid, "image_path": image_path, "configuration": config}
 
         return self._call(mutate)
@@ -478,9 +483,38 @@ class ApplicationGraphsMixin:
                 }
                 props = {k: v for k, v in props.items() if k in relevant}
 
+            def _compact_prop(spec_dict: Any) -> Dict[str, Any]:
+                if not isinstance(spec_dict, dict):
+                    return {"type": "any"}
+                out: Dict[str, Any] = {}
+                any_of = spec_dict.get("anyOf")
+                if isinstance(any_of, list):
+                    non_null = [b for b in any_of if isinstance(b, dict) and b != {"type": "null"}]
+                    if len(non_null) == 1:
+                        src = non_null[0]
+                        if "type" in src:
+                            out["type"] = src["type"]
+                        if "enum" in src:
+                            out["enum"] = src["enum"]
+                    elif non_null:
+                        out["type"] = " | ".join(str(b.get("type", "object")) for b in non_null)
+                else:
+                    if "type" in spec_dict:
+                        out["type"] = spec_dict["type"]
+                    if "enum" in spec_dict:
+                        out["enum"] = spec_dict["enum"]
+                if "description" in spec_dict and spec_dict["description"]:
+                    out["description"] = spec_dict["description"]
+                return out
+
+            compact_props = {k: _compact_prop(v) for k, v in props.items()}
+            presets = list_style_presets()
+            if plot_style is not None:
+                presets = [p for p in presets if isinstance(p, dict) and p.get("name") in ("spectroview_light", "publication")]
+
             return {
                 **catalog,
-                "style_presets": list_style_presets(),
+                "style_presets": presets,
                 "color_palettes": {
                     "all": list(ALL_PALETTES),
                     "discrete": list(DISCRETE_PALETTES.keys()),
@@ -493,7 +527,7 @@ class ApplicationGraphsMixin:
                     if v is not None
                 },
                 "annotation_types": ["vline", "hline", "text", "arrow", "vspan", "hspan", "box", "callout"],
-                "customization_properties": props,
+                "customization_properties": compact_props,
             }
 
         return self._call(read)

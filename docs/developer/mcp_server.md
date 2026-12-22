@@ -141,7 +141,7 @@ or a stable error code and message:
 | `normalize_spectrum` | Divide by explicit `factor` or `mode="max"` | Write |
 | `configure_baseline` | Configure (and optionally subtract) any of the 7 baseline modes (`Linear` auto-anchors endpoints when `points` omitted) | Destructive write |
 | `subtract_baseline` | Subtract an already-configured baseline | Destructive write |
-| `apply_x_correction` | Align a measured Si peak to 520.7 cm⁻¹ (or undo) | Write |
+| `apply_x_correction` | Align a measured Si peak to 520.7 cm⁻¹ (supports `apply_all=True` or undo) | Write |
 | `reset_preprocessing` | Reset `all`, `baseline`, `normalization`, or `x_correction` | Destructive write |
 | `detect_peaks` | Detect candidate peaks, SNR, baseline estimate, and suggested FWHM (optional `xmin`/`xmax` window; lazy `scipy.signal`) | Read |
 | `list_fitting_models` | List all 8 VBF models, parameter names, 7 baseline modes, defaults | Read |
@@ -172,11 +172,11 @@ Supported baseline modes: `arpls`, `airpls`, `asls`, `modpoly`,
 | `query_dataframe` | Validated pandas query/aggregation expression | Read |
 | `get_statistics` | Descriptive statistics for named columns | Read |
 | `analyze_dataframe` | Stats, quantiles, optional `group_by`, Pearson/Spearman correlations | Read |
-| `transform_dataframe` | Filter rows and/or compute expression column in-place or new DF | Write |
+| `transform_dataframe` | Filter rows and/or compute one or more derived columns (`new_columns` dict or single expression) in-place or new DF | Write |
 | `run_pca` | PCA via native `MMVA`, optional send to Graphs | Write |
 | `run_nmf` | NMF via native `MMVA`, optional send to Graphs | Write |
 | `compute_spectral_parameters` | All 8 native band parameters and intensity ratio | Write |
-| `get_map_heatmap` | Interpolated 2D grid (filtered per `dataset_id`) plus wafer zone/quadrant stats | Read |
+| `get_map_heatmap` | Spatial extrema and wafer zone/quadrant stats (optional `include_grid=True` for raw 2D grid, filtered per `dataset_id`) | Read |
 | `extract_map_profile` | Line profile across heatmap grid (optional `dataset_id`; lazy `RegularGridInterpolator`) | Write |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Read |
 

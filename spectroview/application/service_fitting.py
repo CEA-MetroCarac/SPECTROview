@@ -301,7 +301,11 @@ class ApplicationFittingMixin:
         return self._call(mutate)
 
     def apply_x_correction(
-        self, workspace: str, measured_peak: Optional[float] = None, undo: bool = False
+        self,
+        workspace: str,
+        measured_peak: Optional[float] = None,
+        undo: bool = False,
+        apply_all: bool = False,
     ) -> Dict[str, Any]:
         def mutate():
             target_workspace, vm = self._require_spectral_vm(workspace)
@@ -309,13 +313,60 @@ class ApplicationFittingMixin:
                 raise ApplicationAPIError(
                     "FIT_IN_PROGRESS", "X-axis correction cannot be changed while fitting is active."
                 )
-            if undo:
-                vm.undo_x_correction()
-                return {"workspace": target_workspace, "undone": True}
-            if measured_peak is None or not math.isfinite(float(measured_peak)):
+            if not undo and (measured_peak is None or not math.isfinite(float(measured_peak))):
                 raise ApplicationAPIError(
                     "INVALID_X_CORRECTION", "measured_peak must be a finite number."
                 )
+
+            if apply_all:
+                targets: List[str] = []
+                if target_workspace == "maps":
+                    prev_map = getattr(vm, "current_map_name", "")
+                    prev_sel = list(getattr(vm, "selected_fnames", []) or [])
+                    try:
+                        for mname in list(vm.store.map_names):
+                            vm.current_map_name = mname
+                            md = vm.store.get_map_data(mname)
+                            vm.selected_fnames = list(md.fnames) if md is not None else []
+                            if undo:
+                                vm.undo_x_correction()
+                            else:
+                                vm.apply_x_correction(float(measured_peak))
+                            targets.append(mname)
+                    finally:
+                        vm.current_map_name = prev_map
+                        vm.selected_fnames = prev_sel
+                else:
+                    prev_sel = list(getattr(vm, "selected_fnames", []) or [])
+                    try:
+                        all_names = list(vm.store.map_names)
+                        vm.selected_fnames = all_names
+                        if undo:
+                            vm.undo_x_correction()
+                        else:
+                            vm.apply_x_correction(float(measured_peak))
+                        targets.extend(all_names)
+                    finally:
+                        vm.selected_fnames = prev_sel
+                if undo:
+                    return {
+                        "workspace": target_workspace,
+                        "undone": True,
+                        "apply_all": True,
+                        "targets": targets,
+                    }
+                return {
+                    "workspace": target_workspace,
+                    "measured_peak": float(measured_peak),
+                    "reference_peak": 520.7,
+                    "delta_x": 520.7 - float(measured_peak),
+                    "apply_all": True,
+                    "targets": targets,
+                }
+
+            if undo:
+                vm.undo_x_correction()
+                return {"workspace": target_workspace, "undone": True}
             vm.apply_x_correction(float(measured_peak))
             return {
                 "workspace": target_workspace,
@@ -1241,7 +1292,23 @@ class ApplicationFittingMixin:
             if op == "expression":
                 if not expression:
                     raise ApplicationAPIError("INVALID_EXPRESSION", "expression is required for mode='expression'.")
-                vm.compute_column_from_expression(str(column_name), str(expression))
+                try:
+                    vm.compute_column_from_expression(str(column_name), str(expression))
+                except Exception:
+                    pass
+                col_failed = (
+                    column_name not in vm.df_fit_results.columns
+                    or (column_name not in before_cols and vm.df_fit_results[column_name].isna().all())
+                )
+                if col_failed:
+                    from spectroview.ai_agent.utils.safe_eval import evaluate_pandas_expression
+
+                    val, err = evaluate_pandas_expression(vm.df_fit_results, str(expression))
+                    if err is None:
+                        try:
+                            vm.df_fit_results[str(column_name)] = val
+                        except Exception:
+                            pass
             elif op == "filename_part":
                 if part_index is None:
                     raise ApplicationAPIError("INVALID_EXPRESSION", "part_index is required for mode='filename_part'.")

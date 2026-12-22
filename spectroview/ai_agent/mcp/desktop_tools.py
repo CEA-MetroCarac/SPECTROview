@@ -168,8 +168,8 @@ def register_desktop_extensions(
         """Summary preview of collected fit results in Spectra and Maps workspaces."""
         return json.dumps(
             {
-                "spectra": application_result("get_fit_results", "spectra", False, 50),
-                "maps": application_result("get_fit_results", "maps", False, 50),
+                "spectra": application_result("get_fit_results", "spectra", False, 5),
+                "maps": application_result("get_fit_results", "maps", False, 5),
             },
             indent=2,
             default=str,
@@ -360,9 +360,10 @@ def register_desktop_extensions(
         workspace: SpectralWorkspace,
         measured_peak: Optional[float] = None,
         undo: bool = False,
+        apply_all: bool = False,
     ) -> dict:
-        """Shift the X axis to align a measured Si peak with 520.7 cm⁻¹ (or undo)."""
-        return application_result("apply_x_correction", workspace, measured_peak, undo)
+        """Shift the X axis to align a measured Si peak with 520.7 cm⁻¹ (or undo). Set apply_all=True to calibrate all loaded maps or spectra in one call."""
+        return application_result("apply_x_correction", workspace, measured_peak, undo, apply_all)
 
     @mcp.tool(annotations=STATE_REPLACE)
     def reset_preprocessing(
@@ -546,10 +547,17 @@ def register_desktop_extensions(
         new_column_name: Optional[str] = None,
         new_column_expression: Optional[str] = None,
         output_df_name: Optional[str] = None,
+        new_columns: Optional[Dict[str, str]] = None,
     ) -> dict:
-        """Filter rows and/or compute a new column on a DataFrame, saving in place or under a new name."""
+        """Filter rows and/or compute one or more new columns (via new_columns dict or new_column_name/expression), saving in place or under a new name."""
         return application_result(
-            "transform_dataframe", df_name, filters, new_column_name, new_column_expression, output_df_name
+            "transform_dataframe",
+            df_name,
+            filters,
+            new_column_name,
+            new_column_expression,
+            output_df_name,
+            new_columns,
         )
 
     @mcp.tool(annotations=STATE_CHANGE)
@@ -596,9 +604,10 @@ def register_desktop_extensions(
         grid_size: Annotated[int, Field(ge=5, le=200)] = 40,
         method: Literal["linear", "nearest", "cubic"] = "linear",
         map_type: Optional[str] = None,
+        include_grid: bool = False,
     ) -> dict:
-        """Return interpolated 2D heatmap grid and wafer zone statistics for a map fit column."""
-        return application_result("get_map_heatmap", column, dataset_id, grid_size, method, map_type)
+        """Return spatial extrema and wafer zone/quadrant statistics for a map fit column. Set include_grid=True only when raw 2D grid arrays are needed."""
+        return application_result("get_map_heatmap", column, dataset_id, grid_size, method, map_type, include_grid)
 
     @mcp.tool(annotations=STATE_CHANGE)
     def extract_map_profile(

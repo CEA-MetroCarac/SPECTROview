@@ -139,7 +139,7 @@ oder einen stabilen Fehlercode:
 | `normalize_spectrum` | Durch expliziten `factor` oder `mode="max"` teilen | Schreiben |
 | `configure_baseline` | Einen der 7 Baseline-Modi konfigurieren (`Linear` verankert sich an Endpunkten ohne `points`) | Destruktives Schreiben |
 | `subtract_baseline` | Konfigurierte Baseline abziehen | Destruktives Schreiben |
-| `apply_x_correction` | Gemessenen Si-Peak auf 520,7 cm⁻¹ ausrichten (oder rückgängig) | Schreiben |
+| `apply_x_correction` | Gemessenen Si-Peak auf 520,7 cm⁻¹ ausrichten (`apply_all=True` oder rückgängig) | Schreiben |
 | `reset_preprocessing` | `all`, `baseline`, `normalization` oder `x_correction` zurücksetzen | Destruktives Schreiben |
 | `detect_peaks` | Kandidaten-Peaks, SNR, Baseline-Schätzung und FWHM (optionales `xmin`/`xmax`-Fenster; `scipy.signal` verzögert) | Lesen |
 | `list_fitting_models` | Alle 8 VBF-Modelle, Parameter, 7 Baseline-Modi und Standardwerte | Lesen |
@@ -170,11 +170,11 @@ Unterstützte Baseline-Modi: `arpls`, `airpls`, `asls`, `modpoly`,
 | `query_dataframe` | Validierte Pandas-Abfrage / Aggregation | Lesen |
 | `get_statistics` | Deskriptive Statistik für Spalten | Lesen |
 | `analyze_dataframe` | Statistik, Quantile, `group_by`, Pearson-/Spearman-Korrelationen | Lesen |
-| `transform_dataframe` | Zeilen filtern und/oder Ausdrucksspalte berechnen | Schreiben |
+| `transform_dataframe` | Zeilen filtern und/oder eine bzw. mehrere Ausdrucksspalten (`new_columns`-Dict oder Einzelausdruck) berechnen | Schreiben |
 | `run_pca` | PCA über natives `MMVA`, optional an Graphs senden | Schreiben |
 | `run_nmf` | NMF über natives `MMVA`, optional an Graphs senden | Schreiben |
 | `compute_spectral_parameters` | 8 native Bandparameter und Intensitätsverhältnis | Schreiben |
-| `get_map_heatmap` | Interpoliertes 2D-Raster (gefiltert nach `dataset_id`) samt Wafer-Zonen-/Quadrantenstatistik | Lesen |
+| `get_map_heatmap` | Räumliche Extrema samt Wafer-Zonen-/Quadrantenstatistik (`include_grid=True` für das 2D-Rohraster, gefiltert nach `dataset_id`) | Lesen |
 | `extract_map_profile` | Linienprofil über das Kartenraster (optional `dataset_id`; `RegularGridInterpolator` verzögert) | Schreiben |
 | `spectroscopy_calculator` | `spot_size`, `penetration_depth`, `absolute_units`, `raman_shift` | Lesen |
 

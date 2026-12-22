@@ -115,7 +115,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `normalize_spectrum` | 按指定因子 `factor` 或 `mode="max"` 归一化 | 写入 |
 | `configure_baseline` | 配置（并可选扣除）7 种基线模式之一（省略 `points` 时 `Linear` 自动锚定端点） | 破坏性写入 |
 | `subtract_baseline` | 扣除已配置的基线 | 破坏性写入 |
-| `apply_x_correction` | 将实测 Si 峰校准至 520.7 cm⁻¹（或撤销） | 写入 |
+| `apply_x_correction` | 将实测 Si 峰校准至 520.7 cm⁻¹（支持 `apply_all=True` 或撤销） | 写入 |
 | `reset_preprocessing` | 重置 `all`、`baseline`、`normalization` 或 `x_correction` | 破坏性写入 |
 | `detect_peaks` | 检测候选峰位、信噪比、基线估计与建议 FWHM（支持 `xmin`/`xmax` 窗口；惰性 `scipy.signal`） | 只读 |
 | `list_fitting_models` | 列出 8 种 VBF 模型、参数名、7 种基线模式及默认设置 | 只读 |
@@ -144,11 +144,11 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `query_dataframe` | 经校验的 pandas 查询与聚合表达式 | 只读 |
 | `get_statistics` | 指定列的描述性统计 | 只读 |
 | `analyze_dataframe` | 统计量、分位数、`group_by` 及 Pearson/Spearman 相关性 | 只读 |
-| `transform_dataframe` | 行筛选与/或计算新列 | 写入 |
+| `transform_dataframe` | 行筛选与/或计算一个或多个新列（支持 `new_columns` 字典或单个表达式） | 写入 |
 | `run_pca` | 调用原生 `MMVA` 执行 PCA，可选发送到 Graphs | 写入 |
 | `run_nmf` | 调用原生 `MMVA` 执行 NMF，可选发送到 Graphs | 写入 |
 | `compute_spectral_parameters` | 8 种原生光谱波段参数与强度比值 | 写入 |
-| `get_map_heatmap` | 返回插值 2D 热图网格（按 `dataset_id` 隔离）与晶圆分区/象限统计 | 只读 |
+| `get_map_heatmap` | 返回空间极值与晶圆分区/象限统计（按 `dataset_id` 隔离，需原始 2D 网格时设 `include_grid=True`） | 只读 |
 | `extract_map_profile` | 提取热图线段剖面（可选 `dataset_id`；惰性导入 `RegularGridInterpolator`） | 写入 |
 | `spectroscopy_calculator` | `spot_size`、`penetration_depth`、`absolute_units`、`raman_shift` | 只读 |
 

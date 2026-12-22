@@ -270,6 +270,11 @@ class _MessageCard(QFrame):
             self.steps_section.mark_all_finished(cancelled=cancelled)
             self._sync_layout_state()
 
+    def set_token_usage(self, usage: Optional[Dict[str, Any]]) -> None:
+        if self.steps_section is not None:
+            self.steps_section.set_token_usage(usage)
+            self._sync_layout_state()
+
     def has_content(self) -> bool:
         """True if the card holds final text, narration steps, or tool calls."""
         if self._raw_text.strip():
@@ -816,6 +821,7 @@ class VChatPanel(QWidget):
         self.vm.assistant_step_finalized.connect(self._on_assistant_step_finalized)
         self.vm.tool_call_started.connect(self._on_tool_call_started)
         self.vm.tool_call_finished.connect(self._on_tool_call_finished)
+        self.vm.turn_usage_updated.connect(self._on_turn_usage_updated)
 
     # ------------------------------------------------------------------
     # Send / Stop button — toggles between blue "Send ▶" and red "Stop ■"
@@ -1670,6 +1676,8 @@ class VChatPanel(QWidget):
                     card.finalize_steps(cancelled=False)
                     # Collapse historical tool timelines by default for fast scanning.
                     card.steps_section.set_expanded(False)
+                if entry.get("usage"):
+                    card.set_token_usage(entry["usage"])
                 card.set_text(entry.get("final_text", ""))
             elif kind == "error":
                 card = _MessageCard(
@@ -1766,6 +1774,11 @@ class VChatPanel(QWidget):
             call_id, name, arguments, result_text, is_error, duration_ms
         )
         self._scroll_to_bottom(force=False)
+
+    def _on_turn_usage_updated(self, usage: Dict[str, Any]) -> None:
+        """Update the active assistant card with normalized token-usage metrics."""
+        if self._active_card is not None:
+            self._active_card.set_token_usage(usage)
 
     def _on_result_ready(self, result: ChatResult) -> None:
         """Finalize the active card with the full structured result."""

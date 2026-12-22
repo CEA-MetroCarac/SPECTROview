@@ -17,7 +17,6 @@ This file provides plotting-specific instructions for the SPECTROview AI Agent. 
 - `x` — column name for the X axis (optional for `corr_matrix`)
 - `y` — column name(s) for the primary Y axis (string or list of strings; optional for `histogram`, `kde`, `ecdf`, and `corr_matrix`)
 - `z` — required for `wafer`, `2Dmap`, and `contour`; optional hue/grouping column for other styles
-- `style_preset` — optional built-in scientific style preset (`spectroview_light`, `spectroview_dark`, `publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe`, `dark_presentation`) applied before explicit overrides
 
 ### Optional Fields — Leave Unset Unless Explicitly Requested
 
@@ -27,7 +26,8 @@ All of the following are **optional, top-level tool arguments** — do NOT nest 
 - `xlabel`, `ylabel`, `zlabel` — only set if user provides custom axis labels
 - `xmin`, `xmax`, `ymin`, `ymax`, `zmin`, `zmax` — only set if user provides axis limits
 - `grid` — default is `false`; only set to `true` if user asks for grid lines
-- `color_palette` — default is `"jet"`; only change if user requests a specific palette
+- `color_palette` — **OMIT unless the user explicitly asks for a specific palette or color scheme**. Leaving it unset keeps SPECTROview's default color palettes for spectra, wafer/2D maps, and all other plot styles. Never pick palettes like `viridis`, `plasma`, `magma`, `coolwarm`, or `Set2` on your own.
+- `style_preset` — **OMIT unless the user explicitly asks for a named style preset or theme** (`spectroview_light`, `spectroview_dark`, `publication`, `minimal`, `classic_scientific`, `presentation`, `high_contrast`, `grayscale`, `colorblind_safe`, `dark_presentation`); presets override the default color palette and must not be applied unprompted.
 - `xlogscale`, `ylogscale` — default is `false`
 - `scatter_size` — marker size, for `scatter`/`point` styles
 - `hist_bins` — number of bins, for `histogram` style
@@ -89,7 +89,7 @@ Do NOT set `spines_visible` (or any spine/border styling) for a `wafer` plot. A 
 ## Discovering Capabilities & Harmonizing Styles
 
 - Call `describe_graph_capabilities()` (optionally with `plot_style=...`) to discover all 20 plot types, their required axes, plot-specific options, 10 built-in style presets, and discrete/continuous color palettes.
-- To apply one visual style across all open graphs in a single undoable step, call `apply_graph_style(graph_id="all", style_preset="publication")` (or `source_graph_id=1`).
+- To apply one visual style across all open graphs in a single undoable step, call `apply_graph_style(graph_id="all", style_preset="publication")` (or `source_graph_id=1`) **ONLY when the user explicitly asks to restyle graphs or apply a specific preset, theme, or color palette** — never call it unprompted after plotting.
 
 ## Updating Existing Graphs
 

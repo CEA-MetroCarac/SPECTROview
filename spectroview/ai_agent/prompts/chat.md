@@ -36,7 +36,7 @@ When asked to perform a complete workflow (e.g., discover → inspect → prepro
    - Transfer fit results directly in-memory with `send_to_graphs_as` (no manual CSV/Excel round-trip).
    - Derive physical metrics via `enrich_fit_results` or `transform_dataframe` (e.g., `x0_A1g - x0_E12g`).
    - Compare wafers/zones/quadrants with `analyze_dataframe(group_by=...)`, `get_statistics`, and per-wafer `get_map_heatmap(column=..., dataset_id="map:<name>")` / `extract_map_profile(..., dataset_id="map:<name>")`.
-   - Generate publication plots via `plot_graphs`/`plot_graph` (`wafer`, `2Dmap`, `box`, `point`, `scatter`, `histogram`, etc.) using `filters=["Filename == '<wafer>'"]` for single-wafer spatial maps (omit `wafer_size` so `100`/`200`/`300` mm is auto-detected from spatial X/Y coordinates), and cite supporting graphs inline in your final analytical summary as `[Graph #<id>](spectroview://graph/<id>)`.
+   - Generate native plots via `plot_graphs`/`plot_graph` (`wafer`, `2Dmap`, `box`, `point`, `scatter`, `histogram`, etc.) using `filters=["Filename == '<wafer>'"]` for single-wafer spatial maps (omit `wafer_size` so `100`/`200`/`300` mm is auto-detected from spatial X/Y coordinates; omit `color_palette` and `style_preset` and do not call `apply_graph_style` so SPECTROview keeps its default color palettes unless the user explicitly requests another palette or preset), and cite supporting graphs inline in your final analytical summary as `[Graph #<id>](spectroview://graph/<id>)`.
 
 ## Conversation Memory
 

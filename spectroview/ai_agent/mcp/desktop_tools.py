@@ -218,8 +218,8 @@ def register_desktop_extensions(
         return (
             "Create publication-quality figures in SPECTROview's native Graph workspace:\n"
             f"1. Inspect loaded DataFrame {df_name!r} via list_datasets('graphs') and analyze_dataframe.\n"
-            "2. Check available styles and journal presets with list_graph_styles_and_recipes().\n"
-            "3. Create complementary panels with plot_graphs([...]) (e.g., wafer/2Dmap, box, scatter/trendline, histogram).\n"
+            "2. Check available styles and journal presets with list_graph_styles_and_recipes(). Keep SPECTROview's default color palettes unless the user explicitly requests a specific palette or style preset.\n"
+            "3. Create complementary panels with plot_graphs([...]) (e.g., wafer/2Dmap, box, scatter/trendline, histogram), omitting color_palette and style_preset unless requested.\n"
             "4. Refine typography, limits, colors, and legends via update_graph(..., other_properties=...).\n"
             f"5. Export individual figures with export_graph(..., output_path='{output_dir}/...', fmt='pdf', journal_preset='Nature - single column (89 mm)') "
             "or compose panels with compose_multipanel_figure(graph_ids=[...], output_path=..., shared_labels=True, show_panel_labels=True)."
@@ -728,7 +728,10 @@ def register_desktop_extensions(
         style_preset: Optional[str] = None,
         source_graph_id: Optional[int] = None,
     ) -> dict:
-        """Apply a built-in style preset, saved template, source graph's style, or default reset to one graph, 'active', or 'all' open graphs."""
+        """Apply a built-in style preset, saved template, source graph's style, or default reset to one graph, 'active', or 'all' open graphs.
+
+        Only call this tool when the user explicitly asks to change visual styling, apply a preset/template, or harmonize styles across graphs; do not call it unprompted after plotting.
+        """
         if style_preset is not None or source_graph_id is not None:
             return application_result(
                 "apply_graph_style",

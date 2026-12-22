@@ -205,7 +205,7 @@ _FIELD_DESCRIPTIONS = {
     ),
     "legend_bbox": "Dragged legend position [x, y] in axes coordinates; null restores automatic placement.",
     "legend_loc": "Named inside-axes legend position.",
-    "color_palette": "Colormap or discrete palette name (e.g. viridis, plasma, inferno, coolwarm, okabe_ito, tol_bright, grayscale, publication_nature).",
+    "color_palette": "Optional colormap or discrete palette override. Omit to keep SPECTROview's default color palette unless the user explicitly requests another palette or color scheme.",
     "colormap_norm": "Spatial color normalization: linear, log, or centered.",
     "colormap_center": "Center value for centered spatial color normalization.",
     "heatmap_smoothing": "Apply bilinear interpolation smoothing to 2Dmap heatmaps.",

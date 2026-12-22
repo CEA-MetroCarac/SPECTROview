@@ -60,7 +60,7 @@ class SinglePlotConfig(BaseModel):
     y: Optional[Union[str, List[str]]] = Field(default=None, description="Column name(s) for Y-axis (string or list of strings). Optional for 'histogram', 'kde', 'ecdf', and 'corr_matrix'.")
     plot_style: PlotStyle = Field(description="Visual style (20 supported types; call describe_graph_capabilities for details).")
     z: Optional[str] = Field(default=None, description="Grouping / colour (hue) column. For 'wafer', '2Dmap', and 'contour', the metric value.")
-    style_preset: Optional[StylePresetName] = Field(default=None, description="Optional built-in scientific style preset applied before explicit overrides.")
+    style_preset: Optional[StylePresetName] = Field(default=None, description="Optional built-in style preset. OMIT unless the user explicitly asks for a named preset/theme — setting it overrides SPECTROview's default color palette.")
     filters: Optional[List[str]] = Field(default=None, description="Optional list of pandas query strings to filter data (e.g. [\"Zone != 'Edge'\", \"Slot in [2, 6, 8, 10]\"]).")
     df_name: str = Field(default="", description="Optional target DataFrame name. If empty, uses the active one.")
     grid: Optional[bool] = Field(default=None, description="Show grid lines.")
@@ -74,7 +74,7 @@ class SinglePlotConfig(BaseModel):
     ymax: Optional[float] = Field(default=None, description="Y-axis upper limit.")
     zmin: Optional[float] = Field(default=None, description="Z-axis lower limit.")
     zmax: Optional[float] = Field(default=None, description="Z-axis upper limit.")
-    color_palette: Optional[str] = Field(default=None, description="Color palette name (e.g. 'jet', 'viridis').")
+    color_palette: Optional[str] = Field(default=None, description="Optional color palette/colormap override. OMIT unless the user explicitly requests a specific color palette or color scheme — leave unset so SPECTROview uses its default color palette for every plot style.")
     xlogscale: Optional[bool] = Field(default=None, description="Log scale on X axis.")
     ylogscale: Optional[bool] = Field(default=None, description="Log scale on Y axis.")
     scatter_size: Optional[int] = Field(default=None, description="Marker size for scatter/point.")
@@ -109,6 +109,7 @@ SERVER_INSTRUCTIONS = (
     "- Do NOT add grid lines unless explicitly requested (grid default is false).\n"
     "- Leave optional fields (xlabel, ylabel, zlabel, xmin, xmax, ymin, ymax, zmin, zmax, color_palette, other_properties) "
     "unset unless the user explicitly requested them. Supply only fields the user asked for.\n"
+    "- NEVER set color_palette, style_preset, or call apply_graph_style unless the user explicitly asks for a specific color palette, color scheme, or style preset. Omit them so SPECTROview always uses its default color palettes across spectra, wafer/2D maps, and all other plot styles.\n"
     "- On update_graph, pass ONLY the properties the user asked to change; omitted properties keep their current value.\n"
     "- For wafer/2D maps: X MUST be the spatial X coordinate, Y MUST be spatial Y coordinate, and Z MUST be the physical metric/property.\n"
     "- For wafer plots: omit wafer_size to automatically detect 100/200/300 mm from the spatial X/Y coordinates unless the user explicitly specifies a diameter.\n"
@@ -864,8 +865,8 @@ def create_mcp_server(
             "unchanged. Use z — never x — when the user says 'group by', 'colour by', "
             "'split by', 'per', or 'for each' a categorical column."))] = None,
         style_preset: Annotated[Optional[StylePresetName], Field(description=(
-            "Optional built-in scientific style preset (e.g. 'publication', 'minimal', "
-            "'presentation', 'colorblind_safe', 'grayscale', 'high_contrast'). Applied before explicit overrides."
+            "Optional built-in style preset. OMIT unless the user explicitly asks for a named preset/theme "
+            "(e.g. 'publication', 'minimal', 'colorblind_safe', 'grayscale') — setting it overrides SPECTROview's default color palette."
         ))] = None,
         filters: Optional[List[str]] = None,
         df_name: str = "",
@@ -880,7 +881,7 @@ def create_mcp_server(
         ymax: Annotated[Optional[float], Field(description="Y-axis upper limit. Omit unless the user provides a numeric value.")] = None,
         zmin: Annotated[Optional[float], Field(description="Z-axis lower limit. Omit unless the user provides a numeric value.")] = None,
         zmax: Annotated[Optional[float], Field(description="Z-axis upper limit. Omit unless the user provides a numeric value.")] = None,
-        color_palette: Annotated[Optional[str], Field(description="Color palette name. Default 'jet'. Only set if the user requests a specific palette (e.g. 'viridis', 'plasma').")] = None,
+        color_palette: Annotated[Optional[str], Field(description="Optional color palette/colormap override. OMIT unless the user explicitly requests a specific palette or color scheme — leave unset so SPECTROview uses its default color palette automatically across wafer/2D maps, spectra, and all other plot styles.")] = None,
         xlogscale: Annotated[Optional[bool], Field(description="Log scale on the X axis. Default false.")] = None,
         ylogscale: Annotated[Optional[bool], Field(description="Log scale on the Y axis. Default false.")] = None,
         scatter_size: Annotated[Optional[int], Field(description="Marker size for scatter/point plots.")] = None,
@@ -977,14 +978,14 @@ def create_mcp_server(
         ymax: Annotated[Optional[float], Field(description="Y-axis upper limit.")] = None,
         zmin: Annotated[Optional[float], Field(description="Z-axis lower limit.")] = None,
         zmax: Annotated[Optional[float], Field(description="Z-axis upper limit.")] = None,
-        color_palette: Annotated[Optional[str], Field(description="Color palette name, e.g. 'jet', 'viridis'.")] = None,
+        color_palette: Annotated[Optional[str], Field(description="Optional color palette/colormap override. OMIT unless the user explicitly asks to change the color palette or color scheme.")] = None,
         xlogscale: Annotated[Optional[bool], Field(description="Log scale on the X axis.")] = None,
         ylogscale: Annotated[Optional[bool], Field(description="Log scale on the Y axis.")] = None,
         scatter_size: Annotated[Optional[int], Field(description="Marker size for scatter/point plots.")] = None,
         hist_bins: Annotated[Optional[int], Field(description="Number of histogram bins.")] = None,
         trendline_order: Annotated[Optional[int], Field(description="Polynomial order for trendline plots.")] = None,
         wafer_size: Annotated[Optional[float], Field(description="Wafer diameter in mm (100, 200, or 300) for 'wafer' plots. Omit to keep the current value (or auto-detect when switching to plot_style='wafer').")] = None,
-        style_preset: Annotated[Optional[StylePresetName], Field(description="Optional built-in scientific style preset applied before explicit overrides.")] = None,
+        style_preset: Annotated[Optional[StylePresetName], Field(description="Optional built-in style preset. OMIT unless the user explicitly asks to apply a named style preset or color scheme.")] = None,
         other_properties: Annotated[Optional[GraphPatch], Field(description=(
             "Typed partial graph patch exposing every mutable Graph workspace property. Use it for "
             "advanced or multi-property changes; omitted fields are preserved and explicit null clears "

@@ -56,8 +56,7 @@ inside `other_properties`:
 `ymin`/`ymax`, `zmin`/`zmax`, `color_palette`, `xlogscale`, `ylogscale`,
 `scatter_size`, `hist_bins`, `trendline_order`, `wafer_size`
 
-Leave all of them unset unless the user explicitly asks for that option.
-Default: no grid, no title, no custom labels, `color_palette = "jet"`.
+Leave ALL of them unset unless the user explicitly asks for that option. NEVER set `color_palette` or `style_preset` (and never invent `viridis`/`plasma`/`Set2`/etc.) unless the user explicitly asks for a specific color palette or scheme — omitting them keeps SPECTROview's default color palettes across spectra, maps, and all plot styles.
 Anything else goes in `other_properties`, a typed partial Graph patch whose
 schema lists every supported field. Put several requested advanced settings in
 that one object; omit unrelated fields. Unknown property names are rejected.

@@ -1,6 +1,15 @@
 """Model spectra subpackage: tensor store, spatial heatmaps, spectral parameters, and peak models."""
 
-from spectroview.model.spectra.heatmap import build_heatmap_grid, get_wafer_radius
+from spectroview.model.spectra.heatmap import (
+    STANDARD_WAFER_DIAMETERS,
+    build_heatmap_grid,
+    get_wafer_radius,
+    infer_wafer_diameter,
+    infer_wafer_diameter_from_dataframe,
+    resolve_wafer_map_type,
+    wafer_diameter_from_map_type,
+    wafer_map_type_for_diameter,
+)
 from spectroview.model.spectra.m_fit_model_manager import MFitModelManager
 from spectroview.model.spectra.peak_model import initialize_peak_params
 from spectroview.model.spectra.spectra_store import (
@@ -65,6 +74,7 @@ __all__ = [
     "SELECTOR_NAMES",
     "SELECTOR_RED",
     "SPECTRAL_PARAMETERS",
+    "STANDARD_WAFER_DIAMETERS",
     "SpectraStore",
     "SpectrumProxy",
     "analyze_map_geometry",
@@ -75,6 +85,11 @@ __all__ = [
     "compute_series_spectral_parameter",
     "compute_spectral_parameter",
     "get_wafer_radius",
+    "infer_wafer_diameter",
+    "infer_wafer_diameter_from_dataframe",
     "initialize_peak_params",
     "is_fit_parameter",
+    "resolve_wafer_map_type",
+    "wafer_diameter_from_map_type",
+    "wafer_map_type_for_diameter",
 ]

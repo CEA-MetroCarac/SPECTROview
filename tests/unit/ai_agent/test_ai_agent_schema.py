@@ -72,7 +72,7 @@ class TestPlotGraphSchema:
         props = schema["properties"]
         for name in ("grid", "plot_title", "xlabel", "ylabel", "zlabel",
                      "xmin", "xmax", "ymin", "ymax", "zmin", "zmax",
-                     "color_palette", "xlogscale", "ylogscale"):
+                     "color_palette", "xlogscale", "ylogscale", "wafer_size"):
             assert name in props, f"{name!r} should be a named top-level parameter"
         assert "description" in props["grid"]
 
@@ -98,7 +98,7 @@ class TestUpdateGraphSchema:
     def test_update_graph_has_same_named_parameters_as_plot_graph(self):
         schema = _list_tools()["update_graph"]
         props = schema["properties"]
-        for name in ("grid", "plot_title", "color_palette"):
+        for name in ("grid", "plot_title", "color_palette", "wafer_size"):
             assert name in props
 
     def test_update_graph_base_fields_are_all_optional(self):
@@ -131,4 +131,10 @@ class TestPlotGraphsSchema:
         assert "plots" in schema["properties"]
         assert schema["required"] == ["plots"]
         assert schema["properties"]["plots"]["type"] == "array"
+        # SinglePlotConfig must also expose top-level wafer_size
+        item_ref = schema["properties"]["plots"]["items"]["$ref"]
+        definition = schema
+        for part in item_ref.removeprefix("#/").split("/"):
+            definition = definition[part]
+        assert "wafer_size" in definition["properties"]
 

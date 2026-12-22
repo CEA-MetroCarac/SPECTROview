@@ -159,6 +159,7 @@ def test_multiwafer_mos2_full_workflow_through_chat_panel(wafer_app, tmp_path):
         assert f"map:{wname}" in prompt
     assert "X=[-96.7, 1079.4]" in prompt
     assert "coords X=[-89.0, 89.0]" in prompt
+    assert "inferred_wafer=200mm" in prompt
 
     # Check windowed peak detection actually finds MoS2 peaks (not drowned by Si @ 520 cm^-1)
     user_prompt = (
@@ -270,8 +271,11 @@ def test_multiwafer_mos2_full_workflow_through_chat_panel(wafer_app, tmp_path):
     assert hm_events[0]["result"]["z_summary"]["mean"] != hm_events[1]["result"]["z_summary"]["mean"]
     assert len(hm_events[0]["result"]["zone_stats"]) >= 2
 
-    # Assert 5 native VGraph widgets created and PNG exported
+    # Assert 5 native VGraph widgets created, wafer plot auto-detected 200 mm, and PNG exported
     assert len(graphs_ws.graph_widgets) == 5
+    wafer_model = graphs_vm.get_graph(1)
+    assert wafer_model is not None and wafer_model.plot_style == "wafer"
+    assert wafer_model.wafer_size == 200.0
     assert export_png.is_file() and export_png.stat().st_size > 1000
 
 

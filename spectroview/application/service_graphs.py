@@ -9,9 +9,11 @@ from typing import Any, Dict, Iterable, List, Optional, Union
 from spectroview.application.errors import ApplicationAPIError
 from spectroview.model.graphs.graph_control import (
     GraphValidationError,
+    _normalize_filters,
     graph_capability_schema,
     normalize_graph_patch,
 )
+from spectroview.model.spectra.heatmap import infer_wafer_diameter_from_dataframe
 from spectroview.model.graphs.plot_registry import (
     get_plot_spec,
     plot_capabilities_catalog,
@@ -98,6 +100,24 @@ class ApplicationGraphsMixin:
             )
             if axis_errors:
                 raise ApplicationAPIError("INVALID_GRAPH_CONFIGURATION", " ".join(axis_errors))
+            if style == "wafer" and "wafer_size" not in config:
+                x_col = config.get("x")
+                y_val = config.get("y")
+                y_col = y_val[0] if isinstance(y_val, list) and y_val else y_val
+                try:
+                    norm_filters = _normalize_filters(config.get("filters"))
+                except GraphValidationError:
+                    norm_filters = None
+                maps_vm = getattr(self, "_maps_vm", None)
+                detected = infer_wafer_diameter_from_dataframe(
+                    dataframe,
+                    x_col,
+                    y_col,
+                    filters=norm_filters,
+                    map_type=getattr(maps_vm, "map_type", None) if maps_vm is not None else None,
+                )
+                if detected is not None:
+                    config["wafer_size"] = detected
             try:
                 config = normalize_graph_patch(config, dataframe=dataframe)
             except GraphValidationError as exc:
@@ -155,6 +175,36 @@ class ApplicationGraphsMixin:
                 raise ApplicationAPIError(
                     "INVALID_GRAPH_CONFIGURATION", "At least one graph property is required."
                 )
+            if (
+                props.get("plot_style") == "wafer"
+                and "wafer_size" not in props
+                and str(graph_id).strip().lower() != "all"
+            ):
+                try:
+                    model = self._graphs_vm.get_graph(int(graph_id))
+                except (TypeError, ValueError):
+                    model = None
+                if model is not None and model.plot_style != "wafer":
+                    target_df_name = props.get("df_name") or model.df_name
+                    target_df = self._graphs_vm.get_dataframe(target_df_name) if target_df_name else None
+                    eff_x = props.get("x") if "x" in props else model.x
+                    eff_y = props.get("y") if "y" in props else model.y
+                    eff_y_col = eff_y[0] if isinstance(eff_y, list) and eff_y else eff_y
+                    raw_filters = props.get("filters") if "filters" in props else model.filters
+                    try:
+                        norm_filters = _normalize_filters(raw_filters)
+                    except GraphValidationError:
+                        norm_filters = None
+                    maps_vm = getattr(self, "_maps_vm", None)
+                    detected = infer_wafer_diameter_from_dataframe(
+                        target_df,
+                        eff_x,
+                        eff_y_col,
+                        filters=norm_filters,
+                        map_type=getattr(maps_vm, "map_type", None) if maps_vm is not None else None,
+                    )
+                    if detected is not None:
+                        props["wafer_size"] = detected
             updated = self._graphs_workspace.update_graphs_from_config(graph_id, props)
             if not updated:
                 raise ApplicationAPIError(

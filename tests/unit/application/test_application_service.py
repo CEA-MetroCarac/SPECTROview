@@ -302,3 +302,34 @@ class TestExtendedApplicationMixins:
         res = live_api.export_results("graphs", str(out), df_name="results")
         assert out.is_file()
         assert res["rows"] == 2
+
+    def test_wafer_diameter_detection_in_dataset_info_select_map_and_create_graph(self, live_api):
+        # Add a 200 mm wafer map (coords spanning +/-89 mm) and matching DataFrame
+        x_axis = np.linspace(100.0, 200.0, 11)
+        coords_200 = np.array([[-89.0, 0.0], [0.0, 89.0], [89.0, 0.0]])
+        live_api._maps_vm.store.add_map(
+            "wafer_200_test",
+            x_axis,
+            np.ones((3, 11)),
+            coords_200,
+            ["p0", "p1", "p2"],
+        )
+        info = live_api.get_dataset_info("map:wafer_200_test")
+        assert info["spatial"]["max_radius"] == pytest.approx(89.0)
+        assert info["spatial"]["inferred_wafer_diameter"] == 200.0
+        assert info["spatial"]["suggested_map_type"] == "Wafer_200mm"
+
+        selected = live_api.select_map("wafer_200_test", map_type="wafer")
+        assert selected["map_type"] == "Wafer_200mm"
+
+        df_200 = pd.DataFrame({"X": [-89.0, 0.0, 89.0], "Y": [0.0, 89.0, 0.0], "Z": [1.0, 2.0, 3.0]})
+        live_api._graphs_vm.add_dataframe("df_200", df_200)
+        created_auto = live_api.create_graph({
+            "df_name": "df_200", "x": "X", "y": ["Y"], "z": "Z", "plot_style": "wafer",
+        })
+        assert created_auto["configuration"]["wafer_size"] == 200.0
+
+        created_explicit = live_api.create_graph({
+            "df_name": "df_200", "x": "X", "y": ["Y"], "z": "Z", "plot_style": "wafer", "wafer_size": 300.0,
+        })
+        assert created_explicit["configuration"]["wafer_size"] == 300.0

@@ -29,14 +29,14 @@ When asked to perform a complete workflow (e.g., discover → inspect → prepro
    - When the user specifies a material (e.g., MoS₂: E¹₂g ~383–385 cm⁻¹, A₁g ~403–408 cm⁻¹; Si substrate ~520.7 cm⁻¹), inspect the actual spectral window with `detect_peaks(..., xmin=..., xmax=...)` before setting peak centers and bounds — never blindly assume peak positions without checking the spectrum.
    - When the user does NOT specify the material, inspect metadata and detect candidate peaks across the spectrum first. Clearly separate **observed facts** (X range, detected peaks, metadata) from **scientific hypotheses**, and if material identity or peak-model selection is genuinely uncertain, ask **one concise targeted clarification question** instead of silently fitting an assumed model.
 3. **Multi-Wafer & Batch Fitting**:
-   - Set wafer `map_type` (e.g., `Wafer_200mm` when wafer coordinates span ~±90 mm) via `select_map` or `run_batch_fit_workflow(..., map_type=...)` so `Zone` and `Quadrant` columns are populated automatically.
+   - Set wafer `map_type` (`Wafer_100mm`, `Wafer_200mm`, `Wafer_300mm`, or `"wafer"` to auto-detect from coordinates — also reported as `inferred_wafer` in map context and `get_dataset_info`) via `select_map` or `run_batch_fit_workflow(..., map_type=...)` so `Zone` and `Quadrant` columns are populated automatically.
    - Run either composable steps (`crop_spectrum` → `configure_baseline` → `set_fit_configuration` → `fit_spectrum(..., apply_all=True, wait=True)` → `get_fit_results(..., collect=True, send_to_graphs_as=...)`) or `run_batch_fit_workflow` across all loaded wafers (`baseline` defaults to `is_subtracted=True`).
    - Always inspect `fit_quality` and `parameter_summary` returned by `run_batch_fit_workflow` (`R2`, converged/failed counts, per-dataset low-R² counts, warnings) **before** calling bulky `get_spectrum(include_fit=True)` arrays; once median R² is strong (e.g., ≥ 0.90), proceed directly to statistical analysis and native Graph workspace plotting instead of spending turns over-tuning.
 4. **In-Memory Analysis & Native Graph Generation**:
    - Transfer fit results directly in-memory with `send_to_graphs_as` (no manual CSV/Excel round-trip).
    - Derive physical metrics via `enrich_fit_results` or `transform_dataframe` (e.g., `x0_A1g - x0_E12g`).
    - Compare wafers/zones/quadrants with `analyze_dataframe(group_by=...)`, `get_statistics`, and per-wafer `get_map_heatmap(column=..., dataset_id="map:<name>")` / `extract_map_profile(..., dataset_id="map:<name>")`.
-   - Generate publication plots via `plot_graphs`/`plot_graph` (`wafer`, `2Dmap`, `box`, `point`, `scatter`, `histogram`, etc.) using `filters=["Filename == '<wafer>'"]` for single-wafer spatial maps, and cite supporting graphs inline in your final analytical summary as `[Graph #<id>](spectroview://graph/<id>)`.
+   - Generate publication plots via `plot_graphs`/`plot_graph` (`wafer`, `2Dmap`, `box`, `point`, `scatter`, `histogram`, etc.) using `filters=["Filename == '<wafer>'"]` for single-wafer spatial maps (omit `wafer_size` so `100`/`200`/`300` mm is auto-detected from spatial X/Y coordinates), and cite supporting graphs inline in your final analytical summary as `[Graph #<id>](spectroview://graph/<id>)`.
 
 ## Conversation Memory
 

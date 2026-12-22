@@ -257,7 +257,7 @@ def register_desktop_extensions(
         map_type: Optional[str] = None,
         comparison_maps: Optional[List[str]] = None,
     ) -> dict:
-        """Select the active map, optionally set map_type (e.g. '2Dmap', 'wafer'), and choose comparison maps."""
+        """Select the active map, optionally set map_type ('2Dmap', 'Wafer_100mm', 'Wafer_200mm', 'Wafer_300mm', or 'wafer' to auto-detect from coordinates), and choose comparison maps."""
         return application_result("select_map", map_name, map_type, comparison_maps)
 
     @mcp.tool(annotations=STATE_CHANGE)
@@ -442,7 +442,8 @@ def register_desktop_extensions(
     ) -> dict:
         """Run an end-to-end VBF batch fitting workflow across loaded spectra or maps.
 
-        Orchestrates native SPECTROview operations (optional map_type, reset,
+        Orchestrates native SPECTROview operations (optional map_type including
+        'Wafer_100mm'/'Wafer_200mm'/'Wafer_300mm' or 'wafer' for auto-detection, reset,
         crop/baseline/peak configuration, VBF fit, result collection, optional
         derived columns, and in-memory transfer to the Graphs workspace).
         """
@@ -597,7 +598,10 @@ def register_desktop_extensions(
         method: Literal["linear", "nearest", "cubic"] = "linear",
         map_type: Optional[str] = None,
     ) -> dict:
-        """Return interpolated 2D heatmap grid and wafer zone statistics for a map fit column."""
+        """Return interpolated 2D heatmap grid and wafer zone statistics for a map fit column.
+
+        Passing map_type='wafer' automatically detects 100/200/300 mm from the map coordinates.
+        """
         return application_result("get_map_heatmap", column, dataset_id, grid_size, method, map_type)
 
     @mcp.tool(annotations=STATE_CHANGE)

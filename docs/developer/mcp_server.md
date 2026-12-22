@@ -115,14 +115,14 @@ or a stable error code and message:
 | Tool | Purpose | Access |
 |---|---|---|
 | `list_datasets` | Spectra, maps, and DataFrames with stable IDs | Read |
-| `get_dataset_info` | Shape, X range, preprocessing/fit state, spatial bounds, metadata | Read |
+| `get_dataset_info` | Shape, X range, preprocessing/fit state, spatial bounds, inferred wafer diameter, metadata | Read |
 | `list_spectra` | Paginated listing of spectra with active state, coords, and fit convergence | Read |
 | `get_spectrum` | Raw or processed X/Y plus optional baseline, bestfit, peaks, residuals, fit params | Read |
 | `get_current_spectrum` | Selected Spectra/Maps spectrum | Read |
 | `load_files` | Load spectral files, maps, DataFrames, or `.spectra`/`.maps`/`.graphs` archives | Write |
 | `load_dataframe` | Load CSV/TSV/Excel directly into Graphs workspace | Write |
 | `select_spectra` | Select spectra by name, index, all, or spatial ROI (`region`) | Write |
-| `select_map` | Select active map, optional `map_type`, and comparison maps | Write |
+| `select_map` | Select active map, optional `map_type` (supports `'wafer'` auto-detection), and comparison maps | Write |
 | `select_dataframe` | Select active DataFrame in Graphs workspace | Write |
 | `set_spectra_active` | Include/exclude spectra from batch processing and fitting | Write |
 | `extract_map_spectra` | Copy selected/ROI map spectra into the Spectra workspace | Write |
@@ -195,9 +195,9 @@ customization field is exposed through the typed `GraphPatch` parameter
 | `describe_graph_capabilities` | Discover all 20 plot types, axis requirements, 10 style presets, palettes, and customization schema | Read |
 | `list_graphs` | Complete typed `MGraph` configurations | Read |
 | `get_active_graph` | Active graph configuration | Read |
-| `plot_graph` | Validate and create a native graph (`x`/`y` optional for unary/matrix styles; optional `style_preset`) | Write |
-| `plot_graphs` | Create a batch of graphs; optionally persist `recipe_name` | Write |
-| `update_graph` | Typed partial update covering every mutable `MGraph` field plus optional `style_preset` | Write |
+| `plot_graph` | Validate and create a native graph (`x`/`y` optional for unary/matrix styles; optional `style_preset`; `wafer_size` auto-detected when omitted) | Write |
+| `plot_graphs` | Create a batch of graphs (per-plot `wafer_size` auto-detection); optionally persist `recipe_name` | Write |
+| `update_graph` | Typed partial update covering every mutable `MGraph` field plus optional `style_preset` and `wafer_size` | Write |
 | `duplicate_graph` | Clone an existing open graph | Write |
 | `delete_graph` | Close specified/all graphs | Destructive write |
 | `undo_graph_action` | Undo last Graphs workspace action | Write |

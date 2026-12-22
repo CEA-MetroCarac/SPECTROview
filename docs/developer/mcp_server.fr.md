@@ -114,14 +114,14 @@ ou un code d'erreur stable et son message :
 | Outil | Objectif | Accès |
 |---|---|---|
 | `list_datasets` | Catalogue des spectres, cartes et DataFrames avec identifiants stables | Lecture |
-| `get_dataset_info` | Forme, plage X, état prétraitement/fit, bornes spatiales, métadonnées | Lecture |
+| `get_dataset_info` | Forme, plage X, état prétraitement/fit, bornes spatiales, diamètre wafer inféré, métadonnées | Lecture |
 | `list_spectra` | Liste paginée des spectres (état actif, coordonnées, convergence) | Lecture |
 | `get_spectrum` | X/Y bruts ou traités plus baseline, meilleur ajustement, pics, résidus, paramètres | Lecture |
 | `get_current_spectrum` | Spectre sélectionné dans Spectra/Maps | Lecture |
 | `load_files` | Charger spectres, cartes, DataFrames ou archives `.spectra`/`.maps`/`.graphs` | Écriture |
 | `load_dataframe` | Charger un CSV/TSV/Excel directement dans Graphs | Écriture |
 | `select_spectra` | Sélectionner par nom, indice, tout, ou région spatiale (`region`) | Écriture |
-| `select_map` | Choisir la carte active, `map_type` et les cartes de comparaison | Écriture |
+| `select_map` | Choisir la carte active, `map_type` (détection auto via `'wafer'`) et les cartes de comparaison | Écriture |
 | `select_dataframe` | Choisir le DataFrame actif dans Graphs | Écriture |
 | `set_spectra_active` | Inclure/exclure des spectres du traitement et de l'ajustement par lots | Écriture |
 | `extract_map_spectra` | Copier des spectres sélectionnés/ROI de la carte vers Spectra | Écriture |
@@ -194,9 +194,9 @@ ou appliqués à tous les graphiques ouverts via `apply_graph_style(graph_id="al
 | `describe_graph_capabilities` | Découvrir les 20 types de tracés, exigences d'axes, 10 préréglages, palettes et schéma de personnalisation | Lecture |
 | `list_graphs` | Configurations complètes `MGraph` | Lecture |
 | `get_active_graph` | Configuration du graphique actif | Lecture |
-| `plot_graph` | Valider et créer un graphique natif (`x`/`y` optionnels pour styles unaires/matriciels ; `style_preset` optionnel) | Écriture |
-| `plot_graphs` | Créer un lot de graphiques et sauvegarder `recipe_name` en option | Écriture |
-| `update_graph` | Mise à jour partielle typée de tout champ mutable `MGraph` plus `style_preset` optionnel | Écriture |
+| `plot_graph` | Valider et créer un graphique natif (`x`/`y` optionnels pour styles unaires/matriciels ; `style_preset` optionnel ; `wafer_size` auto-détecté si omis) | Écriture |
+| `plot_graphs` | Créer un lot de graphiques (détection auto `wafer_size` par tracé) et sauvegarder `recipe_name` en option | Écriture |
+| `update_graph` | Mise à jour partielle typée de tout champ mutable `MGraph` plus `style_preset` et `wafer_size` optionnels | Écriture |
 | `duplicate_graph` | Dupliquer un graphique ouvert | Écriture |
 | `delete_graph` | Fermer les graphiques sélectionnés ou tous | Écriture destructive |
 | `undo_graph_action` | Annuler la dernière action dans Graphs | Écriture |

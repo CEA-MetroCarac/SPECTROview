@@ -209,6 +209,8 @@ _FIELD_DESCRIPTIONS = {
     "colormap_norm": "Spatial color normalization: linear, log, or centered.",
     "colormap_center": "Center value for centered spatial color normalization.",
     "heatmap_smoothing": "Apply bilinear interpolation smoothing to 2Dmap heatmaps.",
+    "wafer_size": "Wafer diameter in millimetres (100, 200, or 300; automatically detected from spatial X/Y coordinates when omitted on wafer plots).",
+    "wafer_stats": "Display summary statistics overlay (Mean, 3σ, Min, Max) on wafer plots.",
     "axis_breaks": (
         "Broken-axis mapping {'x': range-or-null, 'y': range-or-null}; each range has numeric start/end. "
         "Only one axis may be broken at once."

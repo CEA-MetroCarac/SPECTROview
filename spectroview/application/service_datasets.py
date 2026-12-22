@@ -279,7 +279,16 @@ class ApplicationDatasetsMixin:
             else:
                 self._maps_vm.select_map(map_name)
             if map_type is not None:
-                self._maps_vm.map_type = str(map_type)
+                from spectroview.model.spectra.heatmap import resolve_wafer_map_type
+
+                md = self._maps_vm.store.get_map_data(map_name)
+                cx = cy = None
+                coords = getattr(md, "coords", None) if md is not None else None
+                if coords is not None and len(coords) > 0:
+                    c_arr = np.asarray(coords, dtype=float)
+                    if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
+                        cx, cy = c_arr[:, 0], c_arr[:, 1]
+                self._maps_vm.map_type = resolve_wafer_map_type(map_type, cx, cy)
             return {
                 "map_name": self._maps_vm.current_map_name,
                 "map_type": self._maps_vm.map_type,

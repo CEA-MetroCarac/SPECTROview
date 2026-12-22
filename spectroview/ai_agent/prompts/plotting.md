@@ -32,6 +32,7 @@ All of the following are **optional, top-level tool arguments** — do NOT nest 
 - `scatter_size` — marker size, for `scatter`/`point` styles
 - `hist_bins` — number of bins, for `histogram` style
 - `trendline_order` — polynomial order, for `trendline` style
+- `wafer_size` — wafer diameter in mm (`100`, `200`, or `300`) for `wafer` plots; leave unset to auto-detect from the spatial X/Y coordinates
 
 For any property without a dedicated argument above, use `other_properties`.
 This is a **typed partial Graph patch**, not an arbitrary catch-all: its schema
@@ -77,6 +78,7 @@ For `"wafer"` and `"2Dmap"` plots, you MUST correctly map spatial coordinates an
 - `x` MUST be the X-coordinate column (e.g., `"X"`, `"x_coord"`).
 - `y` MUST be the Y-coordinate column (e.g., `"Y"`, `"y_coord"`). Do NOT assign the metric value to `y`.
 - `z` MUST be the metric value you want to visualize (e.g., `"Strain (GPa)"`, `"FWHM_Si"`).
+- `wafer_size` is automatically detected (`100`, `200`, or `300` mm) from the spatial `(X, Y)` coordinates (respecting wafer-identity filters such as `Filename` or `Slot` while ignoring `Zone`/`Quadrant` subsets). Omit `wafer_size` unless the user explicitly asks for a specific diameter.
 
 If the user requests multiple **distinct items** for spatial plots (e.g., "plot wafer maps for slots 5, 6, and 8"), call `plot_graphs` with a list of wafer map configurations in **one single tool call**:
 

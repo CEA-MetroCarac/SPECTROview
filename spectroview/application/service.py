@@ -370,11 +370,26 @@ class SpectroviewApplicationAPI(
             if kind == "map" and coords is not None and len(coords) > 0:
                 c_arr = np.asarray(coords, dtype=float)
                 if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
+                    from spectroview.model.spectra.heatmap import (
+                        infer_wafer_diameter,
+                        wafer_map_type_for_diameter,
+                    )
+                    r_arr = np.hypot(c_arr[:, 0], c_arr[:, 1])
+                    finite_r = r_arr[np.isfinite(r_arr)]
+                    max_r = round(float(np.max(finite_r)), 3) if finite_r.size else None
+                    inferred_diam = infer_wafer_diameter(c_arr[:, 0], c_arr[:, 1])
                     spatial = {
                         "x_range": [float(np.nanmin(c_arr[:, 0])), float(np.nanmax(c_arr[:, 0]))],
                         "y_range": [float(np.nanmin(c_arr[:, 1])), float(np.nanmax(c_arr[:, 1]))],
                         "unique_x": int(len(np.unique(c_arr[:, 0]))),
                         "unique_y": int(len(np.unique(c_arr[:, 1]))),
+                        "max_radius": max_r,
+                        "inferred_wafer_diameter": inferred_diam,
+                        "suggested_map_type": (
+                            wafer_map_type_for_diameter(inferred_diam)
+                            if inferred_diam is not None
+                            else None
+                        ),
                     }
             return _json_value({
                 "dataset_id": dataset_id,

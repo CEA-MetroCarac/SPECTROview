@@ -54,7 +54,7 @@ inside `other_properties`:
 
 `grid`, `plot_title`, `xlabel`, `ylabel`, `zlabel`, `xmin`/`xmax`,
 `ymin`/`ymax`, `zmin`/`zmax`, `color_palette`, `xlogscale`, `ylogscale`,
-`scatter_size`, `hist_bins`, `trendline_order`
+`scatter_size`, `hist_bins`, `trendline_order`, `wafer_size`
 
 Leave all of them unset unless the user explicitly asks for that option.
 Default: no grid, no title, no custom labels, `color_palette = "jet"`.
@@ -83,7 +83,9 @@ its current value. Send ONLY what the user asked to change — never re-send
 # wafer / 2Dmap
 
 `x` = X-coordinate column, `y` = Y-coordinate column, `z` = the measured
-value. Never put the measured value in `y`.
+value. Never put the measured value in `y`. Leave `wafer_size` unset so
+100/200/300 mm is auto-detected from X/Y (only set it if the user asks for a
+specific diameter).
 
 # Multi-turn requests
 

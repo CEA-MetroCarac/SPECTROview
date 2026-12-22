@@ -443,7 +443,10 @@ class ApplicationAnalysisMixin:
     ) -> Dict[str, Any]:
         def read():
             from spectroview.application.service import _json_value
-            from spectroview.model.spectra.heatmap import build_heatmap_grid
+            from spectroview.model.spectra.heatmap import (
+                build_heatmap_grid,
+                resolve_wafer_map_type,
+            )
 
             if dataset_id:
                 kind, name = self._split_dataset_id(dataset_id)
@@ -456,7 +459,16 @@ class ApplicationAnalysisMixin:
                 if not name:
                     raise ApplicationAPIError("NO_ACTIVE_MAP", "No map is active.")
 
+            md = self._maps_vm.store.get_map_data(name)
             mtype = map_type or getattr(self._maps_vm, "map_type", "2Dmap")
+            if mtype and str(mtype).strip().lower() in ("wafer", "wafer_auto", "auto_wafer"):
+                cx = cy = None
+                coords = getattr(md, "coords", None) if md is not None else None
+                if coords is not None and len(coords) > 0:
+                    c_arr = np.asarray(coords, dtype=float)
+                    if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
+                        cx, cy = c_arr[:, 0], c_arr[:, 1]
+                mtype = resolve_wafer_map_type(mtype, cx, cy)
             df = self._maps_vm.df_fit_results
             if df is None or df.empty:
                 self._maps_vm.collect_fit_results()
@@ -466,7 +478,6 @@ class ApplicationAnalysisMixin:
             if df is not None and not df.empty:
                 df_map = df[df["Filename"] == name] if "Filename" in df.columns else df
             if df_map is None or df_map.empty:
-                md = self._maps_vm.store.get_map_data(name)
                 if md is not None and md.has_fit_results():
                     peak_labels = md.fit_model.get("peak_labels") if md.fit_model else None
                     df_map = self._maps_vm.store.build_fit_results_df(

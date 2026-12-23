@@ -56,7 +56,7 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 - The **Heatmap** tab visualizes where a chosen component score concentrates across spatial `(x, y)` map coordinates.
 - The **Scores** plot reveals groupings and outliers in your dataset.
 - The **Residuals** tab helps identify spectra that are poorly reconstructed by the model.
-- Each plot tab includes a **themed bottom toolbar** for resetting the view (Home), panning, zooming, reading live cursor coordinates, copying figures to the clipboard (hold `Ctrl + Click`, or `Cmd + Click` on macOS, to copy Excel-ready tab-separated plot data), and exporting images (PNG, SVG, PDF, TIFF, EPS).
+- Each plot tab includes a **themed bottom toolbar** for resetting the view (Home), panning, zooming, reading live cursor coordinates, opening **More view options** (gear menu: Light/Dark plot theme, X-axis unit, color palette defaulting to `DEFAULT_COLORS`, heatmap colormap, line width, dot size, legend show/outside, fill loading area, grid, copied figure size/theme, and reset), copying figures to the clipboard (hold `Ctrl + Click`, or `Cmd + Click` on macOS, to copy Excel-ready tab-separated plot data), and exporting images (PNG, SVG, PDF, TIFF, EPS).
 
 
 -----

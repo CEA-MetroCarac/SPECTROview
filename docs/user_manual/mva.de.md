@@ -62,7 +62,7 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
 - Der Tab **Heatmap** visualisiert, wo sich der Score einer gewählten Komponente in den räumlichen `(x, y)`-Kartenkoordinaten konzentriert.
 - Der Plot **Scores** macht Gruppierungen und Ausreißer in Ihrem Datensatz sichtbar.
 - Der Tab **Residuen** hilft dabei, Spektren zu identifizieren, die vom Modell nur unzureichend rekonstruiert werden.
-- Jeder Diagramm-Tab enthält eine **an das Theme angepasste untere Symbolleiste** zum Zurücksetzen der Ansicht (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Kopieren in die Zwischenablage (`Ctrl + Click` bzw. `Cmd + Click` unter macOS kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildungen (PNG, SVG, PDF, TIFF, EPS).
+- Jeder Diagramm-Tab enthält eine **an das Theme angepasste untere Symbolleiste** zum Zurücksetzen der Ansicht (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Öffnen von **Weitere Ansichtsoptionen** (Zahnradmenü: helles/dunkles Plot-Theme, X-Achsen-Einheit, Farbpalette standardmäßig `DEFAULT_COLORS`, Heatmap-Farbskala, Linienbreite, Punktgröße, Legende ein/aus/außerhalb, Ladungsfläche füllen, Gitternetz, Kopiergröße/-theme und Zurücksetzen), Kopieren in die Zwischenablage (`Ctrl + Click` bzw. `Cmd + Click` unter macOS kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildungen (PNG, SVG, PDF, TIFF, EPS).
 
 -----
 

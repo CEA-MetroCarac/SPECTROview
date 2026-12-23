@@ -62,7 +62,7 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 - L'onglet **Heatmap** visualise les zones spatiales où le score d'une composante donnée se concentre selon les coordonnées `(x, y)` de la carte.
 - Le graphique **Scores** met en évidence les regroupements et les spectres atypiques de votre jeu de données.
 - L'onglet **Residuals** permet d'identifier les spectres mal reconstruits par le modèle.
-- Chaque onglet graphique intègre une **barre d'outils inférieure thématisée** pour réinitialiser la vue (Home), se déplacer (Pan), zoomer, lire les coordonnées en direct, copier la figure dans le presse-papiers (maintenez `Ctrl + Click`, ou `Cmd + Click` sous macOS, pour copier les données tabulées prêtes pour Excel) et l'exporter (PNG, SVG, PDF, TIFF, EPS).
+- Chaque onglet graphique intègre une **barre d'outils inférieure thématisée** pour réinitialiser la vue (Home), se déplacer (Pan), zoomer, lire les coordonnées en direct, ouvrir **More view options** (bouton engrenage : thème Clair/Sombre, unité d'axe X, palette de couleurs avec `DEFAULT_COLORS` par défaut, colormap de la carte thermique, épaisseur de ligne, taille des points, affichage/placement externe de la légende, remplissage des loadings, grille, taille/thème de copie et réinitialisation), copier la figure dans le presse-papiers (maintenez `Ctrl + Click`, ou `Cmd + Click` sous macOS, pour copier les données tabulées prêtes pour Excel) et l'exporter (PNG, SVG, PDF, TIFF, EPS).
 
 
 -----

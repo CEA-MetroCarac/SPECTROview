@@ -46,11 +46,12 @@ from spectroview.i18n import (
     on_language_changed,
     tr,
 )
+from spectroview.view.components.lower_tabs.v_mva_options import MVAOptionsMenuMixin
 from spectroview.view.components.lower_tabs.v_mva_plots import MVAPlotMixin, _PlotTab
 from spectroview.view.theme import Icons, current_tokens
 
 
-class VMVA(QWidget, MVAPlotMixin):
+class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
     """View for Multivariate Analysis (MVA) feature.
 
     The right panel uses a QTabWidget with dedicated tabs for each plot
@@ -72,6 +73,7 @@ class VMVA(QWidget, MVAPlotMixin):
         self._pca_payload = None   # cached PCA results for re-plotting
         self._nmf_payload = None   # cached NMF results for re-plotting
         self._status_is_ready = False
+        self._init_view_options()
         self.init_ui()
         on_language_changed(self, self._retranslate_mva)
 
@@ -242,6 +244,23 @@ class VMVA(QWidget, MVAPlotMixin):
         self.tab_scores = _PlotTab(export_stem="mva_scores")
         self.tab_residuals = _PlotTab(export_stem="mva_residuals")
         self._wire_copy_data_providers()
+
+        self.options_menu = self._create_options_menu()
+        for key, tab in (
+            ("summary", self.tab_summary),
+            ("scree", self.tab_scree),
+            ("loadings", self.tab_loadings),
+            ("heatmap", self.tab_heatmap),
+            ("scores", self.tab_scores),
+            ("residuals", self.tab_residuals),
+        ):
+            tab.set_options_menu(self.options_menu)
+            tab.set_copy_options_provider(self._get_copy_options)
+            tab.set_retheme_callback(
+                lambda theme_key, k=key: self._retheme_single_tab_for_export(
+                    k, theme_key
+                )
+            )
 
         self.plot_tabs.addTab(self.tab_summary, tr("Summary"))
         self.plot_tabs.addTab(self.tab_scree, tr("Scree Plot"))

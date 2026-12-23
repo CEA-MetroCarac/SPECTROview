@@ -81,7 +81,7 @@ Each plot type occupies its own tab in a `QTabWidget`:
 - **Scores**: Interactive 2D scatter with axis selection.
 - **Residuals**: Per-spectrum reconstruction quality.
 
-Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `NavigationToolbar2QT`) providing Rescale/Home, Pan, Zoom, live coordinates, Copy figure to clipboard (`Ctrl + Click` copies Excel-ready tab-separated data), and Export figure actions.
+Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `NavigationToolbar2QT`) providing Rescale/Home, Pan, Zoom, live coordinates, a **More view options** gear menu (`MVAOptionsMenuMixin` in `v_mva_options.py`), Copy figure to clipboard (`Ctrl + Click` copies Excel-ready tab-separated data), and Export figure actions. All plots default to `DEFAULT_COLORS` and support user-selectable color palettes (`get_colors_for_palette`), heatmap colormaps, Light/Dark plot themes, X-axis units, line width, dot size, legend visibility/outside placement, loading fill area, gridlines, and copied figure size/theme.
 
 ## **Data Pipeline**
 

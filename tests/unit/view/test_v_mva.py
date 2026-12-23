@@ -11,8 +11,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog
 
 from spectroview.model.spectra.spectra_store import SpectraStore
-from spectroview.view.components.lower_tabs.v_mva import VMVA
-from spectroview.view.components.lower_tabs.v_mva_plots import _PlotTab
+from spectroview.view.components.lower_tabs import (
+    MVAOptionsMenuMixin,
+    MVAPlotMixin,
+    VMVA,
+    _PlotTab,
+)
 from spectroview.view.workspaces.v_workspace_maps import VWorkspaceMaps
 from spectroview.view.workspaces.v_workspace_spectra import VWorkspaceSpectra
 
@@ -119,7 +123,7 @@ class TestMVAPlotTabToolbar:
                 "spectroview.view.components.lower_tabs.v_mva_plots.copy_fig_to_clb"
             ) as mock_copy:
                 tab.btn_copy.click()
-                mock_copy.assert_called_once_with(tab.canvas)
+                mock_copy.assert_called_once_with(tab.canvas, size_ratio=None)
                 assert not tab.btn_copy.icon().isNull()
 
             tab._reset_copy_feedback()
@@ -448,6 +452,128 @@ class TestMVACtrlClickDataCopy:
 
                 mva.tab_heatmap.btn_copy.click()
                 assert "NMF1" in QApplication.clipboard().text().splitlines()[0]
+        finally:
+            mva.close()
+            mva.deleteLater()
+            qapp.processEvents()
+
+
+class TestMVAViewOptionsGearMenu:
+    """Tests for the 'More view options' gear button and DEFAULT_COLORS palette support."""
+
+    def test_package_export_and_shared_gear_button_on_all_tabs(self, qapp):
+        assert issubclass(VMVA, MVAOptionsMenuMixin)
+        assert issubclass(VMVA, MVAPlotMixin)
+
+        mva = VMVA()
+        try:
+            assert hasattr(mva, "options_menu")
+            for tab in mva._all_plot_tabs():
+                assert hasattr(tab, "btn_options")
+                assert not tab.btn_options.isHidden()
+                assert tab.btn_options.width() == 28 and tab.btn_options.height() == 28
+                assert not tab.btn_options.icon().isNull()
+                assert tab.btn_options.menu() is mva.options_menu
+
+            mva.apply_theme("dark")
+            for tab in mva._all_plot_tabs():
+                assert not tab.btn_options.icon().isNull()
+        finally:
+            mva.close()
+            mva.deleteLater()
+            qapp.processEvents()
+
+    def test_default_colors_and_all_view_options_update_artists(self, qapp):
+        from spectroview import DEFAULT_COLORS
+        from spectroview.model.analysis.m_mva import MMVA
+
+        mva = VMVA()
+        try:
+            rng = np.random.default_rng(123)
+            x_axis = np.linspace(100.0, 500.0, 15)
+            x_mat = rng.uniform(1.0, 5.0, size=(6, len(x_axis)))
+            fnames = [f"pt_({i}, {i * 2})" for i in range(6)]
+            model = MMVA()
+            pca_res = model.run_pca(x_mat, 3, center=True)
+            pca_err = model.reconstruction_error_per_spectrum(
+                x_mat, pca_res.scores, pca_res.loadings, pca_res.mean_spectrum
+            )
+            mva.display_pca_results({
+                "result": pca_res,
+                "x_axis": x_axis,
+                "fnames": fnames,
+                "reconstruction_errors": pca_err,
+                "data_matrix": x_mat,
+            })
+
+            # Default palette is DEFAULT_COLORS
+            assert mva.get_options_state()["color_palette"] == "DEFAULT_COLORS"
+            for i in range(3):
+                assert to_hex(mva.tab_loadings.ax.lines[i].get_color()).lower() == DEFAULT_COLORS[i].lower()
+            assert to_hex(mva.tab_scree.ax.patches[0].get_facecolor()).lower() == DEFAULT_COLORS[0].lower()
+            assert to_hex(mva.tab_residuals.ax.patches[0].get_facecolor()).lower() == DEFAULT_COLORS[1].lower()
+
+            # Legend visible inside by default, fill_between present
+            assert mva.tab_loadings.ax.get_legend() is not None
+            assert len(mva.tab_loadings.ax.collections) == 3
+
+            # Change options and verify artists update
+            mva.cbb_color_palette.setCurrentText("Dark2")
+            assert to_hex(mva.tab_loadings.ax.lines[0].get_color()).lower() != DEFAULT_COLORS[0].lower()
+
+            mva.cbb_heatmap_cmap.setCurrentText("plasma")
+            assert mva.tab_heatmap.ax.collections[0].get_cmap().name == "plasma"
+
+            mva.spin_lw.setValue(2.5)
+            assert mva.tab_loadings.ax.lines[0].get_linewidth() == 2.5
+
+            mva.spin_dotsize.setValue(8.0)
+            assert mva.tab_scores.ax.collections[0].get_sizes()[0] > 50.0
+
+            mva.cbb_xaxis.setCurrentIndex(1)  # Wavelength (nm)
+            assert "nm" in mva.tab_loadings.ax.get_xlabel()
+
+            mva.chk_legend_outside.setChecked(True)
+            leg = mva.tab_loadings.ax.get_legend()
+            assert leg is not None and leg._bbox_to_anchor is not None
+
+            mva.chk_show_legend.setChecked(False)
+            assert mva.tab_loadings.ax.get_legend() is None
+
+            mva.chk_fill_loading_area.setChecked(False)
+            assert len(mva.tab_loadings.ax.collections) == 0
+
+            mva.chk_grid.setChecked(True)
+            assert mva.tab_loadings.ax.xaxis.get_gridlines()[0].get_visible()
+
+            mva.cbb_theme.setCurrentIndex(1)  # Dark Mode
+            assert to_hex(mva.tab_loadings.figure.patch.get_facecolor()).lower() == "#232323"
+
+            # Copy honors copied figure size and theme swap
+            mva.width_entry.setText("6.5")
+            mva.width_entry.editingFinished.emit()
+            mva.height_entry.setText("4.5")
+            mva.height_entry.editingFinished.emit()
+            mva.cbb_copy_theme.setCurrentIndex(0)  # Light Mode vs Dark Mode plot
+            with patch(
+                "spectroview.view.components.lower_tabs.v_mva_plots.copy_fig_to_clb"
+            ) as mock_copy:
+                mva.tab_loadings.btn_copy.click()
+                mock_copy.assert_called_once()
+                assert mock_copy.call_args.kwargs["size_ratio"] == (6.5, 4.5)
+            # Restored back to Dark Mode after copy
+            assert to_hex(mva.tab_loadings.figure.patch.get_facecolor()).lower() == "#232323"
+
+            # Reset restores defaults
+            mva.reset_view_options()
+            state = mva.get_options_state()
+            assert state["color_palette"] == "DEFAULT_COLORS"
+            assert state["plot_theme"] == "Light Mode"
+            assert state["show_legend"] is True
+            assert state["fill_loading_area"] is True
+            assert state["show_grid"] is False
+            assert to_hex(mva.tab_loadings.ax.lines[0].get_color()).lower() == DEFAULT_COLORS[0].lower()
+            assert to_hex(mva.tab_loadings.figure.patch.get_facecolor()).lower() == "#ffffff"
         finally:
             mva.close()
             mva.deleteLater()

@@ -85,7 +85,7 @@ Jeder Plot-Typ belegt einen eigenen Tab in einem `QTabWidget`:
 - **Scores**: Interaktives 2D-Streudiagramm mit Achsenauswahl.
 - **Residuen**: Rekonstruktionsqualität pro Spektrum.
 
-Jeder Tab enthält eine unten platzierte, an das Theme angepasste Steuerleiste (gestützt auf eine ausgeblendete `matplotlib`-`NavigationToolbar2QT`) zum Zurücksetzen (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Kopieren in die Zwischenablage (`Ctrl + Click` kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildung.
+Jeder Tab enthält eine unten platzierte, an das Theme angepasste Steuerleiste (gestützt auf eine ausgeblendete `matplotlib`-`NavigationToolbar2QT`) zum Zurücksetzen (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Öffnen des Zahnradmenüs **Weitere Ansichtsoptionen** (`MVAOptionsMenuMixin` in `v_mva_options.py`), Kopieren in die Zwischenablage (`Ctrl + Click` kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildung. Alle Plots verwenden standardmäßig `DEFAULT_COLORS` und unterstützen wählbare Farbpaletten (`get_colors_for_palette`), Heatmap-Farbskalen, helles/dunkles Plot-Theme, X-Achsen-Einheiten, Linienbreite, Punktgröße, Legenden-Anzeige/Außenplatzierung, Ladungsflächenfüllung, Gitternetzlinien sowie Größe und Theme kopierter Abbildungen.
 
 ## **Datenpipeline** { #data-pipeline }
 

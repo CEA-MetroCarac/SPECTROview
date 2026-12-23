@@ -30,6 +30,10 @@ from spectroview import PLOT_POLICY_DARK, PLOT_POLICY_LIGHT
 from spectroview.i18n import bind_tooltip, tr
 from spectroview.view.components.common.v_notification import show_notification
 from spectroview.view.components.graphs.v_export_dialog import VFigureExportDialog
+from spectroview.view.components.lower_tabs.v_mva_options import (
+    DEFAULT_MVA_VIEW_OPTIONS,
+)
+from spectroview.view.components.spectra_viewer.common import get_colors_for_palette
 from spectroview.view.theme import Icons, current_tokens
 from spectroview.viewmodel.common.export_utils import copy_df_to_clb, copy_fig_to_clb
 from spectroview.viewmodel.common.spectral_utils import parse_coords_from_fname
@@ -46,6 +50,9 @@ class _PlotTab(QWidget):
         self._has_plot = False
         self._export_theme_snapshot = None
         self._copy_data_provider = None
+        self._copy_options_provider = None
+        self._export_retheme_override = None
+        self._plot_theme = "Light Mode"
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
@@ -138,11 +145,21 @@ class _PlotTab(QWidget):
         )
         bar_layout.addWidget(self.lbl_coordinates)
 
-        # Vertical separator between coordinates and copy/export actions
+        # Vertical separator between coordinates and options/copy/export actions
         separator = QFrame(bar)
         separator.setFrameShape(QFrame.VLine)
         separator.setFrameShadow(QFrame.Sunken)
         bar_layout.addWidget(separator)
+
+        # More view options (Gear) button — hidden until VMVA attaches shared menu
+        self.btn_options = QToolButton(bar)
+        self.btn_options.setIcon(Icons.settings(color=icon_color))
+        self.btn_options.setIconSize(QSize(20, 20))
+        self.btn_options.setFixedSize(28, 28)
+        self.btn_options.setPopupMode(QToolButton.InstantPopup)
+        bind_tooltip(self.btn_options, "More view options")
+        self.btn_options.setVisible(False)
+        bar_layout.addWidget(self.btn_options)
 
         # Copy button
         self.btn_copy = QPushButton(bar)
@@ -200,6 +217,7 @@ class _PlotTab(QWidget):
         self.btn_home.setIcon(Icons.rescale(color=icon_color))
         self.btn_pan.setIcon(Icons.pan(color=icon_color))
         self.btn_zoom.setIcon(Icons.zoom(color=icon_color))
+        self.btn_options.setIcon(Icons.settings(color=icon_color))
         self.btn_copy.setIcon(Icons.copy(color=icon_color))
         self.btn_export.setIcon(Icons.export(color=icon_color))
         self.lbl_coordinates.setStyleSheet(
@@ -208,6 +226,30 @@ class _PlotTab(QWidget):
         self._update_canvas_card_style()
 
     apply_global_theme = apply_theme
+
+    def set_options_menu(self, menu) -> None:
+        """Attach the shared 'More view options' menu to this tab's gear button."""
+        self.btn_options.setMenu(menu)
+        self.btn_options.setVisible(menu is not None)
+
+    def set_copy_options_provider(self, provider) -> None:
+        """Register callable returning copy size and plot/copy theme options."""
+        self._copy_options_provider = provider
+
+    def set_retheme_callback(self, callback) -> None:
+        """Register callback to re-render this tab cleanly during theme-swapped copy/export."""
+        self._export_retheme_override = callback
+
+    def set_plot_theme(self, theme_name: str) -> None:
+        """Sync figure background and canvas card border to the active plot theme."""
+        self._plot_theme = "Dark Mode" if theme_name == "Dark Mode" else "Light Mode"
+        style_path = (
+            PLOT_POLICY_DARK if self._plot_theme == "Dark Mode" else PLOT_POLICY_LIGHT
+        )
+        with plt.style.context(style_path):
+            fig_fc = plt.rcParams["figure.facecolor"]
+        self.figure.patch.set_facecolor(fig_fc)
+        self._update_canvas_card_style()
 
     def set_copy_data_provider(self, provider) -> None:
         """Register callable returning a DataFrame for Ctrl+Click TSV copy."""
@@ -227,7 +269,27 @@ class _PlotTab(QWidget):
             else:
                 show_notification(tr("No data to copy."), notification_type="warning")
             return
-        copy_fig_to_clb(self.canvas)
+
+        opts = (
+            self._copy_options_provider()
+            if self._copy_options_provider is not None
+            else None
+        )
+        size_ratio = (opts["width"], opts["height"]) if opts else None
+        copy_theme = opts["copy_theme"] if opts else self._plot_theme
+        plot_theme = opts["plot_theme"] if opts else self._plot_theme
+        retheme_cb = self._export_retheme_override or self._apply_export_theme
+
+        if opts and copy_theme != plot_theme:
+            target_key = "dark" if copy_theme == "Dark Mode" else "light"
+            original_key = "dark" if plot_theme == "Dark Mode" else "light"
+            try:
+                retheme_cb(target_key)
+                copy_fig_to_clb(self.canvas, size_ratio=size_ratio)
+            finally:
+                retheme_cb(original_key)
+        else:
+            copy_fig_to_clb(self.canvas, size_ratio=size_ratio)
         self._flash_copy_feedback()
 
     def _flash_copy_feedback(self) -> None:
@@ -348,12 +410,26 @@ class _PlotTab(QWidget):
             show_notification(tr("No plot to export."), notification_type="warning")
             return
 
+        opts = (
+            self._copy_options_provider()
+            if self._copy_options_provider is not None
+            else None
+        )
+        current_theme_key = "dark" if self._plot_theme == "Dark Mode" else "light"
+        if opts:
+            default_theme_key = (
+                "dark" if opts["copy_theme"] == "Dark Mode" else "light"
+            )
+        else:
+            default_theme_key = current_theme_key
+        retheme_cb = self._export_retheme_override or self._apply_export_theme
+
         dialog = VFigureExportDialog(
             self.canvas,
             default_filename_stem=self._export_stem,
-            default_theme_key="light",
-            current_theme_key="light",
-            retheme_callback=self._apply_export_theme,
+            default_theme_key=default_theme_key,
+            current_theme_key=current_theme_key,
+            retheme_callback=retheme_cb,
             title_key="Export Figure",
             parent=self,
         )
@@ -379,14 +455,21 @@ class _PlotTab(QWidget):
         self._has_plot = False
         self._export_theme_snapshot = None
         tok = current_tokens()
-        self.ax.clear()
-        self.ax.text(
-            0.5, 0.5, message,
-            transform=self.ax.transAxes,
-            ha="center", va="center",
-            fontsize=13, color=tok.text_muted, style="italic",
+        style_path = (
+            PLOT_POLICY_DARK if self._plot_theme == "Dark Mode" else PLOT_POLICY_LIGHT
         )
-        self.ax.set_axis_off()
+        with plt.style.context(style_path):
+            self.figure.patch.set_facecolor(plt.rcParams["figure.facecolor"])
+            self.figure.clear()
+            self.ax = self.figure.add_subplot(111)
+            self.ax.text(
+                0.5, 0.5, message,
+                transform=self.ax.transAxes,
+                ha="center", va="center",
+                fontsize=13, color=tok.text_muted, style="italic",
+            )
+            self.ax.set_axis_off()
+        self._update_canvas_card_style()
         self.canvas.draw_idle()
 
     def redraw(self):
@@ -399,6 +482,102 @@ class _PlotTab(QWidget):
 
 class MVAPlotMixin:
     """Plot rendering helpers for Summary, Scree, Loadings, Heatmap, Scores, and Residuals tabs."""
+
+    def _mva_opt(self, key: str, default=None):
+        """Read an MVA view option with fallback to DEFAULT_MVA_VIEW_OPTIONS."""
+        opts = getattr(self, "_view_options", None) or DEFAULT_MVA_VIEW_OPTIONS
+        if key in opts:
+            return opts[key]
+        if default is not None:
+            return default
+        return DEFAULT_MVA_VIEW_OPTIONS.get(key)
+
+    def _mva_style_path(self) -> str:
+        """Return active Matplotlib style policy path for MVA plots."""
+        return (
+            PLOT_POLICY_DARK
+            if self._mva_opt("plot_theme", "Light Mode") == "Dark Mode"
+            else PLOT_POLICY_LIGHT
+        )
+
+    def _mva_series_colors(self, count: int) -> list[str]:
+        """Return colors sampled from the selected MVA color palette."""
+        palette_name = str(self._mva_opt("color_palette", "DEFAULT_COLORS"))
+        return get_colors_for_palette(palette_name, max(4, int(count)))
+
+    def _apply_common_axes_options(self, ax) -> None:
+        """Apply shared grid option to an Axes."""
+        if self._mva_opt("show_grid", False):
+            ax.grid(True, linestyle="--", alpha=0.35)
+        else:
+            ax.grid(False)
+
+    def _apply_legend_options(self, ax, fontsize: float = 8) -> None:
+        """Render or omit legend according to show_legend and legend_outside options."""
+        if not self._mva_opt("show_legend", True):
+            return
+        if self._mva_opt("legend_outside", False):
+            ax.legend(
+                bbox_to_anchor=(1.02, 1.0),
+                loc="upper left",
+                borderaxespad=0.0,
+                fontsize=fontsize,
+            )
+        else:
+            ax.legend(loc="best", fontsize=fontsize)
+
+    def _apply_view_options(self) -> None:
+        """Sync plot theme across all MVA plot tabs and re-render figures or placeholders."""
+        plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
+        if hasattr(self, "_all_plot_tabs"):
+            for tab in self._all_plot_tabs():
+                tab.set_plot_theme(plot_theme)
+        self._retranslate_plots()
+
+    def _retheme_single_tab_for_export(self, tab_key: str, theme_key: str) -> None:
+        """Re-render a single MVA plot tab in the requested light/dark theme for copy/export."""
+        theme_name = "Dark Mode" if theme_key == "dark" else "Light Mode"
+        opts = getattr(self, "_view_options", None)
+        if opts is None:
+            return
+        prev_theme = opts.get("plot_theme", "Light Mode")
+        opts["plot_theme"] = theme_name
+        tab_map = {
+            "summary": self.tab_summary,
+            "scree": self.tab_scree,
+            "loadings": self.tab_loadings,
+            "heatmap": self.tab_heatmap,
+            "scores": self.tab_scores,
+            "residuals": self.tab_residuals,
+        }
+        tab = tab_map[tab_key]
+        try:
+            tab.set_plot_theme(theme_name)
+            payload, is_pca = self._active_mva_payload()
+            if payload is None:
+                tab.clear_and_placeholder()
+            elif tab_key == "summary":
+                self._plot_summary()
+            elif tab_key == "scree" and is_pca:
+                res = payload["result"]
+                self._plot_scree(res.explained_variance_ratio, res.cumulative_variance)
+            elif tab_key == "loadings":
+                res = payload["result"]
+                self._plot_loadings(
+                    payload["x_axis"],
+                    res.loadings if is_pca else res.H,
+                    prefix="PC" if is_pca else "NMF",
+                    explained_var_ratio=res.explained_variance_ratio if is_pca else None,
+                )
+            elif tab_key == "heatmap":
+                self._replot_heatmap()
+            elif tab_key == "scores":
+                self._replot_scores()
+            elif tab_key == "residuals":
+                self._plot_residuals(payload["fnames"], payload["reconstruction_errors"])
+            tab.canvas.draw()
+        finally:
+            opts["plot_theme"] = prev_theme
 
     def _wire_copy_data_providers(self) -> None:
         """Register Ctrl+Click TSV data providers on all MVA plot tabs."""
@@ -589,11 +768,8 @@ class MVAPlotMixin:
 
     def _plot_heatmap(self, scores, fnames, prefix="PC"):
         """2D spatial map of selected component score."""
-        ax = self.tab_heatmap.ax
-        self.tab_heatmap.figure.clear()
-        ax = self.tab_heatmap.figure.add_subplot(111)
-        self.tab_heatmap.ax = ax
-
+        plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
+        self.tab_heatmap.set_plot_theme(plot_theme)
         comp_idx = self.cbb_heatmap_comp.currentIndex()
         if comp_idx < 0 or comp_idx >= scores.shape[1]:
             return
@@ -619,25 +795,36 @@ class MVAPlotMixin:
         coords_x = np.array(coords_x)
         coords_y = np.array(coords_y)
         z_data = scores[valid_indices, comp_idx]
+        cmap_name = str(self._mva_opt("heatmap_cmap", "viridis"))
+        dot_size = float(self._mva_opt("dot_size", 5.0))
+        marker_size = max(15.0, (dot_size ** 2) * 2.4)
 
-        sc = ax.scatter(coords_x, coords_y, c=z_data, cmap="viridis", s=60, marker='s')
+        with plt.style.context(self._mva_style_path()):
+            self.tab_heatmap.figure.clear()
+            ax = self.tab_heatmap.figure.add_subplot(111)
+            self.tab_heatmap.ax = ax
 
-        x_range = coords_x.max() - coords_x.min()
-        y_range = coords_y.max() - coords_y.min()
-        if x_range > 0 and y_range > 0:
-            ax.set_aspect('equal', adjustable='datalim')
+            sc = ax.scatter(
+                coords_x, coords_y, c=z_data, cmap=cmap_name, s=marker_size, marker="s"
+            )
 
-        ax.set_xlabel("X")
-        ax.set_ylabel("Y")
-        ax.set_title(tr("Spatial Map: {comp} Scores", comp=f"{prefix}{comp_idx+1}"))
+            x_range = coords_x.max() - coords_x.min()
+            y_range = coords_y.max() - coords_y.min()
+            if x_range > 0 and y_range > 0:
+                ax.set_aspect("equal", adjustable="datalim")
 
-        self.tab_heatmap.figure.colorbar(sc, ax=ax, label=tr("Score Value"))
+            ax.set_xlabel("X")
+            ax.set_ylabel("Y")
+            ax.set_title(tr("Spatial Map: {comp} Scores", comp=f"{prefix}{comp_idx+1}"))
+            self._apply_common_axes_options(ax)
+            self.tab_heatmap.figure.colorbar(sc, ax=ax, label=tr("Score Value"))
 
         self.tab_heatmap.redraw()
 
     def _plot_summary(self):
         """Plot a summary grid containing Scree, Loadings, and Scores."""
-        self.tab_summary.figure.clear()
+        plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
+        self.tab_summary.set_plot_theme(plot_theme)
 
         is_pca = self._pca_payload is not None
         payload = self._pca_payload if is_pca else self._nmf_payload
@@ -656,144 +843,198 @@ class MVAPlotMixin:
         loadings = result.loadings if is_pca else result.H
         scores = result.scores if is_pca else result.W
 
-        # 2x2 grid layout
-        axs = self.tab_summary.figure.subplots(2, 2)
-        ax_scree, ax_loadings = axs[0, 0], axs[0, 1]
-        ax_sc1, ax_sc2 = axs[1, 0], axs[1, 1]
+        colors = self._mva_series_colors(max(4, min(3, loadings.shape[0])))
+        lw = float(self._mva_opt("line_width", 1.2))
+        dot_size = float(self._mva_opt("dot_size", 5.0))
+        fill_area = bool(self._mva_opt("fill_loading_area", True))
+        xaxis_label = tr(str(self._mva_opt("xaxis", "Wavenumber (cm$^{-1}$)")))
+        scatter_size = max(8.0, (dot_size ** 2) * 0.8)
 
-        if not is_pca:
-            ax_scree.set_visible(False)
+        with plt.style.context(self._mva_style_path()):
+            self.tab_summary.figure.clear()
 
-        # 1. Plot Scree (if PCA)
-        if is_pca:
-            n = len(explained_var_ratio)
-            indices = np.arange(1, min(n + 1, 11))  # Top 10 max
-            ax_scree.bar(indices, explained_var_ratio[:10] * 100, color="#5B9BD5", alpha=0.85)
-            ax_scree.set_title(tr("Scree Plot (Top 10)"), fontsize=9)
-            ax_scree.set_ylabel(tr("Variance (%)"), fontsize=8)
-            ax_scree.tick_params(labelsize=8)
-            ax2 = ax_scree.twinx()
-            ax2.plot(indices, cumulative[:10] * 100, "o-", color="#E87722", ms=4, lw=1.5)
-            ax2.tick_params(labelsize=8)
-            ax_scree.set_xticks(indices)
+            # 2x2 grid layout
+            axs = self.tab_summary.figure.subplots(2, 2)
+            ax_scree, ax_loadings = axs[0, 0], axs[0, 1]
+            ax_sc1, ax_sc2 = axs[1, 0], axs[1, 1]
 
-        # 2. Plot Loadings (First 3)
-        n_comp_plot = min(3, loadings.shape[0])
-        cmap = plt.cm.get_cmap("tab10")
-        for i in range(n_comp_plot):
-            color = cmap(i % 10)
-            label = f"{prefix}{i+1}"
-            if explained_var_ratio is not None:
-                label += f" ({explained_var_ratio[i]*100:.1f}%)"
-            ax_loadings.plot(x_axis, loadings[i], lw=1.0, color=color, label=label)
-        ax_loadings.set_title(tr("Loadings (First {n})", n=n_comp_plot), fontsize=9)
-        ax_loadings.legend(fontsize=6)
-        ax_loadings.axhline(0, color="gray", lw=0.5, ls="--")
-        ax_loadings.tick_params(labelsize=8)
+            if not is_pca:
+                ax_scree.set_visible(False)
 
-        # 3. Plot Scores (1 vs 2)
-        if scores.shape[1] >= 2:
-            ax_sc1.scatter(scores[:, 0], scores[:, 1], s=15, c="#5B9BD5", alpha=0.7)
-            x_label = f"{prefix}1"
-            y_label = f"{prefix}2"
-            if explained_var_ratio is not None:
-                x_label += f" ({explained_var_ratio[0]*100:.1f}%)"
-                y_label += f" ({explained_var_ratio[1]*100:.1f}%)"
-            ax_sc1.set_xlabel(x_label, fontsize=8)
-            ax_sc1.set_ylabel(y_label, fontsize=8)
-            ax_sc1.set_title(tr("Scores: {x} vs {y}", x=f"{prefix}1", y=f"{prefix}2"), fontsize=9)
-            ax_sc1.axhline(0, color="gray", lw=0.5, ls="--")
-            ax_sc1.axvline(0, color="gray", lw=0.5, ls="--")
-            ax_sc1.tick_params(labelsize=8)
-        else:
-            ax_sc1.set_visible(False)
+            # 1. Plot Scree (if PCA)
+            if is_pca:
+                n = len(explained_var_ratio)
+                indices = np.arange(1, min(n + 1, 11))  # Top 10 max
+                ax_scree.bar(
+                    indices, explained_var_ratio[:10] * 100, color=colors[0], alpha=0.85
+                )
+                ax_scree.set_title(tr("Scree Plot (Top 10)"), fontsize=9)
+                ax_scree.set_ylabel(tr("Variance (%)"), fontsize=8)
+                ax_scree.tick_params(labelsize=8)
+                ax_scree.set_xticks(indices)
+                self._apply_common_axes_options(ax_scree)
+                ax2 = ax_scree.twinx()
+                ax2.plot(
+                    indices,
+                    cumulative[:10] * 100,
+                    "o-",
+                    color=colors[3],
+                    ms=max(2.5, dot_size * 0.7),
+                    lw=max(0.8, lw),
+                )
+                ax2.tick_params(labelsize=8)
 
-        # 4. Plot Scores (2 vs 3 if >=3 comps, else 1 vs n)
-        if scores.shape[1] >= 3:
-            ax_sc2.scatter(scores[:, 1], scores[:, 2], s=15, c="#70AD47", alpha=0.7)
-            x_label = f"{prefix}2"
-            y_label = f"{prefix}3"
-            if explained_var_ratio is not None:
-                x_label += f" ({explained_var_ratio[1]*100:.1f}%)"
-                y_label += f" ({explained_var_ratio[2]*100:.1f}%)"
-            ax_sc2.set_xlabel(x_label, fontsize=8)
-            ax_sc2.set_ylabel(y_label, fontsize=8)
-            ax_sc2.set_title(tr("Scores: {x} vs {y}", x=f"{prefix}2", y=f"{prefix}3"), fontsize=9)
-            ax_sc2.axhline(0, color="gray", lw=0.5, ls="--")
-            ax_sc2.axvline(0, color="gray", lw=0.5, ls="--")
-            ax_sc2.tick_params(labelsize=8)
-        else:
-            ax_sc2.set_visible(False)
+            # 2. Plot Loadings (First 3)
+            n_comp_plot = min(3, loadings.shape[0])
+            for i in range(n_comp_plot):
+                color = colors[i]
+                label = f"{prefix}{i+1}"
+                if explained_var_ratio is not None:
+                    label += f" ({explained_var_ratio[i]*100:.1f}%)"
+                ax_loadings.plot(x_axis, loadings[i], lw=lw, color=color, label=label)
+                if fill_area:
+                    ax_loadings.fill_between(x_axis, loadings[i], alpha=0.08, color=color)
+            ax_loadings.set_title(tr("Loadings (First {n})", n=n_comp_plot), fontsize=9)
+            ax_loadings.set_xlabel(xaxis_label, fontsize=8)
+            self._apply_legend_options(ax_loadings, fontsize=6)
+            ax_loadings.axhline(0, color="gray", lw=0.5, ls="--")
+            ax_loadings.tick_params(labelsize=8)
+            self._apply_common_axes_options(ax_loadings)
+
+            # 3. Plot Scores (1 vs 2)
+            if scores.shape[1] >= 2:
+                ax_sc1.scatter(
+                    scores[:, 0], scores[:, 1], s=scatter_size, c=colors[0], alpha=0.75
+                )
+                x_label = f"{prefix}1"
+                y_label = f"{prefix}2"
+                if explained_var_ratio is not None:
+                    x_label += f" ({explained_var_ratio[0]*100:.1f}%)"
+                    y_label += f" ({explained_var_ratio[1]*100:.1f}%)"
+                ax_sc1.set_xlabel(x_label, fontsize=8)
+                ax_sc1.set_ylabel(y_label, fontsize=8)
+                ax_sc1.set_title(
+                    tr("Scores: {x} vs {y}", x=f"{prefix}1", y=f"{prefix}2"), fontsize=9
+                )
+                ax_sc1.axhline(0, color="gray", lw=0.5, ls="--")
+                ax_sc1.axvline(0, color="gray", lw=0.5, ls="--")
+                ax_sc1.tick_params(labelsize=8)
+                self._apply_common_axes_options(ax_sc1)
+            else:
+                ax_sc1.set_visible(False)
+
+            # 4. Plot Scores (2 vs 3 if >=3 comps, else hidden)
+            if scores.shape[1] >= 3:
+                ax_sc2.scatter(
+                    scores[:, 1], scores[:, 2], s=scatter_size, c=colors[1], alpha=0.75
+                )
+                x_label = f"{prefix}2"
+                y_label = f"{prefix}3"
+                if explained_var_ratio is not None:
+                    x_label += f" ({explained_var_ratio[1]*100:.1f}%)"
+                    y_label += f" ({explained_var_ratio[2]*100:.1f}%)"
+                ax_sc2.set_xlabel(x_label, fontsize=8)
+                ax_sc2.set_ylabel(y_label, fontsize=8)
+                ax_sc2.set_title(
+                    tr("Scores: {x} vs {y}", x=f"{prefix}2", y=f"{prefix}3"), fontsize=9
+                )
+                ax_sc2.axhline(0, color="gray", lw=0.5, ls="--")
+                ax_sc2.axvline(0, color="gray", lw=0.5, ls="--")
+                ax_sc2.tick_params(labelsize=8)
+                self._apply_common_axes_options(ax_sc2)
+            else:
+                ax_sc2.set_visible(False)
 
         self.tab_summary.redraw()
 
     def _plot_scree(self, explained_var_ratio, cumulative):
         """Bar chart of explained variance + cumulative line."""
-        ax = self.tab_scree.ax
-        self.tab_scree.figure.clear()
-        ax = self.tab_scree.figure.add_subplot(111)
-        self.tab_scree.ax = ax
+        plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
+        self.tab_scree.set_plot_theme(plot_theme)
+        colors = self._mva_series_colors(4)
+        lw = float(self._mva_opt("line_width", 1.2))
+        dot_size = float(self._mva_opt("dot_size", 5.0))
 
-        n = len(explained_var_ratio)
-        indices = np.arange(1, n + 1)
+        with plt.style.context(self._mva_style_path()):
+            self.tab_scree.figure.clear()
+            ax = self.tab_scree.figure.add_subplot(111)
+            self.tab_scree.ax = ax
 
-        # Bars
-        bars = ax.bar(
-            indices, explained_var_ratio * 100,
-            color="#5B9BD5", edgecolor="#2E6EA6", alpha=0.85, zorder=2,
-        )
-        # Annotate bars
-        for bar, val in zip(bars, explained_var_ratio * 100):
-            ax.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height() + 0.5,
-                f"{val:.1f}%",
-                ha="center", va="bottom", fontsize=8,
+            n = len(explained_var_ratio)
+            indices = np.arange(1, n + 1)
+
+            # Bars
+            bars = ax.bar(
+                indices,
+                explained_var_ratio * 100,
+                color=colors[0],
+                edgecolor=colors[0],
+                alpha=0.85,
+                zorder=2,
             )
+            # Annotate bars
+            for bar, val in zip(bars, explained_var_ratio * 100):
+                ax.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    bar.get_height() + 0.5,
+                    f"{val:.1f}%",
+                    ha="center", va="bottom", fontsize=8,
+                )
 
-        # Cumulative line
-        ax2 = ax.twinx()
-        ax2.plot(indices, cumulative * 100, "o-", color="#E87722", lw=2, ms=5, zorder=3)
-        ax2.set_ylabel(tr("Cumulative (%)"))
-        ax2.set_ylim(0, 105)
+            # Cumulative line
+            ax2 = ax.twinx()
+            ax2.plot(
+                indices,
+                cumulative * 100,
+                "o-",
+                color=colors[3],
+                lw=max(1.0, lw * 1.4),
+                ms=max(3.0, dot_size),
+                zorder=3,
+            )
+            ax2.set_ylabel(tr("Cumulative (%)"))
+            ax2.set_ylim(0, 105)
 
-        ax.set_xlabel(tr("Principal Component"))
-        ax.set_ylabel(tr("Explained Variance (%)"))
-        ax.set_title(tr("Scree Plot"))
-        ax.set_xticks(indices)
-        ax.set_xlim(0.4, n + 0.6)
+            ax.set_xlabel(tr("Principal Component"))
+            ax.set_ylabel(tr("Explained Variance (%)"))
+            ax.set_title(tr("Scree Plot"))
+            ax.set_xticks(indices)
+            ax.set_xlim(0.4, n + 0.6)
+            self._apply_common_axes_options(ax)
 
         self.tab_scree.redraw()
 
     def _plot_loadings(self, x_axis, loadings, prefix="PC",
                        explained_var_ratio=None):
-        """Overlay spectral loadings on wavenumber axis with fill-between."""
-        ax = self.tab_loadings.ax
-        self.tab_loadings.figure.clear()
-        ax = self.tab_loadings.figure.add_subplot(111)
-        self.tab_loadings.ax = ax
-
+        """Overlay spectral loadings on wavenumber axis with optional fill-between."""
+        plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
+        self.tab_loadings.set_plot_theme(plot_theme)
         n_components = loadings.shape[0]
-        cmap = plt.cm.get_cmap("tab10")
+        colors = self._mva_series_colors(n_components)
+        lw = float(self._mva_opt("line_width", 1.2))
+        fill_area = bool(self._mva_opt("fill_loading_area", True))
+        xaxis_label = tr(str(self._mva_opt("xaxis", "Wavenumber (cm$^{-1}$)")))
 
-        for i in range(n_components):
-            color = cmap(i % 10)
-            label = f"{prefix}{i+1}"
-            if explained_var_ratio is not None and i < len(explained_var_ratio):
-                label += f" ({explained_var_ratio[i]*100:.1f}%)"
-            ax.plot(
-                x_axis, loadings[i],
-                lw=1.2, color=color,
-                label=label,
-            )
-            # Subtle fill-between for visual clarity (inspired by PyFASMA)
-            ax.fill_between(x_axis, loadings[i], alpha=0.08, color=color)
+        with plt.style.context(self._mva_style_path()):
+            self.tab_loadings.figure.clear()
+            ax = self.tab_loadings.figure.add_subplot(111)
+            self.tab_loadings.ax = ax
 
-        ax.set_xlabel(tr("Wavenumber"))
-        ax.set_ylabel(tr("Loading"))
-        ax.set_title(tr("{prefix} Loadings", prefix=prefix))
-        ax.legend(loc="best", fontsize=8)
-        ax.axhline(0, color="gray", lw=0.5, ls="--", alpha=0.5)
+            for i in range(n_components):
+                color = colors[i]
+                label = f"{prefix}{i+1}"
+                if explained_var_ratio is not None and i < len(explained_var_ratio):
+                    label += f" ({explained_var_ratio[i]*100:.1f}%)"
+                ax.plot(x_axis, loadings[i], lw=lw, color=color, label=label)
+                if fill_area:
+                    ax.fill_between(x_axis, loadings[i], alpha=0.08, color=color)
+
+            ax.set_xlabel(xaxis_label)
+            ax.set_ylabel(tr("Loading"))
+            ax.set_title(tr("{prefix} Loadings", prefix=prefix))
+            self._apply_legend_options(ax, fontsize=8)
+            ax.axhline(0, color="gray", lw=0.5, ls="--", alpha=0.5)
+            self._apply_common_axes_options(ax)
 
         self.tab_loadings.redraw()
 
@@ -814,66 +1055,91 @@ class MVAPlotMixin:
     def _plot_scores(self, scores, fnames, prefix="PC",
                      explained_var_ratio=None):
         """2D scatter of scores with spectrum labels."""
-        ax = self.tab_scores.ax
-        self.tab_scores.figure.clear()
-        ax = self.tab_scores.figure.add_subplot(111)
-        self.tab_scores.ax = ax
-
+        plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
+        self.tab_scores.set_plot_theme(plot_theme)
         ix = self.cbb_score_x.currentIndex()
         iy = self.cbb_score_y.currentIndex()
 
         if ix < 0 or iy < 0 or ix >= scores.shape[1] or iy >= scores.shape[1]:
             return
 
+        colors = self._mva_series_colors(4)
+        dot_size = float(self._mva_opt("dot_size", 5.0))
+        marker_size = max(12.0, (dot_size ** 2) * 2.0)
+
         x_data = scores[:, ix]
         y_data = scores[:, iy]
 
-        ax.scatter(x_data, y_data, s=50, c="#5B9BD5", edgecolors="#2E6EA6", zorder=3)
+        with plt.style.context(self._mva_style_path()):
+            self.tab_scores.figure.clear()
+            ax = self.tab_scores.figure.add_subplot(111)
+            self.tab_scores.ax = ax
 
-        # Build axis labels with variance info if available
-        x_label = f"{prefix}{ix+1}"
-        y_label = f"{prefix}{iy+1}"
-        if explained_var_ratio is not None:
-            if ix < len(explained_var_ratio):
-                x_label += f" ({explained_var_ratio[ix]*100:.1f}%)"
-            if iy < len(explained_var_ratio):
-                y_label += f" ({explained_var_ratio[iy]*100:.1f}%)"
+            ax.scatter(
+                x_data,
+                y_data,
+                s=marker_size,
+                c=colors[0],
+                edgecolors=colors[0],
+                alpha=0.85,
+                zorder=3,
+            )
 
-        ax.set_xlabel(x_label)
-        ax.set_ylabel(y_label)
-        ax.set_title(tr("Scores: {x} vs {y}", x=f"{prefix}{ix+1}", y=f"{prefix}{iy+1}"))
-        ax.axhline(0, color="gray", lw=0.5, ls="--")
-        ax.axvline(0, color="gray", lw=0.5, ls="--")
+            # Build axis labels with variance info if available
+            x_label = f"{prefix}{ix+1}"
+            y_label = f"{prefix}{iy+1}"
+            if explained_var_ratio is not None:
+                if ix < len(explained_var_ratio):
+                    x_label += f" ({explained_var_ratio[ix]*100:.1f}%)"
+                if iy < len(explained_var_ratio):
+                    y_label += f" ({explained_var_ratio[iy]*100:.1f}%)"
+
+            ax.set_xlabel(x_label)
+            ax.set_ylabel(y_label)
+            ax.set_title(tr("Scores: {x} vs {y}", x=f"{prefix}{ix+1}", y=f"{prefix}{iy+1}"))
+            ax.axhline(0, color="gray", lw=0.5, ls="--")
+            ax.axvline(0, color="gray", lw=0.5, ls="--")
+            self._apply_common_axes_options(ax)
 
         self.tab_scores.redraw()
 
     def _plot_residuals(self, fnames, reconstruction_errors):
         """Bar chart of per-spectrum reconstruction errors."""
-        ax = self.tab_residuals.ax
-        self.tab_residuals.figure.clear()
-        ax = self.tab_residuals.figure.add_subplot(111)
-        self.tab_residuals.ax = ax
+        plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
+        self.tab_residuals.set_plot_theme(plot_theme)
+        colors = self._mva_series_colors(4)
 
-        n = len(fnames)
-        indices = np.arange(n)
+        with plt.style.context(self._mva_style_path()):
+            self.tab_residuals.figure.clear()
+            ax = self.tab_residuals.figure.add_subplot(111)
+            self.tab_residuals.ax = ax
 
-        ax.bar(
-            indices, reconstruction_errors,
-            color="#70AD47", edgecolor="#548235", alpha=0.85, zorder=2,
-        )
+            n = len(fnames)
+            indices = np.arange(n)
 
-        ax.set_xlabel(tr("Spectrum"))
-        ax.set_ylabel(tr("Reconstruction Error (L2)"))
-        ax.set_title(tr("Per-Spectrum Reconstruction Error"))
+            ax.bar(
+                indices,
+                reconstruction_errors,
+                color=colors[1],
+                edgecolor=colors[1],
+                alpha=0.85,
+                zorder=2,
+            )
 
-        # Show spectrum names on x-axis if not too many
-        if n <= 30:
-            # Truncate names for readability
-            short_names = [f[:15] + "…" if len(f) > 15 else f for f in fnames]
-            ax.set_xticks(indices)
-            ax.set_xticklabels(short_names, rotation=45, ha="right", fontsize=7)
-        else:
-            ax.set_xticks([0, n // 4, n // 2, 3 * n // 4, n - 1])
+            ax.set_xlabel(tr("Spectrum"))
+            ax.set_ylabel(tr("Reconstruction Error (L2)"))
+            ax.set_title(tr("Per-Spectrum Reconstruction Error"))
+
+            # Show spectrum names on x-axis if not too many
+            if n <= 30:
+                # Truncate names for readability
+                short_names = [f[:15] + "…" if len(f) > 15 else f for f in fnames]
+                ax.set_xticks(indices)
+                ax.set_xticklabels(short_names, rotation=45, ha="right", fontsize=7)
+            else:
+                ax.set_xticks([0, n // 4, n // 2, 3 * n // 4, n - 1])
+
+            self._apply_common_axes_options(ax)
 
         self.tab_residuals.redraw()
 

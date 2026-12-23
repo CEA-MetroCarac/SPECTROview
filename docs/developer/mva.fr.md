@@ -85,7 +85,7 @@ Chaque tracé occupe son propre onglet dans un `QTabWidget` :
 - **Scores** : Nuage 2D interactif avec choix d'axes.
 - **Residuals** : Qualité de reconstruction par spectre.
 
-Chaque onglet inclut une barre de contrôle inférieure thématisée (adossée à une `NavigationToolbar2QT` `matplotlib` masquée) pour réinitialiser la vue (Home), déplacer (Pan), zoomer, afficher les coordonnées en direct, copier la figure dans le presse-papiers (`Ctrl + Click` copie les données TSV prêtes pour Excel) et l'exporter.
+Chaque onglet inclut une barre de contrôle inférieure thématisée (adossée à une `NavigationToolbar2QT` `matplotlib` masquée) pour réinitialiser la vue (Home), déplacer (Pan), zoomer, afficher les coordonnées en direct, ouvrir le menu d'options d'affichage (**More view options**, `MVAOptionsMenuMixin` dans `v_mva_options.py`), copier la figure dans le presse-papiers (`Ctrl + Click` copie les données TSV prêtes pour Excel) et l'exporter. Les tracés utilisent `DEFAULT_COLORS` par défaut et prennent en charge le choix de palette (`get_colors_for_palette`), la colormap de la carte thermique, le thème Clair/Sombre, l'unité d'axe X, l'épaisseur de ligne, la taille des points, l'affichage/placement externe de la légende, le remplissage des loadings, la grille ainsi que la taille et le thème des figures copiées.
 
 ## **Pipeline de données**
 

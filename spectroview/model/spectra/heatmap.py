@@ -16,6 +16,7 @@ import pandas as pd
 
 MAP_TYPE_2DMAP = "2Dmap"
 MAP_TYPE_LINE_PROFILE = "Line Profile"
+METADATA_KEY_MAP_TYPE = "Map Type"
 STANDARD_WAFER_DIAMETERS: Tuple[float, ...] = (100.0, 200.0, 300.0)
 _WAFER_RIM_TOLERANCE_RATIO: float = 0.04
 _GENERIC_WAFER_MAP_TYPES = frozenset({"wafer", "wafer_auto", "auto_wafer"})
@@ -131,6 +132,8 @@ def _parse_spatial_metadata_cues(
     has_wafer_meta = False
     for raw_k, raw_v in metadata.items():
         k_str = str(raw_k).strip()
+        if k_str.lower() in ("map type", "map_type"):
+            continue
         v_str = str(raw_v).strip() if raw_v is not None else ""
         if "wafer" in k_str.lower() or "wafer" in v_str.lower():
             has_wafer_meta = True

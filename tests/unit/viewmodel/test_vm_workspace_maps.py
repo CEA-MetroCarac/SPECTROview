@@ -824,5 +824,53 @@ class TestLineProfileAutoDetectionAndMemory:
         vm.load_map_files([str(profil_path)])
         assert vm.current_map_name == "profil"
         assert vm.map_type == "Line Profile"
+        assert vm.maps_metadata["profil"]["Map Type"] == "Line Profile"
+        assert vm.store.get_map_data("profil").map_metadata["Map Type"] == "Line Profile"
+
+    def test_per_map_type_persists_in_metadata_across_save_and_reload(self, vm, tmp_path, monkeypatch, qapp):
+        from PySide6.QtWidgets import QFileDialog
+
+        md_wafer = _load_map(vm, "map_wafer_override", n_rows_side=3, seed=11)
+        md_grid = _load_map(vm, "map_grid", n_rows_side=2, seed=12)
+        md_line = self._load_line_scan(vm, "map_line_override", n=6, seed=13)
+        md_prof = self._load_line_scan(vm, "map_line_auto", n=6, seed=14)
+
+        # Configure distinct per-map types (including manual overrides)
+        vm.select_map("map_wafer_override")
+        vm.set_map_type("Wafer_200mm")
+        assert md_wafer.map_metadata["Map Type"] == "Wafer_200mm"
+        assert vm.maps_metadata["map_wafer_override"]["Map Type"] == "Wafer_200mm"
+
+        vm.select_map("map_grid")
+        vm.set_map_type("2Dmap")
+        assert md_grid.map_metadata["Map Type"] == "2Dmap"
+
+        vm.select_map("map_line_override")
+        vm.set_map_type("2Dmap")
+        assert md_line.map_metadata["Map Type"] == "2Dmap"
+
+        vm.select_map("map_line_auto")
+        assert vm.map_type == "Line Profile"
+        assert md_prof.map_metadata["Map Type"] == "Line Profile"
+
+        save_path = tmp_path / "mixed_map_types.maps"
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(save_path), ""))
+        vm.save_work()
+
+        # Reopen into a fresh ViewModel (new session)
+        vm2 = VMWorkspaceMaps(vm.settings)
+        vm2.load_work(str(save_path))
+
+        expected = {
+            "map_wafer_override": "Wafer_200mm",
+            "map_grid": "2Dmap",
+            "map_line_override": "2Dmap",
+            "map_line_auto": "Line Profile",
+        }
+        for name, expected_type in expected.items():
+            assert vm2.maps_metadata[name]["Map Type"] == expected_type
+            assert vm2.store.get_map_data(name).map_metadata["Map Type"] == expected_type
+            vm2.select_map(name)
+            assert vm2.map_type == expected_type
 
 

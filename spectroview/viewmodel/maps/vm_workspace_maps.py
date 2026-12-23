@@ -19,7 +19,10 @@ from spectroview.model.io.m_io import (
     load_wdf_map,
 )
 from spectroview.model.m_settings import MSettings
-from spectroview.model.spectra.heatmap import MAP_TYPE_LINE_PROFILE
+from spectroview.model.spectra.heatmap import (
+    MAP_TYPE_LINE_PROFILE,
+    METADATA_KEY_MAP_TYPE,
+)
 from spectroview.model.spectra.spectral_parameters import analyze_map_geometry
 from spectroview.model.spectra.spectra_store import SpectrumProxy
 from spectroview.viewmodel.common.spectral_utils import parse_coords_from_fname
@@ -92,6 +95,9 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
                 self.maps[map_name] = (
                     self._build_map_df_from_md(md) if md is not None else map_df
                 )
+                initial_type = self._resolve_map_type_for_map(map_name)
+                self._map_types[map_name] = initial_type
+                self._sync_map_type_metadata(map_name, initial_type)
                 loaded_maps.append(map_name)
                 last_valid_path = path
             except Exception as e:
@@ -104,6 +110,35 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             if last_valid_path:
                 self.settings.set_last_directory(str(last_valid_path.parent))
 
+    def _sync_map_type_metadata(self, map_name: str, map_type: str) -> None:
+        """Keep ``Map Type`` synchronized in both ``maps_metadata`` and ``md.map_metadata``."""
+        if not map_name or not map_type:
+            return
+        meta = self.maps_metadata.get(map_name)
+        if not isinstance(meta, dict):
+            meta = {}
+            self.maps_metadata[map_name] = meta
+        meta[METADATA_KEY_MAP_TYPE] = map_type
+        md = self.store.get_map_data(map_name)
+        if md is not None:
+            if not isinstance(md.map_metadata, dict):
+                md.map_metadata = {}
+            md.map_metadata[METADATA_KEY_MAP_TYPE] = map_type
+
+    def _get_persisted_map_type(self, map_name: str) -> str | None:
+        """Read persisted ``Map Type`` from map metadata if present."""
+        md = self.store.get_map_data(map_name)
+        if md is not None and isinstance(getattr(md, "map_metadata", None), dict):
+            val = md.map_metadata.get(METADATA_KEY_MAP_TYPE)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+        meta = self.maps_metadata.get(map_name)
+        if isinstance(meta, dict):
+            val = meta.get(METADATA_KEY_MAP_TYPE)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+        return None
+
     def set_map_type(self, map_type: str, emit: bool = False):
         """Set active map visualization type and remember it for the current map."""
         self.map_type = map_type
@@ -111,13 +146,17 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             self._last_2d_map_type = map_type
         if self.current_map_name:
             self._map_types[self.current_map_name] = map_type
+            self._sync_map_type_metadata(self.current_map_name, map_type)
         if emit:
             self.map_type_changed.emit(map_type)
 
     def _resolve_map_type_for_map(self, map_name: str) -> str:
-        """Return remembered map_type for *map_name*, or auto-detect Line Profile."""
+        """Return remembered map_type for *map_name*, metadata value, or auto-detect Line Profile."""
         if map_name in self._map_types:
             return self._map_types[map_name]
+        persisted = self._get_persisted_map_type(map_name)
+        if persisted is not None:
+            return persisted
         md = self.store.get_map_data(map_name)
         coords = getattr(md, "coords", None) if md is not None else None
         if coords is not None and analyze_map_geometry(coords).is_profile:
@@ -170,6 +209,7 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             self.current_map_df = self.maps[resolved_primary]
             target_map_type = self._resolve_map_type_for_map(resolved_primary)
             self._map_types[resolved_primary] = target_map_type
+            self._sync_map_type_metadata(resolved_primary, target_map_type)
             if target_map_type != MAP_TYPE_LINE_PROFILE:
                 self._last_2d_map_type = target_map_type
             if target_map_type != self.map_type:

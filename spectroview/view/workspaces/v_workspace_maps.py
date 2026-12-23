@@ -436,6 +436,23 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         # is never released otherwise, leaking the whole widget tree.
         plt.close(dialog.map_viewer.figure)
     
+    def _refresh_more_tab_metadata(self):
+        """Refresh the More tab metadata table for the active map or selected spectrum."""
+        if not self.vm or not self.vm.current_map_name or not hasattr(self, "v_more_tab"):
+            return
+        from spectroview.model.spectra.spectra_store import SpectrumProxy
+
+        map_name = self.vm.current_map_name
+        md = self.vm.store.get_map_data(map_name)
+        selected_fnames = getattr(self.vm, "selected_fnames", None) or []
+        if md is not None and selected_fnames:
+            idx = md.get_fname_index(selected_fnames[0])
+            if idx is not None:
+                self.v_more_tab.show_metadata(SpectrumProxy(md, idx, md.fnames[idx]))
+                return
+        map_metadata = self.vm.maps_metadata.get(map_name, {})
+        self.v_more_tab.show_metadata(map_metadata)
+
     def _sync_map_type_ui(self, map_type: str):
         """Sync selected_map_type and all viewer comboboxes without notifying ViewModel."""
         self.selected_map_type = map_type
@@ -452,6 +469,8 @@ class VWorkspaceMaps(VWorkspaceSpectra):
             dialog.map_viewer.cbb_map_type.blockSignals(False)
             dialog.map_viewer._sync_map_type_controls()
             dialog.map_viewer.plot_heatmap()
+
+        self._refresh_more_tab_metadata()
 
     def _on_vm_map_type_changed(self, map_type: str):
         """Handle automatic or loaded map type change emitted from ViewModel."""

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QFileDialog
 from spectroview.fit_engine.baseline import eval_baseline_batch
 from spectroview.i18n import tr
 from spectroview.model.io.workspace_io import WorkspaceIO
+from spectroview.model.spectra.heatmap import METADATA_KEY_MAP_TYPE
 from spectroview.model.spectra.spectra_store import SpectraStore
 
 
@@ -95,6 +96,16 @@ class SpectraPersistenceMixin:
             return
 
         try:
+            if is_maps and hasattr(self, "_sync_map_type_metadata"):
+                for map_name in self.store.map_names:
+                    mtype = None
+                    if hasattr(self, "_map_types") and map_name in self._map_types:
+                        mtype = self._map_types[map_name]
+                    elif hasattr(self, "_resolve_map_type_for_map"):
+                        mtype = self._resolve_map_type_for_map(map_name)
+                    if mtype:
+                        self._sync_map_type_metadata(map_name, mtype)
+
             arrays = {}
             store_meta = {}
             for map_name in self.store.map_names:
@@ -179,6 +190,24 @@ class SpectraPersistenceMixin:
                 for map_name in self.store.map_names:
                     md = self.store.get_map_data(map_name)
                     self.maps[map_name] = self._build_map_df_from_md(md)
+                    meta_dict = self.maps_metadata.get(map_name)
+                    if not isinstance(meta_dict, dict):
+                        meta_dict = {}
+                        self.maps_metadata[map_name] = meta_dict
+                    persisted_type = None
+                    if md is not None and isinstance(getattr(md, "map_metadata", None), dict):
+                        val = md.map_metadata.get(METADATA_KEY_MAP_TYPE)
+                        if isinstance(val, str) and val.strip():
+                            persisted_type = val.strip()
+                    if persisted_type is None:
+                        val = meta_dict.get(METADATA_KEY_MAP_TYPE)
+                        if isinstance(val, str) and val.strip():
+                            persisted_type = val.strip()
+                    if persisted_type is not None:
+                        if hasattr(self, "_sync_map_type_metadata"):
+                            self._sync_map_type_metadata(map_name, persisted_type)
+                        if hasattr(self, "_map_types"):
+                            self._map_types[map_name] = persisted_type
 
             # 3. Restore DataFrames
             self.df_fit_results = (
@@ -189,7 +218,11 @@ class SpectraPersistenceMixin:
             if hasattr(self, "maps"):
                 map_names = self.store.map_names
                 if map_names:
-                    if "map_type" in metadata and hasattr(self, "_map_types"):
+                    if (
+                        "map_type" in metadata
+                        and hasattr(self, "_map_types")
+                        and map_names[0] not in self._map_types
+                    ):
                         self._map_types[map_names[0]] = metadata["map_type"]
                     self.select_map(map_names[0])
                     if hasattr(self, "map_type_changed"):

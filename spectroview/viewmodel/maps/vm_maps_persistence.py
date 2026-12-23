@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from spectroview.i18n import tr
+from spectroview.model.spectra.heatmap import METADATA_KEY_MAP_TYPE
 from spectroview.model.spectra.spectra_store import SpectraStore
 
 
@@ -188,6 +189,12 @@ class MapsPersistenceMixin:
         self.map_type = "2Dmap"
         if hasattr(self, "_map_types"):
             self._map_types = {}
+            for name in self.store.map_names:
+                meta = self.maps_metadata.get(name)
+                if isinstance(meta, dict):
+                    val = meta.get(METADATA_KEY_MAP_TYPE)
+                    if isinstance(val, str) and val.strip():
+                        self._map_types[name] = val.strip()
 
         map_names = self.store.map_names
         if map_names:

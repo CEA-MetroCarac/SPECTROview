@@ -183,6 +183,20 @@ class TestLineProfileWorkspaceIntegration:
             assert ws.v_map_viewer._profile_curve is not None
             assert ws.v_map_viewer.img is None
             assert len(ws.v_map_viewer._profile_curve.get_xdata()) == md.n_spectra
+
+            # Verify "Map Type" appears in More tab metadata and updates live on switch
+            def _more_tab_meta():
+                return {
+                    ws.v_more_tab.table.item(r, 0).text(): ws.v_more_tab.table.item(r, 1).text()
+                    for r in range(ws.v_more_tab.table.rowCount())
+                }
+
+            assert _more_tab_meta().get("Map Type") == "Line Profile"
+            ws._on_map_type_changed("2Dmap")
+            assert _more_tab_meta().get("Map Type") == "2Dmap"
+            assert ws.vm.maps_metadata["profil"]["Map Type"] == "2Dmap"
+            ws._on_map_type_changed("Line Profile")
+            assert _more_tab_meta().get("Map Type") == "Line Profile"
         finally:
             for d in list(ws.viewer_dialogs):
                 d.close()

@@ -198,6 +198,14 @@ class TestClassifySpatialMap:
         assert res["suggested_map_type"] == "Wafer_200mm"
         assert res["suggested_plot_style"] == "wafer"
 
+    def test_map_type_metadata_does_not_bias_spatial_classification(self):
+        xs, ys = np.meshgrid(np.linspace(0.0, 10.0, 5), np.linspace(0.0, 10.0, 5))
+        res = classify_spatial_map(
+            xs.ravel(), ys.ravel(), metadata={"Map Type": "Wafer_200mm"}
+        )
+        assert res["geometry"] == "2d_grid"
+        assert res["suggested_map_type"] == "2Dmap"
+
     @pytest.mark.parametrize(
         "radius,expected_diam,expected_type",
         [

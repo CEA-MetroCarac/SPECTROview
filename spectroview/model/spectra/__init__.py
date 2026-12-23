@@ -2,6 +2,7 @@
 
 from spectroview.model.spectra.heatmap import (
     MAP_TYPE_LINE_PROFILE,
+    METADATA_KEY_MAP_TYPE,
     STANDARD_WAFER_DIAMETERS,
     build_heatmap_grid,
     classify_spatial_map,
@@ -58,6 +59,7 @@ __all__ = [
     "FIT_PARAMETERS",
     "LazyPeakArray",
     "MAP_TYPE_LINE_PROFILE",
+    "METADATA_KEY_MAP_TYPE",
     "MFitModelManager",
     "MapData",
     "MapGeometry",

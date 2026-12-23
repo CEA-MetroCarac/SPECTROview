@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -76,7 +76,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -400,17 +400,20 @@
   
   
   
-    <li class="md-tabs__item">
-      <a href="../ai_agent/" class="md-tabs__link">
-        
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ai_chat/" class="md-tabs__link">
+          
   
   
     
   
-  ИИ-агент
+  Функции ИИ
 
-      </a>
-    </li>
+        </a>
+      </li>
+    
   
 
       
@@ -1204,15 +1207,77 @@
   
   
   
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Функции ИИ
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Функции ИИ
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../ai_agent/" class="md-nav__link">
+      <a href="../ai_chat/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    ИИ-агент
+    ИИ-чат
   
 
     
@@ -1221,6 +1286,70 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp_tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Инструменты MCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai_skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Навыки ИИ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1909,6 +2038,7 @@
 <li><strong>Общие</strong> (General) — рабочая папка SPECTROview, тема оформления, язык интерфейса, переносимое резервное копирование и восстановление конфигурации, а также параметры обновлений.</li>
 <li><strong>Настройки фитинга</strong> (Fit Settings) — параметры сходимости оптимизатора, робастная функция потерь, полярность пиков и глобальные ограничения пиков (со специальным значком аппроксимации кривых).</li>
 <li><strong>Настройки ИИ</strong> (AI Settings) — учётные данные провайдеров LLM, проверка подключения и локальный MCP-сервер.</li>
+<li><strong>Навыки ИИ</strong> (AI Skills) — создание, импорт (папка/ZIP), редактирование, включение/отключение и удаление пользовательских навыков и баз данных.</li>
 <li><strong>О программе</strong> — версия приложения, номер сборки, среда Python, версии зависимостей времени выполнения, документация и сведения для цитирования.</li>
 </ol>
 </li>
@@ -1920,7 +2050,7 @@
 </blockquote>
 <hr />
 <h3 id="1-spectroview-working-folder-preferences-general-tab"><strong>1. Рабочая папка SPECTROview и общие параметры</strong> <em>(вкладка Общие)</em><a class="headerlink" href="#1-spectroview-working-folder-preferences-general-tab" title="Permanent link">&para;</a></h3>
-<p>Укажите единую универсальную корневую папку для всех шаблонов, профилей пиков, рецептов, стилей, истории диалогов с ИИ и резервного копирования конфигурации SPECTROview. После выбора папки внутри неё автоматически создаются шесть подпапок и файл переносимой конфигурации:</p>
+<p>Укажите единую универсальную корневую папку для всех шаблонов, профилей пиков, рецептов, стилей, истории диалогов с ИИ и резервного копирования конфигурации SPECTROview. После выбора папки внутри неё автоматически создаются семь подпапок и файл переносимой конфигурации:</p>
 <table>
 <thead>
 <tr>
@@ -1948,6 +2078,10 @@
 <tr>
 <td><code>ai_chat_history/</code></td>
 <td>Журналы диалогов с ИИ-ассистентом (JSON). Диалоги сохраняются сюда автоматически.</td>
+</tr>
+<tr>
+<td><code>skills/</code></td>
+<td>Пользовательские навыки ИИ (<code>SKILL.md</code>, <code>references/</code>, <code>data/</code>). Сохраняются при обновлениях.</td>
 </tr>
 <tr>
 <td><code>template/</code></td>
@@ -2101,7 +2235,7 @@
 </table>
 <hr />
 <h3 id="4-ai-settings-ai-settings-tab"><strong>4. Настройки ИИ</strong> <em>(вкладка Настройки ИИ)</em><a class="headerlink" href="#4-ai-settings-ai-settings-tab" title="Permanent link">&para;</a></h3>
-<p>Вкладка <strong>Настройки ИИ</strong> настраивает как <strong>встроенный ИИ-чат</strong>, так и <strong>локальный MCP-сервер</strong> для внешних ИИ-клиентов (см. <a href="../ai_agent/">ИИ-агент и MCP</a>). Заполнение параметров на этой вкладке не требуется для работы с остальными функциями SPECTROview.</p>
+<p>Вкладка <strong>Настройки ИИ</strong> настраивает как <strong>встроенный ИИ-чат</strong>, так и <strong>локальный MCP-сервер</strong> для внешних ИИ-клиентов (см. <a href="../ai_chat/">ИИ-чат</a> и <a href="../mcp_tools/">Инструменты MCP</a>). Заполнение параметров на этой вкладке не требуется для работы с остальными функциями SPECTROview.</p>
 <h4 id="api-keys"><strong>API-ключи</strong><a class="headerlink" href="#api-keys" title="Permanent link">&para;</a></h4>
 <p>По умолчанию отображаются поля для конечной точки <strong>Пользовательский</strong> (Custom; OpenAI-совместимой):</p>
 <table>
@@ -2187,7 +2321,7 @@
 </tbody>
 </table>
 <p>Адрес привязки жёстко ограничен локальным хостом (<code>127.0.0.1</code>); сервер не доступен ни по локальной сети,
-ни из интернета. Не закрывайте SPECTROview, пока клиент подключён. Готовые примеры настройки клиентов приведены в разделе <a href="../ai_agent/#3-connecting-external-ai-harnesses-mcp">Подключение внешних ИИ-клиентов (MCP)</a>.</p>
+ни из интернета. Не закрывайте SPECTROview, пока клиент подключён. Готовые примеры настройки клиентов приведены в разделе <a href="../mcp_tools/#3-connecting-external-ai-harnesses">Подключение внешних ИИ-клиентов (MCP)</a>.</p>
 <hr />
 <h3 id="5-about-environment-about-tab"><strong>5. О программе и среда выполнения</strong> <em>(вкладка О программе)</em><a class="headerlink" href="#5-about-environment-about-tab" title="Permanent link">&para;</a></h3>
 <p>Вкладка <strong>О программе</strong> содержит подробную справочную информацию и сведения о среде выполнения:</p>

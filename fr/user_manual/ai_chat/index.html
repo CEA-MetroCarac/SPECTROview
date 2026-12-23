@@ -12,34 +12,34 @@
         <meta name="author" content="Van Hoan Le">
       
       
-        <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/fr/user_manual/ai_agent/">
+        <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/fr/user_manual/ai_chat/">
       
       
         <link rel="prev" href="../../data_visualization/">
       
       
-        <link rel="next" href="../../developer/">
+        <link rel="next" href="../mcp_tools/">
       
       
         
-          <link rel="alternate" href="../../../user_manual/ai_agent/" hreflang="en">
+          <link rel="alternate" href="../../../user_manual/ai_chat/" hreflang="en">
         
           <link rel="alternate" href="./" hreflang="fr">
         
-          <link rel="alternate" href="../../../de/user_manual/ai_agent/" hreflang="de">
+          <link rel="alternate" href="../../../de/user_manual/ai_chat/" hreflang="de">
         
-          <link rel="alternate" href="../../../ru/user_manual/ai_agent/" hreflang="ru">
+          <link rel="alternate" href="../../../ru/user_manual/ai_chat/" hreflang="ru">
         
-          <link rel="alternate" href="../../../zh/user_manual/ai_agent/" hreflang="zh">
+          <link rel="alternate" href="../../../zh/user_manual/ai_chat/" hreflang="zh">
         
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
-        <title>Agent IA - Documentation SPECTROview</title>
+        <title>Chat IA - Documentation SPECTROview</title>
       
     
     
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -76,7 +76,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -102,7 +102,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#agent-ia-et-integration-mcp" class="md-skip">
+        <a href="#chat-ia" class="md-skip">
           Aller au contenu
         </a>
       
@@ -137,7 +137,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Agent IA
+              Chat IA
             
           </span>
         </div>
@@ -197,7 +197,7 @@
         
           <li class="md-select__item">
             <a
-              href="../../../user_manual/ai_agent/"
+              href="../../../user_manual/ai_chat/"
               hreflang="en"
               class="md-select__link"
             >
@@ -217,7 +217,7 @@
         
           <li class="md-select__item">
             <a
-              href="../../../de/user_manual/ai_agent/"
+              href="../../../de/user_manual/ai_chat/"
               hreflang="de"
               class="md-select__link"
             >
@@ -227,7 +227,7 @@
         
           <li class="md-select__item">
             <a
-              href="../../../ru/user_manual/ai_agent/"
+              href="../../../ru/user_manual/ai_chat/"
               hreflang="ru"
               class="md-select__link"
             >
@@ -237,7 +237,7 @@
         
           <li class="md-select__item">
             <a
-              href="../../../zh/user_manual/ai_agent/"
+              href="../../../zh/user_manual/ai_chat/"
               hreflang="zh"
               class="md-select__link"
             >
@@ -400,17 +400,20 @@
     
   
   
-    <li class="md-tabs__item md-tabs__item--active">
-      <a href="./" class="md-tabs__link">
-        
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
   
   
     
   
-  Agent IA
+  Fonctionnalités IA
 
-      </a>
-    </li>
+        </a>
+      </li>
+    
   
 
       
@@ -1010,6 +1013,71 @@
   
   
   
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fonctionnalités IA
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Fonctionnalités IA
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -1023,7 +1091,7 @@
   <span class="md-ellipsis">
     
   
-    Agent IA
+    Chat IA
   
 
     
@@ -1041,7 +1109,7 @@
   <span class="md-ellipsis">
     
   
-    Agent IA
+    Chat IA
   
 
     
@@ -1065,22 +1133,22 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#agent-ia-et-integration-mcp" class="md-nav__link">
+  <a href="#chat-ia" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Agent IA et intégration MCP
+        Chat IA
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Agent IA et intégration MCP">
+    <nav class="md-nav" aria-label="Chat IA">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-capacites-sur-lensemble-des-espaces" class="md-nav__link">
+  <a href="#1-ouvrir-le-chat-ia" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Capacités sur l'ensemble des espaces
+        1. Ouvrir le Chat IA
       
     </span>
   </a>
@@ -1088,66 +1156,33 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-chat-ia-integre" class="md-nav__link">
+  <a href="#2-ce-que-le-chat-ia-peut-faire" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Chat IA intégré
+        2. Ce que le Chat IA peut faire
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. Chat IA intégré">
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-fournisseurs-pris-en-charge-et-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Fournisseurs pris en charge et configuration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Fournisseurs pris en charge et configuration">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#ouvrir-la-fenetre" class="md-nav__link">
+  <a href="#configurer-un-fournisseur" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ouvrir la fenêtre
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#fournisseurs-llm-pris-en-charge" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fournisseurs LLM pris en charge
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#configurer-un-fournisseur-et-un-modele" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Configurer un fournisseur et un modèle
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#interface-historique-et-dictee-vocale" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Interface, historique et dictée vocale
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#execution-autonome-et-optimisation-petits-modeles" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Exécution autonome et optimisation petits modèles
+        Configurer un fournisseur
       
     </span>
   </a>
@@ -1160,44 +1195,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-connecting-external-ai-harnesses-mcp" class="md-nav__link">
+  <a href="#4-interface-modes-dexecution-et-historique" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Connecter des harnais IA externes (MCP)
+        4. Interface, modes d'exécution et historique
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. Connecter des harnais IA externes (MCP)">
+    <nav class="md-nav" aria-label="4. Interface, modes d&#39;exécution et historique">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#etape-1-activer-le-serveur-mcp-local" class="md-nav__link">
+  <a href="#modes-dexecution-et-reglages-cles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Étape 1 : Activer le serveur MCP local
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#etape-2-configurer-votre-client-ia-externe" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Étape 2 : Configurer votre client IA externe
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#ce-que-recoivent-les-harnais-ia-externes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Ce que reçoivent les harnais IA externes
+        Modes d'exécution et réglages clés
       
     </span>
   </a>
@@ -1210,22 +1223,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-exemples-de-flux-scientifiques-complets" class="md-nav__link">
+  <a href="#5-exemples-pratiques" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Exemples de flux scientifiques complets
+        5. Exemples pratiques
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. Exemples de flux scientifiques complets">
+    <nav class="md-nav" aria-label="5. Exemples pratiques">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#ajustement-hyperspectral-multi-wafer-analyse-et-graphiques" class="md-nav__link">
+  <a href="#ajustement-multi-wafer-et-visualisation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ajustement hyperspectral multi-wafer, analyse et graphiques
+        Ajustement multi-wafer et visualisation
       
     </span>
   </a>
@@ -1233,10 +1246,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#ajustement-dun-spectre-unique-et-diagnostic" class="md-nav__link">
+  <a href="#diagnostic-dun-spectre-unique" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Ajustement d'un spectre unique et diagnostic
+        Diagnostic d'un spectre unique
       
     </span>
   </a>
@@ -1244,10 +1257,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#inspection-guidee-dun-materiau-inconnu" class="md-nav__link">
+  <a href="#utiliser-une-competence-ia-personnalisee" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspection guidée d'un matériau inconnu
+        Utiliser une compétence IA personnalisée
       
     </span>
   </a>
@@ -1255,10 +1268,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#analyse-multivariee-pca-nmf-et-profils-spatiaux" class="md-nav__link">
+  <a href="#inspection-dun-materiau-inconnu" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Analyse multivariée (PCA / NMF) et profils spatiaux
+        Inspection d'un matériau inconnu
       
     </span>
   </a>
@@ -1266,10 +1279,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#espace-graphs-multi-graphiques-styles-et-export-publication" class="md-nav__link">
+  <a href="#analyse-multivariee-et-profils-spatiaux" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Espace Graphs : multi-graphiques, styles et export publication
+        Analyse multivariée et profils spatiaux
       
     </span>
   </a>
@@ -1277,10 +1290,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#memoire-multi-tours" class="md-nav__link">
+  <a href="#suivi-multi-tours" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Mémoire multi-tours
+        Suivi multi-tours
       
     </span>
   </a>
@@ -1293,60 +1306,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#5-conseils-bonnes-pratiques-et-depannage" class="md-nav__link">
+  <a href="#6-raccourcis-et-depannage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Conseils, bonnes pratiques et dépannage
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="5. Conseils, bonnes pratiques et dépannage">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#bonnes-pratiques" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Bonnes pratiques
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#depannage-chat-ia-integre-connection-error" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Dépannage : Chat IA intégré (« Connection error. »)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#depannage-serveur-mcp-externe" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Dépannage : serveur MCP externe
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#6-raccourcis-clavier" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        6. Raccourcis clavier
+        6. Raccourcis et dépannage
       
     </span>
   </a>
@@ -1361,6 +1324,70 @@
     </ul>
   
 </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp_tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outils MCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai_skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compétences IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
       
     </li>
   
@@ -1983,6 +2010,46 @@
   
 
 
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../" class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Fonctionnalités IA
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
               
               <article class="md-content__inner md-typeset">
                 
@@ -1993,113 +2060,82 @@
   
 
 
-  <h1>Agent IA</h1>
+  <h1>Chat IA</h1>
 
-<h2 id="agent-ia-et-integration-mcp"><strong>Agent IA et intégration MCP</strong><a class="headerlink" href="#agent-ia-et-integration-mcp" title="Permanent link">&para;</a></h2>
-<p>SPECTROview intègre une couche d'IA complète et <strong>optionnelle</strong> qui vous permet de piloter tous les espaces de travail — <strong>Spectra</strong>, <strong>Maps</strong> et <strong>Graphs</strong> — en langage naturel, sans clic répétitif ni écriture de script.</p>
-<p>Deux interfaces unifiées exposent exactement les mêmes <strong>71 outils MCP de bureau</strong>, <strong>10 ressources en lecture seule</strong> et <strong>3 invites de flux de travail</strong> :</p>
+<h2 id="chat-ia"><strong>Chat IA</strong><a class="headerlink" href="#chat-ia" title="Permanent link">&para;</a></h2>
+<p>SPECTROview intègre une couche d'IA <strong>optionnelle</strong> qui vous permet de piloter <strong>Spectra</strong>, <strong>Maps</strong> et <strong>Graphs</strong> en langage naturel plutôt que par des clics répétitifs ou des scripts personnalisés. Elle repose sur trois briques complémentaires :</p>
 <ol>
-<li><strong>Chat IA intégré</strong> — une fenêtre autonome lancée depuis SPECTROview (<code>Ctrl + Shift + A</code>), connectée au fournisseur LLM de votre choix, en local (Ollama) ou dans le cloud.</li>
-<li><strong>Harnais IA externes (serveur MCP local)</strong> — un point d'accès local <a href="https://modelcontextprotocol.io">Model Context Protocol (MCP)</a> (<code>http://127.0.0.1:8765/mcp</code>) qui permet à des clients IA et agents externes de piloter une session SPECTROview ouverte.</li>
+<li><strong>Chat IA</strong> (cette page) — une fenêtre autonome (<code>Ctrl + Shift + A</code>) connectée à un LLM local (Ollama) ou cloud.</li>
+<li><strong><a href="../mcp_tools/">Outils MCP</a></strong> — <strong>74 outils natifs</strong>, <strong>11 ressources en lecture seule</strong> et <strong>3 invites de flux de travail</strong> partagés par le Chat IA et les harnais IA externes (<code>http://127.0.0.1:8765/mcp</code>).</li>
+<li><strong><a href="../ai_skills/">Compétences IA</a></strong> — des protocoles scientifiques, bases de données de référence et flux de travail réutilisables (intégrés ou personnalisés) qui guident l'usage des outils MCP.</li>
 </ol>
+<pre class="mermaid"><code>flowchart LR
+    USER["Vous (langage naturel)"] --&gt; CHAT["Chat IA&lt;br/&gt;(Ctrl+Shift+A · Ollama / LLM cloud)"]
+    EXT["Harnais IA externes&lt;br/&gt;(Claude · Cursor · VS Code)"] --&gt; MCP
+    CHAT --&gt; SKILLS["Compétences IA&lt;br/&gt;(Intégrées + Utilisateur)"]
+    SKILLS --&gt; MCP["Outils MCP unifiés&lt;br/&gt;(74 outils · 11 ressources · 3 invites)"]
+    MCP --&gt; SPEC["Spectra&lt;br/&gt;(chargement, prétraitement, fit)"]
+    MCP --&gt; MAPS["Maps&lt;br/&gt;(2D/wafer/Line Profile, fit VBF batch)"]
+    MCP --&gt; GRAPHS["Graphs&lt;br/&gt;(20 styles, préréglages, export)"]</code></pre>
 <div class="admonition note">
 <p class="admonition-title">Fonctionnalité optionnelle</p>
-<p>Le chat IA intégré et le serveur MCP local sont entièrement optionnels. SPECTROview fonctionne exactement de la même manière sans configurer de fournisseur LLM ni démarrer le serveur MCP.</p>
+<p>Le Chat IA, le serveur MCP local et les compétences IA sont entièrement optionnels. SPECTROview fonctionne exactement de la même manière sans fournisseur LLM ni serveur MCP actif.</p>
 </div>
-<pre class="mermaid"><code>flowchart LR
-    CHAT["Chat IA intégré&lt;br/&gt;(Ctrl+Shift+A · Ollama / LLM cloud)"] --&gt; MCP["Catalogue MCP de bureau unifié&lt;br/&gt;(71 outils · 10 ressources · 3 invites)"]
-    EXT["Harnais IA externes&lt;br/&gt;(Claude · Cursor · VS Code · Antigravity)"] --&gt; MCP
-    MCP --&gt; SPEC["Espace Spectra&lt;br/&gt;(chargement, prétraitement, fit)"]
-    MCP --&gt; MAPS["Espace Maps&lt;br/&gt;(cartes 2D/wafer, fit VBF batch, cartes thermiques)"]
-    MCP --&gt; GRAPHS["Espace Graphs&lt;br/&gt;(9 styles, personnalisation, export)"]</code></pre>
-<table>
-<thead>
-<tr>
-<th>Critère</th>
-<th>Chat IA intégré</th>
-<th>Harnais IA externes (MCP)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Emplacement</strong></td>
-<td>Fenêtre séparée de SPECTROview (déplaçable sur plusieurs écrans)</td>
-<td>Tout client ou IDE compatible MCP</td>
-</tr>
-<tr>
-<td><strong>Mise en route</strong></td>
-<td>Choisir un fournisseur/modèle (et clé API si cloud)</td>
-<td>Activer <strong>Enable local MCP endpoint</strong> dans les paramètres</td>
-</tr>
-<tr>
-<td><strong>Choix du LLM</strong></td>
-<td>Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom</td>
-<td>Géré par votre harnais IA externe</td>
-</tr>
-<tr>
-<td><strong>Accès aux espaces</strong></td>
-<td>Spectra, Maps et Graphs (71 outils + <code>get_context</code>)</td>
-<td>Spectra, Maps et Graphs (71 outils, 10 ressources, 3 invites)</td>
-</tr>
-<tr>
-<td><strong>Idéal pour</strong></td>
-<td>Analyse interactive quotidienne sans quitter SPECTROview</td>
-<td>Flux multi-fichiers automatisés, agents de code, chaînes d'outils externes</td>
-</tr>
-</tbody>
-</table>
 <div align="center">
   <img src="../../../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
-  <em>Utilisez le langage naturel dans SPECTROview pour inspecter vos spectres, lancer des ajustements par lots, analyser les résultats et créer ou personnaliser des graphiques prêts pour la publication.</em>
+  <em>Interrogez SPECTROview en langage naturel pour inspecter des spectres, lancer des ajustements par lots, consulter vos bases de référence et produire des graphiques prêts pour la publication.</em>
 </div>
 
 <hr />
-<h3 id="1-capacites-sur-lensemble-des-espaces"><strong>1. Capacités sur l'ensemble des espaces</strong><a class="headerlink" href="#1-capacites-sur-lensemble-des-espaces" title="Permanent link">&para;</a></h3>
-<p>Comme le chat IA intégré et les clients MCP externes appellent directement les moteurs natifs de SPECTROview (sans duplication d'algorithmes ni aller-retour manuel CSV/Excel), les agents IA peuvent enchaîner des flux scientifiques complets de bout en bout :</p>
+<h3 id="1-ouvrir-le-chat-ia"><strong>1. Ouvrir le Chat IA</strong><a class="headerlink" href="#1-ouvrir-le-chat-ia" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Cliquez sur le bouton <strong>AI Chat Agent</strong> à droite de la barre de menus supérieure (juste avant <strong>Check for updates</strong>).</li>
+<li>Ou appuyez sur <strong><code>Ctrl + Shift + A</code></strong>.</li>
+</ul>
+<p>Le chat s'ouvre dans une fenêtre indépendante que vous pouvez redimensionner librement ou déplacer sur un second écran. S'il est déjà ouvert ou réduit, le raccourci le ramène au premier plan.</p>
+<hr />
+<h3 id="2-ce-que-le-chat-ia-peut-faire"><strong>2. Ce que le Chat IA peut faire</strong><a class="headerlink" href="#2-ce-que-le-chat-ia-peut-faire" title="Permanent link">&para;</a></h3>
+<p>Le Chat IA appelle directement les moteurs natifs de SPECTROview via les outils MCP — sans duplication d'algorithmes ni aller-retour manuel CSV/Excel :</p>
 <table>
 <thead>
 <tr>
 <th>Domaine</th>
-<th>Actions disponibles pour l'agent IA</th>
+<th>Capacités</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Application, jeux de données et espaces</strong></td>
-<td>Charger des spectres, cartes 2D/wafer, DataFrames et archives natives (<code>TXT</code>, <code>CSV</code>, <code>WDF</code>, <code>SPC</code>, <code>L6S</code>/<code>L6M</code>, <code>NGS</code>/<code>NGC</code>, <code>.spectra</code>/<code>.maps</code>/<code>.graphs</code>, <code>.xlsx</code>/<code>.xls</code>) ; inspecter dimensions, plages, métadonnées et sélections ; changer d'espace ; activer/exclure des spectres ; extraire des ROI de Maps vers Spectra ; sauvegarder les espaces ; exporter spectres et tableaux de résultats.</td>
+<td><strong>Jeux de données et espaces</strong></td>
+<td>Charger des spectres, cartes 2D/wafer/<code>Line Profile</code>, DataFrames et archives natives (<code>.spectra</code>, <code>.maps</code>, <code>.graphs</code>, <code>.wdf</code>, <code>.spc</code>, <code>.l6s</code>/<code>.l6m</code>, <code>.ngs</code>/<code>.ngc</code>, <code>.txt</code>, <code>.csv</code>, <code>.dat</code>, <code>.xlsx</code>) ; inspecter formes, plages et métadonnées ; changer d'espace ; extraire des ROI ; enregistrer et exporter.</td>
 </tr>
 <tr>
-<td><strong>Prétraitement spectral</strong></td>
-<td>Recadrer la plage spectrale ; normaliser les spectres ; calibrer l'axe X sur le pic de référence Si (<code>520,7 cm⁻¹</code>) ; configurer et soustraire les <strong>7 modes de ligne de base</strong> (<code>arpls</code>, <code>airpls</code>, <code>asls</code>, <code>modpoly</code>, <code>sonneveld_vesser</code>, <code>Linear</code> avec ancrage automatique aux extrémités, et <code>Polynomial</code>) ; réinitialiser proprement le prétraitement.</td>
+<td><strong>Prétraitement</strong></td>
+<td>Recadrer, normaliser, calibrer l'axe X sur le pic Si (<code>520,7 cm⁻¹</code>), configurer et soustraire les <strong>7 modes de ligne de base</strong> (<code>arpls</code>, <code>airpls</code>, <code>asls</code>, <code>modpoly</code>, <code>sonneveld_vesser</code>, <code>Linear</code> auto-ancré, <code>Polynomial</code>), puis réinitialiser proprement.</td>
 </tr>
 <tr>
 <td><strong>Détection de pics et ajustement VBF</strong></td>
-<td>Détecter les pics sur fenêtre (<code>xmin</code>/<code>xmax</code>) avec estimation de la ligne de base, du bruit et du SNR afin d'éviter qu'un pic substrat intense ne masque des modes faibles ; configurer les <strong>8 modèles VBF</strong> (<code>Lorentzian</code>, <code>Gaussian</code>, <code>PseudoVoigt</code>, <code>GaussianAsym</code>, <code>LorentzianAsym</code>, <code>Fano</code>, <code>DecaySingleExp</code>, <code>DecayBiExp</code>) ; charger/sauvegarder des modèles JSON ; lancer des ajustements simples ou multi-wafer (<code>run_batch_fit_workflow</code> soustrait la baseline par défaut et retourne des résumés compacts et des diagnostics <code>fit_quality</code>) ; créer des colonnes dérivées ; transférer les résultats <strong>en mémoire</strong> directement vers <strong>Graphs</strong>.</td>
+<td>Détection adaptative au bruit sur toute la plage ou par fenêtre (avec scan <code>p95</code> sur les cartes) ; configuration des <strong>8 modèles VBF</strong> (<code>Lorentzian</code>, <code>Gaussian</code>, <code>PseudoVoigt</code>, <code>GaussianAsym</code>, <code>LorentzianAsym</code>, <code>Fano</code>, <code>DecaySingleExp</code>, <code>DecayBiExp</code>) ; modèles JSON ; fits simples ou par lots avec avertissements <code>fit_quality</code> ; transfert <strong>en mémoire</strong> vers <strong>Graphs</strong>.</td>
 </tr>
 <tr>
-<td><strong>Analyse de données, MVA et outils spatiaux</strong></td>
-<td>Interroger et filtrer les DataFrames ; calculer statistiques descriptives, quantiles, comparaisons par groupes et corrélations de Pearson/Spearman ; exécuter <strong>PCA</strong> et <strong>NMF</strong> natifs ; calculer les 8 métriques spectrales et rapports d'intensité ; construire des cartes thermiques 2D <strong>isolées par wafer</strong> avec statistiques <code>Zone</code>/<code>Quadrant</code> ; extraire des profils spatiaux ; utiliser les 4 calculateurs (<code>spot_size</code>, <code>penetration_depth</code>, <code>absolute_units</code>, <code>raman_shift</code>).</td>
+<td><strong>Analyse, MVA et calculateurs</strong></td>
+<td>Filtrer et agréger les DataFrames ; exécuter <strong>PCA</strong> et <strong>NMF</strong> natifs ; calculer 8 métriques spectrales ; générer des cartes thermiques isolées par wafer avec statistiques <code>Zone</code>/<code>Quadrant</code> ; extraire des profils spatiaux ; utiliser les 4 calculateurs (<code>spot_size</code>, <code>penetration_depth</code>, <code>absolute_units</code>, <code>raman_shift</code>).</td>
 </tr>
 <tr>
 <td><strong>Espace Graphs natif et export</strong></td>
-<td>Créer et modifier des graphiques dans les <strong>9 styles natifs</strong> (<code>point</code>, <code>scatter</code>, <code>box</code>, <code>bar</code>, <code>line</code>, <code>trendline</code>, <code>histogram</code>, <code>wafer</code>, <code>2Dmap</code>) ; personnaliser chaque propriété mutable <code>MGraph</code> (<code>other_properties</code>), échelles/limites, annotations, inserts, axes brisés et palettes ; appliquer modèles de style et recettes ; annuler/rétablir ; exporter en qualité publication (<code>PNG</code>, <code>TIFF</code>, <code>SVG</code>, <code>PDF</code>, <code>EPS</code>, DPI 72–1200, transparence, thème forcé, préréglages de revues) ; composer des figures multi-panneaux avec axes partagés et labels de panneaux.</td>
+<td>Créer et personnaliser des graphiques dans les <strong>20 styles natifs</strong> (<code>point</code>, <code>scatter</code>, <code>box</code>, <code>bar</code>, <code>line</code>, <code>trendline</code>, <code>histogram</code>, <code>wafer</code>, <code>2Dmap</code>, <code>line_scatter</code>, <code>step</code>, <code>errorbar</code>, <code>violin</code>, <code>kde</code>, <code>ecdf</code>, <code>strip</code>, <code>hist2d</code>, <code>waterfall</code>, <code>contour</code>, <code>corr_matrix</code>) et <strong>10 préréglages de style</strong> ; détecter automatiquement les diamètres wafer (<code>100</code>/<code>200</code>/<code>300</code> mm) ; annuler/rétablir ; exporter en <code>PNG</code>/<code>TIFF</code>/<code>SVG</code>/<code>PDF</code>/<code>EPS</code> (72–1200 DPI) et composer des figures multi-panneaux.</td>
+</tr>
+<tr>
+<td><strong>Compétences IA personnalisées</strong></td>
+<td>Activer automatiquement les compétences intégrées et utilisateur pertinentes (protocoles de fit, bases de référence, flux d'analyse) et interroger efficacement des bases CSV/JSON volumineuses à la demande.</td>
 </tr>
 </tbody>
 </table>
 <div class="admonition tip">
 <p class="admonition-title">Aucun DataFrame Graphs requis pour démarrer</p>
-<p>Vous n'avez <strong>pas</strong> besoin d'ajuster vos spectres manuellement ni d'exporter en CSV/Excel avant de demander à l'IA de les analyser. Dès que des spectres ou cartes sont chargés dans <strong>Spectra</strong> ou <strong>Maps</strong>, l'agent les inspecte directement, exécute l'ajustement VBF, collecte les résultats en mémoire dans <strong>Graphs</strong>, les analyse et crée automatiquement les graphiques natifs.</p>
+<p>Vous n'avez <strong>pas</strong> besoin d'ajuster vos spectres manuellement ni d'exporter en CSV/Excel au préalable. Dès que des données sont chargées dans <strong>Spectra</strong> ou <strong>Maps</strong>, le Chat IA les inspecte, lance l'ajustement VBF, transfère les résultats en mémoire vers <strong>Graphs</strong> et génère les graphiques directement.</p>
 </div>
 <hr />
-<h3 id="2-chat-ia-integre"><strong>2. Chat IA intégré</strong><a class="headerlink" href="#2-chat-ia-integre" title="Permanent link">&para;</a></h3>
-<p>Le <strong>Chat IA intégré</strong> s'ouvre dans une fenêtre indépendante à côté des espaces <strong>Spectra</strong>, <strong>Maps</strong> et <strong>Graphs</strong>, afin de pouvoir la redimensionner librement ou la déplacer sur un second écran.</p>
-<h4 id="ouvrir-la-fenetre"><strong>Ouvrir la fenêtre</strong><a class="headerlink" href="#ouvrir-la-fenetre" title="Permanent link">&para;</a></h4>
-<ul>
-<li>Cliquez sur le bouton <strong>AI Chat Agent</strong> à droite de la barre de menus supérieure (juste avant <strong>Check for updates</strong>).</li>
-<li>Ou utilisez le raccourci <strong><code>Ctrl + Shift + A</code></strong>.</li>
-</ul>
-<p>Si la fenêtre est déjà ouverte ou réduite, cliquer à nouveau sur le bouton ou le raccourci la restaure et la place au premier plan. Utilisez les boutons natifs de la fenêtre pour la réduire, l'agrandir ou la fermer.</p>
-<h4 id="fournisseurs-llm-pris-en-charge"><strong>Fournisseurs LLM pris en charge</strong><a class="headerlink" href="#fournisseurs-llm-pris-en-charge" title="Permanent link">&para;</a></h4>
+<h3 id="3-fournisseurs-pris-en-charge-et-configuration"><strong>3. Fournisseurs pris en charge et configuration</strong><a class="headerlink" href="#3-fournisseurs-pris-en-charge-et-configuration" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2111,7 +2147,7 @@
 <tbody>
 <tr>
 <td><strong>Ollama (local)</strong></td>
-<td>100 % local, privé, hors ligne, sans clé API</td>
+<td>100 % local, privé, hors ligne</td>
 <td><a href="https://ollama.com">Ollama</a> installé et démarré</td>
 </tr>
 <tr>
@@ -2141,202 +2177,77 @@
 </tr>
 <tr>
 <td><strong>Custom</strong></td>
-<td>Tout serveur compatible OpenAI (interne ou laboratoire)</td>
-<td>Base URL + clé API</td>
+<td>Tout point d'accès compatible OpenAI (serveur interne/labo)</td>
+<td>Base URL + clé API optionnelle</td>
 </tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Confidentialité et stockage des clés</p>
-<p>Les fournisseurs cloud tels que DeepSeek, Gemini et Mistral réutilisent le paquet Python <code>openai</code> uniquement comme client HTTP générique : vos données sont envoyées exclusivement au fournisseur choisi. Les clés API sont stockées dans le magasin de paramètres utilisateur de votre OS (jamais dans vos dossiers de projet ni dans <code>config.json</code>).</p>
+<p>Les fournisseurs cloud comme DeepSeek, Gemini et Mistral réutilisent le paquet <code>openai</code> uniquement comme client HTTP — vos données sont envoyées exclusivement au fournisseur choisi. Les clés API sont stockées dans le magasin privé de votre OS (jamais dans les dossiers de projet ni dans <code>config.json</code>).</p>
 </div>
-<h4 id="configurer-un-fournisseur-et-un-modele"><strong>Configurer un fournisseur et un modèle</strong><a class="headerlink" href="#configurer-un-fournisseur-et-un-modele" title="Permanent link">&para;</a></h4>
+<h4 id="configurer-un-fournisseur"><strong>Configurer un fournisseur</strong><a class="headerlink" href="#configurer-un-fournisseur" title="Permanent link">&para;</a></h4>
 <ol>
-<li>Dans la barre d'outils du <strong>Chat Composer</strong> en bas de la fenêtre, choisissez un fournisseur (<code>Ollama (local)</code>, <code>OpenAI</code>, <code>Anthropic</code>, <code>Mistral</code>, <code>Gemini</code>, <code>DeepSeek</code> ou <code>Custom</code>).</li>
+<li>Choisissez un fournisseur dans la liste déroulante de la <strong>barre de saisie</strong> en bas de la fenêtre.</li>
 <li>
-<p>Pour un fournisseur cloud ou personnalisé, ouvrez <strong>Settings</strong> (<code>Ctrl + Shift + S</code> → onglet <strong>AI Settings</strong>, voir <a href="../settings/#4-parametres-ia-onglet-ai-settings">Paramètres</a>) :</p>
+<p>Pour les fournisseurs cloud ou personnalisés, ouvrez <strong>Settings</strong> (<code>Ctrl + Shift + S</code> → <strong>AI Settings</strong>, voir <a href="../settings/#4-parametres-ia-onglet-ai-settings">Paramètres</a>) :</p>
 </li>
 <li>
-<p>Les champs <strong>Custom</strong> (<strong>Custom API Key</strong>, <strong>Base URL</strong>, <strong>Model Name(s)</strong> et <strong>Display Label</strong>) sont affichés directement.</p>
+<p>Saisissez <strong>Custom API Key</strong>, <strong>Base URL</strong> (ex. <code>https://host/v1</code>), <strong>Model Name(s)</strong> et <strong>Display Label</strong> pour un serveur personnalisé.</p>
 </li>
-<li>Les clés des autres fournisseurs cloud sont regroupées sous <strong>▸ Other cloud providers</strong>.</li>
+<li>Développez <strong>▸ Other cloud providers</strong> pour OpenAI, Anthropic, Gemini, DeepSeek ou Mistral.</li>
 <li>
-<p>Cliquez sur <strong>Test Connection</strong> pour vérifier l'accessibilité, les identifiants et l'accès au modèle avant d'enregistrer.</p>
+<p>Cliquez sur <strong>Test Connection</strong> pour vérifier l'accès et les identifiants avant d'enregistrer.</p>
 </li>
 <li>
-<p>Choisissez un <strong>Model</strong> dans la liste déroulante éditable (ou saisissez directement son identifiant).</p>
+<p>Sélectionnez un <strong>Modèle</strong> dans la liste (ou saisissez son identifiant) et cliquez sur <strong>⟳</strong> pour actualiser la liste.</p>
 </li>
-<li>Cliquez sur <strong>⟳ refresh</strong> pour actualiser la liste des modèles.</li>
 </ol>
-<blockquote>
-<p><strong>Astuce pour les serveurs personnalisés :</strong> si un serveur interne n'expose pas d'API de listage de modèles, renseignez une liste séparée par des virgules dans <strong>Settings → AI Settings → Model Name(s)</strong> (par exemple <code>model-a, model-b</code>) ainsi qu'un <strong>Display Label</strong> personnalisé. Les limites <code>max_tokens</code> sont ajustées automatiquement par fournisseur et par modèle pour éviter les erreurs HTTP 400.</p>
-</blockquote>
-<h4 id="interface-historique-et-dictee-vocale"><strong>Interface, historique et dictée vocale</strong><a class="headerlink" href="#interface-historique-et-dictee-vocale" title="Permanent link">&para;</a></h4>
+<hr />
+<h3 id="4-interface-modes-dexecution-et-historique"><strong>4. Interface, modes d'exécution et historique</strong><a class="headerlink" href="#4-interface-modes-dexecution-et-historique" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>En-tête supérieur</strong> : barre compacte de 36 px avec <strong>Conversation Title</strong> éditable et boutons <strong>Chat History</strong>, <strong>New Chat</strong> et <strong>Clear Chat</strong>. Les boutons natifs de la fenêtre gèrent la réduction, l'agrandissement et la fermeture.</li>
-<li><strong>Fil de messages pleine largeur codé par couleur</strong> : les cartes utilisateur et IA occupent toute la largeur de la fenêtre de chat pour une lecture confortable et de larges tableaux : 🔵 <strong>Bleu</strong> (vos messages), 🟢 <strong>Vert</strong> (réponses IA en Markdown, tableaux et équations), 🔴 <strong>Rouge</strong> (erreurs, conservées dans l'historique sans effacer les messages de progression précédents). Chaque carte affiche son horodatage (<code>YY-MM-DD HH:MM</code>), <strong>📋 Copy</strong> et <strong>↩ Reply</strong> (messages IA).</li>
-<li><strong>Citations de graphiques cliquables</strong> : lorsque l'IA crée, modifie ou cite des graphiques (par ex. <code>[Graph #1](spectroview://graph/1)</code> ou <code>Graph #2</code>), un clic sur le lien bascule directement vers l'espace <strong>Graphs</strong>, restaure la sous-fenêtre si elle était réduite et la place au premier plan. Les liens restent actifs après rechargement d'une conversation ; si un graphique a été fermé, un discret bandeau vous en informe.</li>
-<li><strong>Chronologie d'activité et appels d'outils repliables</strong> : Les réponses multi-étapes séparent la narration et les appels d'outils de chaque tour intermédiaire dans une section repliable placée au-dessus de la réponse finale. Chaque appel affiche son état en direct (<code>En cours…</code> avec temps écoulé, ✓ réussite avec durée, badge d'erreur ou <code>Arrêté</code>), un résumé compact des arguments sur une ligne, et un tiroir dépliable (arguments et résultats JSON formatés, bouton pour afficher la sortie complète et copie) — intégralement conservé dans l'historique (replié par défaut au rechargement).</li>
-<li><strong>Zone de saisie compacte</strong> : marges réduites et champ multi-lignes auto-extensible (<code>Enter</code> pour envoyer, <code>Shift + Enter</code> pour un retour à la ligne), sélecteurs fournisseur/modèle, rafraîchissement, microphone de dictée (<strong>🎤</strong>) et <strong>Send ▶ / Stop ■</strong>.</li>
-<li><strong>Historique des conversations</strong> : recherche par titre en temps réel, section <strong>PINNED</strong> puis groupes chronologiques (<strong>TODAY</strong>, <strong>YESTERDAY</strong>, <strong>THIS WEEK</strong>, <strong>OLDER</strong>), horodatages précis, nombre de messages, actions épingler/renommer/dupliquer/supprimer et <strong>Delete All</strong> sécurisé préservant les discussions épinglées.</li>
+<li><strong>Barre d'en-tête</strong> : <strong>Titre de conversation</strong> modifiable, <strong>Chat History</strong>, <strong>New Chat</strong> et <strong>Clear Chat</strong>.</li>
+<li><strong>Fil coloré</strong> : bleu (vos messages), vert (réponses IA avec Markdown, tableaux et équations), rouge (erreurs conservées sans effacer la progression). Les citations cliquables (ex. <code>Graph #2</code>) ouvrent directement l'espace <strong>Graphs</strong> et mettent la fenêtre au premier plan.</li>
+<li><strong>Activité d'outils repliable</strong> : statut en direct (<code>Running…</code>, ✓ durée, erreur ou <code>Stopped</code>), tiroirs JSON extensibles et compteur de tokens lorsque le fournisseur le renvoie.</li>
+<li><strong>Zone de saisie</strong> : champ multi-lignes auto-extensible (<code>Enter</code> pour envoyer, <code>Shift + Enter</code> pour un retour à la ligne), sélecteurs fournisseur/modèle, dictée vocale optionnelle (<strong>🎤</strong>, <code>pip install SpeechRecognition pyaudio</code>) et <strong>Send ▶ / Stop ■</strong>.</li>
+<li><strong>Historique</strong> : recherche instantanée, section <strong>PINNED</strong> et groupes chronologiques, renommage/duplication/suppression, sauvegardé dans <code>&lt;Dossier de travail&gt;/ai_chat_history/</code>.</li>
 </ul>
-<p>La dictée vocale est optionnelle et nécessite :</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>SpeechRecognition<span class="w"> </span>pyaudio
-</code></pre></div>
-<h4 id="execution-autonome-et-optimisation-petits-modeles"><strong>Exécution autonome et optimisation petits modèles</strong><a class="headerlink" href="#execution-autonome-et-optimisation-petits-modeles" title="Permanent link">&para;</a></h4>
+<h4 id="modes-dexecution-et-reglages-cles"><strong>Modes d'exécution et réglages clés</strong><a class="headerlink" href="#modes-dexecution-et-reglages-cles" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Boucle agentique multi-étapes</strong> : jusqu'à <strong>20 tours d'outils enchaînés</strong> par requête sur l'application en direct, chaque étape voyant immédiatement les jeux de données, fits et graphiques créés précédemment.</li>
-<li><strong>Gestion intelligente du contexte</strong> : le contexte en direct (espace actif, carte active et <code>map_type</code>, spectres/cartes avec plage X, bornes spatiales et nombre de fits, schémas de DataFrames et IDs de graphiques ouverts) est injecté automatiquement. Sur les longs flux de travail, les anciens retours d'outils volumineux sont compactés pour le LLM tout en conservant le journal JSON sur disque intégral.</li>
-<li><strong>Rigueur scientifique</strong> : lorsque le matériau n'est pas précisé, l'agent inspecte d'abord le spectre et les pics détectés, distingue les faits observés des hypothèses et pose une question de clarification ciblée avant de lancer un ajustement.</li>
-<li><strong>Optimisation automatique des petits modèles</strong> : pour les modèles Ollama locaux de moins d'environ 10 milliards de paramètres (comme <code>qwen2.5-coder:7b</code> ou <code>gemma3:4b</code>), SPECTROview active automatiquement un prompt compact et un budget de contexte adapté.</li>
+<li><strong>Mode complet (par défaut pour le cloud et les grands modèles locaux)</strong> : expose le prompt complet optimisé pour le cache, les <strong>Compétences IA</strong> à chargement progressif (jusqu'à 2 guides préchargés plus un index compact sur une ligne pour les compétences utilisateur) et la sélection d'outils adaptée à l'espace actif.</li>
+<li><strong>Mode petit modèle automatique</strong> : pour les modèles Ollama locaux de moins d'environ 10B paramètres (ex. <code>qwen2.5-coder:7b</code>, <code>gemma3:4b</code>), bascule automatiquement vers un prompt compact et un <code>num_ctx</code> ajusté, sans auto-injection des compétences.</li>
+<li><strong>Limite de tours d'agent</strong> : <strong>200</strong> tours séquentiels par défaut (réglable de <strong>50</strong> à <strong>1000</strong> dans <strong>Settings → AI Settings → AI Agent Behavior</strong>).</li>
 </ul>
 <hr />
-<h3 id="3-connecting-external-ai-harnesses-mcp"><strong>3. Connecter des harnais IA externes (MCP)</strong><a class="headerlink" href="#3-connecting-external-ai-harnesses-mcp" title="Permanent link">&para;</a></h3>
-<p>Activez le <strong>Serveur MCP local</strong> pour connecter n'importe quel agent IA externe, IDE ou script d'automatisation compatible MCP à votre session SPECTROview active via <strong>Streamable HTTP</strong>.</p>
-<h4 id="etape-1-activer-le-serveur-mcp-local"><strong>Étape 1 : Activer le serveur MCP local</strong><a class="headerlink" href="#etape-1-activer-le-serveur-mcp-local" title="Permanent link">&para;</a></h4>
-<ol>
-<li>Ouvrez <strong>Settings</strong> (<code>Ctrl + Shift + S</code>) puis l'onglet <strong>AI Settings</strong>.</li>
-<li>Sous <strong>Local MCP Server</strong>, activez <strong>Enable local MCP endpoint</strong>.</li>
-<li>Conservez le port par défaut <strong><code>8765</code></strong> (ou choisissez un autre port libre entre <code>1024–65535</code>).</li>
-<li>Cliquez sur <strong>Save</strong> — le point d'accès démarre aussitôt à l'adresse :</li>
-</ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>http://127.0.0.1:8765/mcp
-</code></pre></div>
-<p>Laissez SPECTROview ouvert pendant que votre client externe est connecté.</p>
-<h4 id="etape-2-configurer-votre-client-ia-externe"><strong>Étape 2 : Configurer votre client IA externe</strong><a class="headerlink" href="#etape-2-configurer-votre-client-ia-externe" title="Permanent link">&para;</a></h4>
-<p>Ajoutez le point d'accès Streamable HTTP de SPECTROview à la configuration de votre client (adaptez le port si vous l'avez modifié) :</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Claude Desktop / Antigravity / Cursor</label><label for="__tabbed_1_3">VS Code (MCP)</label><label for="__tabbed_1_4">Streamable HTTP générique</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>spectroview<span class="w"> </span>http://127.0.0.1:8765/mcp
-</code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">"spectroview"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8765/mcp"</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
-</code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"servers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">"spectroview"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http"</span><span class="p">,</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8765/mcp"</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">}</span>
-</code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Transport: Streamable HTTP
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>URL:       http://127.0.0.1:8765/mcp
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Host:      127.0.0.1 or localhost only
-</code></pre></div>
-</div>
-</div>
-</div>
-<h4 id="ce-que-recoivent-les-harnais-ia-externes"><strong>Ce que reçoivent les harnais IA externes</strong><a class="headerlink" href="#ce-que-recoivent-les-harnais-ia-externes" title="Permanent link">&para;</a></h4>
-<ul>
-<li><strong>71 outils typés</strong> renvoyant des enveloppes JSON prévisibles (<code>{"ok": true, "result": ...}</code> ou <code>{"ok": false, "error": {"code": "...", "message": "..."}}</code>).</li>
-<li><strong>10 ressources en lecture seule</strong> (<code>spectroview://application/state</code>, <code>workspace/current</code>, <code>datasets</code>, <code>dataframes/detail</code>, <code>graphs/detail</code>, <code>graphs/current</code>, <code>fit/current</code>, <code>fit/results</code>, <code>capabilities</code>, <code>styles_and_recipes</code>).</li>
-<li><strong>3 invites de flux réutilisables</strong> : <code>spectrum_fitting_workflow</code>, <code>hyperspectral_map_workflow</code> et <code>publication_plotting_workflow</code>.</li>
-</ul>
-<p>Pour les schémas complets, la sûreté multi-thread et l'extension de nouveaux outils, consultez le <a href="../../developer/mcp_server/">Guide développeur — Serveur MCP local</a>.</p>
-<div class="admonition warning">
-<p class="admonition-title">Sécurité locale et garde-fous</p>
-<ul>
-<li>Le serveur MCP écoute strictement sur <strong><code>127.0.0.1</code></strong> — il n'est jamais exposé au réseau local ni à Internet.</li>
-<li>Chaque outil porte des <code>ToolAnnotations</code> explicites distinguant lecture seule, modification d'état, opération destructive et écriture disque.</li>
-<li>Les outils d'écriture disque (<code>export_results</code>, <code>export_spectral_data</code>, <code>export_graph</code>, <code>compose_multipanel_figure</code>, <code>save_workspace</code>, <code>save_fit_model_template</code>, <code>convert_renishaw_map</code>) ne créent jamais de dossier parent implicitement et refusent d'écraser un fichier existant sans <code>overwrite=true</code>.</li>
-</ul>
-</div>
-<hr />
-<h3 id="4-exemples-de-flux-scientifiques-complets"><strong>4. Exemples de flux scientifiques complets</strong><a class="headerlink" href="#4-exemples-de-flux-scientifiques-complets" title="Permanent link">&para;</a></h3>
-<p>Ces requêtes en langage naturel fonctionnent aussi bien dans le <strong>Chat IA intégré</strong> que depuis un <strong>harnais IA externe</strong> connecté en MCP.</p>
-<h4 id="ajustement-hyperspectral-multi-wafer-analyse-et-graphiques"><strong>Ajustement hyperspectral multi-wafer, analyse et graphiques</strong><a class="headerlink" href="#ajustement-hyperspectral-multi-wafer-analyse-et-graphiques" title="Permanent link">&para;</a></h4>
+<h3 id="5-exemples-pratiques"><strong>5. Exemples pratiques</strong><a class="headerlink" href="#5-exemples-pratiques" title="Permanent link">&para;</a></h3>
+<h4 id="ajustement-multi-wafer-et-visualisation"><strong>Ajustement multi-wafer et visualisation</strong><a class="headerlink" href="#ajustement-multi-wafer-et-visualisation" title="Permanent link">&para;</a></h4>
 <blockquote>
-<p>Analyse tous les jeux hyperspectraux Raman MoS₂ actuellement chargés sur les différents wafers. Identifie les modes E¹₂g et A₁g, configure des modèles adaptés, exécute l'ajustement par lots sur tous les spectres, collecte et compare les meilleurs paramètres, analyse leurs distributions statistiques et spatiales, puis crée les graphiques de comparaison (cartes wafer, boîtes à moustaches, point plots groupés par Zone, nuage de corrélation et histogramme de R²) dans l'espace Graphs natif de SPECTROview.</p>
+<p>Analyse tous les jeux hyperspectraux Raman MoS₂ chargés sur les différents wafers. Identifie les modes E¹₂g et A₁g, configure les modèles d'ajustement, lance le fit par lots, compare statistiquement les paramètres et génère cartes wafer, box plots par Zone, nuage de corrélation et histogramme R² dans Graphs.</p>
 </blockquote>
-<h4 id="ajustement-dun-spectre-unique-et-diagnostic"><strong>Ajustement d'un spectre unique et diagnostic</strong><a class="headerlink" href="#ajustement-dun-spectre-unique-et-diagnostic" title="Permanent link">&para;</a></h4>
+<h4 id="diagnostic-dun-spectre-unique"><strong>Diagnostic d'un spectre unique</strong><a class="headerlink" href="#diagnostic-dun-spectre-unique" title="Permanent link">&para;</a></h4>
 <blockquote>
-<p>Détecte les principaux pics Raman entre 330 et 490 cm⁻¹ dans le spectre actif, configure une baseline Linear et des pics Lorentzian, lance l'ajustement et indique les positions, FWHM, aires, R² et éventuels avertissements de qualité.</p>
+<p>Détecte les principaux pics Raman entre 330 et 490 cm⁻¹ dans le spectre actif, configure une baseline Linear et des pics Lorentzian, lance le fit et rapporte centres, FWHM, aires, R² et avertissements de qualité.</p>
 </blockquote>
-<h4 id="inspection-guidee-dun-materiau-inconnu"><strong>Inspection guidée d'un matériau inconnu</strong><a class="headerlink" href="#inspection-guidee-dun-materiau-inconnu" title="Permanent link">&para;</a></h4>
+<h4 id="utiliser-une-competence-ia-personnalisee"><strong>Utiliser une compétence IA personnalisée</strong><a class="headerlink" href="#utiliser-une-competence-ia-personnalisee" title="Permanent link">&para;</a></h4>
 <blockquote>
-<p>Inspecte tous les spectres chargés, liste les pics les plus intenses et les plages spectrales, sépare ce que tu observes des hypothèses de matériaux possibles, et demande-moi de confirmer le matériau et la fenêtre avant tout ajustement par lots.</p>
+<p>Ajuste le spectre Raman MoS₂ avec mon protocole d'ajustement optimisé, puis compare les pics mesurés avec ma base de référence Raman en mettant en évidence tout décalage de contrainte ou de dopage.</p>
 </blockquote>
-<h4 id="analyse-multivariee-pca-nmf-et-profils-spatiaux"><strong>Analyse multivariée (PCA / NMF) et profils spatiaux</strong><a class="headerlink" href="#analyse-multivariee-pca-nmf-et-profils-spatiaux" title="Permanent link">&para;</a></h4>
+<h4 id="inspection-dun-materiau-inconnu"><strong>Inspection d'un matériau inconnu</strong><a class="headerlink" href="#inspection-dun-materiau-inconnu" title="Permanent link">&para;</a></h4>
 <blockquote>
-<p>Lance une PCA à 3 composantes sur la carte wafer active et envoie les scores vers Graphs, puis extrais un profil horizontal à Y = 0 pour la position du pic principal et trace-le.</p>
+<p>Inspecte tous les spectres chargés, liste les pics les plus intenses et plages spectrales, sépare les observations des hypothèses et demande-moi confirmation du matériau avant tout ajustement par lots.</p>
 </blockquote>
-<h4 id="espace-graphs-multi-graphiques-styles-et-export-publication"><strong>Espace Graphs : multi-graphiques, styles et export publication</strong><a class="headerlink" href="#espace-graphs-multi-graphiques-styles-et-export-publication" title="Permanent link">&para;</a></h4>
+<h4 id="analyse-multivariee-et-profils-spatiaux"><strong>Analyse multivariée et profils spatiaux</strong><a class="headerlink" href="#analyse-multivariee-et-profils-spatiaux" title="Permanent link">&para;</a></h4>
 <blockquote>
-<p>Filtre les résultats sur R2 &gt; 0.95, puis crée un scatter plot et un box plot de center_Si vs Zone colorés par wafer, tous deux avec la grille activée.</p>
-<p>Mets à jour le graphique 2 avec la palette viridis, l'axe Y entre [520, 522] et le libellé « Raman shift (cm⁻¹) », puis exporte les graphiques 1 et 2 en une figure PDF multi-panneaux.</p>
+<p>Lance une PCA à 3 composantes sur la carte wafer active, envoie les scores vers Graphs, puis extrais un profil horizontal à Y = 0 pour la position du pic principal et trace-le.</p>
 </blockquote>
-<h4 id="memoire-multi-tours"><strong>Mémoire multi-tours</strong><a class="headerlink" href="#memoire-multi-tours" title="Permanent link">&para;</a></h4>
-<p>Le Chat IA intégré comme les sessions MCP conservent l'état actif d'un tour à l'autre :</p>
+<h4 id="suivi-multi-tours"><strong>Suivi multi-tours</strong><a class="headerlink" href="#suivi-multi-tours" title="Permanent link">&para;</a></h4>
 <blockquote>
 <p><strong>Vous :</strong> Affiche les lignes où fwhm_Si &gt; 5 et R2 &gt; 0.95.</p>
-<p><strong>IA :</strong> 42 lignes correspondantes trouvées...</p>
-<p><strong>Vous :</strong> Crée maintenant un scatter plot de Slot vs center_Si pour ces lignes, puis ajoute un histogramme de fwhm_Si.</p>
+<p><strong>IA :</strong> 42 lignes correspondantes trouvées…</p>
+<p><strong>Vous :</strong> Trace Slot en fonction de center_Si en nuage de points et ajoute un histogramme de fwhm_Si pour ces lignes.</p>
 </blockquote>
-<p>L'historique est conservé lors du chargement de nouveaux fichiers ou du changement de jeu de données — il ne se réinitialise qu'au clic sur <strong>New Chat</strong>.</p>
 <hr />
-<h3 id="5-conseils-bonnes-pratiques-et-depannage"><strong>5. Conseils, bonnes pratiques et dépannage</strong><a class="headerlink" href="#5-conseils-bonnes-pratiques-et-depannage" title="Permanent link">&para;</a></h3>
-<h4 id="bonnes-pratiques"><strong>Bonnes pratiques</strong><a class="headerlink" href="#bonnes-pratiques" title="Permanent link">&para;</a></h4>
-<ul>
-<li><strong>Indiquez le matériau ou la fenêtre spectrale si vous les connaissez</strong> : l'agent ciblera immédiatement la bonne fenêtre <code>detect_peaks(xmin=..., xmax=...)</code> sans être perturbé par des pics substrat intenses.</li>
-<li><strong>Utilisez les noms exacts de colonnes et les IDs de graphiques</strong> : l'agent voit vos schémas en direct et les noms exacts éliminent toute ambiguïté.</li>
-<li><strong>Petit modèle Ollama local ?</strong> : limitez chaque demande à une ou deux actions, privilégiez des modèles compatibles <em>tool calling</em> et prévoyez une fenêtre <code>num_ctx</code> suffisante pour tout le catalogue d'outils.</li>
-<li><strong>Ajustez la limite de boucle pour les grands flux</strong> : le Chat IA intégré autorise par défaut <strong>200</strong> tours d'appel d'outils par requête, réglables de <strong>50</strong> à <strong>1000</strong> dans <strong>Settings → AI Settings → Comportement de l'agent IA</strong>.</li>
-<li><strong>Laissez SPECTROview ouvert pour les clients MCP externes</strong> : les harnais se connectent à la session de bureau active.</li>
-</ul>
-<h4 id="depannage-chat-ia-integre-connection-error"><strong>Dépannage : Chat IA intégré (« Connection error. »)</strong><a class="headerlink" href="#depannage-chat-ia-integre-connection-error" title="Permanent link">&para;</a></h4>
-<p>Si un fournisseur cloud ou personnalisé renvoie <strong>« Connection error. »</strong>, l'application n'a pas pu établir la connexion réseau (une mauvaise clé ou un nom de modèle invalide produit un autre message). Vérifiez :</p>
-<ul>
-<li><strong>Base URL</strong> : pour un point d'accès <strong>Custom</strong>, indiquez l'URL racine compatible OpenAI (ex. <code>https://host/v1</code> ou <code>https://host/openai/</code>), <strong>pas</strong> le chemin complet <code>.../chat/completions</code>.</li>
-<li><strong>Certificats d'entreprise / CA privée</strong> : SPECTROview fait automatiquement confiance au magasin de certificats du système via <code>truststore</code>. Si un serveur interne renvoie encore <code>CERTIFICATE_VERIFY_FAILED</code>, définissez la variable d'environnement <strong><code>SSL_CERT_FILE</code></strong> vers votre fichier <code>.pem</code> avant le lancement.</li>
-<li><strong>Réseau / VPN</strong> : les serveurs internes nécessitent le réseau d'entreprise ou le VPN.</li>
-</ul>
-<h4 id="depannage-serveur-mcp-externe"><strong>Dépannage : serveur MCP externe</strong><a class="headerlink" href="#depannage-serveur-mcp-externe" title="Permanent link">&para;</a></h4>
-<table>
-<thead>
-<tr>
-<th>Symptôme</th>
-<th>Cause et solution</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Connection refused</strong></td>
-<td>Activez <strong>Local MCP Server → Enable local MCP endpoint</strong> dans <strong>Settings → AI Settings</strong>, cliquez sur <strong>Save</strong> et laissez SPECTROview ouvert.</td>
-</tr>
-<tr>
-<td><strong>HTTP 421 Misdirected Request</strong></td>
-<td>Utilisez <code>http://127.0.0.1:&lt;port&gt;/mcp</code> ou <code>http://localhost:&lt;port&gt;/mcp</code> (et non une IP LAN ou un nom d'hôte personnalisé).</td>
-</tr>
-<tr>
-<td><strong><code>APPLICATION_NOT_READY</code></strong></td>
-<td>SPECTROview est encore en cours de démarrage ou d'arrêt ; réessayez une fois la fenêtre principale prête.</td>
-</tr>
-<tr>
-<td><strong><code>MAIN_THREAD_TIMEOUT</code></strong></td>
-<td>Une boîte de dialogue modale bloque la boucle d'événements Qt ; fermez-la et réessayez.</td>
-</tr>
-<tr>
-<td><strong><code>OVERWRITE_REQUIRED</code></strong></td>
-<td>Le fichier d'export existe déjà ; passez explicitement <code>overwrite=true</code> ou choisissez un autre chemin.</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h3 id="6-raccourcis-clavier"><strong>6. Raccourcis clavier</strong><a class="headerlink" href="#6-raccourcis-clavier" title="Permanent link">&para;</a></h3>
+<h3 id="6-raccourcis-et-depannage"><strong>6. Raccourcis et dépannage</strong><a class="headerlink" href="#6-raccourcis-et-depannage" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2347,19 +2258,41 @@
 <tbody>
 <tr>
 <td><code>Ctrl + Shift + A</code></td>
-<td>Ouvrir ou mettre au premier plan la fenêtre du Chat IA intégré</td>
+<td>Ouvrir ou focaliser le Chat IA</td>
 </tr>
 <tr>
 <td><code>Ctrl + Shift + S</code></td>
-<td>Ouvrir <strong>Settings</strong> (<strong>AI Settings</strong> &amp; <strong>Local MCP Server</strong>)</td>
+<td>Ouvrir les paramètres (<strong>AI Settings</strong> &amp; <strong>AI Skills</strong>)</td>
 </tr>
 <tr>
-<td><code>Enter</code></td>
-<td>Envoyer le message</td>
+<td><code>Enter</code> / <code>Shift + Enter</code></td>
+<td>Envoyer le message / insérer un saut de ligne</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Symptôme</th>
+<th>Cause et solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>« Connection error. »</strong></td>
+<td>Vérifiez que <strong>Base URL</strong> pointe vers la racine de l'API (ex. <code>https://host/v1</code> et non <code>.../chat/completions</code>), vérifiez le VPN/réseau, et définissez <code>SSL_CERT_FILE</code> vers votre certificat <code>.pem</code> pour une autorité privée.</td>
 </tr>
 <tr>
-<td><code>Shift + Enter</code></td>
-<td>Insérer un saut de ligne</td>
+<td><strong>Sortie d'outil vide ou tronquée sous Ollama</strong></td>
+<td>Augmentez <code>num_ctx</code> dans Ollama ou choisissez un modèle compatible tool-calling.</td>
+</tr>
+<tr>
+<td><strong>L'agent s'arrête en cours de flux</strong></td>
+<td>Augmentez <strong>Max agent turns</strong> dans <strong>Settings → AI Settings → AI Agent Behavior</strong>.</td>
+</tr>
+<tr>
+<td><strong>Piloter depuis un client externe ?</strong></td>
+<td>Consultez <a href="../mcp_tools/">Outils MCP</a> pour activer le serveur MCP local.</td>
 </tr>
 </tbody>
 </table>
@@ -2419,13 +2352,13 @@
         
         
           
-          <a href="../../developer/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Architecture">
+          <a href="../mcp_tools/" class="md-footer__link md-footer__link--next" aria-label="Suivant: Outils MCP">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Suivant
               </span>
               <div class="md-ellipsis">
-                Architecture
+                Outils MCP
               </div>
             </div>
             <div class="md-footer__button md-icon">

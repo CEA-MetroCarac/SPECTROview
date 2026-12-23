@@ -35,7 +35,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -76,7 +76,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -400,17 +400,20 @@
   
   
   
-    <li class="md-tabs__item">
-      <a href="../ai_agent/" class="md-tabs__link">
-        
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ai_chat/" class="md-tabs__link">
+          
   
   
     
   
-  ИИ-агент
+  Функции ИИ
 
-      </a>
-    </li>
+        </a>
+      </li>
+    
   
 
       
@@ -1315,15 +1318,77 @@
   
   
   
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Функции ИИ
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Функции ИИ
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
-      <a href="../ai_agent/" class="md-nav__link">
+      <a href="../ai_chat/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    ИИ-агент
+    ИИ-чат
   
 
     
@@ -1332,6 +1397,70 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp_tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Инструменты MCP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai_skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Навыки ИИ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -2027,6 +2156,7 @@
 <li>Вы можете одновременно открыть несколько экземпляров <code>MapViewer</code> для сравнения различных подогнанных параметров.</li>
 <li>Меню параметров (<code>…</code>) включает переключатель <strong>Цветовая шкала</strong> (Color scale) для переключения нормализации тепловой карты между режимами <strong>Линейный</strong> (Linear) и <strong>Log</strong>. Логарифмическая шкала полезна, когда значения охватывают несколько порядков; если диапазон данных не является строго положительным, происходит автоматический возврат к линейной шкале.</li>
 <li>Кнопка <strong>Экспорт</strong> рядом с кнопкой <strong>Копировать</strong> сохраняет отображаемую карту напрямую в формат <strong>PNG</strong>, <strong>SVG</strong>, <strong>PDF</strong>, <strong>TIFF</strong> или <strong>EPS</strong> с настраиваемым DPI, прозрачным фоном и светлой/тёмной темой.</li>
+<li><strong>Режим Линейный профиль (Line Profile)</strong>: в списке <strong>Тип карты:</strong> (Select map type:) выберите <strong>Линейный профиль</strong> (Line Profile) — он автоматически включается при загрузке коллинеарных 1D-сканов — чтобы отображать выбранный Z-параметр как интерактивную 1D-кривую на весь холст вместо тонкой однопиксельной линии. Клик выбирает спектр, <code>Ctrl+Click</code> добавляет или снимает отдельные точки, <code>Shift+Click</code> выделяет непрерывный диапазон, горизонтальное перетаскивание выделяет полосу диапазона (<code>Ctrl+Drag</code> дополняет выбор), а стрелки <code>Left</code>/<code>Right</code> (<code>Shift+Left</code>/<code>Shift+Right</code>) переключают или расширяют выделение. При наведении курсора отображаются позиция, значение Z и номер точки (<code>#i/N</code>). Переключение между <strong>Линейный профиль</strong>, <strong>2D-карта</strong> (2Dmap) и режимами пластины не изменяет исходные спектры; выбранный тип каждой карты сохраняется в её метаданных (<code>Map Type</code> во вкладке <strong>More</strong>) и восстанавливается как при переключении между картами, так и после сохранения и повторного открытия рабочей области <code>.maps</code>.</li>
 </ul>
 <div align="center">
   <img src="../../../user_manual_images/Spectra_Maps/mapviewer_sliders.gif" alt="Ползунки MapViewer" width="600"><br>
@@ -2122,11 +2252,15 @@
 </tr>
 <tr>
 <td><img alt="More View Options" src="../../../user_manual_images/Spectra_Maps/view_options.png" /></td>
-<td><strong>Доп. настройки</strong>: расположена в правой части панели инструментов (перед кнопкой <strong>Копировать</strong>); открывает компактную двухколоночную панель конфигурации, позволяющую настраивать единицы X/Y, переключать логарифмические шкалы, менять стили построения, выбирать дискретные или градиентные цветовые палитры спектров по наглядным цветовым полосам-превью, задавать максимальное число элементов легенды (15 по умолчанию), включать <strong>Вынести легенду наружу</strong> для размещения легенды рядом с холстом без перекрытия спектров, включать <strong>Цветовая шкала вместо легенды</strong> (при установке флажка динамически появляются поля <strong>Параметр шкалы</strong> (Colorbar parameter) для выбора <code>Index</code> или числового токена из имени файла и <strong>Подпись шкалы</strong> (Colorbar label)), чтобы отобразить справа цветовую шкалу для упорядоченной серии спектров, переключать видимость кривых <strong>Исходные</strong> (Raw) / <strong>Невязка</strong> (Residual), включать сетку, регулировать толщину линий и задавать точные размеры рисунка.<br><img alt="Панель More Options" src="../../../user_manual_images/Spectra_Maps/menu_view_options.png" /></td>
+<td><strong>Доп. настройки</strong>: расположена в правой части панели инструментов (перед кнопкой <strong>Копировать</strong>); открывает компактную двухколоночную панель конфигурации, позволяющую настраивать единицы X/Y, переключать логарифмические шкалы, менять стили построения, выбирать дискретные или градиентные цветовые палитры спектров по наглядным цветовым полосам-превью, задавать максимальное число элементов легенды (15 по умолчанию), включать <strong>Вынести легенду наружу</strong> для размещения легенды рядом с холстом без перекрытия спектров, включать <strong>Цветовая шкала вместо легенды</strong> (при установке флажка динамически появляются поля <strong>Параметр шкалы</strong> (Colorbar parameter) для выбора <code>Index</code> или числового токена из имени файла и <strong>Подпись шкалы</strong> (Colorbar label)), чтобы отобразить справа цветовую шкалу для упорядоченной серии спектров, переключать видимость кривых <strong>Исходные</strong> (Raw) / <strong>Невязка</strong> (Residual), включать <strong>Заливка области пиков</strong> (Fill peak area) для полупрозрачной цветовой заливки области под аппроксимированными пиками (в 1D- и 3D-видах), включать сетку, регулировать толщину линий и задавать точные размеры рисунка.<br><img alt="Панель More Options" src="../../../user_manual_images/Spectra_Maps/menu_view_options.png" /></td>
 </tr>
 <tr>
 <td><img alt="Copy" src="../../../user_manual_images/Spectra_Maps/copy.png" /></td>
-<td><strong>Копировать</strong>: расположена на правом краю панели инструментов; копирует график в буфер обмена в виде высококачественного изображения. Используйте <code>Ctrl + Click</code> (или <code>Cmd + Click</code> в macOS), чтобы вместо изображения скопировать в буфер обмена исходные числовые данные графика.</td>
+<td><strong>Копировать</strong>: расположена в правой части панели инструментов рядом с <strong>Экспорт</strong>; копирует график в буфер обмена в виде высококачественного изображения. Используйте <code>Ctrl + Click</code> (или <code>Cmd + Click</code> в macOS), чтобы вместо изображения скопировать в буфер обмена исходные числовые данные графика.</td>
+</tr>
+<tr>
+<td><strong>Export</strong></td>
+<td><strong>Экспорт рисунка</strong>: расположена на правом краю панели инструментов рядом с <strong>Копировать</strong>; сохраняет текущий спектр, тепловую карту или 3D-график в <strong>PNG</strong>, <strong>SVG</strong>, <strong>PDF</strong>, <strong>TIFF</strong> или <strong>EPS</strong> с настраиваемым DPI, прозрачным фоном и светлой/тёмной темой.</td>
 </tr>
 <tr>
 <td><img alt="Масштаб Y" src="../../../user_manual_images/Spectra_Maps/log_scale.png" /></td>

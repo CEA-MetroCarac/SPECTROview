@@ -12,34 +12,34 @@
         <meta name="author" content="Van Hoan Le">
       
       
-        <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/de/user_manual/ai_agent/">
+        <link rel="canonical" href="https://CEA-MetroCarac.github.io/SPECTROview/de/user_manual/mcp_tools/">
       
       
-        <link rel="prev" href="../../data_visualization/">
+        <link rel="prev" href="../ai_chat/">
       
       
-        <link rel="next" href="../../developer/">
+        <link rel="next" href="../ai_skills/">
       
       
         
-          <link rel="alternate" href="../../../user_manual/ai_agent/" hreflang="en">
+          <link rel="alternate" href="../../../user_manual/mcp_tools/" hreflang="en">
         
-          <link rel="alternate" href="../../../fr/user_manual/ai_agent/" hreflang="fr">
+          <link rel="alternate" href="../../../fr/user_manual/mcp_tools/" hreflang="fr">
         
           <link rel="alternate" href="./" hreflang="de">
         
-          <link rel="alternate" href="../../../ru/user_manual/ai_agent/" hreflang="ru">
+          <link rel="alternate" href="../../../ru/user_manual/mcp_tools/" hreflang="ru">
         
-          <link rel="alternate" href="../../../zh/user_manual/ai_agent/" hreflang="zh">
+          <link rel="alternate" href="../../../zh/user_manual/mcp_tools/" hreflang="zh">
         
       
       
       <link rel="icon" href="../../../assets/icon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
-        <title>KI-Agent - SPECTROview-Dokumentation</title>
+        <title>MCP-Tools - SPECTROview-Dokumentation</title>
       
     
     
@@ -67,7 +67,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -76,7 +76,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-N8XYNZ7WFC"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-N8XYNZ7WFC",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-N8XYNZ7WFC",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -102,7 +102,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#ai-agent-mcp-integration" class="md-skip">
+        <a href="#mcp-tools" class="md-skip">
           Zum Inhalt
         </a>
       
@@ -137,7 +137,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              KI-Agent
+              MCP-Tools
             
           </span>
         </div>
@@ -197,7 +197,7 @@
         
           <li class="md-select__item">
             <a
-              href="../../../user_manual/ai_agent/"
+              href="../../../user_manual/mcp_tools/"
               hreflang="en"
               class="md-select__link"
             >
@@ -207,7 +207,7 @@
         
           <li class="md-select__item">
             <a
-              href="../../../fr/user_manual/ai_agent/"
+              href="../../../fr/user_manual/mcp_tools/"
               hreflang="fr"
               class="md-select__link"
             >
@@ -227,7 +227,7 @@
         
           <li class="md-select__item">
             <a
-              href="../../../ru/user_manual/ai_agent/"
+              href="../../../ru/user_manual/mcp_tools/"
               hreflang="ru"
               class="md-select__link"
             >
@@ -237,7 +237,7 @@
         
           <li class="md-select__item">
             <a
-              href="../../../zh/user_manual/ai_agent/"
+              href="../../../zh/user_manual/mcp_tools/"
               hreflang="zh"
               class="md-select__link"
             >
@@ -400,17 +400,20 @@
     
   
   
-    <li class="md-tabs__item md-tabs__item--active">
-      <a href="./" class="md-tabs__link">
-        
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../ai_chat/" class="md-tabs__link">
+          
   
   
     
   
-  KI-Agent
+  KI-Funktionen
 
-      </a>
-    </li>
+        </a>
+      </li>
+    
   
 
       
@@ -1010,6 +1013,99 @@
   
   
   
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KI-Funktionen
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    KI-Funktionen
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai_chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KI-Chat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -1023,7 +1119,7 @@
   <span class="md-ellipsis">
     
   
-    KI-Agent
+    MCP-Tools
   
 
     
@@ -1041,7 +1137,7 @@
   <span class="md-ellipsis">
     
   
-    KI-Agent
+    MCP-Tools
   
 
     
@@ -1065,22 +1161,22 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#ai-agent-mcp-integration" class="md-nav__link">
+  <a href="#mcp-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
-        KI-Agent &amp; MCP-Integration
+        MCP-Tools
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="KI-Agent &amp; MCP-Integration">
+    <nav class="md-nav" aria-label="MCP-Tools">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-capabilities-across-all-workspaces" class="md-nav__link">
+  <a href="#1-how-ai-uses-mcp-tools-in-spectroview" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Funktionen über alle Arbeitsbereiche
+        1. Wie KI MCP-Tools in SPECTROview nutzt
       
     </span>
   </a>
@@ -1088,22 +1184,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-integrated-ai-chat" class="md-nav__link">
+  <a href="#2-tool-categories-74-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Integrierter KI-Chat
+        2. Tool-Kategorien (74 Tools)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. Integrierter KI-Chat">
+    <nav class="md-nav" aria-label="2. Tool-Kategorien (74 Tools)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#opening-the-window" class="md-nav__link">
+  <a href="#11-read-only-resources-spectroview" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Fenster öffnen
+        11 schreibgeschützte Ressourcen (spectroview://)
       
     </span>
   </a>
@@ -1111,43 +1207,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#supported-llm-providers" class="md-nav__link">
+  <a href="#3-workflow-prompts" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unterstützte LLM-Anbieter
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#configuring-a-provider-and-model" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Anbieter und Modell konfigurieren
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#interface-history-voice-dictation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Oberfläche, Verlauf &amp; Spracheingabe
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#autonomous-execution-small-model-optimization" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Autonome Ausführung &amp; Optimierung für kleine Modelle
+        3 Workflow-Prompts
       
     </span>
   </a>
@@ -1160,15 +1223,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-connecting-external-ai-harnesses-mcp" class="md-nav__link">
+  <a href="#3-connecting-external-ai-harnesses" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Externe KI-Harnesses verbinden (MCP)
+        3. Externe KI-Harnesses verbinden
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. Externe KI-Harnesses verbinden (MCP)">
+    <nav class="md-nav" aria-label="3. Externe KI-Harnesses verbinden">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1183,21 +1246,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#step-2-configure-your-external-ai-client" class="md-nav__link">
+  <a href="#step-2-configure-your-client" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Schritt 2: Externen KI-Client konfigurieren
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#what-external-ai-harnesses-receive" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Was externe KI-Harnesses erhalten
+        Schritt 2: Client konfigurieren
       
     </span>
   </a>
@@ -1210,22 +1262,22 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-end-to-end-scientific-workflow-examples" class="md-nav__link">
+  <a href="#4-practical-mcp-workflow-examples" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Beispiele für wissenschaftliche End-to-End-Workflows
+        4. Praktische MCP-Workflow-Beispiele
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. Beispiele für wissenschaftliche End-to-End-Workflows">
+    <nav class="md-nav" aria-label="4. Praktische MCP-Workflow-Beispiele">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#multi-wafer-hyperspectral-fitting-analysis-graphing" class="md-nav__link">
+  <a href="#example-a-automated-single-spectrum-fit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Multi-Wafer-Hyperspektral-Fitting, Analyse &amp; Diagramme
+        Beispiel A — Automatischer Einzelspektrum-Fit
       
     </span>
   </a>
@@ -1233,10 +1285,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#single-spectrum-fitting-diagnostics" class="md-nav__link">
+  <a href="#example-b-peak-matching-against-a-user-skill-database" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Einzelspektrum-Fitting &amp; Diagnose
+        Beispiel B — Peak-Abgleich mit einer Benutzer-Datenbank
       
     </span>
   </a>
@@ -1244,43 +1296,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#unknown-material-guided-inspection" class="md-nav__link">
+  <a href="#example-c-batch-fit-analyze-multi-panel-export" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Geführte Inspektion bei unbekanntem Material
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#multivariate-analysis-pca-nmf-spatial-profiles" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Multivariate Analyse (PCA / NMF) &amp; räumliche Profile
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#graphs-workspace-multi-plot-styling-publication-export" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Diagramme: Multi-Plot, Styling &amp; Publikationsexport
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#multi-turn-follow-up-memory" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Mehrstufiges Gesprächsgedächtnis
+        Beispiel C — Batch-Fit, Analyse &amp; Multi-Panel-Export
       
     </span>
   </a>
@@ -1293,60 +1312,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#5-tips-best-practices-troubleshooting" class="md-nav__link">
+  <a href="#5-security-troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Tipps, Best Practices &amp; Fehlerbehebung
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="5. Tipps, Best Practices &amp; Fehlerbehebung">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#best-practices" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Best Practices
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#troubleshooting-integrated-ai-chat-connection-error" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fehlerbehebung: Integrierter KI-Chat („Connection error.“)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#troubleshooting-external-mcp-server" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fehlerbehebung: Externer MCP-Server
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#6-keyboard-shortcuts" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        6. Tastenkürzel
+        5. Sicherheit &amp; Fehlerbehebung
       
     </span>
   </a>
@@ -1361,6 +1330,42 @@
     </ul>
   
 </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai_skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KI-Fähigkeiten
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
       
     </li>
   
@@ -1983,6 +1988,46 @@
   
 
 
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../" class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Startseite
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../ai_chat/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    KI-Funktionen
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
               
               <article class="md-content__inner md-typeset">
                 
@@ -1993,219 +2038,99 @@
   
 
 
-  <h1>KI-Agent</h1>
+  <h1>MCP-Tools</h1>
 
-<h2 id="ai-agent-mcp-integration"><strong>KI-Agent &amp; MCP-Integration</strong><a class="headerlink" href="#ai-agent-mcp-integration" title="Permanent link">&para;</a></h2>
-<p>SPECTROview bietet eine vollständige, <strong>optionale</strong> KI-Schicht, mit der Sie jeden Arbeitsbereich — <strong>Spektren</strong> (Spectra), <strong>Karten</strong> (Maps) und <strong>Diagramme</strong> (Graphs) — in natürlicher Sprache steuern können, ohne manuelles Klicken oder eigene Skripte.</p>
-<p>Zwei einheitliche Schnittstellen bieten exakt dieselben <strong>71 Desktop-MCP-Tools</strong>, <strong>10 schreibgeschützten Ressourcen</strong> und <strong>3 Workflow-Prompts</strong>:</p>
+<h2 id="mcp-tools"><strong>MCP-Tools</strong><a class="headerlink" href="#mcp-tools" title="Permanent link">&para;</a></h2>
+<p>Das <strong>Model Context Protocol (MCP)</strong> ist ein offener Standard, über den KI-Modelle strukturierte Anwendungsfunktionen sicher und nachvollziehbar aufrufen können. In SPECTROview versorgt ein einziger MCP-Server sowohl:</p>
 <ol>
-<li><strong>Integrierter KI-Chat</strong> — ein eigenständiges Fenster aus SPECTROview (<code>Ctrl + Shift + A</code>) mit freier Wahl zwischen lokalem (Ollama) und Cloud-LLM.</li>
-<li><strong>Externe KI-Harnesses (lokaler MCP-Server)</strong> — ein lokaler <a href="https://modelcontextprotocol.io">Model-Context-Protocol-(MCP)</a>-Endpunkt (<code>http://127.0.0.1:8765/mcp</code>), über den externe KI-Clients und Coding-Agenten eine laufende SPECTROview-Sitzung steuern.</li>
+<li>Den <strong>integrierten <a href="../ai_chat/">KI-Chat</a></strong> (automatisch intern verbunden — keine Einrichtung nötig).</li>
+<li><strong>Externe KI-Harnesses</strong> (Claude Code, Claude Desktop, Cursor, VS Code, Antigravity oder eigene Skripte) über <code>http://127.0.0.1:8765/mcp</code>.</li>
 </ol>
-<div class="admonition note">
-<p class="admonition-title">Optionale Funktion</p>
-<p>Sowohl der integrierte KI-Chat als auch der lokale MCP-Server sind vollständig optional. SPECTROview funktioniert ohne LLM-Konfiguration und ohne aktivierten MCP-Server uneingeschränkt.</p>
-</div>
-<pre class="mermaid"><code>flowchart LR
-    CHAT["Integrierter KI-Chat&lt;br/&gt;(Ctrl+Shift+A · Ollama / Cloud-LLMs)"] --&gt; MCP["Einheitlicher Desktop-MCP-Katalog&lt;br/&gt;(71 Tools · 10 Ressourcen · 3 Prompts)"]
-    EXT["Externe KI-Harnesses&lt;br/&gt;(Claude · Cursor · VS Code · Antigravity)"] --&gt; MCP
-    MCP --&gt; SPEC["Arbeitsbereich Spektren&lt;br/&gt;(Laden, Vorverarbeitung, Fit)"]
-    MCP --&gt; MAPS["Arbeitsbereich Karten&lt;br/&gt;(2D-/Wafer-Karten, VBF-Batch-Fit, Heatmaps)"]
-    MCP --&gt; GRAPHS["Arbeitsbereich Diagramme&lt;br/&gt;(9 Plot-Stile, Styling, Export)"]</code></pre>
-<table>
-<thead>
-<tr>
-<th>Merkmal</th>
-<th>Integrierter KI-Chat</th>
-<th>Externe KI-Harnesses (MCP)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Ausführungsort</strong></td>
-<td>Eigenständiges SPECTROview-Fenster (auf mehreren Monitoren verschiebbar)</td>
-<td>Jeder externe MCP-kompatible Client oder jede IDE</td>
-</tr>
-<tr>
-<td><strong>Einrichtung</strong></td>
-<td>Anbieter/Modell wählen (und API-Key für Cloud)</td>
-<td><strong>Lokalen MCP-Endpunkt aktivieren</strong> in den Einstellungen</td>
-</tr>
-<tr>
-<td><strong>LLM-Auswahl</strong></td>
-<td>Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom</td>
-<td>Durch Ihr externes KI-Harness verwaltet</td>
-</tr>
-<tr>
-<td><strong>Arbeitsbereichszugriff</strong></td>
-<td>Spektren, Karten &amp; Diagramme (71 Tools + <code>get_context</code>)</td>
-<td>Spektren, Karten &amp; Diagramme (71 Tools, 10 Ressourcen, 3 Prompts)</td>
-</tr>
-<tr>
-<td><strong>Ideal für</strong></td>
-<td>Interaktive Alltagsanalyse direkt in SPECTROview</td>
-<td>Automatisierte Multi-Datei-Workflows, Coding-Agenten, externe Tool-Ketten</td>
-</tr>
-</tbody>
-</table>
-<div align="center">
-  <img src="../../../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
-  <em>Nutzen Sie natürliche Sprache in SPECTROview, um Spektren zu prüfen, Batch-Fits auszuführen, Ergebnisse auszuwerten und publikationsreife Diagramme zu erstellen oder anzupassen.</em>
-</div>
-
+<p>Der Katalog umfasst <strong>74 typisierte Tools</strong>, <strong>11 schreibgeschützte Ressourcen</strong> und <strong>3 Workflow-Prompts</strong>.</p>
 <hr />
-<h3 id="1-capabilities-across-all-workspaces"><strong>1. Funktionen über alle Arbeitsbereiche</strong><a class="headerlink" href="#1-capabilities-across-all-workspaces" title="Permanent link">&para;</a></h3>
-<p>Da sowohl der integrierte KI-Chat als auch externe MCP-Clients direkt die nativen SPECTROview-Engines aufrufen (ohne doppelte Algorithmen oder manuelle CSV/Excel-Zwischenschritte), können KI-Agenten vollständige wissenschaftliche Workflows durchgängig ausführen:</p>
+<h3 id="1-how-ai-uses-mcp-tools-in-spectroview"><strong>1. Wie KI MCP-Tools in SPECTROview nutzt</strong><a class="headerlink" href="#1-how-ai-uses-mcp-tools-in-spectroview" title="Permanent link">&para;</a></h3>
+<p>Statt Wegwerf-Skripte zu erzeugen oder manuelle CSV-Exporte zu verlangen, ruft der KI-Agent direkt typisierte MCP-Tools auf:</p>
+<ol>
+<li><strong>Inspizieren</strong> — liest Live-Daten über <code>get_context</code> (<code>spectroview://...</code>) oder Lese-Tools (<code>list_datasets</code>, <code>get_dataset_info</code>, <code>detect_peaks</code>).</li>
+<li><strong>Anleiten</strong> — lädt Fachwissen oder fragt CSV-/JSON-Datenbanken per <code>get_skill</code> und <code>query_skill_resource</code> ab (siehe <a href="../ai_skills/">KI-Fähigkeiten</a>).</li>
+<li><strong>Ausführen</strong> — startet Vorverarbeitung, VBF-Fitting, MVA, räumliche Statistiken und Diagramme direkt in SPECTROview.</li>
+<li><strong>Prüfen &amp; Exportieren</strong> — wertet <code>fit_quality</code>-Warnungen aus, verfeinert das Layout oder exportiert nur auf ausdrücklichen Wunsch.</li>
+</ol>
+<p>Jedes Tool liefert eine einheitliche JSON-Antwort:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="nt">"ok"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="err">...</span><span class="w"> </span><span class="p">}}</span>
+</code></pre></div>
+<p>bzw. im Fehlerfall:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">"ok"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ERROR_CODE"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Actionable details"</span><span class="p">}}</span>
+</code></pre></div>
+<hr />
+<h3 id="2-tool-categories-74-tools"><strong>2. Tool-Kategorien (74 Tools)</strong><a class="headerlink" href="#2-tool-categories-74-tools" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
-<th>Bereich</th>
-<th>Was der KI-Agent tun kann</th>
+<th>Kategorie</th>
+<th>Wichtige Tools</th>
+<th>Zweck</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Anwendung, Datensätze &amp; Arbeitsbereiche</strong></td>
-<td>Spektren, 2D-/Wafer-Karten, DataFrames und native Archive laden (<code>TXT</code>, <code>CSV</code>, <code>WDF</code>, <code>SPC</code>, <code>L6S</code>/<code>L6M</code>, <code>NGS</code>/<code>NGC</code>, <code>.spectra</code>/<code>.maps</code>/<code>.graphs</code>, <code>.xlsx</code>/<code>.xls</code>); Dimensionen, X-Bereiche, Metadaten und Auswahlen prüfen; Arbeitsbereiche wechseln; Spektren aktivieren/ausschließen; räumliche ROIs von Maps nach Spectra übernehmen; Arbeitsbereiche speichern; Spektren und Ergebnistabellen exportieren.</td>
+<td><strong>Arbeitsbereiche, Datensätze &amp; Persistenz</strong></td>
+<td><code>get_application_state</code>, <code>get_active_workspace</code>, <code>set_active_workspace</code>, <code>load_files</code>, <code>list_datasets</code>, <code>get_dataset_info</code>, <code>list_spectra</code>, <code>select_spectra</code>, <code>select_map</code>, <code>select_dataframe</code>, <code>set_spectra_active</code>, <code>extract_map_spectra</code>, <code>save_workspace</code>, <code>export_spectral_data</code>, <code>convert_renishaw_map</code>, <code>remove_dataset</code>, <code>clear_workspace</code></td>
+<td>Dateien/Archive laden, Metadaten und Geometrie (<code>2Dmap</code>, <code>wafer</code>, <code>Line Profile</code>) prüfen, ROIs filtern, Auswahlen verwalten, speichern und exportieren.</td>
 </tr>
 <tr>
 <td><strong>Spektrale Vorverarbeitung</strong></td>
-<td>Spektralbereiche zuschneiden; Spektren normieren; X-Achse am Si-Referenzpeak (<code>520,7 cm⁻¹</code>) kalibrieren; alle <strong>7 Baseline-Modi</strong> (<code>arpls</code>, <code>airpls</code>, <code>asls</code>, <code>modpoly</code>, <code>sonneveld_vesser</code>, <code>Linear</code> mit automatischer Endpunkt-Verankerung und <code>Polynomial</code>) konfigurieren und abziehen; Vorverarbeitung sauber zurücksetzen.</td>
+<td><code>configure_baseline</code>, <code>apply_x_correction</code>, <code>reset_preprocessing</code>, <code>crop_spectrum</code>, <code>normalize_spectrum</code></td>
+<td>Zuschneiden, normieren, X-Achse an Si <code>520,7 cm⁻¹</code> kalibrieren (<code>apply_all=True</code>), alle 7 Baseline-Modi (<code>Linear</code> auto-verankert ohne Punkte).</td>
 </tr>
 <tr>
 <td><strong>Peak-Erkennung &amp; VBF-Fitting</strong></td>
-<td>Gefensterte Peak-Erkennung (<code>xmin</code>/<code>xmax</code>) mit Baseline-, Rausch- und SNR-Schätzung, damit starke Substrat-Peaks oder Spikes schwache Moden nicht überdecken; alle <strong>8 VBF-Peak-/Abklingmodelle</strong> (<code>Lorentzian</code>, <code>Gaussian</code>, <code>PseudoVoigt</code>, <code>GaussianAsym</code>, <code>LorentzianAsym</code>, <code>Fano</code>, <code>DecaySingleExp</code>, <code>DecayBiExp</code>) konfigurieren; JSON-Fit-Vorlagen laden/speichern; Einzel- oder Multi-Wafer-Batch-Fits starten (<code>run_batch_fit_workflow</code> zieht Baselines standardmäßig ab und liefert kompakte Parameter-Zusammenfassungen samt <code>fit_quality</code>-Diagnose); abgeleitete Spalten berechnen; Ergebnisse <strong>im Speicher</strong> direkt an <strong>Diagramme</strong> übergeben.</td>
+<td><code>detect_peaks</code>, <code>list_fitting_models</code>, <code>set_fit_configuration</code>, <code>run_batch_fit_workflow</code>, <code>fit_spectrum</code>, <code>get_fit_configuration</code>, <code>get_fit_status</code>, <code>get_fit_results</code>, <code>list_fit_model_templates</code>, <code>load_fit_model_template</code>, <code>save_fit_model_template</code></td>
+<td>Rauschadaptive Erkennung (<code>p95</code>-Scan, <code>calibration_hint</code>), 8 Modelle, JSON-Vorlagen, vektorisiertes Batch-Fitting mit <code>fit_quality</code> und Transfer in den Speicher nach <strong>Diagramme</strong>.</td>
 </tr>
 <tr>
-<td><strong>Datenanalyse, MVA &amp; räumliche Werkzeuge</strong></td>
-<td>DataFrames abfragen und filtern; deskriptive Statistiken, Quantile, Gruppenvergleiche und Pearson-/Spearman-Korrelationen berechnen; natives <strong>PCA</strong> und <strong>NMF</strong> ausführen; 8 spektrale Bandmetriken und Intensitätsverhältnisse berechnen; <strong>pro Wafer isolierte</strong> 2D-Heatmaps mit <code>Zone</code>/<code>Quadrant</code>-Statistiken erzeugen; Linienprofile extrahieren; alle 4 Spektroskopie-Rechner aufrufen (<code>spot_size</code>, <code>penetration_depth</code>, <code>absolute_units</code>, <code>raman_shift</code>).</td>
+<td><strong>Analyse, MVA &amp; Raumdaten</strong></td>
+<td><code>query_dataframe</code>, <code>transform_dataframe</code>, <code>analyze_dataframe</code>, <code>get_statistics</code>, <code>run_pca</code>, <code>run_nmf</code>, <code>get_map_heatmap</code>, <code>spectroscopy_calculator</code></td>
+<td>Tabellen filtern, abgeleitete Spalten berechnen, PCA/NMF ausführen, Heatmaps mit <code>Zone</code>/<code>Quadrant</code>-Statistiken, 4 Spektroskopie-Rechner.</td>
 </tr>
 <tr>
-<td><strong>Nativer Graphs-Arbeitsbereich &amp; Export</strong></td>
-<td>Diagramme in allen <strong>9 nativen Plot-Stilen</strong> (<code>point</code>, <code>scatter</code>, <code>box</code>, <code>bar</code>, <code>line</code>, <code>trendline</code>, <code>histogram</code>, <code>wafer</code>, <code>2Dmap</code>) erstellen und bearbeiten; alle veränderlichen <code>MGraph</code>-Eigenschaften (<code>other_properties</code>), Skalen/Grenzen, Annotationen, Insets, Achsenbrüche und Farbpaletten anpassen; Stilvorlagen und Plot-Rezepte anwenden; rückgängig/wiederherstellen; publikationsreif exportieren (<code>PNG</code>, <code>TIFF</code>, <code>SVG</code>, <code>PDF</code>, <code>EPS</code>, 72–1200 DPI, Transparenz, Theme-Override, Journal-Presets); Multi-Panel-Abbildungen mit gemeinsamen Achsen und Panel-Labels zusammensetzen.</td>
+<td><strong>Native Diagramme &amp; Export</strong></td>
+<td><code>describe_graph_capabilities</code>, <code>list_graphs</code>, <code>get_active_graph</code>, <code>plot_graph</code>, <code>plot_graphs</code>, <code>update_graph</code>, <code>duplicate_graph</code>, <code>delete_graph</code>, <code>show_graph</code>, <code>undo_graph_action</code>, <code>redo_graph_action</code>, <code>apply_graph_style</code>, <code>list_graph_styles_and_recipes</code>, <code>save_graph_style_template</code>, <code>save_plot_recipe</code>, <code>apply_plot_recipe</code>, <code>export_graph</code>, <code>compose_multipanel_figure</code></td>
+<td>Alle 20 Plot-Stile und 10 Presets, Vorlagen/Rezepte, Rückgängig/Wiederherstellen, Export (<code>PNG</code>/<code>TIFF</code>/<code>SVG</code>/<code>PDF</code>/<code>EPS</code>, 72–1200 DPI, Journal-Presets).</td>
+</tr>
+<tr>
+<td><strong>KI-Fähigkeiten &amp; Ressourcenabfrage</strong></td>
+<td><code>get_skill</code>, <code>query_skill_resource</code></td>
+<td>Integrierte/eigene Fähigkeiten bei Bedarf laden und CSV-/TSV-/JSON-/YAML-Datenbanken gezielt filtern oder Peak-Treffer abfragen (<code>target_values</code>, <code>tolerance</code>).</td>
 </tr>
 </tbody>
 </table>
-<div class="admonition tip">
-<p class="admonition-title">Kein Graphs-DataFrame zum Start erforderlich</p>
-<p>Sie müssen Spektren <strong>nicht</strong> manuell fitten oder als CSV/Excel exportieren, bevor die KI sie analysieren kann. Sobald Spektren oder Wafer-Karten in <strong>Spektren</strong> oder <strong>Karten</strong> geladen sind, inspiziert der Agent sie direkt, führt den VBF-Fit aus, sammelt die Ergebnisse im Speicher in <strong>Diagramme</strong>, wertet sie aus und erzeugt automatisch native Plots.</p>
-</div>
-<hr />
-<h3 id="2-integrated-ai-chat"><strong>2. Integrierter KI-Chat</strong><a class="headerlink" href="#2-integrated-ai-chat" title="Permanent link">&para;</a></h3>
-<p>Der <strong>integrierte KI-Chat</strong> öffnet sich als eigenständiges Top-Level-Fenster neben den Arbeitsbereichen <strong>Spektren</strong>, <strong>Karten</strong> und <strong>Diagramme</strong>, sodass Sie ihn frei skalieren oder auf einen zweiten Monitor verschieben können.</p>
-<h4 id="opening-the-window"><strong>Fenster öffnen</strong><a class="headerlink" href="#opening-the-window" title="Permanent link">&para;</a></h4>
+<p>Vollständige Schemas und Erweiterungshinweise finden Sie im <a href="../../developer/mcp_server/">Entwicklerhandbuch — Lokaler MCP-Server</a>.</p>
+<h4 id="11-read-only-resources-spectroview"><strong>11 schreibgeschützte Ressourcen (<code>spectroview://</code>)</strong><a class="headerlink" href="#11-read-only-resources-spectroview" title="Permanent link">&para;</a></h4>
 <ul>
-<li>Klicken Sie auf die Schaltfläche <strong>SPECTROview KI-Assistent</strong> (AI Chat Agent) rechts in der oberen Menüleiste (direkt vor <strong>Nach Updates suchen</strong>).</li>
-<li>Oder drücken Sie <strong><code>Ctrl + Shift + A</code></strong>.</li>
+<li><code>application/state</code>, <code>workspace/current</code>, <code>datasets</code>, <code>dataframes/detail</code></li>
+<li><code>graphs/current</code>, <code>graphs/detail</code>, <code>styles_and_recipes</code>, <code>capabilities</code></li>
+<li><code>fit/current</code>, <code>fit/results</code>, <code>skills</code></li>
 </ul>
-<p>Ist das Fenster bereits geöffnet oder minimiert, wird es durch Schaltfläche oder Tastenkürzel wiederhergestellt und in den Vordergrund geholt. Verwenden Sie die nativen Fenstersteuerungen zum Minimieren, Maximieren oder Schließen.</p>
-<h4 id="supported-llm-providers"><strong>Unterstützte LLM-Anbieter</strong><a class="headerlink" href="#supported-llm-providers" title="Permanent link">&para;</a></h4>
-<table>
-<thead>
-<tr>
-<th>Anbieter</th>
-<th>Beschreibung</th>
-<th>Voraussetzung</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Ollama (lokal)</strong></td>
-<td>Vollständig lokal, privat, offline, ohne API-Schlüssel</td>
-<td>Installiertes und laufendes <a href="https://ollama.com">Ollama</a></td>
-</tr>
-<tr>
-<td><strong>OpenAI</strong></td>
-<td>GPT-4o, GPT-4o-mini und kompatible Modelle</td>
-<td>OpenAI-API-Schlüssel</td>
-</tr>
-<tr>
-<td><strong>DeepSeek</strong></td>
-<td>Schnelles, kosteneffizientes Reasoning und Tool-Calling</td>
-<td>DeepSeek-API-Schlüssel</td>
-</tr>
-<tr>
-<td><strong>Gemini</strong></td>
-<td>Google-Gemini-Modelle</td>
-<td>Gemini-API-Schlüssel</td>
-</tr>
-<tr>
-<td><strong>Mistral</strong></td>
-<td>Mistral-AI-Modelle</td>
-<td>Mistral-API-Schlüssel</td>
-</tr>
-<tr>
-<td><strong>Anthropic</strong></td>
-<td>Claude-Modelle</td>
-<td>Anthropic-API-Schlüssel</td>
-</tr>
-<tr>
-<td><strong>Benutzerdefiniert</strong> (Custom)</td>
-<td>Beliebiger OpenAI-kompatibler Endpunkt (intern/Labor)</td>
-<td>Basis-URL + API-Schlüssel</td>
-</tr>
-</tbody>
-</table>
-<div class="admonition note">
-<p class="admonition-title">Datenschutz &amp; Speicherung von Zugangsdaten</p>
-<p>Cloud-Anbieter wie DeepSeek, Gemini und Mistral nutzen das Python-Paket <code>openai</code> lediglich als generischen HTTP-Client — Ihre Daten gehen ausschließlich an den gewählten Anbieter. API-Schlüssel liegen im benutzerspezifischen Einstellungsspeicher Ihres Betriebssystems (niemals in Projektordnern oder in <code>config.json</code>).</p>
-</div>
-<h4 id="configuring-a-provider-and-model"><strong>Anbieter und Modell konfigurieren</strong><a class="headerlink" href="#configuring-a-provider-and-model" title="Permanent link">&para;</a></h4>
-<ol>
-<li>Wählen Sie unten in der <strong>Chat-Eingabeleiste</strong> einen Anbieter aus (<code>Ollama (local)</code>, <code>OpenAI</code>, <code>Anthropic</code>, <code>Mistral</code>, <code>Gemini</code>, <code>DeepSeek</code> oder <code>Custom</code>).</li>
-<li>
-<p>Öffnen Sie für Cloud- oder benutzerdefinierte Endpunkte die <strong>Einstellungen</strong> (Settings, <code>Ctrl + Shift + S</code> → Tab <strong>KI-Einstellungen</strong>, siehe <a href="../settings/#4-ai-settings-ai-settings-tab">Einstellungen</a>):</p>
-</li>
-<li>
-<p>Die <strong>Custom</strong>-Felder (<strong>Benutzerdefinierter API-Schlüssel</strong>, <strong>Basis-URL</strong>, <strong>Modellname(n)</strong> und <strong>Anzeigename</strong>) sind direkt sichtbar.</p>
-</li>
-<li>Integrierte Cloud-Anbieter befinden sich unter <strong>▸ Weitere Cloud-Anbieter</strong>.</li>
-<li>
-<p>Klicken Sie auf <strong>Verbindung testen</strong> (Test Connection), um Erreichbarkeit, Zugangsdaten und Modellzugriff vor dem Speichern zu prüfen.</p>
-</li>
-<li>
-<p>Wählen Sie ein <strong>Modell</strong> aus dem editierbaren Dropdown (oder tippen Sie die Modell-ID direkt ein).</p>
-</li>
-<li>Klicken Sie auf <strong>⟳ Aktualisieren</strong>, um die verfügbaren Modelle neu zu laden.</li>
-</ol>
-<blockquote>
-<p><strong>Tipp für eigene Endpunkte:</strong> Falls ein interner Server keine Modellauflistungs-API bereitstellt, tragen Sie eine kommagetrennte Liste unter <strong>Einstellungen → KI-Einstellungen → Modellname(n)</strong> ein (z. B. <code>model-a, model-b</code>) und vergeben Sie einen <strong>Anzeigenamen</strong>. Ausgabetoken-Limits (<code>max_tokens</code>) werden je Anbieter/Modell automatisch begrenzt, um HTTP-400-Fehler zu vermeiden.</p>
-</blockquote>
-<h4 id="interface-history-voice-dictation"><strong>Oberfläche, Verlauf &amp; Spracheingabe</strong><a class="headerlink" href="#interface-history-voice-dictation" title="Permanent link">&para;</a></h4>
+<p><em>(Der integrierte KI-Chat greift darauf über <code>get_context(uri=...)</code> zu.)</em></p>
+<h4 id="3-workflow-prompts"><strong>3 Workflow-Prompts</strong><a class="headerlink" href="#3-workflow-prompts" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Obere Kopfzeile</strong>: Kompakte 36-px-Leiste mit editierbarem <strong>Gesprächstitel</strong> sowie <strong>Chat-Verlauf</strong>, <strong>Neuer Chat</strong> und <strong>Chat leeren</strong>. Minimieren, Maximieren und Schließen erfolgen über die nativen Fenstersteuerungen.</li>
-<li><strong>Farbcodierter Nachrichtenverlauf über die volle Breite</strong>: Sowohl Benutzer- als auch KI-Nachrichtenkarten erstrecken sich über die gesamte Fensterbreite für optimale Lesbarkeit und breite Tabellen: 🔵 <strong>Blau</strong> (Ihre Nachrichten), 🟢 <strong>Grün</strong> (KI-Antworten mit Markdown, Tabellen und Gleichungen), 🔴 <strong>Rot</strong> (Fehlermeldungen, die im Verlauf gespeichert werden, ohne bisherigen Fortschritt zu löschen). Jede Karte zeigt Zeitstempel (<code>YY-MM-DD HH:MM</code>), <strong>📋 Kopieren</strong> und <strong>↩ Antworten</strong> (bei KI-Nachrichten).</li>
-<li><strong>Klickbare Diagramm-Verweise</strong>: Wenn die KI Diagramme erstellt, aktualisiert oder zitiert (z. B. <code>[Graph #1](spectroview://graph/1)</code> oder <code>Graph #2</code>), wechselt ein Klick auf den Link direkt in den Arbeitsbereich <strong>Diagramme</strong>, stellt das Unterfenster bei Bedarf wieder her und holt es nach vorne. Die Links bleiben auch beim erneuten Öffnen gespeicherter Gespräche aktiv; wurde ein Diagramm inzwischen geschlossen, erscheint ein kurzer Hinweis.</li>
-<li><strong>Einklappbare Tool-Aktivität &amp; Schritt-Zeitleiste</strong>: Mehrstufige Antworten trennen Zwischentexte und Tool-Aufrufe jedes Durchgangs in einem einklappbaren Aktivitätsbereich über der finalen Antwort. Jeder Tool-Aufruf zeigt den Live-Status (<code>Läuft…</code> mit Laufzeit, ✓ Erfolg mit Dauer, Fehler-Badge oder <code>Gestoppt</code>), eine kompakte einzeilige Argument-Zusammenfassung sowie aufklappbare Detailansichten (formatierte JSON-Argumente, Ergebnisse, vollständige Ausgabe bei Kürzung und Kopier-Schaltflächen) — vollständig im Verlauf gespeichert (beim Neuladen standardmäßig eingeklappt).</li>
-<li><strong>Kompakte Eingabekarte</strong>: Reduzierte Abstände und automatisch wachsendes mehrzeiliges Textfeld (<code>Enter</code> zum Senden, <code>Shift + Enter</code> für Zeilenumbruch), Anbieter-/Modellauswahl, Aktualisieren, optionales Mikrofon (<strong>🎤</strong>) und <strong>Senden ▶ / Stopp ■</strong>.</li>
-<li><strong>Verlaufsdialog</strong>: Echtzeit-Titelsuche, Bereich <strong>ANGEHEFTET</strong> sowie chronologische Gruppen (<strong>HEUTE</strong>, <strong>GESTERN</strong>, <strong>DIESE WOCHE</strong>, <strong>ÄLTER</strong>), exakte Zeitstempel, Nachrichtenanzahl, Anheften/Umbenennen/Duplizieren/Löschen und sicheres <strong>Alle löschen</strong> unter Beibehaltung angehefteter Unterhaltungen.</li>
-</ul>
-<p>Die Spracheingabe ist optional und benötigt:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>SpeechRecognition<span class="w"> </span>pyaudio
-</code></pre></div>
-<h4 id="autonomous-execution-small-model-optimization"><strong>Autonome Ausführung &amp; Optimierung für kleine Modelle</strong><a class="headerlink" href="#autonomous-execution-small-model-optimization" title="Permanent link">&para;</a></h4>
-<ul>
-<li><strong>Mehrstufige wissenschaftliche Agentenschleife</strong>: Bis zu <strong>20 verkettete Tool-Züge</strong> pro Anfrage in der Live-Anwendung; Datensätze, Fits und Diagramme aus früheren Schritten sind sofort verfügbar.</li>
-<li><strong>Intelligentes Kontextmanagement</strong>: Live-Kontext (aktiver Arbeitsbereich, aktive Karte samt <code>map_type</code>, geladene Spektren/Karten mit X-Bereich, Raumgrenzen und Fit-Anzahl sowie DataFrame-Schemata und offene Diagramm-IDs) wird stets übergeben. Ältere umfangreiche Tool-Ausgaben werden für das LLM automatisch komprimiert, während die gespeicherte JSON-Verlaufsdatei verlustfrei bleibt.</li>
-<li><strong>Wissenschaftliche Sorgfalt</strong>: Ist das Material nicht angegeben, prüft der Agent zuerst Spektrum und Kandidaten-Peaks, trennt beobachtete Fakten von Hypothesen und stellt eine gezielte Rückfrage statt blind ein Modell anzupassen.</li>
-<li><strong>Automatische Optimierung kleiner Modelle</strong>: Für lokale Ollama-Modelle unter ca. 10 Mrd. Parametern (z. B. <code>qwen2.5-coder:7b</code>, <code>gemma3:4b</code>) aktiviert SPECTROview automatisch eine kompakte Prompt-Stufe und ein angepasstes Kontextbudget.</li>
+<li><code>spectrum_fitting_workflow</code> — inspizieren → vorverarbeiten → fitten → berichten.</li>
+<li><code>hyperspectral_map_workflow</code> — Karte laden → Batch-Fit → Diagramme → Export.</li>
+<li><code>publication_plotting_workflow</code> — Multi-Panel-Komposition und Journal-Export.</li>
 </ul>
 <hr />
-<h3 id="3-connecting-external-ai-harnesses-mcp"><strong>3. Externe KI-Harnesses verbinden (MCP)</strong><a class="headerlink" href="#3-connecting-external-ai-harnesses-mcp" title="Permanent link">&para;</a></h3>
-<p>Aktivieren Sie den <strong>Lokalen MCP-Server</strong>, um beliebige externe MCP-fähige KI-Agenten, IDEs oder Automatisierungsskripte per <strong>Streamable HTTP</strong> mit Ihrer laufenden SPECTROview-Sitzung zu verbinden.</p>
+<h3 id="3-connecting-external-ai-harnesses"><strong>3. Externe KI-Harnesses verbinden</strong><a class="headerlink" href="#3-connecting-external-ai-harnesses" title="Permanent link">&para;</a></h3>
 <h4 id="step-1-enable-the-local-mcp-server"><strong>Schritt 1: Lokalen MCP-Server aktivieren</strong><a class="headerlink" href="#step-1-enable-the-local-mcp-server" title="Permanent link">&para;</a></h4>
 <ol>
-<li>Öffnen Sie <strong>Einstellungen</strong> (<code>Ctrl + Shift + S</code>) und wählen Sie den Tab <strong>KI-Einstellungen</strong>.</li>
-<li>Aktivieren Sie unter <strong>Lokaler MCP-Server</strong> die Option <strong>Lokalen Model-Context-Protocol-(MCP)-Endpunkt aktivieren</strong>.</li>
-<li>Behalten Sie den Standardport <strong><code>8765</code></strong> bei (oder wählen Sie einen freien Port in <code>1024–65535</code>).</li>
-<li>Klicken Sie auf <strong>Speichern</strong> — der Endpunkt startet sofort unter:</li>
+<li>Öffnen Sie <strong>Einstellungen</strong> (Settings, <code>Ctrl + Shift + S</code>) → <strong>KI-Einstellungen</strong>.</li>
+<li>Aktivieren Sie unter <strong>Lokaler MCP-Server</strong> die Option <strong>Enable local Model Context Protocol (MCP) endpoint</strong>.</li>
+<li>Belassen Sie Port <strong><code>8765</code></strong> (oder wählen Sie einen freien Port in <code>1024–65535</code>).</li>
+<li>Klicken Sie auf <strong>Speichern</strong> (Save) — der Endpunkt startet sofort unter <code>http://127.0.0.1:8765/mcp</code>.</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>http://127.0.0.1:8765/mcp
-</code></pre></div>
-<p>Lassen Sie SPECTROview geöffnet, solange Ihr externes KI-Harness verbunden ist.</p>
-<h4 id="step-2-configure-your-external-ai-client"><strong>Schritt 2: Externen KI-Client konfigurieren</strong><a class="headerlink" href="#step-2-configure-your-external-ai-client" title="Permanent link">&para;</a></h4>
-<p>Fügen Sie den Streamable-HTTP-Endpunkt von SPECTROview in Ihre Client-Konfiguration ein (passen Sie den Port bei Bedarf an):</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Claude Desktop / Antigravity / Cursor</label><label for="__tabbed_1_3">VS Code (MCP)</label><label for="__tabbed_1_4">Generisches Streamable HTTP</label></div>
+<p>Lassen Sie SPECTROview während der Verbindung geöffnet.</p>
+<h4 id="step-2-configure-your-client"><strong>Schritt 2: Client konfigurieren</strong><a class="headerlink" href="#step-2-configure-your-client" title="Permanent link">&para;</a></h4>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Claude Desktop / Antigravity / Cursor</label><label for="__tabbed_1_3">VS Code (MCP)</label><label for="__tabbed_1_4">Generic Streamable HTTP</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>spectroview<span class="w"> </span>http://127.0.0.1:8765/mcp
@@ -2240,71 +2165,38 @@
 </div>
 </div>
 </div>
-<h4 id="what-external-ai-harnesses-receive"><strong>Was externe KI-Harnesses erhalten</strong><a class="headerlink" href="#what-external-ai-harnesses-receive" title="Permanent link">&para;</a></h4>
-<ul>
-<li><strong>71 typisierte Tools</strong> mit einheitlichen JSON-Umschlägen (<code>{"ok": true, "result": ...}</code> oder <code>{"ok": false, "error": {"code": "...", "message": "..."}}</code>).</li>
-<li><strong>10 schreibgeschützte Ressourcen</strong> (<code>spectroview://application/state</code>, <code>workspace/current</code>, <code>datasets</code>, <code>dataframes/detail</code>, <code>graphs/detail</code>, <code>graphs/current</code>, <code>fit/current</code>, <code>fit/results</code>, <code>capabilities</code>, <code>styles_and_recipes</code>).</li>
-<li><strong>3 wiederverwendbare Workflow-Prompts</strong>: <code>spectrum_fitting_workflow</code>, <code>hyperspectral_map_workflow</code> und <code>publication_plotting_workflow</code>.</li>
-</ul>
-<p>Vollständige Tool-Schemata, Thread-Sicherheit und Erweiterungshinweise finden Sie im <a href="../../developer/mcp_server/">Entwicklerhandbuch — Lokaler MCP-Server</a>.</p>
+<hr />
+<h3 id="4-practical-mcp-workflow-examples"><strong>4. Praktische MCP-Workflow-Beispiele</strong><a class="headerlink" href="#4-practical-mcp-workflow-examples" title="Permanent link">&para;</a></h3>
+<h4 id="example-a-automated-single-spectrum-fit"><strong>Beispiel A — Automatischer Einzelspektrum-Fit</strong><a class="headerlink" href="#example-a-automated-single-spectrum-fit" title="Permanent link">&para;</a></h4>
+<ol>
+<li><code>load_files(workspace="spectra", file_paths=["/path/to/MoS2_Raman.spc"])</code></li>
+<li><code>detect_peaks(dataset_id="spectra:MoS2_Raman", xmin=330, xmax=490)</code></li>
+<li><code>set_fit_configuration(workspace="spectra", baseline={"mode": "Linear", "is_subtracted": true}, peaks=[{"model": "Lorentzian", "x0": 384.5}, {"model": "Lorentzian", "x0": 404.0}])</code></li>
+<li><code>fit_spectrum(workspace="spectra", wait=True)</code></li>
+<li><code>get_fit_results(workspace="spectra", collect=True)</code></li>
+</ol>
+<h4 id="example-b-peak-matching-against-a-user-skill-database"><strong>Beispiel B — Peak-Abgleich mit einer Benutzer-Datenbank</strong><a class="headerlink" href="#example-b-peak-matching-against-a-user-skill-database" title="Permanent link">&para;</a></h4>
+<ol>
+<li><code>detect_peaks(dataset_id="spectra:unknown_sample")</code> → liefert <code>[384.8, 403.5, 520.9]</code>.</li>
+<li><code>query_skill_resource(skill_name="my-raman-database", resource="data/reference_peaks.csv", target_values=[384.8, 403.5, 520.9], tolerance=3.0)</code> → liefert nur die Treffer sortiert nach kleinstem <code>|_delta|</code>.</li>
+</ol>
+<h4 id="example-c-batch-fit-analyze-multi-panel-export"><strong>Beispiel C — Batch-Fit, Analyse &amp; Multi-Panel-Export</strong><a class="headerlink" href="#example-c-batch-fit-analyze-multi-panel-export" title="Permanent link">&para;</a></h4>
+<ol>
+<li><code>run_batch_fit_workflow(workspace="maps", peaks=[...], baseline={"mode": "arpls", "is_subtracted": true}, send_to_graphs_as="batch_fit")</code></li>
+<li><code>analyze_dataframe(df_name="batch_fit")</code></li>
+<li><code>plot_graphs(configs=[...])</code></li>
+<li><code>compose_multipanel_figure(graph_ids=[1, 2], output_path="/path/to/fig.pdf", shared_labels=true, show_panel_labels=true, overwrite=false)</code></li>
+</ol>
+<hr />
+<h3 id="5-security-troubleshooting"><strong>5. Sicherheit &amp; Fehlerbehebung</strong><a class="headerlink" href="#5-security-troubleshooting" title="Permanent link">&para;</a></h3>
 <div class="admonition warning">
-<p class="admonition-title">Lokale Sicherheit &amp; Schutzmechanismen</p>
+<p class="admonition-title">Lokale Sicherheitsregeln</p>
 <ul>
-<li>Der MCP-Server bindet strikt an <strong><code>127.0.0.1</code></strong> — er ist niemals im LAN oder Internet erreichbar.</li>
-<li>Jedes Tool trägt explizite <code>ToolAnnotations</code> zur Unterscheidung von Lese-, Schreib-, destruktiven und Dateisystem-Operationen.</li>
-<li>Dateischreibende Tools (<code>export_results</code>, <code>export_spectral_data</code>, <code>export_graph</code>, <code>compose_multipanel_figure</code>, <code>save_workspace</code>, <code>save_fit_model_template</code>, <code>convert_renishaw_map</code>) legen niemals implizit Elternordner an und überschreiben vorhandene Dateien nur bei <code>overwrite=true</code>.</li>
+<li>Bindet ausschließlich an <strong><code>127.0.0.1</code></strong> — niemals im LAN oder Internet sichtbar.</li>
+<li>Jedes Tool trägt explizite <code>ToolAnnotations</code> (Lesezugriff, Änderung, destruktiv, Dateisystem-Schreibzugriff).</li>
+<li>Schreib-Tools legen keine Elternordner ungefragt an und überschreiben bestehende Dateien nur mit explizitem <code>overwrite=true</code>.</li>
 </ul>
 </div>
-<hr />
-<h3 id="4-end-to-end-scientific-workflow-examples"><strong>4. Beispiele für wissenschaftliche End-to-End-Workflows</strong><a class="headerlink" href="#4-end-to-end-scientific-workflow-examples" title="Permanent link">&para;</a></h3>
-<p>Diese natürlichsprachigen Anweisungen funktionieren gleichermaßen im <strong>integrierten KI-Chat</strong> wie in verbundenen <strong>externen KI-Harnesses</strong>.</p>
-<h4 id="multi-wafer-hyperspectral-fitting-analysis-graphing"><strong>Multi-Wafer-Hyperspektral-Fitting, Analyse &amp; Diagramme</strong><a class="headerlink" href="#multi-wafer-hyperspectral-fitting-analysis-graphing" title="Permanent link">&para;</a></h4>
-<blockquote>
-<p>Analysiere alle aktuell geladenen MoS₂-Raman-Hyperspektraldatensätze über die verschiedenen Wafer hinweg. Identifiziere die E¹₂g- und A₁g-Moden, konfiguriere passende Fit-Modelle, führe ein Batch-Fitting über alle Spektren durch, sammle und vergleiche die Fit-Parameter, analysiere statistische sowie räumliche Verteilungen und erstelle Vergleichsdiagramme (Wafer-Karten, Box-Plots, Point-Plots gruppiert nach Zone, Korrelations-Scatter und R²-Histogramm) im nativen Graphs-Arbeitsbereich.</p>
-</blockquote>
-<h4 id="single-spectrum-fitting-diagnostics"><strong>Einzelspektrum-Fitting &amp; Diagnose</strong><a class="headerlink" href="#single-spectrum-fitting-diagnostics" title="Permanent link">&para;</a></h4>
-<blockquote>
-<p>Erkenne die wichtigsten Raman-Peaks zwischen 330 und 490 cm⁻¹ im aktiven Spektrum, konfiguriere eine Linear-Baseline und Lorentzian-Peaks, führe den Fit aus und berichte Peak-Zentren, FWHM, Flächen, R² sowie etwaige Warnungen.</p>
-</blockquote>
-<h4 id="unknown-material-guided-inspection"><strong>Geführte Inspektion bei unbekanntem Material</strong><a class="headerlink" href="#unknown-material-guided-inspection" title="Permanent link">&para;</a></h4>
-<blockquote>
-<p>Prüfe alle geladenen Spektren, liste die stärksten erkannten Peaks und Spektralbereiche auf, trenne Beobachtungen von möglichen Materialhypothesen und frage mich vor einem Batch-Fit nach Bestätigung von Material und Fit-Fenster.</p>
-</blockquote>
-<h4 id="multivariate-analysis-pca-nmf-spatial-profiles"><strong>Multivariate Analyse (PCA / NMF) &amp; räumliche Profile</strong><a class="headerlink" href="#multivariate-analysis-pca-nmf-spatial-profiles" title="Permanent link">&para;</a></h4>
-<blockquote>
-<p>Führe eine PCA mit 3 Komponenten auf der aktiven Wafer-Karte aus, sende die Scores an Graphs, extrahiere anschließend ein horizontales Linienprofil bei Y = 0 für die Haupt-Peakposition und plotte es.</p>
-</blockquote>
-<h4 id="graphs-workspace-multi-plot-styling-publication-export"><strong>Diagramme: Multi-Plot, Styling &amp; Publikationsexport</strong><a class="headerlink" href="#graphs-workspace-multi-plot-styling-publication-export" title="Permanent link">&para;</a></h4>
-<blockquote>
-<p>Filtere die Fit-Ergebnisse auf R2 &gt; 0.95 und erstelle dann einen Scatter-Plot sowie einen Box-Plot von center_Si vs. Zone, eingefärbt nach Wafer, beide mit aktiviertem Gitter.</p>
-<p>Aktualisiere Diagramm 2 auf die Palette viridis, setze den Y-Bereich auf [520, 522], beschrifte die Y-Achse mit „Raman shift (cm⁻¹)“ und exportiere Diagramm 1 und 2 gemeinsam als Multi-Panel-PDF.</p>
-</blockquote>
-<h4 id="multi-turn-follow-up-memory"><strong>Mehrstufiges Gesprächsgedächtnis</strong><a class="headerlink" href="#multi-turn-follow-up-memory" title="Permanent link">&para;</a></h4>
-<p>Sowohl der integrierte KI-Chat als auch MCP-Sitzungen behalten den aktiven Zustand über mehrere Runden bei:</p>
-<blockquote>
-<p><strong>Sie:</strong> Zeige Zeilen mit fwhm_Si &gt; 5 und R2 &gt; 0.95.</p>
-<p><strong>KI:</strong> 42 passende Zeilen gefunden...</p>
-<p><strong>Sie:</strong> Erstelle nun einen Scatter-Plot von Slot vs. center_Si für diese Zeilen und ergänze ein Histogramm von fwhm_Si.</p>
-</blockquote>
-<p>Der Chat-Verlauf bleibt beim Laden neuer Dateien oder Wechseln von Datensätzen erhalten und wird erst durch <strong>Neuer Chat</strong> zurückgesetzt.</p>
-<hr />
-<h3 id="5-tips-best-practices-troubleshooting"><strong>5. Tipps, Best Practices &amp; Fehlerbehebung</strong><a class="headerlink" href="#5-tips-best-practices-troubleshooting" title="Permanent link">&para;</a></h3>
-<h4 id="best-practices"><strong>Best Practices</strong><a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h4>
-<ul>
-<li><strong>Material oder Spektralfenster angeben, wenn bekannt</strong> — so zielt der Agent sofort auf das richtige <code>detect_peaks(xmin=..., xmax=...)</code>-Fenster, ohne dass starke Substrat-Peaks stören.</li>
-<li><strong>Exakte Spaltennamen und Diagramm-IDs nutzen</strong> — der Agent kennt Ihr Live-Schema; exakte Namen verhindern Verwechslungen.</li>
-<li><strong>Kleines lokales Ollama-Modell?</strong> — beschränken Sie Anfragen auf ein bis zwei Aktionen, wählen Sie ein Tool-Calling-fähiges Modell und achten Sie auf ein ausreichend großes <code>num_ctx</code>.</li>
-<li><strong>Schleifenlimit für große Workflows anpassen</strong> — der integrierte KI-Chat erlaubt standardmäßig <strong>200</strong> Tool-Aufruf-Schritte pro Anfrage und lässt sich unter <strong>Einstellungen → KI-Einstellungen → Verhalten des KI-Agenten</strong> zwischen <strong>50</strong> und <strong>1000</strong> einstellen.</li>
-<li><strong>SPECTROview für externe MCP-Clients geöffnet lassen</strong> — externe Harnesses verbinden sich mit der laufenden Desktop-Sitzung.</li>
-</ul>
-<h4 id="troubleshooting-integrated-ai-chat-connection-error"><strong>Fehlerbehebung: Integrierter KI-Chat („Connection error.“)</strong><a class="headerlink" href="#troubleshooting-integrated-ai-chat-connection-error" title="Permanent link">&para;</a></h4>
-<p>Meldet ein Cloud- oder Custom-Anbieter <strong>„Connection error.“</strong>, konnte gar keine Netzwerkverbindung aufgebaut werden (falsche Schlüssel oder Modellnamen erzeugen andere Fehlermeldungen). Prüfen Sie:</p>
-<ul>
-<li><strong>Basis-URL</strong>: Für einen <strong>Custom</strong>-Endpunkt muss die OpenAI-kompatible Stamm-URL angegeben werden (z. B. <code>https://host/v1</code> oder <code>https://host/openai/</code>), <strong>nicht</strong> der vollständige Pfad <code>.../chat/completions</code>.</li>
-<li><strong>Firmen-Zertifikate / private CA</strong>: SPECTROview vertraut automatisch dem OS-Zertifikatsspeicher über <code>truststore</code>. Tritt dennoch <code>CERTIFICATE_VERIFY_FAILED</code> auf, setzen Sie vor dem Start <strong><code>SSL_CERT_FILE</code></strong> auf Ihr <code>.pem</code>-CA-Bündel.</li>
-<li><strong>Netzwerk / VPN</strong>: Interne Endpunkte sind nur im Firmennetz oder über VPN erreichbar.</li>
-</ul>
-<h4 id="troubleshooting-external-mcp-server"><strong>Fehlerbehebung: Externer MCP-Server</strong><a class="headerlink" href="#troubleshooting-external-mcp-server" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -2315,51 +2207,27 @@
 <tbody>
 <tr>
 <td><strong>Verbindung abgelehnt</strong></td>
-<td>Aktivieren Sie <strong>Lokaler MCP-Server → Lokalen MCP-Endpunkt aktivieren</strong> in <strong>Einstellungen → KI-Einstellungen</strong>, klicken Sie auf <strong>Speichern</strong> und lassen Sie SPECTROview geöffnet.</td>
+<td><strong>Lokaler MCP-Server</strong> in <strong>Einstellungen → KI-Einstellungen</strong> aktivieren, speichern und SPECTROview geöffnet lassen.</td>
 </tr>
 <tr>
 <td><strong>HTTP 421 Misdirected Request</strong></td>
-<td>Verbinden Sie sich über <code>http://127.0.0.1:&lt;port&gt;/mcp</code> oder <code>http://localhost:&lt;port&gt;/mcp</code> (keine LAN-IP oder fremder Hostname).</td>
+<td><code>http://127.0.0.1:&lt;port&gt;/mcp</code> oder <code>http://localhost:&lt;port&gt;/mcp</code> verwenden (keine LAN-IP).</td>
 </tr>
 <tr>
 <td><strong><code>APPLICATION_NOT_READY</code></strong></td>
-<td>SPECTROview startet oder beendet sich gerade; erneut versuchen, sobald das Hauptfenster bereit ist.</td>
+<td>Warten, bis SPECTROview fertig gestartet ist, dann erneut versuchen.</td>
 </tr>
 <tr>
 <td><strong><code>MAIN_THREAD_TIMEOUT</code></strong></td>
-<td>Ein modaler Dialog blockiert die Qt-Ereignisschleife; Dialog schließen und erneut versuchen.</td>
+<td>Offene modale Dialoge schließen und erneut versuchen.</td>
 </tr>
 <tr>
 <td><strong><code>OVERWRITE_REQUIRED</code></strong></td>
-<td>Die Zieldatei existiert bereits; <code>overwrite=true</code> explizit übergeben oder einen anderen Pfad wählen.</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h3 id="6-keyboard-shortcuts"><strong>6. Tastenkürzel</strong><a class="headerlink" href="#6-keyboard-shortcuts" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Tastenkürzel</th>
-<th>Aktion</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Ctrl + Shift + A</code></td>
-<td>Integriertes KI-Chat-Fenster öffnen oder fokussieren</td>
+<td>Zieldatei existiert bereits; <code>overwrite=true</code> explizit setzen oder neuen Pfad wählen.</td>
 </tr>
 <tr>
-<td><code>Ctrl + Shift + S</code></td>
-<td><strong>Einstellungen</strong> öffnen (<strong>KI-Einstellungen</strong> &amp; <strong>Lokaler MCP-Server</strong>)</td>
-</tr>
-<tr>
-<td><code>Enter</code></td>
-<td>Nachricht senden</td>
-</tr>
-<tr>
-<td><code>Shift + Enter</code></td>
-<td>Zeilenumbruch einfügen</td>
+<td><strong><code>SKILL_DISABLED</code></strong></td>
+<td>Die gewünschte Fähigkeit unter <strong>Einstellungen → KI-Fähigkeiten</strong> wieder aktivieren.</td>
 </tr>
 </tbody>
 </table>
@@ -2402,7 +2270,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Fußzeile" >
         
           
-          <a href="../../data_visualization/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: Datenvisualisierung">
+          <a href="../ai_chat/" class="md-footer__link md-footer__link--prev" aria-label="Zurück: KI-Chat">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2412,20 +2280,20 @@
                 Zurück
               </span>
               <div class="md-ellipsis">
-                Datenvisualisierung
+                KI-Chat
               </div>
             </div>
           </a>
         
         
           
-          <a href="../../developer/" class="md-footer__link md-footer__link--next" aria-label="Weiter: Architektur">
+          <a href="../ai_skills/" class="md-footer__link md-footer__link--next" aria-label="Weiter: KI-Fähigkeiten">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Weiter
               </span>
               <div class="md-ellipsis">
-                Architektur
+                KI-Fähigkeiten
               </div>
             </div>
             <div class="md-footer__button md-icon">

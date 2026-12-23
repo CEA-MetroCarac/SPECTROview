@@ -336,13 +336,13 @@ _SVG_TEMPLATES: dict[str, str] = {
         '<line x1="16" x2="22" y1="6" y2="6"/>'
     ),
     "fit_curve": (
-        '<path d="M2 19 C5 19 8 5 12 5 C16 5 19 19 22 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
-        '<circle cx="5" cy="18" r="1.3" fill="currentColor"/>'
-        '<circle cx="8" cy="12" r="1.3" fill="currentColor"/>'
-        '<circle cx="12" cy="5" r="1.3" fill="currentColor"/>'
-        '<circle cx="16" cy="12" r="1.3" fill="currentColor"/>'
-        '<circle cx="19" cy="18" r="1.3" fill="currentColor"/>'
-        '<line x1="2" y1="21" x2="22" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.4"/>'
+        '<polyline points="3 3 3 21 21 21"/>'
+        '<path d="M5.5 18 C8.5 18 10 8.5 13 8.5 C16 8.5 17.5 18 20.5 18"/>'
+        '<circle cx="6.5" cy="13.2" r="1.25" fill="currentColor" stroke="none"/>'
+        '<circle cx="9.2" cy="7.5" r="1.25" fill="currentColor" stroke="none"/>'
+        '<circle cx="13" cy="4.0" r="1.25" fill="currentColor" stroke="none"/>'
+        '<circle cx="16.8" cy="7.5" r="1.25" fill="currentColor" stroke="none"/>'
+        '<circle cx="19.5" cy="13.2" r="1.25" fill="currentColor" stroke="none"/>'
     ),
     "bestfit": (
         '<line x1="2" y1="20" x2="22" y2="20" opacity="0.35"/>'

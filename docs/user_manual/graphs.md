@@ -57,7 +57,7 @@ The bottom bar of the workspace hosts every global control plus one shared graph
 | **Delete all** | Removes every plot from the workspace. |
 | **Minimize all** | Minimizes every plot window. |
 | **Undo / Redo** | Steps backward/forward through the workspace's edit history (`Ctrl+Z` / `Ctrl+Shift+Z`). |
-| **Compose Figure** | Combines several open plots into one multi-panel exported figure. |
+| **Compose Figure** | Combines several open plots into one multi-panel exported figure, with a live preview pane on the right reflecting selection/order, grid layout, shared/panel labels, theme, transparency, and physical dimensions in real time. |
 | **Home / Pan / Zoom / Subplots** | Standard Matplotlib navigation: reset the view, pan, zoom to a rectangle, or adjust subplot margins. |
 
 > **Tip:** When you resize or move a plot window by dragging its edge or title bar, you see an outline first. The plot is redrawn once, at its new size, when you release the mouse. This keeps resizing smooth even for large plots. In the same way, while you pan, the margins around the axes stay fixed and are recalculated when you release the mouse.

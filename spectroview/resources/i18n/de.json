@@ -1012,6 +1012,8 @@
     "Power Density (mW/μm²):": "Leistungsdichte (mW/μm²):",
     "Power Density = Power / Area": "Leistungsdichte = Leistung / Fläche",
     "Pre": "Davor",
+    "Preview": "Vorschau",
+    "Preview unavailable: {error}": "Vorschau nicht verfügbar: {error}",
     "Previous selected 2D map": "Vorherige ausgewählte 2D-Karte",
     "Principal Component": "Hauptkomponente",
     "Profile '{name}' sent to Graphs workspace": "Profil '{name}' an den Bereich Diagramme gesendet",
@@ -1050,6 +1052,7 @@
     "Refresh DataFrame from source file and update existing graphs": "DataFrame aus Quelldatei aktualisieren und vorhandene Diagramme aktualisieren",
     "Refresh fit model list.": "Fit-Modellliste aktualisieren.",
     "Refresh model list / re-check connection": "Modellliste aktualisieren / Verbindung erneut prüfen",
+    "Refresh preview": "Vorschau aktualisieren",
     "Reinit": "Zurücksetzen",
     "Reinitialize limits": "Grenzen zurücksetzen",
     "Reinitialize selected spectra (Ctrl for all maps)": "Ausgewählte Spektren zurücksetzen (Strg für alle Karten)",
@@ -1196,6 +1199,7 @@
     "Select all spectra": "Alle Spektren auswählen",
     "Select all spectra in current map": "Alle Spektren der aktuellen Karte auswählen",
     "Select application theme (Modern Dark, Modern Gray, Modern Light, Classic Dark, Classic Light)": "Anwendungsdesign wählen (Modern Dunkel, Modern Grau, Modern Hell, Klassisch Dunkel, Klassisch Hell)",
+    "Select at least one graph to preview.": "Wählen Sie mindestens ein Diagramm für die Vorschau aus.",
     "Select colormap": "Farbpalette wählen",
     "Select exactly 2 points in 2D map mode to extract a profile.": "Wählen Sie genau 2 Punkte im 2D-Kartenmodus, um ein Profil zu extrahieren.",
     "Select fit model, or drag and drop a JSON model file here.": "Fit-Modell wählen oder JSON-Modelldatei hierher ziehen.",
@@ -1648,6 +1652,10 @@
     "Export {count} open graph to a folder:|Export {count} open graphs to a folder:": [
       "{count} geöffnetes Diagramm in einen Ordner exportieren:",
       "{count} geöffnete Diagramme in einen Ordner exportieren:"
+    ],
+    "Grid fits {shown} of {total} selected graphs ({count} panel hidden).|Grid fits {shown} of {total} selected graphs ({count} panels hidden).": [
+      "Raster zeigt {shown} von {total} ausgewählten Diagrammen ({count} Panel ausgeblendet).",
+      "Raster zeigt {shown} von {total} ausgewählten Diagrammen ({count} Panels ausgeblendet)."
     ],
     "Permanently delete {count} unpinned conversation?\nPinned conversations will be kept.\n\nThis cannot be undone.|Permanently delete all {count} unpinned conversations?\nPinned conversations will be kept.\n\nThis cannot be undone.": [
       "{count} nicht angeheftete Unterhaltung endgültig löschen?\nAngeheftete Unterhaltungen bleiben erhalten.\n\nDies kann nicht rückgängig gemacht werden.",

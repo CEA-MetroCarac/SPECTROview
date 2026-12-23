@@ -146,3 +146,23 @@ def test_clear_icon_distinct_from_trash(qapp):
     trash_img = trash_icon.pixmap(QSize(24, 24)).toImage()
     assert not clear_img.isNull()
     assert bytes(clear_img.bits()) != bytes(trash_img.bits())
+
+
+def test_fit_curve_icon_axes_and_unstroked_dots(qapp):
+    """Verify fit_curve renders cleanly at 20x20 and 24x24 with axes and unstroked circles."""
+    from spectroview.view.theme.icons_svg import _SVG_TEMPLATES
+
+    tmpl = _SVG_TEMPLATES["fit_curve"]
+    assert "<polyline" in tmpl
+    assert 'stroke="none"' in tmpl
+    # Every circle dot must explicitly opt out of the global stroke to prevent blobbing
+    assert tmpl.count("<circle") == tmpl.count('stroke="none"')
+
+    icon = Icons.fit_curve(size=20)
+    assert not icon.isNull()
+    for dim in (20, 24):
+        pix = icon.pixmap(QSize(dim, dim))
+        assert not pix.isNull()
+        img = pix.toImage()
+        mv = memoryview(img.bits())
+        assert any(a > 0 for a in mv[3::4])

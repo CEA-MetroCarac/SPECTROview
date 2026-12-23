@@ -57,7 +57,7 @@ La barre inférieure de l'espace regroupe l'ensemble des commandes globales ains
 | **Delete all** | Supprime tous les graphiques de l'espace de travail. |
 | **Minimize all** | Réduit toutes les fenêtres de graphique. |
 | **Undo / Redo** | Annule ou rétablit les modifications dans l'historique de l'espace de travail (`Ctrl+Z` / `Ctrl+Shift+Z`). |
-| **Compose Figure** | Assemble plusieurs graphiques ouverts en une seule figure multi-panneaux exportable. |
+| **Compose Figure** | Assemble plusieurs graphiques ouverts en une seule figure multi-panneaux exportable, avec un panneau d'aperçu en direct à droite reflétant la sélection/l'ordre, la grille, les étiquettes partagées/panneaux, le thème, la transparence et les dimensions physiques en temps réel. |
 | **Home / Pan / Zoom / Subplots** | Navigation Matplotlib standard : réinitialiser la vue, déplacer, zoomer par rectangle ou ajuster les marges des sous-graphiques. |
 
 > **Astuce :** Lorsque vous redimensionnez ou déplacez une fenêtre graphique en faisant glisser son bord ou sa barre de titre, un contour s'affiche d'abord. Le graphique n'est retracé qu'une seule fois, à sa nouvelle taille, lorsque vous relâchez la souris, ce qui assure un redimensionnement fluide même pour les graphiques denses. De même, pendant un déplacement (*pan*), les marges autour des axes restent fixes et sont recalculées au relâchement.

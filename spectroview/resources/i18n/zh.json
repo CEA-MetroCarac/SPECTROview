@@ -1012,6 +1012,8 @@
     "Power Density (mW/μm²):": "功率密度 (mW/μm²)：",
     "Power Density = Power / Area": "功率密度 = 功率 / 面积",
     "Pre": "前置",
+    "Preview": "预览",
+    "Preview unavailable: {error}": "无法生成预览：{error}",
     "Previous selected 2D map": "上一幅所选二维图谱",
     "Principal Component": "主成分",
     "Profile '{name}' sent to Graphs workspace": "剖面 '{name}' 已发送至图表工作区",
@@ -1050,6 +1052,7 @@
     "Refresh DataFrame from source file and update existing graphs": "从源文件刷新 DataFrame 并更新现有图表",
     "Refresh fit model list.": "刷新拟合模型列表。",
     "Refresh model list / re-check connection": "刷新模型列表 / 重新检查连接",
+    "Refresh preview": "刷新预览",
     "Reinit": "重置",
     "Reinitialize limits": "重置范围",
     "Reinitialize selected spectra (Ctrl for all maps)": "重置所选光谱（按住 Ctrl 重置所有图谱）",
@@ -1196,6 +1199,7 @@
     "Select all spectra": "全选光谱",
     "Select all spectra in current map": "选择当前图谱中的全部光谱",
     "Select application theme (Modern Dark, Modern Gray, Modern Light, Classic Dark, Classic Light)": "选择应用程序主题（现代深色、现代中性灰、现代浅色、经典深色、经典浅色）",
+    "Select at least one graph to preview.": "请至少选择一个图表以进行预览。",
     "Select colormap": "选择色标",
     "Select exactly 2 points in 2D map mode to extract a profile.": "请在二维图谱模式下准确选择 2 个点以提取剖面。",
     "Select fit model, or drag and drop a JSON model file here.": "选择拟合模型，或将 JSON 模型文件拖放至此处。",
@@ -1638,6 +1642,9 @@
     ],
     "Export {count} open graph to a folder:|Export {count} open graphs to a folder:": [
       "将 {count} 个已打开的图表导出至文件夹："
+    ],
+    "Grid fits {shown} of {total} selected graphs ({count} panel hidden).|Grid fits {shown} of {total} selected graphs ({count} panels hidden).": [
+      "网格仅显示 {total} 个已选图表中的 {shown} 个（已隐藏 {count} 个子图）。"
     ],
     "Permanently delete {count} unpinned conversation?\nPinned conversations will be kept.\n\nThis cannot be undone.|Permanently delete all {count} unpinned conversations?\nPinned conversations will be kept.\n\nThis cannot be undone.": [
       "确定永久删除 {count} 条未置顶对话吗？\n已置顶的对话将会保留。\n\n此操作无法撤销。"

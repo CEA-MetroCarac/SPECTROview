@@ -392,7 +392,7 @@ def apply_filters(self, df_name, filters):
 
 **文件**：`spectroview/view/components/graphs/v_multipanel_dialog.py`
 
-- **`VMultiPanelDialog(graph_widgets: dict, parent=None)`** — 将多个已勾选并重排顺序的打开图表组合到一张临时的 `matplotlib.figure.Figure` 网格中（自动推荐行列数、约束布局、合并内部子图共享的坐标轴标签、添加字母/数字子图标签）。每个子图均通过临时将源 `VGraph` 的 `.ax`/`.figure` 重定向至组合画布的子图位置并调用其常规渲染路径完成绘制，随后立即恢复源控件引用，因此绝不会修改实时工作区中的图表。激活了断轴的图表在组合图中会走简化的单面板渲染路径（这是一个已知的功能边界）。
+- **`VMultiPanelDialog(graph_widgets: dict, parent=None)`** — 将多个已勾选并重排顺序的打开图表组合到一张临时的 `matplotlib.figure.Figure` 网格中（自动推荐行列数、约束布局、合并内部子图共享的坐标轴标签、添加字母/数字子图标签），采用双栏对话框设计，右侧提供带防抖的实时离屏 Agg **预览**（Preview）（保持真实长宽比、深浅色主题一致、透明背景棋盘格预览以及网格溢出提示）。每个子图通过临时重定向源 `VGraph` 的 `.ax`/`.figure`/副轴引用并使用空画布桩完成绘制，随后直接恢复原引用，无需触发多余的实时重绘，因此绝不会修改实时工作区中的图表。激活了断轴的图表在组合图中会走简化的单面板渲染路径（这是一个已知的功能边界）。
 
 AI/MCP 通过 `GraphPatch` 暴露了持久化的单图导出尺寸（`export_width_mm` / `export_height_mm`）以及屏幕几何尺寸/DPI。实际的导出/批量导出和多子图组合操作仍保留为 GUI 工作流：输出格式、目标路径、透明背景、导出主题、图表勾选与排序以及子图网格布局均属于一次性的文件/排版选择，而非 `MGraph` 状态。
 

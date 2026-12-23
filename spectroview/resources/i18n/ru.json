@@ -1012,6 +1012,8 @@
     "Power Density (mW/μm²):": "Плотность мощности (мВт/мкм²):",
     "Power Density = Power / Area": "Плотность мощности = Мощность / Площадь",
     "Pre": "До",
+    "Preview": "Предпросмотр",
+    "Preview unavailable: {error}": "Предпросмотр недоступен: {error}",
     "Previous selected 2D map": "Предыдущая выбранная 2D-карта",
     "Principal Component": "Главная компонента",
     "Profile '{name}' sent to Graphs workspace": "Профиль '{name}' отправлен в Графики",
@@ -1050,6 +1052,7 @@
     "Refresh DataFrame from source file and update existing graphs": "Обновить DataFrame из исходного файла и обновить существующие графики",
     "Refresh fit model list.": "Обновить список моделей аппроксимации.",
     "Refresh model list / re-check connection": "Обновить список моделей / проверить подключение",
+    "Refresh preview": "Обновить предпросмотр",
     "Reinit": "Сброс",
     "Reinitialize limits": "Сбросить пределы",
     "Reinitialize selected spectra (Ctrl for all maps)": "Сбросить выбранные спектры (Ctrl для всех карт)",
@@ -1196,6 +1199,7 @@
     "Select all spectra": "Выбрать все спектры",
     "Select all spectra in current map": "Выбрать все спектры текущей карты",
     "Select application theme (Modern Dark, Modern Gray, Modern Light, Classic Dark, Classic Light)": "Выберите тему интерфейса (Современная тёмная, серая, светлая, Классическая тёмная, светлая)",
+    "Select at least one graph to preview.": "Выберите хотя бы один график для предпросмотра.",
     "Select colormap": "Выбрать цветовую палитру",
     "Select exactly 2 points in 2D map mode to extract a profile.": "Выберите ровно 2 точки в режиме 2D-карты для извлечения профиля.",
     "Select fit model, or drag and drop a JSON model file here.": "Выберите модель аппроксимации или перетащите сюда JSON-файл.",
@@ -1658,6 +1662,11 @@
       "Экспортировать {count} открытый график в папку:",
       "Экспортировать {count} открытых графика в папку:",
       "Экспортировать {count} открытых графиков в папку:"
+    ],
+    "Grid fits {shown} of {total} selected graphs ({count} panel hidden).|Grid fits {shown} of {total} selected graphs ({count} panels hidden).": [
+      "Сетка вмещает {shown} из {total} выбранных графиков (скрыта {count} панель).",
+      "Сетка вмещает {shown} из {total} выбранных графиков (скрыты {count} панели).",
+      "Сетка вмещает {shown} из {total} выбранных графиков (скрыто {count} панелей)."
     ],
     "Permanently delete {count} unpinned conversation?\nPinned conversations will be kept.\n\nThis cannot be undone.|Permanently delete all {count} unpinned conversations?\nPinned conversations will be kept.\n\nThis cannot be undone.": [
       "Удалить безвозвратно {count} незакреплённый диалог?\nЗакреплённые диалоги сохранятся.\n\nЭто действие необратимо.",

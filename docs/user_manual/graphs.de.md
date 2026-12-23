@@ -57,7 +57,7 @@ Die untere Leiste des Arbeitsbereichs enthält alle globalen Bedienelemente sowi
 | **Delete all** | Entfernt alle Plots aus dem Arbeitsbereich. |
 | **Minimize all** | Minimiert alle Plot-Fenster. |
 | **Undo / Redo** | Geht schrittweise im Bearbeitungsverlauf des Arbeitsbereichs zurück bzw. vor (`Ctrl+Z` / `Ctrl+Shift+Z`). |
-| **Compose Figure** | Kombiniert mehrere geöffnete Plots zu einer mehrteiligen Exportabbildung. |
+| **Compose Figure** | Kombiniert mehrere geöffnete Plots zu einer mehrteiligen Exportabbildung — inklusive Live-**Vorschau** (Preview) auf der rechten Seite, die Auswahl/Reihenfolge, Rasterlayout, gemeinsame/Panel-Beschriftungen, Theme, Transparenz und physische Abmessungen in Echtzeit widerspiegelt. |
 | **Home / Pan / Zoom / Subplots** | Standard-Navigation von Matplotlib: Ansicht zurücksetzen, verschieben, auf ein Rechteck zoomen oder Subplot-Ränder anpassen. |
 
 > **Tipp:** Wenn Sie ein Plot-Fenster durch Ziehen an seinem Rand oder seiner Titelleiste vergrößern, verkleinern oder verschieben, sehen Sie zunächst einen Umriss. Der Plot wird erst beim Loslassen der Maustaste einmalig in seiner neuen Größe neu gezeichnet. So bleibt die Größenänderung auch bei großen Plots flüssig. Ebenso bleiben beim Verschieben (*Pan*) die Ränder um die Achsen fixiert und werden erst beim Loslassen der Maustaste neu berechnet.

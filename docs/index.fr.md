@@ -7,229 +7,240 @@ hide:
 
 <div class="sv-home" markdown>
 
-<div class="sv-trust-bar" data-sv-reveal markdown>
-<div class="sv-trust-bar__badges" markdown>
-[SoftwareX 2026 · DOI](https://doi.org/10.1016/j.softx.2026.102862){ .sv-pill-link .sv-pill-link--accent }
-[PyPI · spectroview](https://pypi.org/project/spectroview/){ .sv-pill-link }
-[GPL-3.0](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/LICENSE){ .sv-pill-link }
-[Win · macOS · Linux](user_manual/installation.md){ .sv-pill-link }
-[5 langues](https://github.com/CEA-MetroCarac/SPECTROview){ .sv-pill-link }
-</div>
-<div class="sv-trust-bar__metrics">
-<span><strong>3</strong> espaces</span>
-<span><strong>8</strong> modèles de fit</span>
-<span><strong>20</strong> styles</span>
-<span><strong>74</strong> outils MCP</span>
-</div>
-</div>
+<section class="sv-section" id="sec-workspaces" markdown>
 
-<section class="sv-section" id="sec-engine" markdown>
+<div class="sv-section-header sv-section-header--center" data-sv-reveal markdown>
+<span class="sv-eyebrow">Plateforme centrale</span>
 
-<div class="sv-section-header" data-sv-reveal markdown>
-<span class="sv-eyebrow">Espaces Spectra &amp; Maps</span>
+## Trois espaces natifs. Un moteur unifié. { #workspaces-overview }
 
-## Moteur scientifique central { #core-scientific-engine }
-
-<p class="sv-subtitle">Traitez des spectres 1D discrets, des séries in situ, des cartes hyperspectrales 2D et des cartographies de <i>wafers</i> sur une architecture vectorisée et non destructive conçue pour la performance et la reproductibilité.</p>
+<p class="sv-subtitle">Passez sans friction des fichiers binaires bruts à la déconvolution spectrale quantitative, à la métrologie wafer résolue spatialement, à la décomposition multivariée et aux figures de publication.</p>
 </div>
 
 <div class="sv-bento" markdown>
 
-<article class="sv-card" data-sv-reveal data-sv-tabs style="--sv-reveal-delay: 0ms;" markdown>
-<div class="sv-card__top" markdown>
+<article class="sv-card" data-sv-reveal data-sv-tabs data-sv-pausable style="--sv-reveal-delay: 0ms;" markdown>
+<div class="sv-card__copy" markdown>
 <div class="sv-card__head">
-<h3 id="vectorized-batch-fit-vbf-engine" class="sv-card__title">Ajustement vectorisé par lots (VBF Engine)</h3>
-<span class="sv-card__badge">8 modèles</span>
+<h3 id="workspace-spectra" class="sv-card__title">Spectra</h3>
+<span class="sv-card__badge">Non destructif</span>
 </div>
-<p class="sv-card__desc">Optimiseur matriciel Levenberg-Marquardt par lots avec jacobiens analytiques pour ajuster simultanément de grandes séries et des cartes <i>wafers</i>, avec résidus en direct et modèles JSON réutilisables.</p>
-<div class="sv-switch" role="tablist" aria-label="Exemples d’ajustement VBF">
-<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-vbf-graphene" id="sv-tab-vbf-graphene" data-sv-tab-target="sv-vbf-graphene">Ajustement graphène</button>
-<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-vbf-trpl" id="sv-tab-vbf-trpl" tabindex="-1" data-sv-tab-target="sv-vbf-trpl">Décroissance TRPL</button>
+<p class="sv-card__desc">Importez nativement les formats constructeurs avec extraction automatique des métadonnées, soustrayez les lignes de base sans altérer les données brutes et explorez vos séries en 2D ou 3D.</p>
+<div class="sv-card__controls" markdown>
+<div class="sv-switch" role="tablist" aria-label="Exemples Spectra">
+<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-sp-fit" id="sv-tab-sp-fit" data-sv-tab-target="sv-sp-fit">Ajustement Raman</button>
+<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-sp-series" id="sv-tab-sp-series" tabindex="-1" data-sv-tab-target="sv-sp-series">Séries 2D &amp; 3D</button>
+</div>
+<div class="sv-card__meta-links" markdown>
+[Manuel →](user_manual/spectra_maps.md)
+[Formats →](user_manual/supported_data.md)
 </div>
 </div>
-<div class="sv-card__stage" markdown>
-<div class="sv-stage-panel sv-zoomable is-active" role="tabpanel" id="sv-vbf-graphene" aria-labelledby="sv-tab-vbf-graphene" data-title="Ligne de base, ajustement VBF &amp; résidu" data-badge="VBF Fit" data-desc="Spectre Raman de graphène CVD avec soustraction de ligne de base, déconvolution multi-pics VBF (D, G, D', 2D), courbe de résidu et bande de bruit." markdown>
+</div>
+<div class="sv-card__well" markdown>
+<button type="button" class="sv-demo-toggle" aria-label="Mettre en pause l'animation" aria-pressed="false" data-label-pause="Mettre en pause l'animation" data-label-play="Reprendre l'animation">
+<svg class="sv-ico-pause" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+<svg class="sv-ico-play" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"/></svg>
+</button>
+<div class="sv-well-strip" aria-hidden="true">
+<div class="sv-format-track">
+<span class="sv-format-chip sv-format-chip--accent">.wdf</span>
+<span class="sv-format-chip">.ngs / .ngc</span>
+<span class="sv-format-chip">.l6s / .l6m</span>
+<span class="sv-format-chip">.spc</span>
+<span class="sv-format-chip">.dat</span>
+<span class="sv-format-chip">.txt / .csv</span>
+<span class="sv-format-chip">.xlsx</span>
+<span class="sv-format-chip sv-format-chip--accent">.spectra</span>
+<span class="sv-format-chip sv-format-chip--accent">.wdf</span>
+<span class="sv-format-chip">.ngs / .ngc</span>
+<span class="sv-format-chip">.l6s / .l6m</span>
+<span class="sv-format-chip">.spc</span>
+<span class="sv-format-chip">.dat</span>
+<span class="sv-format-chip">.txt / .csv</span>
+<span class="sv-format-chip">.xlsx</span>
+<span class="sv-format-chip sv-format-chip--accent">.spectra</span>
+</div>
+</div>
+<div class="sv-stage-panel sv-zoomable is-active" role="tabpanel" id="sv-sp-fit" aria-labelledby="sv-tab-sp-fit" data-title="Graphène CVD défectueux — Ligne de base &amp; ajustement VBF" data-badge="Spectra" data-desc="Soustraction de ligne de base de fluorescence, déconvolution lorentzienne multi-pics (D, G, D', 2D) et résidus." markdown>
 
-![Ligne de base, ajustement VBF et résidu](assets/visualization/spectra_raw_baseline_fit_residual.png){ loading=lazy decoding=async }
+![Ajustement Raman graphène CVD défectueux](assets/home/showcase_spectra_dark.png){ loading=lazy decoding=async }
 
 </div>
-<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-vbf-trpl" aria-labelledby="sv-tab-vbf-trpl" data-title="Ajustement de décroissance TRPL bi-exponentielle" data-badge="TRPL" data-desc="Décroissance de photoluminescence résolue en temps en échelle logarithmique ajustée avec un modèle bi-exponentiel et ses résidus." hidden markdown>
+<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-sp-series" aria-labelledby="sv-tab-sp-series" data-title="Série PL InGaN en fonction de la température" data-badge="Séries" data-desc="Carte thermique 2D et ruban spectral 3D côte à côte issus de la série de photoluminescence InGaN 80–320 K." hidden markdown>
 
-![Ajustement TRPL bi-exponentiel](assets/visualization/spectra_trpl_log_dot_fit.png){ loading=lazy decoding=async }
+![Carte thermique 2D et ruban 3D PL InGaN](assets/home/showcase_heatmap_3d_dark.png){ loading=lazy decoding=async }
 
 </div>
-</div>
-<div class="sv-card__links" markdown>
-[Manuel Spectra &amp; Maps →](user_manual/spectra_maps.md)
-[Architecture VBF →](developer/vbf_engine.md)
-[Tester en direct ↑](#sv-workbench){ data-sv-wb-jump="spectra" }
 </div>
 </article>
 
-<article class="sv-card" data-sv-reveal data-sv-tabs style="--sv-reveal-delay: 70ms;" markdown>
-<div class="sv-card__top" markdown>
+<article class="sv-card" data-sv-reveal data-sv-tabs style="--sv-reveal-delay: 80ms;" markdown>
+<div class="sv-card__copy" markdown>
 <div class="sv-card__head">
-<h3 id="native-vendor-formats-series" class="sv-card__title">Formats propriétaires natifs &amp; séries</h3>
-<span class="sv-card__badge">Non destructif</span>
+<h3 id="workspace-maps" class="sv-card__title">Maps</h3>
+<span class="sv-card__badge">Temps réel</span>
 </div>
-<p class="sv-card__desc">Import binaire direct avec extraction automatique des métadonnées instrument, prétraitement non destructif, cartes thermiques 2D de séries et rubans spectraux 3D.</p>
-<div class="sv-chip-row">
-<span class="sv-chip">.wdf</span>
-<span class="sv-chip">.ngs/.ngc</span>
-<span class="sv-chip">.l6s/.l6m</span>
-<span class="sv-chip">.spc</span>
-<span class="sv-chip">.dat</span>
-<span class="sv-chip">.txt/.csv</span>
-<span class="sv-chip">.xlsx</span>
+<p class="sv-card__desc">Analysez les décalages spectraux sur flocons 2D et wafers 200 mm avec contours cubiques, masquage par seuil, statistiques et fenêtres d'intégration RVB en temps réel.</p>
+<div class="sv-card__controls" markdown>
+<div class="sv-switch" role="tablist" aria-label="Exemples Maps">
+<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-mp-wafer" id="sv-tab-mp-wafer" data-sv-tab-target="sv-mp-wafer">Wafer &amp; flocon</button>
+<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-mp-rgb" id="sv-tab-mp-rgb" tabindex="-1" data-sv-tab-target="sv-mp-rgb">RGB Live Maps</button>
 </div>
-<div class="sv-switch" role="tablist" aria-label="Vues des séries spectrales">
-<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-series-heat" id="sv-tab-series-heat" data-sv-tab-target="sv-series-heat">Carte thermique 2D</button>
-<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-series-3d" id="sv-tab-series-3d" tabindex="-1" data-sv-tab-target="sv-series-3d">Ruban spectral 3D</button>
+<div class="sv-card__meta-links" markdown>
+[API Maps →](api/2dmap.md)
+[Architecture →](developer/maps.md)
 </div>
 </div>
-<div class="sv-card__stage" markdown>
-<div class="sv-stage-panel sv-zoomable is-active" role="tabpanel" id="sv-series-heat" aria-labelledby="sv-tab-series-heat" data-title="Mode carte thermique 2D de série" data-badge="SpectraViewer" data-desc="Série de photoluminescence InGaN en fonction de la température affichée en carte thermique continue 2D." markdown>
+</div>
+<div class="sv-card__well" markdown>
+<div class="sv-stage-panel sv-zoomable is-active" role="tabpanel" id="sv-mp-wafer" aria-labelledby="sv-tab-mp-wafer" data-title="Wafer 200 mm &amp; carte MoS₂ masquée" data-badge="Maps" data-desc="Contour interpolé de contrainte sur wafer Si 200 mm associé à une carte thermique de la position A₁g d'un flocon MoS₂." markdown>
 
-![Mode carte thermique 2D](assets/visualization/spectra_heatmap_mode.png){ loading=lazy decoding=async }
+![Wafer Si 200 mm et carte flocon MoS2 masquée](assets/home/showcase_maps_wafer_dark.png){ loading=lazy decoding=async }
 
 </div>
-<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-series-3d" aria-labelledby="sv-tab-series-3d" data-title="Vue ruban spectral 3D" data-badge="Vue 3D" data-desc="Visualisation interactive en ruban 3D d’une série de spectres de photoluminescence InGaN." hidden markdown>
+<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-mp-rgb" aria-labelledby="sv-tab-mp-rgb" data-title="RGB Live Maps multicanaux" data-badge="RGB Live" data-desc="Cartes spatiales rouge (E¹₂g), bleue (A₁g) et verte (Si) extraites en direct des fenêtres d'intégration." hidden markdown>
 
-![Vue ruban spectral 3D](assets/visualization/spectra_3d_view.png){ loading=lazy decoding=async }
+![RGB Live Maps multicanaux sur MoS2](assets/home/showcase_rgb_live_dark.png){ loading=lazy decoding=async }
 
 </div>
-</div>
-<div class="sv-card__links" markdown>
-[Formats de données pris en charge →](user_manual/supported_data.md)
 </div>
 </article>
 
 <article class="sv-card" data-sv-reveal data-sv-tabs style="--sv-reveal-delay: 120ms;" markdown>
-<div class="sv-card__top" markdown>
+<div class="sv-card__copy" markdown>
 <div class="sv-card__head">
-<h3 id="hyperspectral-wafer-rgb-live-maps" class="sv-card__title">Cartes hyperspectrales, wafers &amp; RGB Live Maps</h3>
-<span class="sv-card__badge">Temps réel</span>
+<h3 id="workspace-graphs" class="sv-card__title">Graphs</h3>
+<span class="sv-card__badge">20 styles · 10 préréglages</span>
 </div>
-<p class="sv-card__desc">Explorez les décalages spatiaux de pics sur des flocons 2D et des <i>wafers</i> de 200 mm avec masquage par seuil, contours interpolés, statistiques intégrées et fenêtres RGB déplaçables.</p>
-<div class="sv-switch" role="tablist" aria-label="Modes de cartographie spatiale">
-<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-map-rgb" id="sv-tab-map-rgb" data-sv-tab-target="sv-map-rgb">RGB Live Maps</button>
-<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-map-wafer" id="sv-tab-map-wafer" tabindex="-1" data-sv-tab-target="sv-map-wafer">Wafer 200 mm</button>
-<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-map-mask" id="sv-tab-map-mask" tabindex="-1" data-sv-tab-target="sv-map-mask">Carte 2D masquée</button>
+<p class="sv-card__desc">Composez des figures multi-panneaux prêtes pour la publication dans un espace MDI dédié — axes doubles, encarts, échelles et préréglages éditoriaux avec aperçu en direct.</p>
+<div class="sv-card__controls" markdown>
+<div class="sv-switch" role="tablist" aria-label="Exemples Graphs">
+<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-gr-panel" id="sv-tab-gr-panel" data-sv-tab-target="sv-gr-panel">Multi-panneaux</button>
+<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-gr-ui" id="sv-tab-gr-ui" tabindex="-1" data-sv-tab-target="sv-gr-ui">Dialogue réel</button>
+</div>
+<div class="sv-card__meta-links" markdown>
+[40 figures →](data_visualization.md)
+[Guide →](user_manual/graphs.md)
 </div>
 </div>
-<div class="sv-card__stage" markdown>
-<div class="sv-stage-panel sv-zoomable is-active" role="tabpanel" id="sv-map-rgb" aria-labelledby="sv-tab-map-rgb" data-title="RGB Live Maps multicanaux" data-badge="Live Maps" data-desc="Cartes temps réel des canaux Rouge, Bleu et Vert et rapports d’intensité calculés depuis des fenêtres d’intégration déplaçables." markdown>
-
-![RGB Live Maps multicanaux](assets/visualization/map_live_rgb_2d.png){ loading=lazy decoding=async }
-
 </div>
-<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-map-wafer" aria-labelledby="sv-tab-map-wafer" data-title="Carte wafer 200 mm &amp; statistiques" data-badge="Wafer Map" data-desc="Cartographie spatiale de position de pic sur un wafer Si 200 mm avec contours interpolés, marqueurs et statistiques synthétiques." hidden markdown>
+<div class="sv-card__well" markdown>
+<div class="sv-stage-panel sv-zoomable is-active" role="tabpanel" id="sv-gr-panel" aria-labelledby="sv-tab-gr-panel" data-title="Compositeur multi-panneaux de publication" data-badge="Graphs MDI" data-desc="Quatre panneaux créés à partir des jeux de données SPECTROview : cascade Raman, violons wafer, étalonnage contrainte et matrice de corrélation." markdown>
 
-![Carte wafer 200 mm et statistiques](assets/visualization/map_wafer_200mm_stats.png){ loading=lazy decoding=async }
-
-</div>
-<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-map-mask" aria-labelledby="sv-tab-map-mask" data-title="Carte 2D masquée par seuil" data-badge="2D Map" data-desc="Carte hyperspectrale 2D filtrée isolant les régions actives valides par masquage de seuil interactif." hidden markdown>
-
-![Carte 2D masquée par seuil](assets/visualization/map_2d_masked_area.png){ loading=lazy decoding=async }
+![Compositeur multi-panneaux Graphs](assets/home/showcase_graphs_dark.png){ loading=lazy decoding=async }
 
 </div>
+<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-gr-ui" aria-labelledby="sv-tab-gr-ui" data-title="Dialogue Customize Graph (Mode sombre)" data-badge="Interface réelle" data-desc="Véritable fenêtre Customize Graph de SPECTROview affichant les limites d'axes, échelles et ruptures d'axes." hidden markdown>
+
+![Dialogue authentique Customize Graph de SPECTROview](assets/home/showcase_customize_graph.png){ loading=lazy decoding=async }
+
 </div>
-<div class="sv-card__links" markdown>
-[API Python Maps →](api/2dmap.md)
-[Tester en direct ↑](#sv-workbench){ data-sv-wb-jump="maps" }
 </div>
 </article>
 
-<article class="sv-card" data-sv-reveal style="--sv-reveal-delay: 170ms;" markdown>
-<div class="sv-card__top" markdown>
+<article class="sv-card" data-sv-reveal data-sv-pausable style="--sv-reveal-delay: 180ms;" markdown>
+<div class="sv-card__copy" markdown>
 <div class="sv-card__head">
-<h3 id="multivariate-analysis-pca-nmf" class="sv-card__title">Analyse multivariée (PCA &amp; NMF)</h3>
-<span class="sv-card__badge">MVA</span>
+<h3 id="scientific-data-processing" class="sv-card__title">Traitement scientifique des données</h3>
+<span class="sv-card__badge">PCA &amp; NMF</span>
 </div>
-<p class="sv-card__desc"><strong>PCA</strong> (par SVD) et démixage <strong>NMF</strong> intégrés dans les espaces <strong>Spectra</strong> et <strong>Maps</strong>, avec graphique des valeurs propres (<i>scree</i>), <i>loadings</i>, cartes thermiques spatiales des scores et résidus.</p>
-<div class="sv-chip-row">
-<span class="sv-chip">SVD PCA</span>
-<span class="sv-chip">NMF Unmixing</span>
-<span class="sv-chip">Cartes des scores</span>
-<span class="sv-chip">Résidus</span>
-</div>
-</div>
-<div class="sv-card__stage sv-card__stage--dark" markdown>
-<div class="sv-stage-panel sv-zoomable" data-title="Tableau de bord MVA (PCA)" data-badge="PCA &amp; NMF" data-desc="Analyse en composantes principales par SVD sur une carte hyperspectrale MoS2 : scree plot, loadings, carte spatiale PC1 et nuage de scores." markdown>
-
-![Tableau de bord MVA](assets/home/mva_summary_dark.png){ loading=lazy decoding=async }
-
-</div>
-</div>
-<div class="sv-card__links" markdown>
+<p class="sv-card__desc">Révélez les phases spectrales cachées grâce à la PCA par SVD et à la démélange NMF intégrées dans Spectra et Maps — scree plot, composantes, scores spatiaux et résidus.</p>
+<div class="sv-card__controls" markdown>
+<div class="sv-card__meta-links" markdown>
 [Manuel MVA →](user_manual/mva.md)
-[Architecture MVA →](developer/mva.md)
+[Internes MVA →](developer/mva.md)
+</div>
+</div>
+</div>
+<div class="sv-card__well" markdown>
+<button type="button" class="sv-demo-toggle" aria-label="Mettre en pause le pipeline" aria-pressed="false" data-label-pause="Mettre en pause le pipeline" data-label-play="Reprendre le pipeline">
+<svg class="sv-ico-pause" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+<svg class="sv-ico-play" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"/></svg>
+</button>
+<div class="sv-well-strip" aria-hidden="true">
+<div class="sv-pipeline">
+<span class="sv-pipe-step" style="--step-delay: 0s;">Tenseur</span>
+<span class="sv-pipe-arrow">→</span>
+<span class="sv-pipe-step" style="--step-delay: 2s;">Ligne de base</span>
+<span class="sv-pipe-arrow">→</span>
+<span class="sv-pipe-step" style="--step-delay: 4s;">PCA / NMF</span>
+<span class="sv-pipe-arrow">→</span>
+<span class="sv-pipe-step" style="--step-delay: 6s;">Export</span>
+</div>
+</div>
+<div class="sv-stage-panel sv-zoomable" data-title="Tableau de bord MVA — PCA SVD (carte MoS₂)" data-badge="MVA" data-desc="Analyse en composantes principales sur la carte hyperspectrale MoS₂ : scree plot, chargements spectraux, carte PC1 et projection PC1 vs PC2." markdown>
+
+![Tableau de bord MVA PCA SVD](assets/home/mva_summary_dark.png){ loading=lazy decoding=async }
+
+</div>
 </div>
 </article>
 
 </div>
 </section>
 
-<section class="sv-section" id="sec-graphs" markdown>
-<div class="sv-split" data-sv-tabs markdown>
+<section class="sv-section" id="sec-fitting" markdown>
+<div class="sv-spotlight-split" markdown>
 
-<div class="sv-split__copy" data-sv-reveal markdown>
-<span class="sv-eyebrow">Espace Graphs</span>
+<div class="sv-spotlight__copy" data-sv-reveal markdown>
+<span class="sv-eyebrow">Ajustement spectral</span>
 
-## Graphiques prêts pour la publication { #publication-ready-graphs }
+## Moteur Vectorized Batch Fit { #spectral-fitting }
 
-<p class="sv-subtitle">Un espace MDI dédié aux manuscrits scientifiques et rapports de laboratoire : changez de préréglage éditorial en direct, composez des figures multi-panneaux et exportez en vectoriel ou haute résolution.</p>
+<p class="sv-subtitle">Déconvoluez simultanément des séries temporelles et des cartes wafers complètes sous forme de tenseurs denses grâce à un optimiseur Levenberg-Marquardt par lots avec jacobiens analytiques.</p>
+
+<div class="sv-metrics-row">
+<div class="sv-metric"><strong>0,74 s</strong><span>1 520 spectres</span></div>
+<div class="sv-metric"><strong>8</strong><span>Modèles analytiques</span></div>
+<div class="sv-metric"><strong>0,999</strong><span>R² moyen</span></div>
+</div>
 
 <ul class="sv-feature-list">
-<li><strong>20 styles de tracés natifs</strong> — dispersion, boîte, violon, cascade, contour, <i>wafer</i>, carte 2D, matrice de corrélation, KDE, ECDF et plus</li>
-<li><strong>10 préréglages éditoriaux</strong> — Nature, Minimal, Classic Serif et Grayscale Print-Ready avec aperçu en direct</li>
-<li><strong>Axes de précision &amp; mise en page</strong> — axes jumeaux ou brisés, encarts de zoom, annotations et historique annuler/rétablir</li>
-<li><strong>Export reproductible</strong> — PNG, TIFF, SVG, PDF et EPS jusqu’à 1200 DPI directement depuis la mémoire</li>
+<li><strong>Modèles de pics et déclins</strong> — Lorentzienne, Gaussienne, Pseudo-Voigt, Voigt, Fano, BWF, Linéaire et TRPL multi-exponentiel</li>
+<li><strong>Recettes réutilisables</strong> — figez des paramètres, liez des expressions, imposez des bornes et sauvegardez en JSON</li>
+<li><strong>Pipeline non destructif</strong> — résidus en direct, estimation du bruit et retour instantané aux spectres bruts</li>
 </ul>
 
-<div class="sv-split__actions" markdown>
-[Explorer les 40 figures natives](data_visualization.md){ .sv-btn .sv-btn--surface-primary }
-[Guide Graphs →](user_manual/graphs.md){ .sv-btn .sv-btn--surface-secondary }
-[Tester en direct ↑](#sv-workbench){ .sv-btn .sv-btn--surface-secondary data-sv-wb-jump="graphs" }
+<div class="sv-actions-inline" markdown>
+[Architecture VBF →](developer/vbf_engine.md){ .sv-btn .sv-btn--surface-primary }
+[API Spectra →](api/spectra.md){ .sv-btn .sv-btn--surface-secondary }
 </div>
 </div>
 
-<div class="sv-spotlight-frame" data-sv-reveal style="--sv-reveal-delay: 80ms;" markdown>
-<div class="sv-spotlight-frame__bar">
-<div class="sv-switch" role="tablist" aria-label="Exemples de graphiques de publication">
-<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-g-presets" id="sv-tab-g-presets" data-sv-tab-target="sv-g-presets">Multi-panneaux</button>
-<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-g-twin" id="sv-tab-g-twin" tabindex="-1" data-sv-tab-target="sv-g-twin">Axes jumeaux</button>
-<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-g-inset" id="sv-tab-g-inset" tabindex="-1" data-sv-tab-target="sv-g-inset">Annotations &amp; zoom</button>
-<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-g-corr" id="sv-tab-g-corr" tabindex="-1" data-sv-tab-target="sv-g-corr">Corrélation</button>
-<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-g-waterfall" id="sv-tab-g-waterfall" tabindex="-1" data-sv-tab-target="sv-g-waterfall">Cascade</button>
+<div class="sv-spotlight-panel" data-sv-reveal data-sv-tabs data-sv-pausable style="--sv-reveal-delay: 80ms;" markdown>
+<button type="button" class="sv-demo-toggle" aria-label="Mettre en pause la convergence" aria-pressed="false" data-label-pause="Mettre en pause la convergence" data-label-play="Reprendre la convergence">
+<svg class="sv-ico-pause" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+<svg class="sv-ico-play" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"/></svg>
+</button>
+<div class="sv-spotlight-panel__bar">
+<div class="sv-switch" role="tablist" aria-label="Vues d'ajustement spectral">
+<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-fit-mos2" id="sv-tab-fit-mos2" data-sv-tab-target="sv-fit-mos2">MoS₂ / Si empilés</button>
+<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-fit-trpl" id="sv-tab-fit-trpl" tabindex="-1" data-sv-tab-target="sv-fit-trpl">Déclin TRPL</button>
+<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-fit-ui" id="sv-tab-fit-ui" tabindex="-1" data-sv-tab-target="sv-fit-ui">Constructeur UI</button>
 </div>
 </div>
-<div class="sv-spotlight-frame__stage" markdown>
-<div class="sv-stage-panel sv-zoomable is-active" role="tabpanel" id="sv-g-presets" aria-labelledby="sv-tab-g-presets" data-title="Compositeur multi-panneaux &amp; préréglages" data-badge="Multi-Panel" data-desc="Mise en page multi-panneaux comparant les préréglages Nature, Minimal, Classic Serif et Grayscale Print-Ready." markdown>
+<div class="sv-stage-panel sv-zoomable is-active" role="tabpanel" id="sv-fit-mos2" aria-labelledby="sv-tab-fit-mos2" data-title="Ajustement VBF empilé MoS₂ / Si" data-badge="VBF Engine" data-desc="Déconvolution lorentzienne multi-pics simultanée sur trois pixels MoS₂/Si avec R² moyen = 0,999." markdown>
 
-![Compositeur multi-panneaux et préréglages](assets/visualization/graph_style_presets_multipanel.png){ loading=lazy decoding=async }
-
-</div>
-<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-g-twin" aria-labelledby="sv-tab-g-twin" data-title="Axes jumeaux &amp; échelle logarithmique" data-badge="Twin Axes" data-desc="Graphique scientifique à double axe Y combinant échelles linéaire et logarithmique." hidden markdown>
-
-![Axes jumeaux et échelle logarithmique](assets/visualization/graph_custom_twin_log.png){ loading=lazy decoding=async }
+![Ajustement VBF empilé MoS2 et Si](assets/home/hero_spectra.png){ loading=lazy decoding=async }
 
 </div>
-<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-g-inset" aria-labelledby="sv-tab-g-inset" data-title="Annotations &amp; encart de zoom" data-badge="Inset" data-desc="Annotations détaillées accompagnées d’un encart de zoom agrandi." hidden markdown>
+<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-fit-trpl" aria-labelledby="sv-tab-fit-trpl" data-title="Déclin TRPL bi-exponentiel pérovskite" data-badge="TRPL" data-desc="Déclin de photoluminescence résolu en temps en échelle log avec durées de vie rapide (τ₁), lente (τ₂) et résidus pondérés." hidden markdown>
 
-![Annotations et encart de zoom](assets/visualization/graph_custom_annotations_inset.png){ loading=lazy decoding=async }
-
-</div>
-<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-g-corr" aria-labelledby="sv-tab-g-corr" data-title="Matrice de corrélation" data-badge="corr_matrix" data-desc="Matrice de corrélation multivariée annotée calculée à partir des paramètres ajustés." hidden markdown>
-
-![Matrice de corrélation](assets/visualization/graph_corr_matrix.png){ loading=lazy decoding=async }
+![Ajustement TRPL bi-exponentiel pérovskite](assets/home/showcase_trpl_dark.png){ loading=lazy decoding=async }
 
 </div>
-<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-g-waterfall" aria-labelledby="sv-tab-g-waterfall" data-title="Graphique en cascade" data-badge="waterfall" data-desc="Visualisation en cascade décalée comparant plusieurs profils spectraux." hidden markdown>
+<div class="sv-stage-panel sv-zoomable" role="tabpanel" id="sv-fit-ui" aria-labelledby="sv-tab-fit-ui" data-title="Fit Model Builder réel (Mode sombre)" data-badge="Interface réelle" data-desc="Véritable panneau Fit Model Builder de SPECTROview avec calibration Si, ligne de base, tableau des pics et recettes JSON." hidden markdown>
 
-![Graphique en cascade](assets/visualization/graph_waterfall.png){ loading=lazy decoding=async }
+![Interface authentique Fit Model Builder de SPECTROview](assets/home/showcase_fit_builder.png){ loading=lazy decoding=async }
 
 </div>
+<div class="sv-telemetry" aria-hidden="true">
+<div class="sv-telemetry__row">
+<span>Lot tensoriel VBF · (1520, 480)</span>
+<strong>1 520 / 1 520 · 0,74 s · R² = 0,999</strong>
+</div>
+<div class="sv-telemetry__track"><div class="sv-telemetry__fill"></div></div>
 </div>
 </div>
 
@@ -237,75 +248,112 @@ hide:
 </section>
 
 <section class="sv-section" id="sec-ai" markdown>
-<div class="sv-split sv-split--reverse" markdown>
+<div class="sv-spotlight-split sv-spotlight-split--reverse" markdown>
 
-<div class="sv-trace" data-sv-trace data-sv-reveal markdown>
-<div class="sv-trace__header">
-<span class="sv-trace__endpoint">
-<span class="sv-trace__pulse" aria-hidden="true"></span>
-<span>Serveur MCP · 127.0.0.1:8765/mcp</span>
-</span>
-<button type="button" class="sv-trace__pause" aria-label="Mettre l’animation en pause" aria-pressed="false" data-label-pause="Mettre l’animation en pause" data-label-play="Lire l’animation">
-<svg class="sv-icon-pause" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-<svg class="sv-icon-play" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"/></svg>
+<div class="sv-trace" data-sv-trace data-sv-tabs data-sv-reveal markdown>
+<button type="button" class="sv-demo-toggle" aria-label="Mettre en pause la trace" aria-pressed="false" data-label-pause="Mettre en pause la trace" data-label-play="Reprendre la trace">
+<svg class="sv-ico-pause" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+<svg class="sv-ico-play" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><polygon points="7,5 19,12 7,19"/></svg>
+</button>
+<div class="sv-trace__chrome">
+<div class="sv-switch" role="tablist" aria-label="Vues des workflows IA">
+<button type="button" role="tab" class="sv-switch__btn is-active" aria-selected="true" aria-controls="sv-ai-trace-pane" id="sv-tab-ai-trace" data-sv-tab-target="sv-ai-trace-pane">Trace MCP</button>
+<button type="button" role="tab" class="sv-switch__btn" aria-selected="false" aria-controls="sv-ai-chat-pane" id="sv-tab-ai-chat" tabindex="-1" data-sv-tab-target="sv-ai-chat-pane">Chat IA &amp; Skills</button>
+</div>
+<span class="sv-trace__endpoint"><span class="sv-status-dot" aria-hidden="true"></span>127.0.0.1:8765/mcp</span>
+</div>
+
+<div class="sv-trace__panel is-active" role="tabpanel" id="sv-ai-trace-pane" aria-labelledby="sv-tab-ai-trace">
+<div class="sv-gantt" aria-hidden="true">
+<div class="sv-gantt__lane">
+<span class="sv-gantt__label">Input</span>
+<div class="sv-gantt__rail"><span class="sv-gantt__span sv-gantt__span--input" style="left: 0%; width: 10%;" data-step="0"></span></div>
+</div>
+<div class="sv-gantt__lane">
+<span class="sv-gantt__label">Model</span>
+<div class="sv-gantt__rail">
+<span class="sv-gantt__span sv-gantt__span--model" style="left: 10%; width: 9%;" data-step="0"></span>
+<span class="sv-gantt__span sv-gantt__span--model" style="left: 28%; width: 7%;" data-step="1"></span>
+<span class="sv-gantt__span sv-gantt__span--model" style="left: 65%; width: 7%;" data-step="2"></span>
+<span class="sv-gantt__span sv-gantt__span--model" style="left: 84%; width: 5%;" data-step="3"></span>
+</div>
+</div>
+<div class="sv-gantt__lane">
+<span class="sv-gantt__label">Tools</span>
+<div class="sv-gantt__rail">
+<span class="sv-gantt__span sv-gantt__span--tool-1 is-active" style="left: 19%; width: 9%;" data-step="0"></span>
+<span class="sv-gantt__span sv-gantt__span--tool-2" style="left: 35%; width: 30%;" data-step="1"></span>
+<span class="sv-gantt__span sv-gantt__span--tool-3" style="left: 72%; width: 12%;" data-step="2"></span>
+<span class="sv-gantt__span sv-gantt__span--tool-4" style="left: 89%; width: 11%;" data-step="3"></span>
+</div>
+</div>
+</div>
+
+<div class="sv-ledger">
+<button type="button" class="sv-ledger__row is-active" data-result='{"ok": true, "peaks_found": 2, "modes": ["E1_2g (383.5 cm⁻¹)", "A1g (405.5 cm⁻¹)"]}' data-timing="detect_peaks · 42 ms total (scan: 34 ms, classify: 8 ms)">
+<span class="sv-ledger__tag sv-ledger__tag--inspect">Inspect</span>
+<span class="sv-ledger__cmd"><code>detect_peaks(range=[360, 430])</code><span>Balayage p95 · 2 modes Raman localisés</span></span>
+<span class="sv-ledger__ms">42 ms</span>
+</button>
+<button type="button" class="sv-ledger__row" data-result='{"ok": true, "converged": "49/49", "mean_r2": 0.9962, "engine": "VBF-LM"}' data-timing="run_batch_fit_workflow · 312 ms total (tensorize: 18 ms, solve: 281 ms)">
+<span class="sv-ledger__tag sv-ledger__tag--fit">Fit</span>
+<span class="sv-ledger__cmd"><code>run_batch_fit_workflow(model="Lorentzian")</code><span>49/49 spectres wafer convergés</span></span>
+<span class="sv-ledger__ms">312 ms</span>
+</button>
+<button type="button" class="sv-ledger__row" data-result='{"ok": true, "param": "Si_Position_cm1", "mean": 519.83, "sigma": 0.23, "zones": 3}' data-timing="get_map_heatmap · 88 ms total (interp: 64 ms, stats: 24 ms)">
+<span class="sv-ledger__tag sv-ledger__tag--map">Map</span>
+<span class="sv-ledger__cmd"><code>get_map_heatmap(param="center", stats="Zone")</code><span>Statistiques wafer 200 mm calculées</span></span>
+<span class="sv-ledger__ms">88 ms</span>
+</button>
+<button type="button" class="sv-ledger__row" data-result='{"ok": true, "graph_id": 7, "style": "wafer", "preset": "Nature", "in_memory": true}' data-timing="plot_graph · 64 ms total (render: 52 ms, publish: 12 ms)">
+<span class="sv-ledger__tag sv-ledger__tag--plot">Plot</span>
+<span class="sv-ledger__cmd"><code>plot_graph(style="wafer", preset="Nature")</code><span>Publié en mémoire dans Graphs MDI</span></span>
+<span class="sv-ledger__ms">64 ms</span>
 </button>
 </div>
-<div class="sv-trace__body" markdown>
-<div class="sv-trace__prompt">
-<span class="sv-trace__prompt-label">Requête</span>
-« Ajuste les pics MoS₂ E¹₂g et A₁g sur le wafer 200 mm et trace un graphique en boîte par zone. »
-</div>
-<div class="sv-trace__steps">
-<div class="sv-trace__step is-active">
-<span class="sv-trace__tag sv-trace__tag--inspect">Inspect</span>
-<div class="sv-trace__cmd"><code>detect_peaks(range=[360, 430])</code><span>Balayage p95 · 2 modes détectés</span></div>
-<span class="sv-trace__ms">42 ms</span>
-</div>
-<div class="sv-trace__step">
-<span class="sv-trace__tag sv-trace__tag--fit">Fit</span>
-<div class="sv-trace__cmd"><code>run_batch_fit_workflow(model="Lorentzian")</code><span>49/49 spectres convergés · VBF Engine</span></div>
-<span class="sv-trace__ms">312 ms</span>
-</div>
-<div class="sv-trace__step">
-<span class="sv-trace__tag sv-trace__tag--map">Map</span>
-<div class="sv-trace__cmd"><code>get_map_heatmap(param="center", stats="Zone")</code><span>Statistiques wafer 200 mm calculées</span></div>
-<span class="sv-trace__ms">88 ms</span>
-</div>
-<div class="sv-trace__step">
-<span class="sv-trace__tag sv-trace__tag--plot">Plot</span>
-<div class="sv-trace__cmd"><code>plot_graph(style="wafer", preset="Nature")</code><span>Publié en mémoire dans Graphs MDI</span></div>
-<span class="sv-trace__ms">64 ms</span>
-</div>
-</div>
-<div class="sv-trace__result" markdown>
-<div class="sv-trace__thumb sv-zoomable" data-title="Carte wafer 200 mm &amp; statistiques" data-badge="Résultat MCP" data-desc="Générée directement par le moteur natif SPECTROview via les outils MCP." markdown>
 
-![Résultat carte wafer 200 mm](assets/visualization/map_wafer_200mm_stats.png){ loading=lazy decoding=async }
-
+<div class="sv-inspector">
+<div class="sv-inspector__tabs">
+<button type="button" class="sv-inspector__tab is-active" data-insp="result">Result</button>
+<button type="button" class="sv-inspector__tab" data-insp="timing">Timing</button>
 </div>
-<div class="sv-trace__result-text">
-<strong>✓ ok: true · R² moy. = 0,996</strong>
-<span>Aucun aller-retour CSV. Exécuté nativement dans SPECTROview et transmis directement à Graphs.</span>
+<pre class="sv-inspector__body">{"ok": true, "peaks_found": 2, "modes": ["E1_2g (383.5 cm⁻¹)", "A1g (405.5 cm⁻¹)"]}</pre>
+</div>
+</div>
+
+<div class="sv-trace__panel" role="tabpanel" id="sv-ai-chat-pane" aria-labelledby="sv-tab-ai-chat" hidden markdown>
+<div class="sv-chat-preview" markdown>
+<div class="sv-chat-bubble sv-chat-bubble--user">
+Ajuste la carte de contrainte du wafer Si 200 mm avec notre protocole et mets en évidence le décalage central.
+</div>
+<div class="sv-chat-bubble sv-chat-bubble--assistant">
+<span class="sv-skill-pill">✓ Skill · si-wafer-metrology.md</span>
+<div>Convergence de <strong>49/49</strong> spectres par VBF lorentzienne (<strong>R² moy. = 0,996</strong>). Position Si moyenne : <strong>519,83 ± 0,23 cm⁻¹</strong> ; figure publiée dans Graphs.</div>
+</div>
+<div class="sv-chat-media sv-zoomable" data-title="Résultat wafer Si 200 mm &amp; flocon MoS₂" data-badge="Résultat IA" data-desc="Carte spatiale générée en mémoire directement par le moteur natif de SPECTROview." markdown>
+
+![Résultat carte wafer Si 200 mm et MoS2](assets/home/showcase_maps_wafer_dark.png){ loading=lazy decoding=async }
+
 </div>
 </div>
 </div>
 </div>
 
-<div class="sv-split__copy" data-sv-reveal style="--sv-reveal-delay: 80ms;" markdown>
-<span class="sv-eyebrow">Spectroscopie assistée par IA</span>
+<div class="sv-spotlight__copy" data-sv-reveal style="--sv-reveal-delay: 80ms;" markdown>
+<span class="sv-eyebrow">Fonctionnalités IA</span>
 
 ## Spectroscopie assistée par IA { #ai-assisted-spectroscopy }
 
-<p class="sv-subtitle">Pilotez Spectra, Maps et Graphs en langage naturel grâce au Chat IA intégré (optionnel) ou connectez des harnais IA externes via le serveur local Model Context Protocol (MCP).</p>
+<p class="sv-subtitle">Pilotez Spectra, Maps et Graphs en langage naturel via le Chat IA intégré optionnel, ou connectez des agents externes au moteur local via le serveur MCP.</p>
 
 <ul class="sv-feature-list">
-<li><strong>Chat IA intégré</strong> — modèles locaux privés <strong>Ollama</strong> ou LLM cloud (OpenAI, Anthropic, Gemini, DeepSeek, Mistral, Custom)</li>
-<li><strong>Catalogue MCP unifié</strong> — <strong>74 outils typés</strong>, 11 ressources en lecture seule et 3 invites de workflow en boucle locale HTTP</li>
-<li><strong>Compétences IA personnalisées</strong> — protocoles d’ajustement de laboratoire et interrogation à la demande de bases CSV/JSON locales</li>
-<li><strong>Harnais externes</strong> — connectez Claude Code, Claude Desktop, Cursor, VS Code ou Antigravity en une commande</li>
+<li><strong>Chat IA</strong> — modèles privés locaux <strong>Ollama</strong> ou fournisseurs cloud (OpenAI, Anthropic, Gemini, DeepSeek, Mistral)</li>
+<li><strong>74 outils MCP</strong> — actions typées, 11 ressources en lecture seule et 3 prompts de workflow sur HTTP local</li>
+<li><strong>AI Skills</strong> — injectez vos protocoles de laboratoire et bases de référence CSV/JSON locales à la demande</li>
+<li><strong>Zéro export CSV</strong> — les agents agissent directement en mémoire et publient dans Graphs MDI</li>
 </ul>
 
-<div class="sv-split__actions" markdown>
+<div class="sv-actions-inline" markdown>
 [Chat IA](user_manual/ai_chat.md){ .sv-btn .sv-btn--surface-primary }
 [Outils MCP](user_manual/mcp_tools.md){ .sv-btn .sv-btn--surface-secondary }
 [Compétences IA](user_manual/ai_skills.md){ .sv-btn .sv-btn--surface-secondary }
@@ -315,39 +363,39 @@ hide:
 </div>
 </section>
 
-<section class="sv-section" id="sec-quickstart" markdown>
+<section class="sv-section" id="sec-dev" markdown>
 
 <div class="sv-section-header" data-sv-reveal markdown>
-<span class="sv-eyebrow">Démarrez en quelques secondes</span>
+<span class="sv-eyebrow">Expérience développeur</span>
 
-## Démarrage rapide { #quick-start }
+## Démarrez en quelques secondes { #quick-start }
 
-<p class="sv-subtitle">Exécutez SPECTROview en application de bureau autonome sans installation Python, ou installez la bibliothèque scriptable depuis PyPI.</p>
+<p class="sv-subtitle">Installez l’application de bureau native multiplateforme sans configurer Python, ou automatisez vos pipelines depuis PyPI.</p>
 </div>
 
-<div class="sv-quickstart" markdown>
+<div class="sv-dev-grid" markdown>
 
-<div class="sv-qs-card" data-sv-reveal style="--sv-reveal-delay: 0ms;" markdown>
-<h3 id="desktop-app-recommended" class="sv-qs-card__title">Application de bureau (recommandé)</h3>
-<p class="sv-qs-card__desc">Installateurs natifs précompilés depuis GitHub Releases — aucun environnement Python requis.</p>
+<div class="sv-dev-card" data-sv-reveal style="--sv-reveal-delay: 0ms;" markdown>
+<h3 id="desktop-app-recommended" class="sv-dev-card__title">Application bureau (Recommandé)</h3>
+<p class="sv-dev-card__desc">Installeurs natifs prêts à l’emploi depuis GitHub Releases — aucune installation Python requise.</p>
 
 <ul class="sv-platform-list">
-<li><strong>Windows</strong><span><code>Setup.exe</code> (mises à jour auto.) ou <code>Portable.zip</code></span></li>
+<li><strong>Windows</strong><span><code>Setup.exe</code> (auto-màj) ou <code>Portable.zip</code></span></li>
 <li><strong>macOS</strong><span>Apple Silicon <code>.dmg</code> (M1 ou ultérieur)</span></li>
 <li><strong>Linux</strong><span><code>.deb</code> (Ubuntu / Debian) ou <code>.AppImage</code></span></li>
 </ul>
 
-<div class="sv-qs-card__footer" markdown>
-[Télécharger sur Releases](https://github.com/CEA-MetroCarac/SPECTROview/releases){ .sv-btn .sv-btn--surface-primary }
+<div class="sv-dev-card__footer" markdown>
+[Télécharger](https://github.com/CEA-MetroCarac/SPECTROview/releases){ .sv-btn .sv-btn--surface-primary }
 [Guide d’installation →](user_manual/installation.md)
 </div>
 </div>
 
-<div class="sv-qs-card" data-sv-reveal style="--sv-reveal-delay: 70ms;" markdown>
-<h3 id="python-package-api" class="sv-qs-card__title">Paquet Python &amp; API</h3>
-<p class="sv-qs-card__desc">Nécessite <strong>Python &ge; 3.12</strong>. Installez depuis PyPI pour lancer l’application ou automatiser vos traitements.</p>
+<div class="sv-dev-card" data-sv-reveal style="--sv-reveal-delay: 80ms;" markdown>
+<h3 id="python-package-api" class="sv-dev-card__title">Package Python &amp; API</h3>
+<p class="sv-dev-card__desc">Requiert <strong>Python &ge; 3.12</strong>. Lancez l’application ou automatisez l’ajustement et le tracé spectral en Python.</p>
 
-<div class="sv-cmd-box" markdown>
+<div class="sv-cmd-box sv-cmd-box--prompt" markdown>
 <button type="button" class="sv-copy-btn" data-sv-copy="pip install spectroview&#10;spectroview" data-sv-copied="Copié">Copier</button>
 
 ```bash
@@ -357,7 +405,7 @@ spectroview
 
 </div>
 
-<div class="sv-qs-card__footer" markdown>
+<div class="sv-dev-card__footer" markdown>
 [Référence API →](api/index.md)
 [Guide développeur →](developer/index.md)
 </div>
@@ -366,77 +414,84 @@ spectroview
 </div>
 </section>
 
-<section class="sv-section" id="sec-docs" markdown>
+<section class="sv-section sv-section--tight" id="sec-docs" markdown>
 
 <div class="sv-section-header" data-sv-reveal markdown>
 <span class="sv-eyebrow">Explorer la documentation</span>
 
 ## Documentation { #documentation }
 
-<p class="sv-subtitle">Accédez directement aux guides pas à pas, aux galeries natives, à l’architecture interne et à l’API Python publique.</p>
+<p class="sv-subtitle">Guides pas à pas, 40 figures natives, architecture MVVM et référence complète de l’API Python.</p>
 </div>
 
 <div class="sv-docs-grid" data-sv-reveal markdown>
 
 <a class="sv-doc-card" href="user_manual/installation/">
 <span class="sv-doc-card__title"><span>Installation</span><span class="sv-doc-card__arrow">→</span></span>
-<span class="sv-doc-card__desc">Installateurs de bureau Windows, macOS et Linux, ainsi que PyPI.</span>
+<span class="sv-doc-card__desc">Installeurs Windows, macOS et Linux, ainsi que l’installation PyPI.</span>
 </a>
 
 <a class="sv-doc-card" href="user_manual/">
 <span class="sv-doc-card__title"><span>Manuel utilisateur</span><span class="sv-doc-card__arrow">→</span></span>
-<span class="sv-doc-card__desc">Guides complets, du chargement des données aux graphiques publiables.</span>
+<span class="sv-doc-card__desc">Guides complets du chargement des données aux figures de publication.</span>
 </a>
 
 <a class="sv-doc-card" href="data_visualization/">
 <span class="sv-doc-card__title"><span>Visualisation de données</span><span class="sv-doc-card__arrow">→</span></span>
-<span class="sv-doc-card__desc">40 figures natives couvrant 20 styles, 10 préréglages et 15 jeux de données.</span>
+<span class="sv-doc-card__desc">40 figures natives sur 20 styles, 10 préréglages et 15 jeux de données.</span>
 </a>
 
 <a class="sv-doc-card" href="user_manual/mva/">
 <span class="sv-doc-card__title"><span>Analyse multivariée</span><span class="sv-doc-card__arrow">→</span></span>
-<span class="sv-doc-card__desc">PCA (SVD) et démixage NMF avec cartes spatiales des scores.</span>
+<span class="sv-doc-card__desc">PCA par SVD et démélange NMF avec cartes spatiales de scores.</span>
 </a>
 
 <a class="sv-doc-card" href="user_manual/ai_chat/">
 <span class="sv-doc-card__title"><span>Fonctionnalités IA</span><span class="sv-doc-card__arrow">→</span></span>
-<span class="sv-doc-card__desc">Chat IA, 74 outils MCP locaux et Compétences IA réutilisables.</span>
+<span class="sv-doc-card__desc">Chat IA, 74 outils MCP locaux et compétences scientifiques réutilisables.</span>
 </a>
 
 <a class="sv-doc-card" href="developer/">
 <span class="sv-doc-card__title"><span>Guide développeur</span><span class="sv-doc-card__arrow">→</span></span>
-<span class="sv-doc-card__desc">Architecture MVVM, SpectraStore et moteur d’optimisation VBF.</span>
+<span class="sv-doc-card__desc">Architecture MVVM, SpectraStore et optimiseur vectorisé VBF.</span>
 </a>
 
 <a class="sv-doc-card" href="api/">
 <span class="sv-doc-card__title"><span>Référence API</span><span class="sv-doc-card__arrow">→</span></span>
-<span class="sv-doc-card__desc">Modules pour spectres, cartes 2D, graphiques et calculateurs.</span>
+<span class="sv-doc-card__desc">Modules Python pour spectres, cartes 2D, graphiques et calculateurs.</span>
 </a>
 
 <a class="sv-doc-card" href="changelog/">
-<span class="sv-doc-card__title"><span>Historique des versions</span><span class="sv-doc-card__arrow">→</span></span>
+<span class="sv-doc-card__title"><span>Historique</span><span class="sv-doc-card__arrow">→</span></span>
 <span class="sv-doc-card__desc">Dernières versions, nouveautés, gains de performance et correctifs.</span>
 </a>
 
 </div>
 </section>
 
-<section class="sv-section sv-section--last" id="sec-citation" markdown>
+<section class="sv-eco" id="sec-ecosystem" data-sv-reveal markdown>
+<div class="sv-eco__grid" aria-hidden="true"></div>
+<canvas class="sv-eco__canvas" aria-hidden="true"></canvas>
+<div class="sv-eco__orbs" aria-hidden="true"><span></span><span></span><span></span></div>
 
-<div class="sv-section-header" data-sv-reveal markdown>
-<span class="sv-eyebrow">Science ouverte</span>
+<div class="sv-eco__content" markdown>
+<span class="sv-eyebrow">Science ouverte · GPL-3.0</span>
 
-## Citation &amp; remerciements { #citation }
+## Spectroscopie open source { #citation }
+
+<p class="sv-eco__text">Développé au CEA — Plateforme de Nanocaractérisation (PFNC) et soutenu par le programme « Recherche Technologique de Base » de l’ANR. Publié dans <em>SoftwareX</em> 35 (2026).</p>
+
+<div class="sv-eco__cta-grid" markdown>
+[Voir sur GitHub](https://github.com/CEA-MetroCarac/SPECTROview){ .sv-btn .sv-btn--primary }
+[Manuel utilisateur](user_manual/index.md){ .sv-btn .sv-btn--secondary }
+[40 figures natives](data_visualization.md){ .sv-btn .sv-btn--secondary }
+[DOI SoftwareX 2026](https://doi.org/10.1016/j.softx.2026.102862){ .sv-btn .sv-btn--secondary }
 </div>
 
-<div class="sv-closing" data-sv-reveal markdown>
-<div class="sv-closing__col" markdown>
-<h3 id="cite-spectroview" class="sv-closing__title">Citer SPECTROview</h3>
-<blockquote class="sv-cite-quote">
-Le, Van Hoan. « SPECTROview: An Open-Source Application for Interactive Spectroscopic Data Processing, Fitting, and Visualization. » <em>SoftwareX</em> 35 (September 2026): 102862. <a href="https://doi.org/10.1016/j.softx.2026.102862">doi:10.1016/j.softx.2026.102862</a>
-</blockquote>
 <details class="sv-bibtex" markdown>
-<summary>BibTeX</summary>
+<summary>Citer SPECTROview (BibTeX)</summary>
+<div class="sv-bibtex-wrap" markdown>
+<p class="sv-cite-line">Le, Van Hoan. « SPECTROview: An Open-Source Application for Interactive Spectroscopic Data Processing, Fitting, and Visualization. » <em>SoftwareX</em> 35 (septembre 2026) : 102862. <a href="https://doi.org/10.1016/j.softx.2026.102862">doi:10.1016/j.softx.2026.102862</a></p>
 <div class="sv-cmd-box" markdown>
 <button type="button" class="sv-copy-btn" data-sv-copy="" data-sv-copied="Copié">Copier</button>
 
@@ -456,21 +511,9 @@ Le, Van Hoan. « SPECTROview: An Open-Source Application for Interactive Spectro
 ```
 
 </div>
+</div>
 </details>
 </div>
-
-<div class="sv-closing__col" markdown>
-<h3 id="acknowledgements" class="sv-closing__title">Remerciements</h3>
-<p class="sv-closing__text">Ce travail a été réalisé au CEA — Plateforme de Nanocaractérisation (PFNC) et soutenu par le programme « Recherche Technologique de Base » de l’Agence Nationale de la Recherche (ANR).</p>
-<div class="sv-closing__links" markdown>
-[GitHub](https://github.com/CEA-MetroCarac/SPECTROview){ .sv-pill-link }
-[PyPI](https://pypi.org/project/spectroview/){ .sv-pill-link }
-[Versions](https://github.com/CEA-MetroCarac/SPECTROview/releases){ .sv-pill-link }
-[GPL-3.0](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/LICENSE){ .sv-pill-link }
-</div>
-</div>
-</div>
-
 </section>
 
 </div>

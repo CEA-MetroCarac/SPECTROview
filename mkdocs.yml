@@ -315,11 +315,9 @@ extra:
 extra_css:
   - stylesheets/extra.css
   - stylesheets/home.css
-  - stylesheets/workbench.css
 
 extra_javascript:
   - javascripts/mathjax.js
   - javascripts/lightbox.js
   - javascripts/home.js
-  - javascripts/workbench.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js

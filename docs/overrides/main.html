@@ -8,11 +8,11 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="{{ config.site_name }}" />
     <meta property="og:description" content="{{ config.site_description }}" />
-    <meta property="og:image" content="{{ config.site_url }}assets/home/hero_spectra.png" />
+    <meta property="og:image" content="{{ config.site_url }}assets/home/app_window_maps.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{{ config.site_name }}" />
     <meta name="twitter:description" content="{{ config.site_description }}" />
-    <meta name="twitter:image" content="{{ config.site_url }}assets/home/hero_spectra.png" />
+    <meta name="twitter:image" content="{{ config.site_url }}assets/home/app_window_maps.png" />
   {% endif %}
 {% endblock %}
 
@@ -33,6 +33,5 @@
 
   {% if is_home %}
     {% include "partials/home_hero.html" %}
-    {% include "partials/home_workbench.html" %}
   {% endif %}
 {% endblock %}

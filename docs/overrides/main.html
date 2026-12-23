@@ -19,74 +19,75 @@
     {% set hero_i18n = {
       'en': {
         'banner_alt': 'SPECTROview Banner',
+        'subtitle': 'Open-source desktop app &amp; Python toolkit for interactive spectroscopy, vectorized peak fitting, MVA, and publication-ready visualization.',
+        'install_title': 'Download & Install SPECTROview',
+        'install_label': 'Download / Install',
         'manual_title': 'User Manual',
         'manual_label': 'Get Started',
         'repo_title': 'GitHub Repository',
         'repo_label': 'View on GitHub',
-        'pypi_title': 'PyPI Package',
-        'pypi_label': 'View on PyPI',
       },
       'fr': {
         'banner_alt': 'Bannière SPECTROview',
+        'subtitle': 'Application de bureau open source &amp; bibliothèque Python pour la spectroscopie interactive, l’ajustement vectorisé, la MVA et la visualisation prête pour la publication.',
+        'install_title': 'Télécharger et installer SPECTROview',
+        'install_label': 'Télécharger / Installer',
         'manual_title': 'Manuel utilisateur',
         'manual_label': 'Commencer',
         'repo_title': 'Dépôt GitHub',
         'repo_label': 'Voir sur GitHub',
-        'pypi_title': 'Paquet PyPI',
-        'pypi_label': 'Voir sur PyPI',
       },
       'de': {
         'banner_alt': 'SPECTROview-Banner',
+        'subtitle': 'Open-Source-Desktop-App &amp; Python-Toolkit für interaktive Spektroskopie, vektorisiertes Peak-Fitting, MVA und publikationsreife Visualisierung.',
+        'install_title': 'SPECTROview herunterladen & installieren',
+        'install_label': 'Download / Installation',
         'manual_title': 'Benutzerhandbuch',
         'manual_label': 'Erste Schritte',
         'repo_title': 'GitHub-Repository',
         'repo_label': 'Auf GitHub ansehen',
-        'pypi_title': 'PyPI-Paket',
-        'pypi_label': 'Auf PyPI ansehen',
       },
       'ru': {
         'banner_alt': 'Баннер SPECTROview',
+        'subtitle': 'Настольное приложение с открытым кодом и Python-инструментарий для интерактивной спектроскопии, векторизованной аппроксимации, MVA и визуализации для публикаций.',
+        'install_title': 'Скачать и установить SPECTROview',
+        'install_label': 'Скачать / Установить',
         'manual_title': 'Руководство пользователя',
         'manual_label': 'Начать работу',
         'repo_title': 'Репозиторий GitHub',
         'repo_label': 'Открыть на GitHub',
-        'pypi_title': 'Пакет PyPI',
-        'pypi_label': 'Открыть на PyPI',
       },
       'zh': {
         'banner_alt': 'SPECTROview 横幅',
+        'subtitle': '用于交互式光谱分析、向量化峰拟合、多元分析 (MVA) 与发表级可视化的开源桌面应用与 Python 工具包。',
+        'install_title': '下载与安装 SPECTROview',
+        'install_label': '下载 / 安装',
         'manual_title': '用户手册',
         'manual_label': '快速开始',
         'repo_title': 'GitHub 仓库',
         'repo_label': '在 GitHub 上查看',
-        'pypi_title': 'PyPI 软件包',
-        'pypi_label': '在 PyPI 上查看',
       },
     } %}
     {% set labels = hero_i18n.get(current_locale, hero_i18n['en']) %}
-    {% set banner_alt = labels.banner_alt %}
-    {% set manual_title = labels.manual_title %}
-    {% set manual_label = labels.manual_label %}
-    {% set repo_title = labels.repo_title %}
-    {% set repo_label = labels.repo_label %}
-    {% set pypi_title = labels.pypi_title %}
-    {% set pypi_label = labels.pypi_label %}
     <section class="tx-hero">
       <div class="tx-hero__image">
-        <img src="{{ 'assets/top_banner.png' | url }}" alt="{{ banner_alt }}" style="width: 100%; display: block; max-width: 1200px; margin: 0 auto; padding-top: 2rem;" />
+        <img src="{{ 'assets/top_banner.png' | url }}" alt="{{ labels.banner_alt }}" style="width: 100%; display: block; max-width: 1200px; margin: 0 auto; padding-top: 2rem;" />
       </div>
       <div class="md-grid md-typeset">
         <div class="tx-hero__content">
           <h1 style="display: none;">SPECTROview</h1>
-          <a href="user_manual/" title="{{ manual_title }}" class="md-button md-button--primary">
-            {{ manual_label }}
-          </a>
-          <a href="{{ config.repo_url }}" title="{{ repo_title }}" class="md-button">
-            {{ repo_label }}
-          </a>
-          <a href="https://pypi.org/project/spectroview/" title="{{ pypi_title }}" class="md-button">
-            {{ pypi_label }}
-          </a>
+          <p class="tx-hero__subtitle">{{ labels.subtitle }}</p>
+          <div class="tx-hero__actions">
+            <a href="user_manual/installation/" title="{{ labels.install_title }}" class="md-button md-button--primary">
+              {{ labels.install_label }}
+            </a>
+            <a href="user_manual/" title="{{ labels.manual_title }}" class="md-button">
+              {{ labels.manual_label }}
+            </a>
+            <a href="{{ config.repo_url }}" title="{{ labels.repo_title }}" class="md-button">
+              {{ labels.repo_label }}
+            </a>
+          </div>
         </div>
       </div>
     </section>

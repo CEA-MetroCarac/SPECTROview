@@ -95,25 +95,44 @@
 }
 
 .tx-hero__content {
-  padding-bottom: 3rem;
-  padding-top: 0.5rem;
+  padding-bottom: 2.8rem;
+  padding-top: 0.75rem;
   text-align: center;
 }
 
+.tx-hero__subtitle {
+  max-width: 44rem;
+  margin: 0.35rem auto 1.35rem !important;
+  font-size: 0.98rem !important;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.tx-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .tx-hero .md-button {
-  margin-top: 1.5rem;
-  margin-right: 0.5rem;
-  margin-left: 0.5rem;
+  margin: 0;
+  padding: 0.625em 1.65em;
+  border-radius: 8px;
+  font-weight: 600;
   color: #ffffff;
   background-color: transparent;
-  border: 2px solid #ffffff;
-  transition: background-color 0.2s, color 0.2s;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .tx-hero .md-button:hover,
 .tx-hero .md-button:focus {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
   color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .tx-hero .md-button--primary {
@@ -124,9 +143,21 @@
 
 .tx-hero .md-button--primary:hover,
 .tx-hero .md-button--primary:focus {
-  background-color: transparent;
-  color: #ffffff;
-  border-color: #ffffff;
+  background-color: #e8f1ff;
+  color: #021f64;
+  border-color: #e8f1ff;
+}
+
+@media screen and (max-width: 44.9375em) {
+  .tx-hero__subtitle {
+    font-size: 0.9rem !important;
+    padding: 0 0.5rem;
+  }
+
+  .tx-hero .md-button {
+    width: 100%;
+    max-width: 17rem;
+  }
 }
 
 /* Force exactly 2 columns for specific card grids */
@@ -311,7 +342,66 @@ html {
 
 .hero-badges a:hover {
   transform: translateY(-2px);
-  filter: brightness(1.15);
+  filter: brightness(1.12);
+}
+
+.md-typeset .hero-badges img {
+  border-radius: 4px;
+  box-shadow: none;
+  vertical-align: middle;
+  transition: none;
+}
+
+.md-typeset .hero-badges img:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* ============================================================
+   LANDING PAGE LEAD, STATS STRIP & GALLERY CTA
+   ============================================================ */
+.home-lead {
+  max-width: 76ch;
+  margin: 1rem auto 1.25rem !important;
+  text-align: center;
+  font-size: 0.96rem;
+  line-height: 1.65;
+}
+
+.home-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: 0.5rem auto 1.5rem;
+}
+
+.home-stat {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.82rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--md-primary-fg-color);
+  background: rgba(0, 86, 179, 0.08);
+  border: 1px solid rgba(0, 86, 179, 0.18);
+}
+
+[data-md-color-scheme="slate"] .home-stat {
+  color: #8abaff;
+  background: rgba(51, 133, 255, 0.14);
+  border-color: rgba(51, 133, 255, 0.30);
+}
+
+.home-gallery-cta {
+  text-align: center;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.home-gallery-cta .md-button {
+  border-radius: 8px;
+  font-weight: 600;
 }
 
 /* ============================================================
@@ -319,16 +409,26 @@ html {
    ============================================================ */
 .quick-start-block {
   background: linear-gradient(135deg, rgba(0, 86, 179, 0.04) 0%, rgba(51, 133, 255, 0.06) 100%);
-  border: 1px solid rgba(0, 86, 179, 0.12);
+  border: 1px solid rgba(0, 86, 179, 0.14);
   border-radius: 12px;
-  padding: 1.5rem 2rem;
-  margin: 0 auto;
-  max-width: 720px;
+  padding: 1.25rem 1.75rem;
+  margin: 0.75rem auto 0;
+  max-width: 840px;
+  box-shadow: 0 4px 14px rgba(0, 8, 25, 0.05);
+}
+
+.quick-start-block .tabbed-labels {
+  justify-content: flex-start;
+}
+
+.quick-start-block .highlight pre {
+  margin: 0.75rem 0;
 }
 
 [data-md-color-scheme="slate"] .quick-start-block {
   background: linear-gradient(135deg, rgba(51, 133, 255, 0.06) 0%, rgba(0, 86, 179, 0.08) 100%);
-  border-color: rgba(51, 133, 255, 0.18);
+  border-color: rgba(51, 133, 255, 0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
 }
 
 /* ============================================================

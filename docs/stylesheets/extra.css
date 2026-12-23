@@ -979,11 +979,11 @@ html {
   justify-content: center;
   gap: 0.9rem;
   padding: 1.5rem 3.5rem;
-  background: rgba(4, 10, 24, 0.88);
+  background: rgba(2, 6, 15, 0.94);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.16s ease;
 }
 
 .viz-lightbox[hidden] {
@@ -1010,8 +1010,13 @@ html {
   height: auto;
   object-fit: contain;
   border-radius: 10px;
-  background: #141820;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  background: #ffffff;
+  opacity: 1;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.viz-lightbox__img.is-dark-plot {
+  background: #0b111e;
 }
 
 .viz-lightbox__caption {

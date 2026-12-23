@@ -13,21 +13,21 @@ theme:
   language: en
   custom_dir: docs/overrides
   font:
-    text: Roboto
+    text: Inter
     code: Fira Code
   palette:
-    - scheme: default
-      primary: custom
-      accent: custom
-      toggle:
-        icon: material/brightness-7
-        name: Switch to dark mode
     - scheme: slate
       primary: custom
       accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
   features:
     - navigation.tabs
     - navigation.tabs.sticky
@@ -49,8 +49,8 @@ theme:
   icon:
     repo: fontawesome/brands/github
     alternate: material/web
-  logo: assets/icon.png
-  favicon: assets/icon.png
+  logo: assets/home/icon_sm.png
+  favicon: assets/home/icon_sm.png
 
 nav:
   - Home: index.md
@@ -314,8 +314,10 @@ extra:
 
 extra_css:
   - stylesheets/extra.css
+  - stylesheets/home.css
 
 extra_javascript:
   - javascripts/mathjax.js
   - javascripts/lightbox.js
+  - javascripts/home.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js

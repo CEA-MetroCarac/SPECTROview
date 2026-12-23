@@ -96,6 +96,7 @@
     var item = galleryItems[currentIndex];
     imgEl.src = item.src;
     imgEl.alt = item.alt;
+    imgEl.classList.toggle("is-dark-plot", Boolean(item.isDark));
     titleEl.textContent = item.title || item.alt || "";
 
     if (item.badge) {
@@ -157,6 +158,7 @@
 
   function collectMetadata(img) {
     var card = img.closest(".viz-card");
+    var zoomWrap = img.closest(".sv-zoomable");
     var titleNode = card ? card.querySelector(".viz-card__title") : null;
     var badgeNode = card ? card.querySelector(".viz-badge") : null;
     var descNode = card ? card.querySelector(".viz-card__desc") : null;
@@ -164,18 +166,25 @@
     return {
       src: img.currentSrc || img.src,
       alt: img.getAttribute("alt") || "",
-      title: titleNode ? titleNode.textContent.trim() : "",
-      badge: badgeNode ? badgeNode.textContent.trim() : "",
-      desc: descNode ? descNode.textContent.trim() : "",
+      title: titleNode
+        ? titleNode.textContent.trim()
+        : (zoomWrap && zoomWrap.getAttribute("data-title")) || "",
+      badge: badgeNode
+        ? badgeNode.textContent.trim()
+        : (zoomWrap && zoomWrap.getAttribute("data-badge")) || "",
+      desc: descNode
+        ? descNode.textContent.trim()
+        : (zoomWrap && zoomWrap.getAttribute("data-desc")) || "",
+      isDark: Boolean(img.closest(".sv-card__stage--dark")),
     };
   }
 
   function bindGallery() {
-    var images = document.querySelectorAll(".viz-card__media img");
+    var images = document.querySelectorAll(".viz-card__media img, .sv-zoomable img");
     galleryItems = [];
 
     images.forEach(function (img, idx) {
-      var media = img.closest(".viz-card__media");
+      var media = img.closest(".viz-card__media") || img.closest(".sv-zoomable");
       var meta = collectMetadata(img);
       galleryItems.push(meta);
 

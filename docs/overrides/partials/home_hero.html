@@ -1,0 +1,322 @@
+{#- Compact panoramic SPECTROview homepage hero inspired by Image 1 proportions -#}
+{% set hero_i18n = {
+  'en': {
+    'tagline': 'Advanced Spectroscopy Data Analysis &amp; Visualization Tool',
+    'pillars': ['Analyze.', 'Visualize.', 'Discover.'],
+    'install_title': 'Download & Install SPECTROview',
+    'install_label': 'Download / Install',
+    'manual_title': 'User Manual',
+    'manual_label': 'Get Started',
+    'repo_title': 'GitHub Repository',
+    'repo_label': 'GitHub',
+    'tabs_label': 'Workspace preview',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'alt_spectra': 'Stacked multi-peak VBF Raman deconvolution of MoS2 on Si in Modern Dark mode',
+    'alt_maps': 'Multi-channel RGB Live Maps of a MoS2 flake computed from interactive spectral windows',
+    'alt_graphs': 'Publication-ready multi-panel composer comparing journal style presets',
+    'status_spectra': 'VBF Engine · Mean R² = 0.999 · 3 fitted spectra',
+    'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · Real-time',
+    'status_graphs': 'Graphs MDI · 20 Plot Styles · 10 Style Presets',
+    'meta_right': '532 nm · cm⁻¹',
+  },
+  'fr': {
+    'tagline': 'Outil avancé d’analyse et de visualisation de données spectroscopiques',
+    'pillars': ['Analyser.', 'Visualiser.', 'Découvrir.'],
+    'install_title': 'Télécharger et installer SPECTROview',
+    'install_label': 'Télécharger / Installer',
+    'manual_title': 'Manuel utilisateur',
+    'manual_label': 'Commencer',
+    'repo_title': 'Dépôt GitHub',
+    'repo_label': 'GitHub',
+    'tabs_label': 'Aperçu des espaces de travail',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'alt_spectra': 'Déconvolution Raman VBF multi-pics empilés de MoS2 sur Si en mode sombre',
+    'alt_maps': 'RGB Live Maps multicanaux d’un flocon MoS2 calculées en temps réel',
+    'alt_graphs': 'Compositeur multi-panneaux prêt pour la publication avec préréglages éditoriaux',
+    'status_spectra': 'VBF Engine · R² moy. = 0,999 · 3 spectres ajustés',
+    'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · Temps réel',
+    'status_graphs': 'Graphs MDI · 20 styles · 10 préréglages',
+    'meta_right': '532 nm · cm⁻¹',
+  },
+  'de': {
+    'tagline': 'Fortschrittliches Werkzeug für spektroskopische Datenanalyse &amp; Visualisierung',
+    'pillars': ['Analysieren.', 'Visualisieren.', 'Entdecken.'],
+    'install_title': 'SPECTROview herunterladen & installieren',
+    'install_label': 'Download / Installation',
+    'manual_title': 'Benutzerhandbuch',
+    'manual_label': 'Erste Schritte',
+    'repo_title': 'GitHub-Repository',
+    'repo_label': 'GitHub',
+    'tabs_label': 'Arbeitsbereich-Vorschau',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'alt_spectra': 'Gestapelte Multi-Peak-VBF-Raman-Entfaltung von MoS2 auf Si im dunklen Modus',
+    'alt_maps': 'Mehrkanalige RGB Live Maps einer MoS2-Flocke in Echtzeit',
+    'alt_graphs': 'Publikationsreifer Multi-Panel-Composer mit Journal-Stilvorlagen',
+    'status_spectra': 'VBF Engine · Mittl. R² = 0,999 · 3 gefittete Spektren',
+    'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · Echtzeit',
+    'status_graphs': 'Graphs MDI · 20 Plot-Stile · 10 Presets',
+    'meta_right': '532 nm · cm⁻¹',
+  },
+  'ru': {
+    'tagline': 'Продвинутый инструмент анализа и визуализации спектроскопических данных',
+    'pillars': ['Анализ.', 'Визуализация.', 'Открытия.'],
+    'install_title': 'Скачать и установить SPECTROview',
+    'install_label': 'Скачать / Установить',
+    'manual_title': 'Руководство пользователя',
+    'manual_label': 'Начать работу',
+    'repo_title': 'Репозиторий GitHub',
+    'repo_label': 'GitHub',
+    'tabs_label': 'Предпросмотр рабочих областей',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'alt_spectra': 'Многопиковая деконволюция комбинационного рассеяния MoS2 на Si в тёмной теме',
+    'alt_maps': 'Многоканальные RGB Live Maps чешуйки MoS2 в реальном времени',
+    'alt_graphs': 'Многопанельный компоновщик рисунков для публикаций с журнальными пресетами',
+    'status_spectra': 'VBF Engine · Средний R² = 0,999 · 3 спектра',
+    'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · Онлайн',
+    'status_graphs': 'Graphs MDI · 20 стилей · 10 пресетов',
+    'meta_right': '532 nm · cm⁻¹',
+  },
+  'zh': {
+    'tagline': '先进的光谱数据分析与可视化工具',
+    'pillars': ['分析。', '可视化。', '探索。'],
+    'install_title': '下载与安装 SPECTROview',
+    'install_label': '下载 / 安装',
+    'manual_title': '用户手册',
+    'manual_label': '快速开始',
+    'repo_title': 'GitHub 仓库',
+    'repo_label': 'GitHub',
+    'tabs_label': '工作区预览',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'alt_spectra': '深色模式下硅衬底 MoS2 堆叠多峰 VBF 拉曼分峰拟合',
+    'alt_maps': '基于交互式积分窗口实时计算的 MoS2 多通道 RGB Live Maps',
+    'alt_graphs': '对比期刊风格预设的发表级多面板排版图',
+    'status_spectra': 'VBF Engine · 平均 R² = 0.999 · 3 条拟合光谱',
+    'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · 实时更新',
+    'status_graphs': 'Graphs MDI · 20 种样式 · 10 套预设',
+    'meta_right': '532 nm · cm⁻¹',
+  },
+} %}
+{% set labels = hero_i18n.get(current_locale, hero_i18n['en']) %}
+
+<section class="tx-hero sv-hero" aria-label="SPECTROview">
+  {#- Lightweight decorative scientific backdrop echoing Image 1 -#}
+  <div class="sv-hero__backdrop" aria-hidden="true">
+    <div class="sv-hero__heatglow"></div>
+    <svg class="sv-hero__lattice" viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="svNodeGlow" cx="35%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#bae6fd" />
+          <stop offset="45%" stop-color="#0ea5e9" />
+          <stop offset="100%" stop-color="#082f49" />
+        </radialGradient>
+      </defs>
+      <g stroke="rgba(56,189,248,0.34)" stroke-width="2.2">
+        <line x1="20" y1="30" x2="96" y2="82" />
+        <line x1="96" y1="82" x2="178" y2="44" />
+        <line x1="96" y1="82" x2="118" y2="168" />
+        <line x1="96" y1="82" x2="18" y2="138" />
+        <line x1="178" y1="44" x2="246" y2="96" />
+        <line x1="118" y1="168" x2="206" y2="196" />
+        <line x1="118" y1="168" x2="48" y2="232" />
+        <line x1="178" y1="44" x2="162" y2="-10" />
+      </g>
+      <circle cx="96" cy="82" r="21" fill="url(#svNodeGlow)" opacity="0.72" />
+      <circle cx="20" cy="30" r="10" fill="url(#svNodeGlow)" opacity="0.52" />
+      <circle cx="178" cy="44" r="13" fill="url(#svNodeGlow)" opacity="0.58" />
+      <circle cx="118" cy="168" r="11" fill="url(#svNodeGlow)" opacity="0.50" />
+      <circle cx="18" cy="138" r="8" fill="url(#svNodeGlow)" opacity="0.42" />
+      <circle cx="246" cy="96" r="7" fill="#38bdf8" opacity="0.32" />
+      <circle cx="206" cy="196" r="6" fill="#38bdf8" opacity="0.28" />
+      <circle cx="48" cy="232" r="8" fill="url(#svNodeGlow)" opacity="0.38" />
+    </svg>
+    <svg class="sv-hero__wave" viewBox="0 0 760 110" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="svWaveStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgba(56,189,248,0)" />
+          <stop offset="28%" stop-color="rgba(56,189,248,0.52)" />
+          <stop offset="68%" stop-color="rgba(125,211,252,0.72)" />
+          <stop offset="100%" stop-color="rgba(56,189,248,0.08)" />
+        </linearGradient>
+      </defs>
+      <path
+        class="sv-hero__wave-path"
+        d="M0 98 L88 96 L112 90 L128 96 L156 94 L178 74 L194 94 L218 92 L238 64 L254 90 L278 46 L296 86 L316 14 L334 86 L354 68 L372 90 L402 58 L418 90 L446 76 L468 92 L500 84 L526 94 L558 88 L592 94 L640 92 L700 97 L760 98"
+        stroke="url(#svWaveStroke)"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </div>
+
+  <div class="sv-hero__inner">
+    {#- Left Column: Brand identity, tagline, pillars, primary CTAs -#}
+    <div class="sv-hero__left">
+      <div class="sv-hero__brand-row sv-hero-enter" style="--sv-delay: 0ms;">
+        <img
+          src="{{ 'assets/home/icon_sm.png' | url }}"
+          alt="SPECTROview"
+          class="sv-hero__logo"
+          width="68"
+          height="68"
+          decoding="async"
+        />
+        <div class="sv-hero__titles">
+          <h1 class="sv-hero__brand">SPECTRO<span>view</span></h1>
+          <p class="sv-hero__tagline">{{ labels.tagline }}</p>
+        </div>
+      </div>
+
+      <div class="sv-hero__rule sv-hero-enter" style="--sv-delay: 60ms;" aria-hidden="true"></div>
+
+      <div class="sv-hero__pillars sv-hero-enter" style="--sv-delay: 100ms;">
+        <span class="sv-hero__pillar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="2 13 6 13 9 5 12 19 15 9 18 13 22 13" />
+          </svg>
+          <span>{{ labels.pillars[0] }}</span>
+        </span>
+        <span class="sv-hero__pillar-sep" aria-hidden="true"></span>
+        <span class="sv-hero__pillar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" />
+            <circle cx="12" cy="12" r="2.8" />
+          </svg>
+          <span>{{ labels.pillars[1] }}</span>
+        </span>
+        <span class="sv-hero__pillar-sep" aria-hidden="true"></span>
+        <span class="sv-hero__pillar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.3 1.4 1.5 2.4h4.6c.2-1 .8-1.8 1.5-2.4A6 6 0 0 0 12 3Z" />
+          </svg>
+          <span>{{ labels.pillars[2] }}</span>
+        </span>
+      </div>
+
+      <div class="sv-hero__actions sv-hero-enter" style="--sv-delay: 150ms;">
+        <a href="user_manual/installation/" title="{{ labels.install_title }}" class="sv-btn sv-btn--primary">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+          </svg>
+          <span>{{ labels.install_label }}</span>
+        </a>
+        <a href="user_manual/" title="{{ labels.manual_title }}" class="sv-btn sv-btn--secondary">
+          <span>{{ labels.manual_label }}</span>
+        </a>
+        <a href="{{ config.repo_url }}" title="{{ labels.repo_title }}" class="sv-btn sv-btn--ghost" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
+          </svg>
+          <span>{{ labels.repo_label }}</span>
+        </a>
+      </div>
+    </div>
+
+    {#- Right Column: Interactive Dark-Mode SPECTROview Workspace Window -#}
+    <div class="sv-hero__right sv-hero-enter" style="--sv-delay: 180ms;">
+      <div class="sv-app-frame" data-sv-tabs>
+        <div class="sv-app-frame__chrome">
+          <div class="sv-app-frame__tabs" role="tablist" aria-label="{{ labels.tabs_label }}">
+            <button
+              type="button"
+              role="tab"
+              class="sv-app-frame__tab is-active"
+              aria-selected="true"
+              aria-controls="sv-hero-panel-spectra"
+              id="sv-hero-tab-spectra"
+              data-sv-tab-target="sv-hero-panel-spectra"
+              data-sv-status-text="{{ labels.status_spectra }}"
+            >{{ labels.tab_spectra }}</button>
+            <button
+              type="button"
+              role="tab"
+              class="sv-app-frame__tab"
+              aria-selected="false"
+              aria-controls="sv-hero-panel-maps"
+              id="sv-hero-tab-maps"
+              tabindex="-1"
+              data-sv-tab-target="sv-hero-panel-maps"
+              data-sv-status-text="{{ labels.status_maps }}"
+            >{{ labels.tab_maps }}</button>
+            <button
+              type="button"
+              role="tab"
+              class="sv-app-frame__tab"
+              aria-selected="false"
+              aria-controls="sv-hero-panel-graphs"
+              id="sv-hero-tab-graphs"
+              tabindex="-1"
+              data-sv-tab-target="sv-hero-panel-graphs"
+              data-sv-status-text="{{ labels.status_graphs }}"
+            >{{ labels.tab_graphs }}</button>
+          </div>
+          <div class="sv-app-frame__dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div class="sv-app-frame__stage">
+          <div
+            class="sv-app-frame__panel is-active"
+            role="tabpanel"
+            id="sv-hero-panel-spectra"
+            aria-labelledby="sv-hero-tab-spectra"
+          >
+            <img
+              src="{{ 'assets/home/hero_spectra.png' | url }}"
+              alt="{{ labels.alt_spectra }}"
+              width="960"
+              height="540"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
+          <div
+            class="sv-app-frame__panel sv-app-frame__panel--padded"
+            role="tabpanel"
+            id="sv-hero-panel-maps"
+            aria-labelledby="sv-hero-tab-maps"
+            hidden
+          >
+            <img
+              src="{{ 'assets/visualization/map_live_rgb_2d.png' | url }}"
+              alt="{{ labels.alt_maps }}"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div
+            class="sv-app-frame__panel sv-app-frame__panel--padded"
+            role="tabpanel"
+            id="sv-hero-panel-graphs"
+            aria-labelledby="sv-hero-tab-graphs"
+            hidden
+          >
+            <img
+              src="{{ 'assets/visualization/graph_style_presets_multipanel.png' | url }}"
+              alt="{{ labels.alt_graphs }}"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        </div>
+
+        <div class="sv-app-frame__status">
+          <span class="sv-app-frame__status-dot" aria-hidden="true"></span>
+          <span class="sv-app-frame__status-text" data-sv-status>{{ labels.status_spectra }}</span>
+          <span class="sv-app-frame__status-meta">{{ labels.meta_right }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

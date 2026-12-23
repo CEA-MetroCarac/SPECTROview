@@ -1,5 +1,21 @@
 {% extends "base.html" %}
 
+{% block extrahead %}
+  {{ super() }}
+  {% set src_norm = page.file.src_path.replace('\\', '/') if page and page.file else '' %}
+  {% set is_home_meta = page and (page.is_homepage or page.url in ('', 'fr/', 'de/', 'ru/', 'zh/') or src_norm in ('index.md', 'index.fr.md', 'index.de.md', 'index.ru.md', 'index.zh.md')) %}
+  {% if is_home_meta %}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="{{ config.site_name }}" />
+    <meta property="og:description" content="{{ config.site_description }}" />
+    <meta property="og:image" content="{{ config.site_url }}assets/home/hero_spectra.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{ config.site_name }}" />
+    <meta name="twitter:description" content="{{ config.site_description }}" />
+    <meta name="twitter:image" content="{{ config.site_url }}assets/home/hero_spectra.png" />
+  {% endif %}
+{% endblock %}
+
 {% block tabs %}
   {{ super() }}
 
@@ -16,80 +32,6 @@
   {% endif %}
 
   {% if is_home %}
-    {% set hero_i18n = {
-      'en': {
-        'banner_alt': 'SPECTROview Banner',
-        'subtitle': 'Open-source desktop app &amp; Python toolkit for interactive spectroscopy, vectorized peak fitting, MVA, and publication-ready visualization.',
-        'install_title': 'Download & Install SPECTROview',
-        'install_label': 'Download / Install',
-        'manual_title': 'User Manual',
-        'manual_label': 'Get Started',
-        'repo_title': 'GitHub Repository',
-        'repo_label': 'View on GitHub',
-      },
-      'fr': {
-        'banner_alt': 'Bannière SPECTROview',
-        'subtitle': 'Application de bureau open source &amp; bibliothèque Python pour la spectroscopie interactive, l’ajustement vectorisé, la MVA et la visualisation prête pour la publication.',
-        'install_title': 'Télécharger et installer SPECTROview',
-        'install_label': 'Télécharger / Installer',
-        'manual_title': 'Manuel utilisateur',
-        'manual_label': 'Commencer',
-        'repo_title': 'Dépôt GitHub',
-        'repo_label': 'Voir sur GitHub',
-      },
-      'de': {
-        'banner_alt': 'SPECTROview-Banner',
-        'subtitle': 'Open-Source-Desktop-App &amp; Python-Toolkit für interaktive Spektroskopie, vektorisiertes Peak-Fitting, MVA und publikationsreife Visualisierung.',
-        'install_title': 'SPECTROview herunterladen & installieren',
-        'install_label': 'Download / Installation',
-        'manual_title': 'Benutzerhandbuch',
-        'manual_label': 'Erste Schritte',
-        'repo_title': 'GitHub-Repository',
-        'repo_label': 'Auf GitHub ansehen',
-      },
-      'ru': {
-        'banner_alt': 'Баннер SPECTROview',
-        'subtitle': 'Настольное приложение с открытым кодом и Python-инструментарий для интерактивной спектроскопии, векторизованной аппроксимации, MVA и визуализации для публикаций.',
-        'install_title': 'Скачать и установить SPECTROview',
-        'install_label': 'Скачать / Установить',
-        'manual_title': 'Руководство пользователя',
-        'manual_label': 'Начать работу',
-        'repo_title': 'Репозиторий GitHub',
-        'repo_label': 'Открыть на GitHub',
-      },
-      'zh': {
-        'banner_alt': 'SPECTROview 横幅',
-        'subtitle': '用于交互式光谱分析、向量化峰拟合、多元分析 (MVA) 与发表级可视化的开源桌面应用与 Python 工具包。',
-        'install_title': '下载与安装 SPECTROview',
-        'install_label': '下载 / 安装',
-        'manual_title': '用户手册',
-        'manual_label': '快速开始',
-        'repo_title': 'GitHub 仓库',
-        'repo_label': '在 GitHub 上查看',
-      },
-    } %}
-    {% set labels = hero_i18n.get(current_locale, hero_i18n['en']) %}
-    <section class="tx-hero">
-      <div class="tx-hero__image">
-        <img src="{{ 'assets/top_banner.png' | url }}" alt="{{ labels.banner_alt }}" style="width: 100%; display: block; max-width: 1200px; margin: 0 auto; padding-top: 2rem;" />
-      </div>
-      <div class="md-grid md-typeset">
-        <div class="tx-hero__content">
-          <h1 style="display: none;">SPECTROview</h1>
-          <p class="tx-hero__subtitle">{{ labels.subtitle }}</p>
-          <div class="tx-hero__actions">
-            <a href="user_manual/installation/" title="{{ labels.install_title }}" class="md-button md-button--primary">
-              {{ labels.install_label }}
-            </a>
-            <a href="user_manual/" title="{{ labels.manual_title }}" class="md-button">
-              {{ labels.manual_label }}
-            </a>
-            <a href="{{ config.repo_url }}" title="{{ labels.repo_title }}" class="md-button">
-              {{ labels.repo_label }}
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
+    {% include "partials/home_hero.html" %}
   {% endif %}
 {% endblock %}

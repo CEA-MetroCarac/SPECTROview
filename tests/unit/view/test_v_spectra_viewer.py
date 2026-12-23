@@ -1750,10 +1750,14 @@ def _two_peak_fit_data(with_fit_models: bool = True):
 
 
 def test_fill_peak_area_default_and_menu_height(viewer):
-    """Verify Fill peak area defaults to unchecked and keeps the 2-column menu compact."""
-    assert viewer.act_fill_peak_area.isChecked() is False
-    assert viewer.chk_fill_peak_area.isChecked() is False
-    assert viewer.get_options_state()["fill_peak_area"] is False
+    """Verify Bestfit curve colorful and Fill peak area default to checked and keep the menu compact."""
+    assert viewer.act_bestfit_colorful.isChecked() is True
+    assert viewer.chk_bestfit_colorful.isChecked() is True
+    assert viewer.act_fill_peak_area.isChecked() is True
+    assert viewer.chk_fill_peak_area.isChecked() is True
+    state = viewer.get_options_state()
+    assert state["bestfit_colorful"] is True
+    assert state["fill_peak_area"] is True
     container = viewer.options_menu.actions()[0].defaultWidget()
     assert container.sizeHint().height() < 360
 
@@ -1769,7 +1773,13 @@ def test_fill_peak_area_1d_rendering_colors_shift_and_log(viewer, with_fit_model
     data = _two_peak_fit_data(with_fit_models=with_fit_models)
     viewer.set_plot_data(data)
 
-    # Off by default: no PolyCollection drawn
+    # On by default: draws 2 matching PolyCollections immediately
+    polys = [c for c in viewer.ax.collections if isinstance(c, mcoll.PolyCollection)]
+    assert len(polys) == 2
+
+    # Toggle checkbox OFF -> syncs action and clears PolyCollections
+    viewer.chk_fill_peak_area.setChecked(False)
+    assert viewer.act_fill_peak_area.isChecked() is False
     polys = [c for c in viewer.ax.collections if isinstance(c, mcoll.PolyCollection)]
     assert polys == []
 
@@ -1840,6 +1850,13 @@ def test_fill_peak_area_3d_rendering_and_log_scale(viewer, recwarn):
     viewer.btn_3d.setChecked(True)
     viewer.canvas.draw()
 
+    # On by default: Poly3DCollection drawn immediately
+    polys_default = [c for c in viewer.ax.collections if isinstance(c, Poly3DCollection)]
+    assert len(polys_default) == 1
+    assert polys_default[0].get_alpha() == pytest.approx(0.25)
+
+    viewer.act_fill_peak_area.setChecked(False)
+    viewer.canvas.draw()
     polys_off = [c for c in viewer.ax.collections if isinstance(c, Poly3DCollection)]
     assert polys_off == []
 
@@ -1872,23 +1889,23 @@ def test_fill_peak_area_persistence_and_cross_viewer_sync(qapp, settings):
         v1.allOptionsSyncChanged.connect(v2.set_options_state)
         v2.allOptionsSyncChanged.connect(v1.set_options_state)
 
-        v1.chk_fill_peak_area.setChecked(True)
-        assert v2.act_fill_peak_area.isChecked() is True
-        assert v2.chk_fill_peak_area.isChecked() is True
+        v1.chk_fill_peak_area.setChecked(False)
+        assert v2.act_fill_peak_area.isChecked() is False
+        assert v2.chk_fill_peak_area.isChecked() is False
 
         state = v1.get_options_state()
-        assert state["fill_peak_area"] is True
+        assert state["fill_peak_area"] is False
         settings.save_view_options(state)
         reloaded = MSettings().load_view_options()
-        assert reloaded["fill_peak_area"] is True
+        assert reloaded["fill_peak_area"] is False
 
-        v2.act_fill_peak_area.setChecked(False)
-        assert v1.act_fill_peak_area.isChecked() is False
-        assert v1.chk_fill_peak_area.isChecked() is False
-
-        v1.set_options_state(reloaded)
+        v2.act_fill_peak_area.setChecked(True)
         assert v1.act_fill_peak_area.isChecked() is True
         assert v1.chk_fill_peak_area.isChecked() is True
+
+        v1.set_options_state(reloaded)
+        assert v1.act_fill_peak_area.isChecked() is False
+        assert v1.chk_fill_peak_area.isChecked() is False
     finally:
         v1.close()
         v2.close()

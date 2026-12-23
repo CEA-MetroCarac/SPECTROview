@@ -278,7 +278,7 @@ class SpectraOptionsMenuMixin:
             right_col,
             menu,
             "Fill peak area",
-            False,
+            True,
             lambda _v: self._emit_view_options(),
         )
         bind_tooltip(
@@ -427,7 +427,7 @@ class SpectraOptionsMenuMixin:
             "dotsize": self.spin_dotsize.value() if hasattr(self, "spin_dotsize") else 3.0,
             "raw": self.act_raw.isChecked() if hasattr(self, "act_raw") else False,
             "bestfit_colorful": self.act_bestfit_colorful.isChecked() if hasattr(self, "act_bestfit_colorful") else True,
-            "fill_peak_area": self.act_fill_peak_area.isChecked() if hasattr(self, "act_fill_peak_area") else False,
+            "fill_peak_area": self.act_fill_peak_area.isChecked() if hasattr(self, "act_fill_peak_area") else True,
             "show_peak_label": self.act_show_peak_label.isChecked() if hasattr(self, "act_show_peak_label") else False,
             "residual": self.act_residual.isChecked() if hasattr(self, "act_residual") else False,
             "grid": self.act_grid.isChecked() if hasattr(self, "act_grid") else False,

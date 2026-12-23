@@ -1704,5 +1704,196 @@ def test_shift_panel_elements_fit_without_clipping_or_overlap(qapp):
         splitter.close()
 
 
+def _two_peak_fit_data(with_fit_models: bool = True):
+    """Build single-spectrum payload with two Gaussian peaks for fill_peak_area tests."""
+    x = np.linspace(400.0, 600.0, 51)
+    p1 = 80.0 * np.exp(-((x - 470.0) ** 2) / (2.0 * 10.0 ** 2))
+    p2 = 50.0 * np.exp(-((x - 530.0) ** 2) / (2.0 * 12.0 ** 2))
+    y = p1 + p2 + 5.0
+    data = {
+        "type": "tensor",
+        "x": x,
+        "y": y[None, :].copy(),
+        "x0": x,
+        "y0": y[None, :].copy(),
+        "colors": [None],
+        "labels": ["spec_0"],
+        "fnames": ["spec_0.txt"],
+        "proxies": [],
+        "y_bestfit": (p1 + p2)[None, :],
+    }
+    if with_fit_models:
+        data["fit_models"] = [
+            {
+                "peak_models": {
+                    "0": {
+                        "Gaussian": {
+                            "x0": {"value": 470.0, "vary": True},
+                            "ampli": {"value": 80.0, "vary": True},
+                            "fwhm": {"value": 23.548, "vary": True},
+                        }
+                    },
+                    "1": {
+                        "Gaussian": {
+                            "x0": {"value": 530.0, "vary": True},
+                            "ampli": {"value": 50.0, "vary": True},
+                            "fwhm": {"value": 28.258, "vary": True},
+                        }
+                    },
+                },
+                "peak_labels": ["Peak1", "Peak2"],
+            }
+        ]
+    else:
+        data["y_peaks"] = [p1[None, :], p2[None, :]]
+    return data
+
+
+def test_fill_peak_area_default_and_menu_height(viewer):
+    """Verify Fill peak area defaults to unchecked and keeps the 2-column menu compact."""
+    assert viewer.act_fill_peak_area.isChecked() is False
+    assert viewer.chk_fill_peak_area.isChecked() is False
+    assert viewer.get_options_state()["fill_peak_area"] is False
+    container = viewer.options_menu.actions()[0].defaultWidget()
+    assert container.sizeHint().height() < 360
+
+
+@pytest.mark.parametrize("with_fit_models", [True, False])
+def test_fill_peak_area_1d_rendering_colors_shift_and_log(viewer, with_fit_models, recwarn):
+    """Verify 1D filled peak areas render cleanly for smooth and discrete peaks, monochrome, bestfit off, shifts, and log scale."""
+    import matplotlib.collections as mcoll
+    import matplotlib.colors as mcolors
+    import matplotlib.pyplot as plt
+    from spectroview import PLOT_POLICY_LIGHT
+
+    data = _two_peak_fit_data(with_fit_models=with_fit_models)
+    viewer.set_plot_data(data)
+
+    # Off by default: no PolyCollection drawn
+    polys = [c for c in viewer.ax.collections if isinstance(c, mcoll.PolyCollection)]
+    assert polys == []
+
+    # Toggle checkbox ON -> syncs action and draws 2 matching PolyCollections
+    viewer.chk_fill_peak_area.setChecked(True)
+    assert viewer.act_fill_peak_area.isChecked() is True
+    polys = [c for c in viewer.ax.collections if isinstance(c, mcoll.PolyCollection)]
+    assert len(polys) == 2
+
+    peak_lines = [line for line, _info in viewer._fitted_lines]
+    assert len(peak_lines) == 2
+    with plt.style.context(PLOT_POLICY_LIGHT):
+        for poly, line in zip(polys, peak_lines):
+            assert poly.get_alpha() == pytest.approx(0.25)
+            assert poly.get_linewidth()[0] == pytest.approx(0.0)
+            assert poly.get_zorder() == 1
+            expected_rgba = mcolors.to_rgba(line.get_color(), alpha=0.25)
+            np.testing.assert_allclose(poly.get_facecolor()[0], expected_rgba, atol=1e-6)
+
+        # Monochrome mode when Bestfit curve colorful is unchecked
+        viewer.act_bestfit_colorful.setChecked(False)
+        polys = [c for c in viewer.ax.collections if isinstance(c, mcoll.PolyCollection)]
+        assert len(polys) == 2
+        fg_rgba = mcolors.to_rgba(plt.rcParams.get("axes.labelcolor", "black"), alpha=0.25)
+        for poly in polys:
+            np.testing.assert_allclose(poly.get_facecolor()[0], fg_rgba, atol=1e-6)
+        viewer.act_bestfit_colorful.setChecked(True)
+
+    # Waterfall X/Y shift aligns fill polygon vertices with peak curve
+    viewer.slider_x_shift.setValue(20)
+    viewer.slider_y_shift.setValue(30)
+    x_step, y_step = viewer._compute_shift_steps()
+    assert x_step > 0.0 and y_step > 0.0
+    polys = [c for c in viewer.ax.collections if isinstance(c, mcoll.PolyCollection)]
+    assert len(polys) == 2
+    verts0 = polys[0].get_paths()[0].vertices
+    np.testing.assert_allclose(verts0[:, 0].min(), data["x"].min() + x_step, atol=1e-6)
+    np.testing.assert_allclose(verts0[:, 1].min(), y_step, atol=1e-3)
+    viewer.slider_x_shift.setValue(0)
+    viewer.slider_y_shift.setValue(0)
+
+    # Log Y-scale produces no non-positive limit warnings
+    recwarn.clear()
+    viewer.cbb_yscale.setCurrentText("Log")
+    viewer.canvas.draw()
+    nonpos_warnings = [
+        str(w.message)
+        for w in recwarn
+        if issubclass(w.category, UserWarning)
+        and "Attempt to set non-positive" in str(w.message)
+    ]
+    assert nonpos_warnings == []
+    viewer.cbb_yscale.setCurrentText("Linear")
+
+    # Hiding bestfit hides both peak lines and fills
+    viewer.btn_bestfit.setChecked(False)
+    polys = [c for c in viewer.ax.collections if isinstance(c, mcoll.PolyCollection)]
+    assert polys == []
+
+
+def test_fill_peak_area_3d_rendering_and_log_scale(viewer, recwarn):
+    """Verify 3D mode renders Poly3DCollection peak ribbons when fill_peak_area is enabled."""
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    viewer.resize(640, 420)
+    viewer.show()
+    viewer.set_plot_data(_two_peak_fit_data(with_fit_models=True))
+    viewer.btn_3d.setChecked(True)
+    viewer.canvas.draw()
+
+    polys_off = [c for c in viewer.ax.collections if isinstance(c, Poly3DCollection)]
+    assert polys_off == []
+
+    viewer.act_fill_peak_area.setChecked(True)
+    viewer.canvas.draw()
+    polys_on = [c for c in viewer.ax.collections if isinstance(c, Poly3DCollection)]
+    assert len(polys_on) == 1
+    assert polys_on[0].get_alpha() == pytest.approx(0.25)
+
+    # Log Z-scale produces no non-positive limit warnings
+    recwarn.clear()
+    viewer.cbb_yscale.setCurrentText("Log")
+    viewer.canvas.draw()
+    nonpos_warnings = [
+        str(w.message)
+        for w in recwarn
+        if issubclass(w.category, UserWarning)
+        and "Attempt to set non-positive" in str(w.message)
+    ]
+    assert nonpos_warnings == []
+
+
+def test_fill_peak_area_persistence_and_cross_viewer_sync(qapp, settings):
+    """Verify fill_peak_area persists via MSettings and syncs across VSpectraViewer instances."""
+    from spectroview.model.m_settings import MSettings
+
+    v1 = VSpectraViewer()
+    v2 = VSpectraViewer()
+    try:
+        v1.allOptionsSyncChanged.connect(v2.set_options_state)
+        v2.allOptionsSyncChanged.connect(v1.set_options_state)
+
+        v1.chk_fill_peak_area.setChecked(True)
+        assert v2.act_fill_peak_area.isChecked() is True
+        assert v2.chk_fill_peak_area.isChecked() is True
+
+        state = v1.get_options_state()
+        assert state["fill_peak_area"] is True
+        settings.save_view_options(state)
+        reloaded = MSettings().load_view_options()
+        assert reloaded["fill_peak_area"] is True
+
+        v2.act_fill_peak_area.setChecked(False)
+        assert v1.act_fill_peak_area.isChecked() is False
+        assert v1.chk_fill_peak_area.isChecked() is False
+
+        v1.set_options_state(reloaded)
+        assert v1.act_fill_peak_area.isChecked() is True
+        assert v1.chk_fill_peak_area.isChecked() is True
+    finally:
+        v1.close()
+        v2.close()
+
+
+
 
 

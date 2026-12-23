@@ -115,6 +115,7 @@ self.btn_reinit.clicked.connect(lambda: self._apply_with_ctrl(vm.reinit_spectra)
 
 - **投影切换与回调清理 (`_ensure_axes_projection`)**：仅在进入或退出 3D 模式时才在二维直角坐标系与 `Axes3D` 之间切换 `self.ax`；在调用 `figure.delaxes()` 之前会先断开 `Axes3D` 画布回调并禁用 3D 鼠标事件绑定，从而避免在多次模式切换后出现回调函数累积的问题。
 - **向量化 3D 渲染 (`FastLine3DCollection`)**：继承 `Line3DCollection`，通过单次向量化的 `proj3d._proj_trans_points()` 调用一次性投影统一 `(N, M, 3)` 张量或异构 `tensor_list` 选区中的所有三维点，并在交互式旋转相机视角时原地更新 `Path._vertices`；全面支持 `"line"` 和 `"dot"` 绘图样式、归一化、原始数据叠加、最佳拟合曲线、Z 轴对数刻度以及图例/色标模式。
+- **峰面积填充 (`fill_peak_area`)**：由双栏**更多视图选项** (More view options) 菜单中的 `act_fill_peak_area` / `chk_fill_peak_area` 控制（默认 `False`，在 `MSettings` 中以 `view_options/fill_peak_area` 持久化，并在 Spectra 与 Maps 工作区之间交叉同步）。在一维视图中通过 `_fill_peak_curve()`（`fill_between`，`linewidth=0, zorder=1`，与瀑布偏移 `y_offset` 对齐），在三维视图中通过 `Poly3DCollection`（对数 Z 轴下限钳制为 `z_base`）绘制与各峰颜色匹配的半透明（`alpha=0.25`）填充区域。
 - **鼠标旋转与模式互斥 (`_sync_mode_toolbar_state`)**：`btn_3d` 与 `btn_heatmap` 彼此互斥。激活 3D 模式会自动关闭 `NoDoubleClickZoomToolbar` 的二维缩放功能（`_set_zoom_tool_active(False)`），隐藏不兼容的一维工具（`btn_zoom`、`btn_peak`、`btn_baseline`、`btn_yscale_log`、`btn_eraser`、`shift_panel`），并共享 `cbb_heatmap_yaxis` / `le_heatmap_ylabel` 以利用文件名数值字段进行 Y 轴定位；此时左键拖拽可旋转视角 `(elev, azim)`，中键拖拽可平移视图，右键拖拽或滚轮可缩放 Z 轴，点击 `Rescale`（`Ctrl+R`）则可将相机视角（`25°`, `-60°`）与数据范围重置为默认状态。
 
 ### 交互式光谱映射与实时图谱 { #interactive-spectral-mapping-live-maps }

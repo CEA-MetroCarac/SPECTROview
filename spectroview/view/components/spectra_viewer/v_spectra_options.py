@@ -274,6 +274,19 @@ class SpectraOptionsMenuMixin:
         )
         right_layout.addWidget(self.chk_bestfit_colorful)
 
+        self.act_fill_peak_area, self.chk_fill_peak_area = self._bind_menu_checkbox(
+            right_col,
+            menu,
+            "Fill peak area",
+            False,
+            lambda _v: self._emit_view_options(),
+        )
+        bind_tooltip(
+            self.chk_fill_peak_area,
+            "Fill the area under fitted peak curves with color",
+        )
+        right_layout.addWidget(self.chk_fill_peak_area)
+
         self.act_show_peak_label, self.chk_show_peak_label = self._bind_menu_checkbox(
             right_col,
             menu,
@@ -414,6 +427,7 @@ class SpectraOptionsMenuMixin:
             "dotsize": self.spin_dotsize.value() if hasattr(self, "spin_dotsize") else 3.0,
             "raw": self.act_raw.isChecked() if hasattr(self, "act_raw") else False,
             "bestfit_colorful": self.act_bestfit_colorful.isChecked() if hasattr(self, "act_bestfit_colorful") else True,
+            "fill_peak_area": self.act_fill_peak_area.isChecked() if hasattr(self, "act_fill_peak_area") else False,
             "show_peak_label": self.act_show_peak_label.isChecked() if hasattr(self, "act_show_peak_label") else False,
             "residual": self.act_residual.isChecked() if hasattr(self, "act_residual") else False,
             "grid": self.act_grid.isChecked() if hasattr(self, "act_grid") else False,
@@ -476,6 +490,12 @@ class SpectraOptionsMenuMixin:
             self.act_bestfit_colorful.setChecked,
             state.get("bestfit_colorful"),
         )
+        if hasattr(self, "act_fill_peak_area"):
+            _update(
+                self.act_fill_peak_area,
+                self.act_fill_peak_area.setChecked,
+                state.get("fill_peak_area"),
+            )
         _update(
             self.act_show_peak_label,
             self.act_show_peak_label.setChecked,
@@ -615,6 +635,7 @@ class SpectraOptionsMenuMixin:
         pairs = (
             ("act_raw", "chk_raw"),
             ("act_bestfit_colorful", "chk_bestfit_colorful"),
+            ("act_fill_peak_area", "chk_fill_peak_area"),
             ("act_show_peak_label", "chk_show_peak_label"),
             ("act_residual", "chk_residual"),
             ("act_grid", "chk_grid"),

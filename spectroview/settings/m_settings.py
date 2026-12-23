@@ -134,6 +134,7 @@ class MSettings:
             "dotsize": self.settings.value("view_options/dotsize", 3.0, float),
             "raw": self.settings.value("view_options/raw", False, bool),
             "bestfit_colorful": self.settings.value("view_options/bestfit_colorful", True, bool),
+            "fill_peak_area": self.settings.value("view_options/fill_peak_area", False, bool),
             "show_peak_label": self.settings.value("view_options/show_peak_label", False, bool),
             "residual": self.settings.value("view_options/residual", False, bool),
             "grid": self.settings.value("view_options/grid", False, bool),

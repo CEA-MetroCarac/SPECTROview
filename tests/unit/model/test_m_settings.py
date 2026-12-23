@@ -176,6 +176,7 @@ class TestViewOptions:
         assert data["colorbar_param"] == "Index"
         assert data["colorbar_label"] == ""
         assert data["bestfit"] is True
+        assert data["fill_peak_area"] is False
         assert data["color_palette"] == "DEFAULT_COLORS"
         assert data["max_legend_items"] == 15
         assert data["lw"] == 0.75
@@ -184,6 +185,7 @@ class TestViewOptions:
         settings.save_view_options({
             "theme": "Light Mode",
             "grid": True,
+            "fill_peak_area": True,
             "legend_outside": True,
             "legend_colorbar": True,
             "colorbar_param": "25°C",
@@ -195,6 +197,7 @@ class TestViewOptions:
         reloaded = MSettings().load_view_options()
         assert reloaded["theme"] == "Light Mode"
         assert reloaded["grid"] is True
+        assert reloaded["fill_peak_area"] is True
         assert reloaded["legend_outside"] is True
         assert reloaded["legend_colorbar"] is True
         assert reloaded["colorbar_param"] == "25°C"

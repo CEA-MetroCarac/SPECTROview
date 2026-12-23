@@ -363,6 +363,18 @@ class SpectraPlot1DMixin:
             ls="none",
         )
 
+    def _fill_peak_curve(self, x_arr, y_arr, y_base_level, color):
+        """Fill the area between a peak curve and its baseline offset."""
+        self.ax.fill_between(
+            x_arr,
+            y_base_level,
+            y_arr,
+            color=color,
+            alpha=0.25,
+            linewidth=0,
+            zorder=1,
+        )
+
     def _draw_tensor_bestfit(
         self,
         spec_idx,
@@ -396,6 +408,11 @@ class SpectraPlot1DMixin:
         ):
             color_kwargs["color"] = fg_color
 
+        fill_peak_area = (
+            hasattr(self, "act_fill_peak_area")
+            and self.act_fill_peak_area.isChecked()
+        )
+
         if fit_model and fit_model.get("peak_models") and len(x) > 1:
             # ── High-resolution smooth curves via eval_peak_initial ──
             # Ensure we don't downsample high-res spectra by using at least 3x the original points
@@ -421,6 +438,14 @@ class SpectraPlot1DMixin:
                     lw=(lw * 0.6),
                     **curr_kwargs,
                 )
+
+                if fill_peak_area:
+                    self._fill_peak_curve(
+                        x_fine + x_offset,
+                        y_peak_fine + y_offset,
+                        y_offset,
+                        peak_line.get_color(),
+                    )
 
                 peak_label = f"Peak{i + 1}"
                 if "peak_labels" in fit_model and i < len(fit_model["peak_labels"]):
@@ -464,6 +489,14 @@ class SpectraPlot1DMixin:
                     lw=(lw * 0.6),
                     **curr_kwargs,
                 )
+
+                if fill_peak_area:
+                    self._fill_peak_curve(
+                        x + x_offset,
+                        np.asarray(y_peak, dtype=float) + y_offset,
+                        y_offset,
+                        peak_line.get_color(),
+                    )
 
                 peak_label = f"Peak{i + 1}"
                 if (

@@ -9,7 +9,7 @@ import matplotlib.lines as mlines
 import matplotlib.path as mpath
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import proj3d
-from mpl_toolkits.mplot3d.art3d import Line3DCollection
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 import numpy as np
 
 from spectroview import PLOT_POLICY_DARK, PLOT_POLICY_LIGHT
@@ -212,7 +212,9 @@ class SpectraPlot3DMixin:
         """Ensure axis bounds are finite and non-singular."""
         return non_singular_bounds(vmin, vmax, pad=pad)
 
-    def _draw_3d_bestfit(self, y_values: np.ndarray, lw: float, fg_color):
+    def _draw_3d_bestfit(
+        self, y_values: np.ndarray, lw: float, fg_color, z_base: float = 0.0
+    ):
         """Render bestfit curves and peak components in 3D space."""
         n_specs = len(self._tensor_data.get("fnames", []))
         is_tensor_list = self._tensor_data.get("type") == "tensor_list"
@@ -222,9 +224,24 @@ class SpectraPlot3DMixin:
             not hasattr(self, "act_bestfit_colorful")
             or self.act_bestfit_colorful.isChecked()
         )
+        fill_peak_area = (
+            hasattr(self, "act_fill_peak_area")
+            and self.act_fill_peak_area.isChecked()
+        )
 
-        peak_segs, peak_cols = [], []
+        peak_segs, peak_cols, peak_polys = [], [], []
         bestfit_segs = []
+
+        def _append_peak_poly(x_arr, z_arr, y_pos: float) -> None:
+            if not fill_peak_area or len(x_arr) <= 1:
+                return
+            z_curve = np.maximum(z_arr, z_base) if z_base > 0 else z_arr
+            verts = np.column_stack([
+                np.concatenate(([x_arr[0]], x_arr, [x_arr[-1]])),
+                np.full(len(x_arr) + 2, y_pos, dtype=float),
+                np.concatenate(([z_base], z_curve, [z_base])),
+            ])
+            peak_polys.append(verts)
 
         for spec_idx in range(min(n_specs, self.spin_max_legend_items.value())):
             x = np.asarray(
@@ -254,6 +271,7 @@ class SpectraPlot3DMixin:
                         ])
                     )
                     peak_cols.append(f"C{(i + 1) % 10}" if colorful else fg_color)
+                    _append_peak_poly(x_fine, y_peak_fine, y_pos)
 
                 if y_base is not None:
                     y_fit_fine += np.interp(x_fine, x, y_base)
@@ -278,14 +296,16 @@ class SpectraPlot3DMixin:
                 )
                 if y_peaks is not None:
                     for i, y_peak in enumerate(y_peaks):
+                        z_peak = np.asarray(y_peak, dtype=float)
                         peak_segs.append(
                             np.column_stack([
                                 x,
                                 np.full(len(x), y_pos, dtype=float),
-                                np.asarray(y_peak, dtype=float),
+                                z_peak,
                             ])
                         )
                         peak_cols.append(f"C{(i + 1) % 10}" if colorful else fg_color)
+                        _append_peak_poly(x, z_peak, y_pos)
 
             y_bestfit = self._get_tensor_item("y_bestfit", spec_idx, is_tensor_list)
             if y_bestfit is not None:
@@ -297,6 +317,16 @@ class SpectraPlot3DMixin:
                     ])
                 )
 
+        if peak_polys:
+            self.ax.add_collection3d(
+                Poly3DCollection(
+                    peak_polys,
+                    facecolors=peak_cols,
+                    edgecolors="none",
+                    alpha=0.25,
+                ),
+                autolim=False,
+            )
         if peak_segs:
             self.ax.add_collection3d(
                 FastLine3DCollection(
@@ -522,7 +552,14 @@ class SpectraPlot3DMixin:
 
         # ── Bestfit overlay (un-normalized view) ──
         if self.btn_bestfit.isChecked() and not self.btn_norm.isChecked():
-            self._draw_3d_bestfit(y_values, lw, fg_color)
+            is_log_z = combo_data_or_text(self.cbb_yscale) == "Log"
+            z_hi_est = max(z_maxs) if z_maxs else 1.0
+            z_base = (
+                (min(pos_z_mins) if pos_z_mins else max(z_hi_est * 1e-4, 1e-9))
+                if (is_log_z and z_hi_est > 0)
+                else 0.0
+            )
+            self._draw_3d_bestfit(y_values, lw, fg_color, z_base=z_base)
 
         # ── Axes limits & scale ──
         x_lo, x_hi = self._non_singular_bounds(

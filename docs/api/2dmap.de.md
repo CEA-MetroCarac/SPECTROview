@@ -37,7 +37,7 @@ print(profile)  # columns: X, Y, distance, values
 ws.save("session.maps")
 ```
 
-`get_heatmap(map_name, value_col, ...)` akzeptiert `value_col="Intensity"` oder `"Area"` (direkt aus den Rohintensitäten berechnet, ohne dass ein Fit erforderlich ist) sowie jede in `df_fit_results` vorhandene Fit-Parameter-Spalte (rufen Sie dazu zuerst `collect_results()` auf). Bei Wafer-Kartentypen (`map_type != "2Dmap"`) wird das Raster durch Interpolation verstreuter Punkte über den durch `map_type` vorgegebenen Wafer-Radius erzeugt; bei `"2Dmap"` erfolgt eine schnelle, exakte Pivotierung auf dem eigenen regulären Raster der Messung.
+`get_heatmap(map_name, value_col, ...)` akzeptiert `value_col="Intensity"` oder `"Area"` (direkt aus den Rohintensitäten berechnet, ohne dass ein Fit erforderlich ist) sowie jede in `df_fit_results` vorhandene Fit-Parameter-Spalte (rufen Sie dazu zuerst `collect_results()` auf). Bei Wafer-Kartentypen (`Wafer_*mm`) wird das Raster durch Interpolation verstreuter Punkte über den durch `map_type` vorgegebenen Wafer-Radius erzeugt; bei `"2Dmap"` und `"Line Profile"` erfolgt eine schnelle, exakte Pivotierung auf den eigenen Koordinaten der Messung ohne Wafer-Interpolation.
 
 Eine Sitzung zu einem späteren Zeitpunkt wieder laden (über diese API erstellt oder aus der GUI gespeichert):
 

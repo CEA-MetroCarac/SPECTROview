@@ -33,6 +33,20 @@ def is_ctrl_event(event) -> bool:
     return False
 
 
+def is_shift_event(event) -> bool:
+    """Return True if Shift modifier is active via Qt state or Matplotlib event."""
+    if bool(QApplication.keyboardModifiers() & Qt.ShiftModifier):
+        return True
+    if event is not None:
+        key = getattr(event, "key", None)
+        mods = getattr(event, "modifiers", None) or ()
+        if key == "shift" or "shift" in mods:
+            return True
+        if isinstance(key, str) and "shift+" in key.lower():
+            return True
+    return False
+
+
 def get_drag_box_edgecolor(is_dark: bool) -> str:
     """Return high-contrast dashed drag-box border color for the plot theme."""
     return "#FFFFFF" if is_dark else "#111111"
@@ -200,6 +214,7 @@ def resolve_1d_profile_selection(
     y1: float,
     is_rect: bool,
     ctrl_held: bool,
+    filter_y: bool = True,
 ) -> list[Point2D]:
     """Resolve click or drag-box selection on a 1D spatial profile back to (X, Y)."""
     pos = np.asarray(site_positions, dtype=float)
@@ -227,7 +242,7 @@ def resolve_1d_profile_selection(
         xmin, xmax = sorted((float(x0), float(x1)))
         ymin, ymax = sorted((float(y0), float(y1)))
         inside = (pos_v >= xmin) & (pos_v <= xmax)
-        if vals_v is not None:
+        if filter_y and vals_v is not None:
             inside = inside & (vals_v >= ymin) & (vals_v <= ymax)
         picked = [(float(coords_v[i, 0]), float(coords_v[i, 1])) for i in np.flatnonzero(inside)]
         return _apply_selection_update(selected_points, picked, is_rect=True, ctrl_held=ctrl_held)
@@ -243,6 +258,58 @@ def resolve_1d_profile_selection(
         idx = int(cand_idx[0])
     pt = (float(coords_v[idx, 0]), float(coords_v[idx, 1]))
     return _apply_selection_update(selected_points, [pt], is_rect=False, ctrl_held=ctrl_held)
+
+
+def resolve_1d_range_selection(
+    site_positions,
+    site_coords,
+    selected_points: Iterable[Point2D],
+    *,
+    x1: float,
+    ctrl_held: bool = False,
+    site_values=None,
+) -> list[Point2D]:
+    """Resolve Shift+Click contiguous range selection along a 1D spatial profile."""
+    pos = np.asarray(site_positions, dtype=float)
+    coords = np.asarray(site_coords, dtype=float)
+    current = list(selected_points)
+    if pos.size == 0 or coords.ndim != 2 or len(coords) != len(pos) or coords.shape[1] < 2:
+        return current
+
+    valid = np.isfinite(pos) & np.isfinite(coords[:, 0]) & np.isfinite(coords[:, 1])
+    if site_values is not None and len(site_values) == len(pos):
+        candidate_vals = np.asarray(site_values, dtype=float)
+        val_finite = np.isfinite(candidate_vals)
+        if np.any(valid & val_finite):
+            valid = valid & val_finite
+
+    if not np.any(valid):
+        return current
+
+    pos_v = pos[valid]
+    coords_v = coords[valid]
+    target_idx = int(np.argmin(np.abs(pos_v - float(x1))))
+    target_pos = float(pos_v[target_idx])
+    target_pt = (float(coords_v[target_idx, 0]), float(coords_v[target_idx, 1]))
+
+    anchor_pos = None
+    if current:
+        last_key = (round(float(current[-1][0]), 4), round(float(current[-1][1]), 4))
+        for i in range(len(coords_v)):
+            if (round(float(coords_v[i, 0]), 4), round(float(coords_v[i, 1]), 4)) == last_key:
+                anchor_pos = float(pos_v[i])
+                break
+
+    if anchor_pos is None:
+        return _apply_selection_update(current, [target_pt], is_rect=False, ctrl_held=ctrl_held)
+
+    tol = 1e-9 * max(1.0, float(np.ptp(pos_v)))
+    lo = min(anchor_pos, target_pos) - tol
+    hi = max(anchor_pos, target_pos) + tol
+    in_range = np.flatnonzero((pos_v >= lo) & (pos_v <= hi))
+    order = in_range[np.argsort(pos_v[in_range], kind="stable")]
+    picked = [(float(coords_v[i, 0]), float(coords_v[i, 1])) for i in order]
+    return _apply_selection_update(current, picked, is_rect=True, ctrl_held=ctrl_held)
 
 
 class MapCanvasSelector:
@@ -321,8 +388,8 @@ class MapCanvasSelector:
         self.clear_drag_box()
         return True
 
-    def update_move(self, event, edgecolor: str = "#111111") -> bool:
-        """Create or resize dashed drag box when drag threshold is exceeded."""
+    def update_move(self, event, edgecolor: str = "#111111", span_mode: bool = False) -> bool:
+        """Create or resize dashed drag box (or vertical range span) when drag threshold is exceeded."""
         if self.rect_start is None:
             return False
         coords = self._event_to_data_clamped(event)
@@ -343,23 +410,44 @@ class MapCanvasSelector:
 
         x0, y0 = self.rect_start
         x1, y1 = coords
+        if span_mode:
+            y_lo, y_hi = sorted(self.ax.get_ylim())
+            rx, rw = min(x0, x1), abs(x1 - x0)
+            ry, rh = y_lo, abs(y_hi - y_lo)
+        else:
+            rx, rw = min(x0, x1), abs(x1 - x0)
+            ry, rh = min(y0, y1), abs(y1 - y0)
+
         if self.rect_patch is None:
-            self.rect_patch = patches.Rectangle(
-                (min(x0, x1), min(y0, y1)),
-                abs(x1 - x0),
-                abs(y1 - y0),
-                linewidth=1.2,
-                edgecolor=edgecolor,
-                facecolor="none",
-                linestyle="--",
-                zorder=11,
-            )
+            if span_mode:
+                self.rect_patch = patches.Rectangle(
+                    (rx, ry),
+                    rw,
+                    rh,
+                    linewidth=1.2,
+                    edgecolor=edgecolor,
+                    facecolor=edgecolor,
+                    alpha=0.14,
+                    linestyle="--",
+                    zorder=11,
+                )
+            else:
+                self.rect_patch = patches.Rectangle(
+                    (rx, ry),
+                    rw,
+                    rh,
+                    linewidth=1.2,
+                    edgecolor=edgecolor,
+                    facecolor="none",
+                    linestyle="--",
+                    zorder=11,
+                )
             self.ax.add_patch(self.rect_patch)
         else:
-            self.rect_patch.set_x(min(x0, x1))
-            self.rect_patch.set_y(min(y0, y1))
-            self.rect_patch.set_width(abs(x1 - x0))
-            self.rect_patch.set_height(abs(y1 - y0))
+            self.rect_patch.set_x(rx)
+            self.rect_patch.set_y(ry)
+            self.rect_patch.set_width(rw)
+            self.rect_patch.set_height(rh)
 
         if self.canvas is not None:
             self.canvas.draw_idle()

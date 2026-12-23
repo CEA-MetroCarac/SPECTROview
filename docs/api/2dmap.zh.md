@@ -37,7 +37,7 @@ print(profile)  # columns: X, Y, distance, values
 ws.save("session.maps")
 ```
 
-`get_heatmap(map_name, value_col, ...)` 支持将 `value_col` 设为 `"Intensity"` 或 `"Area"`（直接基于原始强度计算，无需拟合），或设为 `df_fit_results` 中的任意拟合参数列（请先调用 `collect_results()`）。对于晶圆图类型（`map_type != "2Dmap"`），网格会根据 `map_type` 对应的晶圆半径通过散点插值构建；而对于 `"2Dmap"`，则直接在采集数据自身的规则网格上执行快速精确的透视重排（pivot）。
+`get_heatmap(map_name, value_col, ...)` 支持将 `value_col` 设为 `"Intensity"` 或 `"Area"`（直接基于原始强度计算，无需拟合），或设为 `df_fit_results` 中的任意拟合参数列（请先调用 `collect_results()`）。对于晶圆图类型（`Wafer_*mm`），网格会根据 `map_type` 对应的晶圆半径通过散点插值构建；而对于 `"2Dmap"` 和 `"Line Profile"`，则直接在采集数据的原始坐标上执行快速精确的透视重排（pivot），不做晶圆插值。
 
 后续重新加载先前保存的会话（无论是通过本 API 构建还是从图形界面保存）：
 

@@ -37,7 +37,7 @@ print(profile)  # columns: X, Y, distance, values
 ws.save("session.maps")
 ```
 
-`get_heatmap(map_name, value_col, ...)` accepts `value_col="Intensity"` or `"Area"` (computed directly from the raw intensities, no fit required) or any fit-parameter column present in `df_fit_results` (call `collect_results()` first). For wafer map types (`map_type != "2Dmap"`), the grid is built by scattered-point interpolation over the wafer radius implied by `map_type`; for `"2Dmap"` it's a fast exact pivot on the acquisition's own regular grid.
+`get_heatmap(map_name, value_col, ...)` accepts `value_col="Intensity"` or `"Area"` (computed directly from the raw intensities, no fit required) or any fit-parameter column present in `df_fit_results` (call `collect_results()` first). For wafer map types (`Wafer_*mm`), the grid is built by scattered-point interpolation over the wafer radius implied by `map_type`; for `"2Dmap"` and `"Line Profile"` it's a fast exact pivot on the acquisition's own coordinates without wafer interpolation.
 
 Reload a session later (built by this API or saved from the GUI):
 

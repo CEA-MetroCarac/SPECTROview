@@ -27,6 +27,7 @@ You can easily navigate between loaded 2D maps using the `MapList`, select multi
 - You can open several `MapViewer` instances simultaneously to compare different fitted parameters.
 - The options (`…`) menu includes a **Color scale** selector to switch the heatmap between **Linear** and **Log** normalization. Log is useful when values span several orders of magnitude; it automatically falls back to linear when the data range is not strictly positive.
 - The **Export** button next to **Copy** saves the rendered map directly to **PNG**, **SVG**, **PDF**, **TIFF**, or **EPS** with configurable DPI, transparent background, and Light/Dark theme.
+- **Line Profile Mode**: In the **Select map type** dropdown, choose **Line Profile** (automatically selected when loading 1D line-scan datasets such as collinear profiles) to plot the selected Z-parameter as an interactive full-canvas 1D curve instead of a thin single-pixel line. Click a point to select its spectrum, use `Ctrl+Click` to toggle multiple points, `Shift+Click` for a contiguous range, click-and-drag horizontally to select a range band (`Ctrl+Drag` to append), or step/extend with the `Left`/`Right` (`Shift+Left`/`Shift+Right`) arrow keys. Hovering snaps the readout to the nearest position, Z value, and rank (`#i/N`). Switching between **Line Profile**, **2Dmap**, and wafer modes never modifies your underlying spectral data, and per-map selections are remembered when switching between datasets.
 
 
 <div align="center">

@@ -169,7 +169,12 @@ class SpectraPersistenceMixin:
             if hasattr(self, "maps"):
                 self.maps = {}
                 self.maps_metadata = metadata.get("maps_metadata", {})
-                self.map_type = metadata.get("map_type", "2Dmap")
+                saved_map_type = metadata.get("map_type", "2Dmap")
+                self.map_type = saved_map_type
+                if hasattr(self, "_map_types"):
+                    self._map_types = {}
+                if saved_map_type != "Line Profile" and hasattr(self, "_last_2d_map_type"):
+                    self._last_2d_map_type = saved_map_type
 
                 for map_name in self.store.map_names:
                     md = self.store.get_map_data(map_name)
@@ -184,7 +189,11 @@ class SpectraPersistenceMixin:
             if hasattr(self, "maps"):
                 map_names = self.store.map_names
                 if map_names:
+                    if "map_type" in metadata and hasattr(self, "_map_types"):
+                        self._map_types[map_names[0]] = metadata["map_type"]
                     self.select_map(map_names[0])
+                    if hasattr(self, "map_type_changed"):
+                        self.map_type_changed.emit(self.map_type)
                 self.maps_list_changed.emit(map_names)
                 self.count_changed.emit(
                     sum(md.n_spectra for md in self.store._maps.values())

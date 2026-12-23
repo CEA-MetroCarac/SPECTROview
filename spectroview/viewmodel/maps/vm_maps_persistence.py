@@ -186,10 +186,14 @@ class MapsPersistenceMixin:
 
         self.maps_metadata = data.get("maps_metadata", {})
         self.map_type = "2Dmap"
+        if hasattr(self, "_map_types"):
+            self._map_types = {}
 
         map_names = self.store.map_names
         if map_names:
             self.select_map(map_names[0])
+            if hasattr(self, "map_type_changed"):
+                self.map_type_changed.emit(self.map_type)
         self.maps_list_changed.emit(map_names)
         self.count_changed.emit(sum(md.n_spectra for md in self.store._maps.values()))
         self.notify.emit(tr("Legacy maps workspace loaded successfully."))

@@ -1,12 +1,15 @@
 """Model spectra subpackage: tensor store, spatial heatmaps, spectral parameters, and peak models."""
 
 from spectroview.model.spectra.heatmap import (
+    MAP_TYPE_LINE_PROFILE,
     STANDARD_WAFER_DIAMETERS,
     build_heatmap_grid,
     classify_spatial_map,
     get_wafer_radius,
     infer_wafer_diameter,
     infer_wafer_diameter_from_dataframe,
+    is_line_profile_map_type,
+    is_wafer_map_type,
     resolve_wafer_map_type,
     wafer_diameter_from_map_type,
     wafer_map_type_for_diameter,
@@ -54,6 +57,7 @@ __all__ = [
     "BaselineProxy",
     "FIT_PARAMETERS",
     "LazyPeakArray",
+    "MAP_TYPE_LINE_PROFILE",
     "MFitModelManager",
     "MapData",
     "MapGeometry",
@@ -91,6 +95,8 @@ __all__ = [
     "infer_wafer_diameter_from_dataframe",
     "initialize_peak_params",
     "is_fit_parameter",
+    "is_line_profile_map_type",
+    "is_wafer_map_type",
     "resolve_wafer_map_type",
     "wafer_diameter_from_map_type",
     "wafer_map_type_for_diameter",

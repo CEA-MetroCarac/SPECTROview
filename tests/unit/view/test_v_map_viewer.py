@@ -587,3 +587,287 @@ class TestMapViewerPackageExportsAndDialog:
             plt.close(dialog.map_viewer.figure)
             dialog.deleteLater()
 
+
+def _line_profile_df(axis="Y", n=10, unordered=False):
+    """Build a synthetic 1D line profile DataFrame."""
+    pos = np.linspace(0.0, float(n - 1) * 2.0, n)
+    if unordered:
+        pos = pos[[3, 0, 5, 2, 1, 4, 8, 6, 9, 7][:n]]
+    if axis == "X":
+        xs, ys = pos, np.full(n, 5.0)
+    elif axis == "Y":
+        xs, ys = np.full(n, 0.0), pos
+    else:
+        xs, ys = 1.0 + 3.0 * pos, 2.0 + 4.0 * pos
+    intensities = 10.0 + np.arange(n, dtype=float) * 5.0
+    return pd.DataFrame({
+        "X": xs,
+        "Y": ys,
+        100.0: intensities,
+        200.0: intensities * 0.5,
+    })
+
+
+def _fire_map_mouse(viewer, event_name, xdata, ydata, button=1, key=None):
+    from matplotlib.backend_bases import MouseEvent
+
+    px, py = viewer.ax.transData.transform((xdata, ydata))
+    ev = MouseEvent(event_name, viewer.canvas, int(round(px)), int(round(py)), button=button, key=key)
+    viewer.canvas.callbacks.process(event_name, ev)
+    return ev
+
+
+def _fire_map_key(viewer, key):
+    from matplotlib.backend_bases import KeyEvent
+
+    ev = KeyEvent("key_press_event", viewer.canvas, key=key)
+    viewer.canvas.callbacks.process("key_press_event", ev)
+    return ev
+
+
+class TestMapViewerLineProfile:
+    """Tests for the dedicated Line Profile visualization and interaction mode."""
+
+    def test_map_type_combobox_includes_line_profile_and_translates(self, qapp):
+        from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text, set_language
+
+        viewer = VMapViewer()
+        try:
+            keys = [viewer.cbb_map_type.itemData(i) for i in range(viewer.cbb_map_type.count())]
+            assert keys == ["2Dmap", "Line Profile", "Wafer_300mm", "Wafer_200mm", "Wafer_100mm"]
+
+            set_language("fr", persist=False)
+            set_combo_by_data_or_text(viewer.cbb_map_type, "Line Profile")
+            assert combo_data_or_text(viewer.cbb_map_type) == "Line Profile"
+            assert viewer.cbb_map_type.currentText() == "Profil linéaire"
+
+            set_language("de", persist=False)
+            assert viewer.cbb_map_type.currentText() == "Linienprofil"
+
+            set_language("ru", persist=False)
+            assert viewer.cbb_map_type.currentText() == "Линейный профиль"
+
+            set_language("zh", persist=False)
+            assert viewer.cbb_map_type.currentText() == "线剖面"
+        finally:
+            set_language("en", persist=False)
+            viewer.close()
+            viewer.deleteLater()
+
+    def test_renders_vertical_horizontal_diagonal_and_fallback_profiles(self, qapp):
+        from spectroview.i18n import set_combo_by_data_or_text
+
+        viewer = VMapViewer()
+        try:
+            set_combo_by_data_or_text(viewer.cbb_map_type, "Line Profile")
+
+            # Vertical line scan (like profil.wdf)
+            df_v = _line_profile_df(axis="Y", n=12)
+            viewer.set_map_data(df_v, "prof_y")
+            viewer._do_plot_heatmap()
+            assert viewer._profile_curve is not None
+            assert viewer.img is None
+            assert viewer.cbar is None
+            assert viewer.ax.get_aspect() == "auto"
+            assert viewer.ax.get_xlabel() == "Y"
+            assert not viewer.cbb_palette.isEnabled()
+            assert not viewer.action_smoothing.isEnabled()
+            np.testing.assert_allclose(viewer._profile_curve.get_xdata(), df_v["Y"].values)
+
+            # Horizontal line scan
+            df_h = _line_profile_df(axis="X", n=10)
+            viewer.set_map_data(df_h, "prof_x")
+            viewer._do_plot_heatmap()
+            assert viewer.ax.get_xlabel() == "X"
+            np.testing.assert_allclose(viewer._profile_curve.get_xdata(), df_h["X"].values)
+
+            # Diagonal line scan
+            df_d = _line_profile_df(axis="diag", n=8)
+            viewer.set_map_data(df_d, "prof_diag")
+            viewer._do_plot_heatmap()
+            assert viewer.ax.get_xlabel() == "Distance"
+            assert viewer._profile_curve.get_xdata()[0] == 0.0
+
+            # Non-collinear 2D dataset viewed in Line Profile falls back to Spectrum #
+            viewer.set_map_data(_simple_2dmap_df(), "grid_fallback")
+            viewer._do_plot_heatmap()
+            assert viewer.ax.get_xlabel() == "Spectrum #"
+            np.testing.assert_allclose(viewer._profile_curve.get_xdata(), [1.0, 2.0, 3.0, 4.0])
+        finally:
+            viewer.close()
+            viewer.deleteLater()
+
+    def test_line_profile_fast_path_log_scale_theme_mask_and_stats(self, qapp):
+        from spectroview.i18n import set_combo_by_data_or_text
+
+        viewer = VMapViewer()
+        try:
+            set_combo_by_data_or_text(viewer.cbb_map_type, "Line Profile")
+            df = _line_profile_df(axis="Y", n=10)
+            viewer.set_map_data(df, "prof_opts")
+            viewer._do_plot_heatmap()
+            curve_obj = viewer._profile_curve
+
+            # Z-range slider drag uses fast path (same Line2D artist)
+            viewer.z_range_slider.setValue((15.0, 45.0))
+            viewer._do_plot_heatmap()
+            assert viewer._profile_curve is curve_obj
+            assert viewer.ax.get_ylim() == (15.0, 45.0)
+
+            # Log scale with strictly positive range
+            set_combo_by_data_or_text(viewer.cbb_color_scale, "Log")
+            viewer._do_plot_heatmap()
+            assert viewer.ax.get_yscale() == "log"
+
+            # Log scale falls back to linear when lower bound <= 0
+            viewer.z_range_slider.setRange(-5.0, 50.0)
+            viewer.z_range_slider.setValue((-5.0, 50.0))
+            viewer._do_plot_heatmap()
+            assert viewer.ax.get_yscale() == "linear"
+
+            # Dark mode theme + grid + stats box
+            viewer.action_grid.setChecked(True)
+            viewer.action_show_stats.setChecked(True)
+            viewer.apply_plot_style("Dark Mode")
+            viewer._do_plot_heatmap()
+            assert viewer._last_stats_text_artist is not None
+            assert "mean:" in viewer._last_stats_text_artist.get_text()
+            assert viewer._profile_curve.get_color() == "#60A5FA"
+        finally:
+            viewer.close()
+            viewer.deleteLater()
+
+    def test_line_profile_click_ctrl_shift_span_hover_and_arrow_keys(self, qapp):
+        from matplotlib.backend_bases import LocationEvent
+        from spectroview.i18n import set_combo_by_data_or_text
+
+        viewer = VMapViewer()
+        viewer.resize(500, 400)
+        viewer.show()
+        try:
+            set_combo_by_data_or_text(viewer.cbb_map_type, "Line Profile")
+            df = _line_profile_df(axis="Y", n=10)
+            viewer.set_map_data(df, "prof_interact")
+            viewer._do_plot_heatmap()
+            viewer.canvas.draw()
+
+            emitted = []
+            viewer.spectra_selected.connect(emitted.append)
+
+            # Single click near Y=6.0 -> selects (0.0, 6.0) with marker & vertical guide
+            _fire_map_mouse(viewer, "button_press_event", 6.1, 25.0)
+            _fire_map_mouse(viewer, "button_release_event", 6.1, 25.0)
+            assert emitted[-1] == [(0.0, 6.0)]
+            assert viewer._profile_selection_guide is not None
+            np.testing.assert_allclose(viewer._selector.selection_markers.get_xdata(), [6.0])
+
+            # Ctrl+Click adds (0.0, 10.0)
+            _fire_map_mouse(viewer, "button_press_event", 10.0, 35.0, key="control")
+            _fire_map_mouse(viewer, "button_release_event", 10.0, 35.0, key="control")
+            assert emitted[-1] == [(0.0, 6.0), (0.0, 10.0)]
+            assert viewer._profile_selection_guide is None
+
+            # Shift+Click selects contiguous range from anchor (10.0) to (14.0)
+            _fire_map_mouse(viewer, "button_press_event", 14.0, 45.0, key="shift")
+            _fire_map_mouse(viewer, "button_release_event", 14.0, 45.0, key="shift")
+            assert emitted[-1] == [(0.0, 10.0), (0.0, 12.0), (0.0, 14.0)]
+
+            # Horizontal span drag ignores Y height and draws full-height band
+            y_lo, y_hi = sorted(viewer.ax.get_ylim())
+            _fire_map_mouse(viewer, "button_press_event", 1.5, y_hi * 0.95)
+            _fire_map_mouse(viewer, "motion_notify_event", 6.5, y_hi * 0.95)
+            assert viewer._selector.rect_patch is not None
+            assert np.isclose(viewer._selector.rect_patch.get_height(), y_hi - y_lo, rtol=1e-3)
+            _fire_map_mouse(viewer, "button_release_event", 6.5, y_hi * 0.95)
+            assert emitted[-1] == [(0.0, 2.0), (0.0, 4.0), (0.0, 6.0)]
+
+            # Ctrl+Drag appends range [16, 18]
+            _fire_map_mouse(viewer, "button_press_event", 15.5, 30.0, key="control")
+            _fire_map_mouse(viewer, "motion_notify_event", 18.5, 30.0, key="control")
+            _fire_map_mouse(viewer, "button_release_event", 18.5, 30.0, key="control")
+            assert emitted[-1] == [(0.0, 2.0), (0.0, 4.0), (0.0, 6.0), (0.0, 16.0), (0.0, 18.0)]
+
+            # Hover readout shows position, Z value, and rank; clears on leave
+            _fire_map_mouse(viewer, "motion_notify_event", 4.1, 20.0)
+            assert "Y=4.00" in viewer.lbl_coordinates.text()
+            assert "(#3/10)" in viewer.lbl_coordinates.text()
+            assert viewer._hover_marker is not None and viewer._hover_marker.get_visible()
+            leave_ev = LocationEvent("figure_leave_event", viewer.canvas, 0, 0)
+            viewer._on_figure_leave(leave_ev)
+            assert viewer.lbl_coordinates.text() == ""
+            assert not viewer._hover_marker.get_visible()
+
+            # Arrow keys step and Shift+Arrow extends selection
+            viewer.set_selected_points([(0.0, 4.0)])
+            _fire_map_key(viewer, "right")
+            assert emitted[-1] == [(0.0, 6.0)]
+            _fire_map_key(viewer, "shift+right")
+            assert emitted[-1] == [(0.0, 6.0), (0.0, 8.0)]
+            _fire_map_key(viewer, "left")
+            assert emitted[-1] == [(0.0, 6.0)]
+
+            # Pan/Zoom active guards prevent accidental selection
+            prev_len = len(emitted)
+            viewer.btn_pan.click()
+            _fire_map_mouse(viewer, "button_press_event", 12.0, 40.0)
+            _fire_map_mouse(viewer, "button_release_event", 12.0, 40.0)
+            assert len(emitted) == prev_len
+            viewer.btn_pan.click()
+        finally:
+            viewer.close()
+            viewer.deleteLater()
+
+    def test_line_profile_extract_and_mode_switching_preserves_data(self, qapp):
+        from spectroview.i18n import set_combo_by_data_or_text
+
+        viewer = VMapViewer()
+        try:
+            df = _line_profile_df(axis="Y", n=10)
+            df_orig = df.copy()
+            set_combo_by_data_or_text(viewer.cbb_map_type, "Line Profile")
+            viewer.set_map_data(df, "prof_switch")
+            viewer._do_plot_heatmap()
+
+            # Full profile extraction when 0/1 selected
+            full_prof = viewer._extract_profile()
+            assert full_prof is not None and len(full_prof) == 10
+            assert full_prof["distance"].iloc[0] == 0.0
+
+            # Sub-range extraction when 2 selected
+            viewer.set_selected_points([(0.0, 4.0), (0.0, 10.0)])
+            sub_prof = viewer._extract_profile()
+            assert sub_prof is not None and len(sub_prof) == 4
+            np.testing.assert_allclose(sub_prof["Y"].values, [4.0, 6.0, 8.0, 10.0])
+
+            # Selected subset extraction when >2 selected
+            viewer.set_selected_points([(0.0, 0.0), (0.0, 6.0), (0.0, 14.0)])
+            subset_prof = viewer._extract_profile()
+            assert subset_prof is not None and len(subset_prof) == 3
+            np.testing.assert_allclose(subset_prof["Y"].values, [0.0, 6.0, 14.0])
+
+            # Switch Line Profile -> 2Dmap -> Wafer_200mm -> Line Profile
+            expected_sel = list(viewer.selected_points)
+            set_combo_by_data_or_text(viewer.cbb_map_type, "2Dmap")
+            viewer._do_plot_heatmap()
+            assert viewer.cbb_palette.isEnabled()
+            assert viewer.img is not None
+            assert viewer.selected_points == expected_sel
+
+            set_combo_by_data_or_text(viewer.cbb_map_type, "Wafer_200mm")
+            viewer._do_plot_heatmap()
+            assert viewer.cbb_palette.isEnabled()
+            assert viewer.selected_points == expected_sel
+
+            set_combo_by_data_or_text(viewer.cbb_map_type, "Line Profile")
+            viewer._do_plot_heatmap()
+            assert not viewer.cbb_palette.isEnabled()
+            assert viewer._profile_curve is not None
+            assert viewer.selected_points == expected_sel
+
+            # Underlying DataFrame must remain completely untouched
+            pd.testing.assert_frame_equal(viewer.map_df, df_orig)
+        finally:
+            viewer.close()
+            viewer.deleteLater()
+
+

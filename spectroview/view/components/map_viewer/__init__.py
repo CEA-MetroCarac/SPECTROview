@@ -6,7 +6,9 @@ from spectroview.view.components.map_viewer.map_selection import (
     compute_2d_spatial_geometry,
     get_drag_box_edgecolor,
     is_ctrl_event,
+    is_shift_event,
     resolve_1d_profile_selection,
+    resolve_1d_range_selection,
     resolve_xy_selection,
 )
 from spectroview.view.components.map_viewer.v_map_data import MapDataProcessingMixin
@@ -26,6 +28,8 @@ __all__ = [
     "compute_2d_spatial_geometry",
     "get_drag_box_edgecolor",
     "is_ctrl_event",
+    "is_shift_event",
     "resolve_xy_selection",
     "resolve_1d_profile_selection",
+    "resolve_1d_range_selection",
 ]

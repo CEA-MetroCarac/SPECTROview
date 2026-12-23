@@ -135,3 +135,60 @@ class TestMultiPeakMultiMapWorkflow:
             md = vm.store.get_map_data(name)
             assert md.fit_success is not None
             assert md.fit_success.all()
+
+
+class TestLineProfileWorkspaceIntegration:
+    def test_workspace_loads_profil_wdf_syncs_dialog_and_processes_selection(self, qapp):
+        from pathlib import Path
+        import matplotlib.pyplot as plt
+        from spectroview.i18n import combo_data_or_text
+        from spectroview.view.workspaces.v_workspace_maps import VWorkspaceMaps
+
+        profil_path = Path("examples/spectroscopic_data/profil.wdf")
+        if not profil_path.exists():
+            pytest.skip("profil.wdf example file not present")
+
+        ws = VWorkspaceMaps()
+        try:
+            ws.vm.load_map_files([str(profil_path)])
+            qapp.processEvents()
+
+            assert ws.selected_map_type == "Line Profile"
+            assert combo_data_or_text(ws.v_map_viewer.cbb_map_type) == "Line Profile"
+
+            # Open detached dialog viewer and verify map type stays synchronized
+            ws._on_add_viewer_requested(1)
+            assert len(ws.viewer_dialogs) == 1
+            dlg = ws.viewer_dialogs[0]
+            assert combo_data_or_text(dlg.map_viewer.cbb_map_type) == "Line Profile"
+            assert not dlg.map_viewer.cbb_palette.isEnabled()
+
+            # Selecting 2 points along profil.wdf maps to exact fnames and spectra
+            md = ws.vm.store.get_map_data("profil")
+            pts = [(float(md.coords[5, 0]), float(md.coords[5, 1])),
+                   (float(md.coords[10, 0]), float(md.coords[10, 1]))]
+            ws._on_map_viewer_selection(pts)
+            assert ws.vm.selected_fnames == [md.fnames[5], md.fnames[10]]
+            assert dlg.map_viewer.selected_points == pts
+
+            # Sending selected spectra to Spectra workspace emits payload cleanly
+            sent = []
+            ws.vm.send_spectra_to_workspace.connect(sent.append)
+            ws.vm.send_selected_spectra_to_spectra_workspace()
+            assert len(sent) == 1 and len(sent[0]) == 2
+            assert [p["name"] for p in sent[0]] == [md.fnames[5], md.fnames[10]]
+
+            # Render line profile and verify no thin 1-pixel imshow
+            ws.v_map_viewer._do_plot_heatmap()
+            assert ws.v_map_viewer._profile_curve is not None
+            assert ws.v_map_viewer.img is None
+            assert len(ws.v_map_viewer._profile_curve.get_xdata()) == md.n_spectra
+        finally:
+            for d in list(ws.viewer_dialogs):
+                d.close()
+                plt.close(d.map_viewer.figure)
+                d.deleteLater()
+            ws.clear_workspace()
+            ws.close()
+            ws.deleteLater()
+

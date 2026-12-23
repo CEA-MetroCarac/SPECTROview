@@ -511,7 +511,9 @@ class ApplicationAnalysisMixin:
                 mtype = resolve_wafer_map_type(map_type, cx, cy, metadata=meta) or "2Dmap"
             else:
                 cls = classify_spatial_map(cx, cy, meta) if cx is not None else None
-                if cls and cls["geometry"] in ("2d_grid", "line_scan"):
+                if cls and cls["geometry"] == "line_scan":
+                    mtype = "Line Profile"
+                elif cls and cls["geometry"] == "2d_grid":
                     mtype = "2Dmap"
                 elif cls and cls["geometry"] == "wafer" and cls["confidence"] == "high" and cls["suggested_map_type"]:
                     mtype = cls["suggested_map_type"]

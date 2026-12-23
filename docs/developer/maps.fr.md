@@ -102,7 +102,7 @@ Le même principe s'applique côté View : `VWorkspaceMaps` étend `VWorkspaceSp
 | `maps` | `dict[str, pd.DataFrame]` | DataFrames bruts des cartes indexés par nom (cache historique) |
 | `current_map_name` | `str \| None` | Carte sélectionnée active |
 | `maps_metadata` | `dict[str, dict]` | Métadonnées d'acquisition par carte (WDF, SPC, L6M, NGC) |
-| `map_type` | `str` | `'2Dmap'` ou `'Wafer_300mm'` / `'Wafer_200mm'` / `'Wafer_100mm'` |
+| `map_type` | `str` | `'2Dmap'`, `'Line Profile'`, ou `'Wafer_300mm'` / `'Wafer_200mm'` / `'Wafer_100mm'` |
 | `graphs_workspace` | réf. | Référence injectée pour l'extraction de profils |
 
 #### Signaux supplémentaires
@@ -110,6 +110,7 @@ Le même principe s'applique côté View : `VWorkspaceMaps` étend `VWorkspaceSp
 ```python
 maps_list_changed         = Signal(list)    # liste des noms de cartes mise à jour → VMapsList
 map_data_updated          = Signal(object)  # DF de carte active modifié → redessin carte thermique
+map_type_changed          = Signal(str)     # map_type autodétecté ou restauré → synchronisation des vues
 send_spectra_to_workspace = Signal(list)    # copies profondes → espace Spectra
 clear_map_cache_requested = Signal(str)     # nom de carte → invalidation cache VMapViewer
 switch_to_graphs_tab      = Signal()        # demande de bascule d'onglet après extraction de profil
@@ -168,6 +169,7 @@ Composant View parmi les plus riches (~1 300 lignes), il affiche à la fois des 
 - **Placement spatial exact** : Pour les grilles cartésiennes régulières, rendu rapide via `imshow` avec bornes d'emprise symétriques. Pour les coordonnées irrégulières ou dispersées (par exemple fichiers *wafer* ouverts en mode `2Dmap`), génère automatiquement des pavés carrés centrés sur chaque coordonnée exacte $(X, Y)$ via `PatchCollection`, éliminant tout décalage entre pixels et rectangles de sélection.
 - **Sélecteur d'échelle de couleur (Linear / Log)** dans le menu options (`…`) — `_build_color_kwargs()` retourne une `matplotlib.colors.LogNorm` pour « Log » (revenant en échelle linéaire `vmin`/`vmax` si la plage Z n'est pas strictement positive) ; s'applique aussi bien à `imshow` 2Dmap qu'à l'interpolation *wafer*.
 - Sélection interactive (clic simple, rectangle par glisser, ligne de profil)
+- **Mode dédié `Line Profile`** : Pour les balayages linéaires 1D colinéaires (sélectionné automatiquement au chargement via `analyze_map_geometry()` et mémorisé par carte dans `VMWorkspaceMaps._map_types`), trace une courbe 1D interactive plein canevas (`Position` en fonction du paramètre Z choisi, avec repli sur `Spectrum #` pour les jeux non colinéaires), incluant marqueurs adaptatifs, échelle Y linéaire/logarithmique, masque/aberrants/statistiques, lecture au survol aimantée avec rang (`ax.format_coord`), clic simple, `Ctrl+Click`, plage contiguë `Shift+Click`, bande horizontale par glisser (`Ctrl+Drag` pour ajouter) et navigation au clavier `Left`/`Right` (`Shift+Left`/`Shift+Right`). Désactive les contrôles propres aux cartes thermiques (palette/lissage) et exclut les colonnes wafer `Zone`/`Quadrant` via `is_wafer_map_type()`.
 - **Mises à jour d'artistes sur place et isolation des jeux de données** : Lors d'un changement de paramètre, de plage X ou de palette sur la carte active (`_last_rendered_map_name == map_df_name`), `_do_plot_heatmap_internal()` emprunte le chemin rapide en actualisant `self.img` (`set_data` / `set_array`, `set_extent`, `set_clim`) et `self.cbar.update_normal(...)` sur place sans `figure.clf()` destructeur ni `tight_layout()`. Lors d'un changement de carte ou de type, l'axe est reconstruit proprement tout en réutilisant le cache `(heatmap_pivot, extent, vmin, vmax, grid_z, final_z_col, dx, dy)` de `_griddata_cache`.
 - **Mises à jour instantanées du curseur Z** : Les déplacements temps réel des curseurs Z contournent les recalculs de cache et mettent directement à jour `set_clim()` / `set_norm()` et la barre de couleur sur place.
 - **Contrôles de navigation vectoriels et affichage des coordonnées** : Boutons de navigation (`btn_home` / `btn_rescale`, `btn_pan`, `btn_zoom`) stylés comme les barres SPECTROview (`28x28`, `@surface_elevated`, coins arrondis) avec icônes vectorielles SVG (`Icons.rescale()`, `Icons.pan()`, `Icons.zoom()`), synchronisés de façon bidirectionnelle avec la barre `NavigationToolbar2QT` masquée en arrière-plan, tandis que les coordonnées sous curseur s'affichent proprement dans `lbl_coordinates` (`min-width: 180px`, aligné à droite).

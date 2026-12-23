@@ -14,11 +14,42 @@ import numpy as np
 import pandas as pd
 
 
+MAP_TYPE_2DMAP = "2Dmap"
+MAP_TYPE_LINE_PROFILE = "Line Profile"
 STANDARD_WAFER_DIAMETERS: Tuple[float, ...] = (100.0, 200.0, 300.0)
 _WAFER_RIM_TOLERANCE_RATIO: float = 0.04
 _GENERIC_WAFER_MAP_TYPES = frozenset({"wafer", "wafer_auto", "auto_wafer"})
 _GENERIC_2DMAP_TYPES = frozenset({"2dmap", "2d_map", "2d", "grid"})
+_GENERIC_LINE_PROFILE_TYPES = frozenset({
+    "line profile",
+    "line_profile",
+    "lineprofile",
+    "line_scan",
+    "linescan",
+    "profile",
+    "1d",
+    "1d_profile",
+    "1dmap",
+})
 _AUTO_MAP_TYPES = frozenset({"auto", "auto_detect"})
+
+
+def is_line_profile_map_type(map_type: Optional[str]) -> bool:
+    """Return True if *map_type* denotes the 1D Line Profile visualization mode."""
+    if not map_type:
+        return False
+    return str(map_type).strip().lower() in _GENERIC_LINE_PROFILE_TYPES
+
+
+def is_wafer_map_type(map_type: Optional[str]) -> bool:
+    """Return True if *map_type* denotes a circular wafer map (e.g. ``'Wafer_200mm'``)."""
+    if not map_type:
+        return False
+    raw = str(map_type).strip()
+    low = raw.lower()
+    if not raw or low in _GENERIC_2DMAP_TYPES or low in _GENERIC_LINE_PROFILE_TYPES:
+        return False
+    return "wafer" in low or wafer_diameter_from_map_type(raw) is not None
 _WAFER_MM_RE = re.compile(r"wafer[_-]?(\d+)\s*mm", re.IGNORECASE)
 _SPATIAL_SUBSET_COLS = frozenset({"zone", "quadrant"})
 _SPATIAL_META_KEY_RE = re.compile(
@@ -73,7 +104,7 @@ def wafer_diameter_from_map_type(map_type: Optional[str]) -> Optional[float]:
     if not map_type:
         return None
     raw = str(map_type).strip()
-    if not raw or raw.lower() == "2dmap":
+    if not raw or raw.lower() == "2dmap" or is_line_profile_map_type(raw):
         return None
     match = _WAFER_MM_RE.search(raw)
     if match:
@@ -201,7 +232,7 @@ def classify_spatial_map(
             "geometry": "line_scan",
             "confidence": "high",
             **base,
-            "suggested_map_type": "2Dmap",
+            "suggested_map_type": MAP_TYPE_LINE_PROFILE,
             "suggested_plot_style": "line",
         }
 
@@ -303,6 +334,8 @@ def resolve_wafer_map_type(
     low = raw.lower()
     if low in _GENERIC_2DMAP_TYPES:
         return "2Dmap"
+    if low in _GENERIC_LINE_PROFILE_TYPES:
+        return MAP_TYPE_LINE_PROFILE
     if low in _AUTO_MAP_TYPES:
         if x is not None and y is not None:
             cls = classify_spatial_map(x, y, metadata)
@@ -428,7 +461,7 @@ def build_heatmap_grid(
     y = np.asarray(y, dtype=np.float64)
     z = np.asarray(z, dtype=np.float64)
 
-    if map_type == "2Dmap":
+    if not is_wafer_map_type(map_type):
         df = pd.DataFrame({"X": x, "Y": y, "Z": z})
         pivot = df.pivot_table(index="Y", columns="X", values="Z", aggfunc="mean")
         xi = pivot.columns.to_numpy(dtype=np.float64)

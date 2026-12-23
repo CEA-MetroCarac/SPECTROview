@@ -464,7 +464,9 @@ class SpectraStore:
             'Y': coords[:, 1],
         }
 
-        if map_type != '2Dmap':
+        from spectroview.model.spectra.heatmap import is_wafer_map_type
+
+        if is_wafer_map_type(map_type):
             radius = 150
             if '300' in map_type:
                 radius = 150

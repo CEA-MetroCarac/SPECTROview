@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 
 from spectroview.i18n import combo_data_or_text
+from spectroview.model.spectra.heatmap import MAP_TYPE_LINE_PROFILE, is_wafer_map_type
+from spectroview.model.spectra.spectral_parameters import analyze_map_geometry
 from spectroview.view.components.map_viewer.map_selection import compute_2d_spatial_geometry
 
 
@@ -29,7 +31,7 @@ class MapDataProcessingMixin:
         xmin, xmax = self.x_range_slider.value()
         parameter = combo_data_or_text(self.cbb_zparameter)
         map_type = combo_data_or_text(self.cbb_map_type)
-        mask_enabled = self.cb_enable_mask.isChecked() if map_type == '2Dmap' else False
+        mask_enabled = self.cb_enable_mask.isChecked() if map_type in ('2Dmap', MAP_TYPE_LINE_PROFILE) else False
         remove_outliers = self.action_remove_outlier.isChecked()
 
         if mask_enabled:
@@ -144,9 +146,9 @@ class MapDataProcessingMixin:
             self._current_dy = 1.0
             return heatmap_pivot, extent, vmin, vmax, grid_z, final_z_col
 
-        # Apply mask (2D map only)
+        # Apply mask (2D map and Line Profile modes)
         map_type = combo_data_or_text(self.cbb_map_type)
-        if map_type == '2Dmap' and self.cb_enable_mask.isChecked():
+        if map_type in ('2Dmap', MAP_TYPE_LINE_PROFILE) and self.cb_enable_mask.isChecked():
             z_col = self._apply_mask(z_col, self.map_df)
 
         # Remove outliers if requested
@@ -168,8 +170,28 @@ class MapDataProcessingMixin:
         except Exception:
             vmin, vmax = 0.0, 100.0
 
-        # Different approach for wafer vs 2D maps
-        if map_type != '2Dmap' and self.number_of_points >= 4:
+        # Different approach for Line Profile vs wafer vs 2D maps
+        if map_type == MAP_TYPE_LINE_PROFILE:
+            line_geom = self._get_line_profile_geometry()
+            positions = line_geom["positions"]
+            if len(positions) > 0:
+                pos_sorted = np.sort(positions)
+                x_lo = float(pos_sorted[0])
+                x_hi = float(pos_sorted[-1])
+                diffs = np.diff(pos_sorted)
+                pos_diffs = diffs[diffs > 0]
+                dx = float(np.median(pos_diffs)) if len(pos_diffs) > 0 else 1.0
+                span = x_hi - x_lo
+                pad = span * 0.03 if span > 0 else max(dx * 0.5, 0.5)
+                extent = [x_lo - pad, x_hi + pad, float(vmin), float(vmax)]
+            else:
+                dx = 1.0
+                extent = [0.0, 1.0, float(vmin), float(vmax)]
+            heatmap_pivot = pd.DataFrame()
+            grid_z = None
+            self._current_dx = float(dx)
+            self._current_dy = 1.0
+        elif is_wafer_map_type(map_type) and self.number_of_points >= 4:
             # Wafer maps: Use griddata for scattered point interpolation
             r = self._get_wafer_radius(map_type)
             if r:
@@ -247,6 +269,41 @@ class MapDataProcessingMixin:
         self._cached_2d_geometry = geom
         return geom
 
+    def _get_line_profile_geometry(self) -> dict:
+        """Compute and cache 1D line-profile axis, positions, and sort order for current sites."""
+        cached = getattr(self, '_cached_line_geometry', None)
+        if cached is not None:
+            return cached
+
+        x_col, y_col = self._get_measurement_sites()
+        n = len(x_col)
+        if n == 0:
+            geom_dict = {
+                "is_collinear": False,
+                "positions": np.array([], dtype=float),
+                "order": np.array([], dtype=int),
+                "axis_label": "Spectrum #",
+            }
+        else:
+            coords = np.column_stack([x_col, y_col])
+            geom = analyze_map_geometry(coords)
+            if geom.is_profile and geom.positions is not None and geom.order is not None:
+                geom_dict = {
+                    "is_collinear": True,
+                    "positions": geom.positions.astype(float, copy=False),
+                    "order": geom.order.astype(int, copy=False),
+                    "axis_label": geom.axis_label,
+                }
+            else:
+                geom_dict = {
+                    "is_collinear": False,
+                    "positions": np.arange(1, n + 1, dtype=float),
+                    "order": np.arange(n, dtype=int),
+                    "axis_label": "Spectrum #",
+                }
+        self._cached_line_geometry = geom_dict
+        return geom_dict
+
     def _apply_mask(self, z_col, filtered_df):
         """Apply mask to z_col based on mask settings."""
         mask_param = combo_data_or_text(self.cbb_mask_param)
@@ -320,12 +377,58 @@ class MapDataProcessingMixin:
         return self.map_df['X'].values, self.map_df['Y'].values
 
     def _extract_profile(self) -> pd.DataFrame | None:
-        """Extract a profile from 2D map plot via interpolation.
+        """Extract a profile from Line Profile mode or 2D map plot via interpolation.
 
         Returns:
             DataFrame with columns: X, Y, distance, values
             or None if extraction fails
         """
+        if combo_data_or_text(self.cbb_map_type) == MAP_TYPE_LINE_PROFILE:
+            if self.map_df is None or self.map_df.empty:
+                return None
+            _, _, _, _, _, final_z_col = self._get_data_for_heatmap()
+            x_col, y_col = self._get_measurement_sites()
+            line_geom = self._get_line_profile_geometry()
+            positions = line_geom["positions"]
+            order = line_geom["order"]
+            if len(order) == 0 or final_z_col is None or len(final_z_col) != len(x_col):
+                return None
+
+            sel_pts = self.selected_points or []
+            if len(sel_pts) == 2:
+                key_to_pos: dict[tuple[float, float], list[float]] = {}
+                for i in order:
+                    key = (round(float(x_col[i]), 4), round(float(y_col[i]), 4))
+                    key_to_pos.setdefault(key, []).append(float(positions[i]))
+                p0_list = key_to_pos.get((round(float(sel_pts[0][0]), 4), round(float(sel_pts[0][1]), 4)))
+                p1_list = key_to_pos.get((round(float(sel_pts[1][0]), 4), round(float(sel_pts[1][1]), 4)))
+                if p0_list and p1_list:
+                    lo = min(p0_list[0], p1_list[0])
+                    hi = max(p0_list[-1], p1_list[-1])
+                    tol = 1e-9 * max(1.0, float(np.ptp(positions)))
+                    sel_order = np.array([i for i in order if lo - tol <= positions[i] <= hi + tol], dtype=int)
+                else:
+                    sel_order = order
+            elif len(sel_pts) > 2:
+                sel_keys = {(round(float(px), 4), round(float(py), 4)) for px, py in sel_pts}
+                sel_order = np.array(
+                    [i for i in order if (round(float(x_col[i]), 4), round(float(y_col[i]), 4)) in sel_keys],
+                    dtype=int,
+                )
+            else:
+                sel_order = order
+
+            if len(sel_order) == 0:
+                sel_order = order
+
+            pos_sel = positions[sel_order]
+            return pd.DataFrame({
+                'X': x_col[sel_order],
+                'Y': y_col[sel_order],
+                'distance': pos_sel - pos_sel[0],
+                'values': final_z_col[sel_order],
+            })
+
         if len(self.selected_points) != 2:
             return None
 

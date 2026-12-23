@@ -1452,7 +1452,9 @@ class ApplicationFittingMixin:
                     elif cx is not None:
                         cls = classify_spatial_map(cx, cy, meta)
                         cur_mt = getattr(self._maps_vm, "map_type", "2Dmap")
-                        if cls["geometry"] in ("2d_grid", "line_scan") and cur_mt != "2Dmap":
+                        if cls["geometry"] == "line_scan" and cur_mt != "Line Profile":
+                            self._sync_maps_workspace_map_type("Line Profile")
+                        elif cls["geometry"] == "2d_grid" and cur_mt != "2Dmap":
                             self._sync_maps_workspace_map_type("2Dmap")
                         elif (
                             cls["geometry"] == "wafer"

@@ -19,6 +19,8 @@ from spectroview.model.io.m_io import (
     load_wdf_map,
 )
 from spectroview.model.m_settings import MSettings
+from spectroview.model.spectra.heatmap import MAP_TYPE_LINE_PROFILE
+from spectroview.model.spectra.spectral_parameters import analyze_map_geometry
 from spectroview.model.spectra.spectra_store import SpectrumProxy
 from spectroview.viewmodel.common.spectral_utils import parse_coords_from_fname
 from spectroview.viewmodel.maps.vm_maps_fitting import MapsFittingMixin
@@ -31,6 +33,7 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
 
     maps_list_changed = Signal(list)
     map_data_updated = Signal(object)
+    map_type_changed = Signal(str)
     live_maps_selection_changed = Signal(list, object)  # (selected_names, primary_name)
     send_spectra_to_workspace = Signal(list)
     clear_map_cache_requested = Signal(str)
@@ -46,6 +49,8 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
         # Store metadata for each map (for WDF files)
         self.maps_metadata: dict[str, dict] = {}
         self.map_type = "2Dmap"
+        self._map_types: dict[str, str] = {}
+        self._last_2d_map_type = "2Dmap"
 
         # Reference to Graphs workspace (injected after construction)
         self.graphs_workspace = None
@@ -99,6 +104,28 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             if last_valid_path:
                 self.settings.set_last_directory(str(last_valid_path.parent))
 
+    def set_map_type(self, map_type: str, emit: bool = False):
+        """Set active map visualization type and remember it for the current map."""
+        self.map_type = map_type
+        if map_type != MAP_TYPE_LINE_PROFILE:
+            self._last_2d_map_type = map_type
+        if self.current_map_name:
+            self._map_types[self.current_map_name] = map_type
+        if emit:
+            self.map_type_changed.emit(map_type)
+
+    def _resolve_map_type_for_map(self, map_name: str) -> str:
+        """Return remembered map_type for *map_name*, or auto-detect Line Profile."""
+        if map_name in self._map_types:
+            return self._map_types[map_name]
+        md = self.store.get_map_data(map_name)
+        coords = getattr(md, "coords", None) if md is not None else None
+        if coords is not None and analyze_map_geometry(coords).is_profile:
+            return MAP_TYPE_LINE_PROFILE
+        if self.map_type == MAP_TYPE_LINE_PROFILE:
+            return self._last_2d_map_type
+        return self.map_type
+
     def select_map(self, map_name: str):
         """Select a single map as Primary and synchronize spectra/map viewers."""
         if map_name not in self.maps:
@@ -141,6 +168,13 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
         if resolved_primary != self.current_map_name:
             self.current_map_name = resolved_primary
             self.current_map_df = self.maps[resolved_primary]
+            target_map_type = self._resolve_map_type_for_map(resolved_primary)
+            self._map_types[resolved_primary] = target_map_type
+            if target_map_type != MAP_TYPE_LINE_PROFILE:
+                self._last_2d_map_type = target_map_type
+            if target_map_type != self.map_type:
+                self.map_type = target_map_type
+                self.map_type_changed.emit(self.map_type)
             self._show_map_spectra(resolved_primary)
 
             md = self.store.get_map_data(resolved_primary)
@@ -488,6 +522,7 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
         for name in targets:
             del self.maps[name]
             self.maps_metadata.pop(name, None)
+            self._map_types.pop(name, None)
             self.store.remove_map(name)
 
         self.selected_map_names = []
@@ -682,6 +717,7 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
         old_idx = old_order.index(map_name)
         del self.maps[map_name]
         self.maps_metadata.pop(map_name, None)
+        self._map_types.pop(map_name, None)
         self.store.remove_map(map_name)
         self.selected_map_names = [
             n for n in self.selected_map_names if n != map_name
@@ -786,6 +822,7 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
         """Clear all maps, spectra, and reset workspace to initial state."""
         self.maps.clear()
         self.maps_metadata.clear()
+        self._map_types.clear()
         self.current_map_name = None
         self.selected_map_names = []
         self.current_map_df = None

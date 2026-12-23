@@ -202,7 +202,9 @@ class MapsFittingMixin:
             return
 
         # Wafer post-processing (only if not already computed in build_fit_results_df)
-        if self.map_type != "2Dmap" and (
+        from spectroview.model.spectra.heatmap import is_wafer_map_type
+
+        if is_wafer_map_type(self.map_type) and (
             "Quadrant" not in self.df_fit_results.columns
             or "Zone" not in self.df_fit_results.columns
         ):

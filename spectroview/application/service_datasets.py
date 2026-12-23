@@ -172,8 +172,11 @@ class ApplicationDatasetsMixin:
                                     and cls["suggested_map_type"]
                                 ):
                                     self._sync_maps_workspace_map_type(cls["suggested_map_type"])
+                                elif cls["geometry"] == "line_scan":
+                                    if getattr(self._maps_vm, "map_type", "2Dmap") != "Line Profile":
+                                        self._sync_maps_workspace_map_type("Line Profile")
                                 elif (
-                                    cls["geometry"] in ("2d_grid", "line_scan", "ambiguous")
+                                    cls["geometry"] in ("2d_grid", "ambiguous")
                                     and getattr(self._maps_vm, "map_type", "2Dmap") != "2Dmap"
                                 ):
                                     self._sync_maps_workspace_map_type("2Dmap")

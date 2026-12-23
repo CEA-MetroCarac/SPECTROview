@@ -730,3 +730,99 @@ class TestSaveMapsToCsv:
         )
         assert notifications[-1] == "Map 'map_A' saved to CSV."
 
+
+class TestLineProfileAutoDetectionAndMemory:
+    def _load_line_scan(self, vm, name="line_prof", n=10, seed=10):
+        rng = np.random.default_rng(seed)
+        x = np.linspace(400.0, 600.0, 60)
+        y_vals = np.linspace(-10.0, 10.0, n)
+        coords = np.column_stack([np.zeros(n), y_vals])
+        Y0 = np.vstack([
+            (50.0 + i * 3.0) / (1.0 + ((x - 520.0) / 8.0) ** 2) + rng.normal(0, 0.1, len(x))
+            for i in range(n)
+        ]).astype(np.float32)
+        fnames = [f"{name}_({float(cx)}, {float(cy)})" for cx, cy in coords]
+        vm.store.add_map(
+            name=name, x0=x, Y0=Y0, coords=coords, fnames=fnames,
+            is_active=np.ones(n, dtype=bool),
+        )
+        md = vm.store.get_map_data(name)
+        vm.maps[name] = vm._build_map_df_from_md(md)
+        vm.maps_metadata[name] = {}
+        return md
+
+    def test_auto_selects_line_profile_and_remembers_per_map(self, vm):
+        changes = []
+        vm.map_type_changed.connect(changes.append)
+
+        _load_map(vm, "grid_map", n_rows_side=2, seed=1)
+        self._load_line_scan(vm, "prof_map", n=8, seed=2)
+
+        vm.select_map("grid_map")
+        assert vm.map_type == "2Dmap"
+
+        vm.select_map("prof_map")
+        assert vm.map_type == "Line Profile"
+        assert changes[-1] == "Line Profile"
+
+        # Switching back to 2D map restores 2Dmap
+        vm.select_map("grid_map")
+        assert vm.map_type == "2Dmap"
+        assert changes[-1] == "2Dmap"
+
+        # Manual override to Wafer_200mm on 2D map is restored after visiting Line Profile
+        vm.set_map_type("Wafer_200mm")
+        vm.select_map("prof_map")
+        assert vm.map_type == "Line Profile"
+        vm.select_map("grid_map")
+        assert vm.map_type == "Wafer_200mm"
+
+        # Manual override on Line Profile map persists when switching away and back
+        vm.select_map("prof_map")
+        vm.set_map_type("2Dmap")
+        vm.select_map("grid_map")
+        vm.select_map("prof_map")
+        assert vm.map_type == "2Dmap"
+
+    def test_fit_results_and_persistence_for_line_profile(self, vm, qapp, tmp_path, monkeypatch):
+        from PySide6.QtWidgets import QFileDialog
+
+        md = self._load_line_scan(vm, "prof_fit", n=6, seed=3)
+        vm._apply_fit_model_to_mapdata(md, _lorentzian_fit_model())
+        vm.select_map("prof_fit")
+        assert vm.map_type == "Line Profile"
+        vm.select_all_current_map_spectra()
+
+        vm.fit(apply_all=False)
+        vm._fit_thread.wait()
+        qapp.processEvents()
+
+        vm.collect_fit_results()
+        assert vm.df_fit_results is not None and not vm.df_fit_results.empty
+        assert "Zone" not in vm.df_fit_results.columns
+        assert "Quadrant" not in vm.df_fit_results.columns
+
+        save_path = tmp_path / "line_profile.maps"
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(save_path), ""))
+        vm.save_work()
+
+        vm2 = VMWorkspaceMaps(vm.settings)
+        emitted = []
+        vm2.map_type_changed.connect(emitted.append)
+        vm2.load_work(str(save_path))
+        assert vm2.map_type == "Line Profile"
+        assert "Line Profile" in emitted
+        md2 = vm2.store.get_map_data("prof_fit")
+        np.testing.assert_allclose(md2.Y0, md.Y0)
+
+    def test_load_real_profil_wdf_auto_selects_line_profile(self, vm):
+        from pathlib import Path
+
+        profil_path = Path("examples/spectroscopic_data/profil.wdf")
+        if not profil_path.exists():
+            pytest.skip("profil.wdf example file not present")
+        vm.load_map_files([str(profil_path)])
+        assert vm.current_map_name == "profil"
+        assert vm.map_type == "Line Profile"
+
+

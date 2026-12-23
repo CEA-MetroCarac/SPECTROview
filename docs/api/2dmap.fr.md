@@ -37,7 +37,7 @@ print(profile)  # colonnes : X, Y, distance, values
 ws.save("session.maps")
 ```
 
-`get_heatmap(map_name, value_col, ...)` accepte `value_col="Intensity"` ou `"Area"` (calculés directement à partir des intensités brutes, sans ajustement préalable) ou n'importe quelle colonne de paramètre d'ajustement présente dans `df_fit_results` (appelez d'abord `collect_results()`). Pour les cartes de type *wafer* (`map_type != "2Dmap"`), la grille est construite par interpolation de points dispersés sur le rayon de plaquette défini par `map_type` ; pour `"2Dmap"`, il s'agit d'un pivot exact rapide sur la grille régulière de l'acquisition.
+`get_heatmap(map_name, value_col, ...)` accepte `value_col="Intensity"` ou `"Area"` (calculés directement à partir des intensités brutes, sans ajustement préalable) ou n'importe quelle colonne de paramètre d'ajustement présente dans `df_fit_results` (appelez d'abord `collect_results()`). Pour les cartes de type *wafer* (`Wafer_*mm`), la grille est construite par interpolation de points dispersés sur le rayon de plaquette défini par `map_type` ; pour `"2Dmap"` et `"Line Profile"`, il s'agit d'un pivot exact rapide sur les coordonnées d'acquisition sans interpolation *wafer*.
 
 Recharger une session ultérieurement (créée via cette API ou enregistrée depuis l'interface graphique) :
 

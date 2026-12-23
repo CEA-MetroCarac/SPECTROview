@@ -237,8 +237,49 @@ class TestClassifySpatialMap:
         res = classify_spatial_map(t, t * 0.5)
         assert res["geometry"] == "line_scan"
         assert res["confidence"] == "high"
-        assert res["suggested_map_type"] == "2Dmap"
+        assert res["suggested_map_type"] == "Line Profile"
         assert res["suggested_plot_style"] == "line"
+
+    def test_line_profile_map_type_predicates_and_resolution(self):
+        from spectroview.model.spectra.heatmap import (
+            MAP_TYPE_LINE_PROFILE,
+            build_heatmap_grid,
+            is_line_profile_map_type,
+            is_wafer_map_type,
+        )
+
+        assert is_line_profile_map_type(MAP_TYPE_LINE_PROFILE) is True
+        assert is_line_profile_map_type("line_profile") is True
+        assert is_line_profile_map_type("line_scan") is True
+        assert is_line_profile_map_type("2Dmap") is False
+        assert is_line_profile_map_type("Wafer_200mm") is False
+        assert is_line_profile_map_type(None) is False
+
+        assert is_wafer_map_type("Wafer_100mm") is True
+        assert is_wafer_map_type("wafer_200mm") is True
+        assert is_wafer_map_type("Wafer_300mm") is True
+        assert is_wafer_map_type("wafer") is True
+        assert is_wafer_map_type("2Dmap") is False
+        assert is_wafer_map_type(MAP_TYPE_LINE_PROFILE) is False
+        assert is_wafer_map_type(None) is False
+
+        assert wafer_diameter_from_map_type("Line Profile") is None
+        assert resolve_wafer_map_type("line_profile") == MAP_TYPE_LINE_PROFILE
+        assert resolve_wafer_map_type("Line Profile") == MAP_TYPE_LINE_PROFILE
+
+        t = np.linspace(0.0, 10.0, 6)
+        assert resolve_wafer_map_type("auto", np.zeros_like(t), t) == MAP_TYPE_LINE_PROFILE
+
+        # build_heatmap_grid with Line Profile must use non-wafer pivot path
+        xi, yi, zi = build_heatmap_grid(
+            np.zeros_like(t),
+            t,
+            np.arange(len(t), dtype=float),
+            map_type=MAP_TYPE_LINE_PROFILE,
+        )
+        np.testing.assert_allclose(xi, [0.0])
+        np.testing.assert_allclose(yi, t)
+        assert zi.shape == (len(t), 1)
 
     def test_ambiguous_geometries(self):
         # 2x2 corners at +/-50 mm without metadata

@@ -216,6 +216,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
 
         # ── ViewModel → VMapViewer connections ──
         self.vm.map_data_updated.connect(self._on_map_data_changed)
+        self.vm.map_type_changed.connect(self._on_vm_map_type_changed)
 
         # Update parameter lists when fit results change (e.g., computed columns added)
         self.vm.fit_results_updated.connect(self._on_fit_results_updated)
@@ -402,6 +403,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         dialog.map_viewer.cbb_map_type.blockSignals(True)
         set_combo_by_data_or_text(dialog.map_viewer.cbb_map_type, self.selected_map_type)
         dialog.map_viewer.cbb_map_type.blockSignals(False)
+        dialog.map_viewer._sync_map_type_controls()
         
         # Clean up when dialog is closed
         dialog.finished.connect(lambda: self._on_dialog_closed(dialog))
@@ -434,24 +436,34 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         # is never released otherwise, leaking the whole widget tree.
         plt.close(dialog.map_viewer.figure)
     
-    def _on_map_type_changed(self, map_type: str):
-        """Handle map type change - update centralized value and sync all comboboxes."""
-        # Update centralized value
+    def _sync_map_type_ui(self, map_type: str):
+        """Sync selected_map_type and all viewer comboboxes without notifying ViewModel."""
         self.selected_map_type = map_type
-        self.vm.map_type = map_type
-        
-        # Sync main viewer combobox and trigger replot
+
         self.v_map_viewer.cbb_map_type.blockSignals(True)
         set_combo_by_data_or_text(self.v_map_viewer.cbb_map_type, map_type)
         self.v_map_viewer.cbb_map_type.blockSignals(False)
-        self.v_map_viewer.plot_heatmap()  # Manually trigger plot update
-        
-        # Sync all dialog viewers comboboxes and trigger replots
+        self.v_map_viewer._sync_map_type_controls()
+        self.v_map_viewer.plot_heatmap()
+
         for dialog in self.viewer_dialogs:
             dialog.map_viewer.cbb_map_type.blockSignals(True)
             set_combo_by_data_or_text(dialog.map_viewer.cbb_map_type, map_type)
             dialog.map_viewer.cbb_map_type.blockSignals(False)
-            dialog.map_viewer.plot_heatmap()  # Manually trigger plot update
+            dialog.map_viewer._sync_map_type_controls()
+            dialog.map_viewer.plot_heatmap()
+
+    def _on_vm_map_type_changed(self, map_type: str):
+        """Handle automatic or loaded map type change emitted from ViewModel."""
+        self._sync_map_type_ui(map_type)
+
+    def _on_map_type_changed(self, map_type: str):
+        """Handle map type change - update centralized value, VM memory, and sync all comboboxes."""
+        if hasattr(self.vm, "set_map_type"):
+            self.vm.set_map_type(map_type)
+        else:
+            self.vm.map_type = map_type
+        self._sync_map_type_ui(map_type)
     
     def _on_map_data_changed(self):
         """Update map viewer when map data changes."""
@@ -611,13 +623,15 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         self.vm.send_selected_spectra_to_spectra_workspace()
 
     def _extract_and_send_profile(self, profile_name: str, viewer: VMapViewer):
-        """Extract a 2-point spatial profile from `viewer` and forward it to Graphs."""
+        """Extract a spatial profile from `viewer` and forward it to Graphs."""
         profile_df = viewer._extract_profile()
         if profile_df is None or profile_df.empty:
-            self._show_notification(
-                tr("Select exactly 2 points in 2D map mode to extract a profile."),
-                notification_type="warning",
+            msg = (
+                tr("No profile data available")
+                if self.selected_map_type == "Line Profile"
+                else tr("Select exactly 2 points in 2D map mode to extract a profile.")
             )
+            self._show_notification(msg, notification_type="warning")
             return
         self.vm.extract_and_send_profile_to_graphs(profile_name, profile_df)
     

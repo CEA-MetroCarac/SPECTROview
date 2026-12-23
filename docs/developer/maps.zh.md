@@ -101,7 +101,7 @@ View 层也采用相同的模式：`VWorkspaceMaps` 继承 `VWorkspaceSpectra`�
 | `maps` | `dict[str, pd.DataFrame]` | 按名称索引的原始图谱 DataFrame（历史兼容缓存） |
 | `current_map_name` | `str \| None` | 当前激活选中的图谱名称 |
 | `maps_metadata` | `dict[str, dict]` | 各图谱的采集元数据（WDF、SPC、L6M、NGC） |
-| `map_type` | `str` | `'2Dmap'` 或 `'Wafer_300mm'` / `'Wafer_200mm'` / `'Wafer_100mm'` |
+| `map_type` | `str` | `'2Dmap'`、`'Line Profile'` 或 `'Wafer_300mm'` / `'Wafer_200mm'` / `'Wafer_100mm'` |
 | `graphs_workspace` | ref | 注入的图表工作区引用，用于剖面提取 |
 
 #### 新增信号 { #additional-signals }
@@ -109,6 +109,7 @@ View 层也采用相同的模式：`VWorkspaceMaps` 继承 `VWorkspaceSpectra`�
 ```python
 maps_list_changed       = Signal(list)    # map name list updated → VMapsList
 map_data_updated        = Signal(object)  # current map DF changed → trigger heatmap redraw
+map_type_changed        = Signal(str)     # auto-detected or restored map_type → sync viewers
 send_spectra_to_workspace = Signal(list)  # deep copies → Spectra workspace
 clear_map_cache_requested = Signal(str)   # map name → VMapViewer cache invalidation
 switch_to_graphs_tab    = Signal()        # request tab switch after profile extraction
@@ -167,6 +168,7 @@ switch_to_graphs_tab    = Signal()        # request tab switch after profile ext
 - **精确空间坐标定位**：对于规则笛卡尔网格，通过带对称边界范围的 `imshow` 实现快速渲染；对于不规则或离散坐标（例如在 `2Dmap` 模式下加载的晶圆图文件），则自动通过 `PatchCollection` 在每个测点的精确 $(X, Y)$ 坐标处绘制正方形像素块，彻底消除热图单元与选区叠加层之间的空间错位。
 - **色标刻度组合框**（**线性** (Linear) / **对数** (Log)，位于选项菜单 `…` 中）—— `_build_color_kwargs()` 会为“对数”返回 `matplotlib.colors.LogNorm`（当 Z 范围并非严格正值时，由于强度/面积会被截断至 `>=0` 且拟合参数可能 `<=0`，会自动回退至普通线性 `vmin`/`vmax`）；该逻辑同时适用于 `2Dmap` 的 `imshow` 与晶圆的 `griddata` `imshow`。
 - 交互式选择（单击、矩形框选、剖面线）
+- **专用 线剖面 (Line Profile) 模式**：针对共线一维线扫描（加载时通过 `analyze_map_geometry()` 自动识别并按图谱记忆在 `VMWorkspaceMaps._map_types` 中），在整张画布上绘制交互式一维曲线（`Position` 对所选 Z 参数，非共线数据回退至 `Spectrum #`），支持自适应标记大小、线性/对数 Y 轴、掩膜/异常点剔除/统计框、带序号的悬停吸附读数（`ax.format_coord`）、单击、`Ctrl+Click` 多选、`Shift+Click` 连续区间选择、水平拖选区间带（`Ctrl+Drag` 追加）及 `Left`/`Right`（`Shift+Left`/`Shift+Right`）方向键步进。自动禁用仅适用于热图的调色板与平滑选项，并通过 `is_wafer_map_type()` 避免生成晶圆列（`Zone`/`Quadrant`）。
 - **原地 Artist 更新与数据集隔离**：当对当前活动图谱（`_last_rendered_map_name == map_df_name`）修改参数、X 范围或调色板时，`_do_plot_heatmap_internal()` 会走快速路径，原地更新 `self.img`（`set_data` / `set_array`、`set_extent`、`set_clim`）及 `self.cbar.update_normal(...)`，避开破坏性的 `figure.clf()`、子图重建和高耗时的 `tight_layout()`。而在不同图谱数据集或图谱类型之间切换时，则会执行干净的坐标轴重建，同时复用 `_griddata_cache` 中缓存的 `(heatmap_pivot, extent, vmin, vmax, grid_z, final_z_col, dx, dy)`。
 - **Z 范围滑块快速更新**：实时拖动滑块事件会绕过缓存键重算与图谱重绘，直接原地更新 `set_clim()` / `set_norm()` 与色标。
 - **矢量导航控件与内置坐标显示**：交互式导航按钮（`btn_home` / `btn_rescale`、`btn_pan`、`btn_zoom`）采用与 SPECTROview 工具栏控件完全一致的样式（`28x28`、`@surface_elevated`、圆角边框）和矢量 SVG 图标（`Icons.rescale()`、`Icons.pan()`、`Icons.zoom()`），替换默认的 Matplotlib 图标并与 `NavigationToolbar2QT` 保持双向模式同步。原生 Matplotlib 工具栏完全隐藏在后台，实时坐标则由专用的原生 `lbl_coordinates` 标签（`min-width: 180px`、`@text_secondary`、右对齐）整洁显示，无裁切或布局抖动。

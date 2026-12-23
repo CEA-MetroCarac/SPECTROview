@@ -81,6 +81,10 @@ class VMapViewer(
         self._last_stats_text_artist = None
         self._profile_line = None  # Profile line connecting 2 points
         self._profile_height_line = None  # Profile height visualization
+        self._profile_curve = None  # 1D Line Profile plot curve
+        self._profile_selection_guide = None  # Vertical guide for single selected point on Line Profile
+        self._hover_marker = None  # Hover marker snapped to nearest Line Profile site
+        self._cached_line_geometry = None  # Cached analyze_map_geometry result for Line Profile
 
         # Cache for expensive griddata computation (wafer maps)
         self._griddata_cache = {}  # {cache_key: (heatmap_pivot, extent, vmin, vmax, grid_z, final_z_col)}
@@ -164,13 +168,15 @@ class VMapViewer(
 
         self.canvas = FigureCanvas(self.figure)
         self.canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.canvas.setFocusPolicy(Qt.ClickFocus)
         self._selector = MapCanvasSelector(self.ax, self.canvas)
 
-        # Connect mouse events for interactive selection
+        # Connect mouse and keyboard events for interactive selection
         self.canvas.mpl_connect('button_press_event', self._on_mouse_click)
         self.canvas.mpl_connect('motion_notify_event', self._on_mouse_move)
         self.canvas.mpl_connect('button_release_event', self._on_mouse_release)
         self.canvas.mpl_connect('figure_leave_event', self._on_figure_leave)
+        self.canvas.mpl_connect('key_press_event', self._on_key_press)
 
         # Matplotlib toolbar kept hidden as a background interaction helper for pan/zoom/rescale
         self.toolbar = NavigationToolbar2QT(self.canvas, self)
@@ -323,13 +329,15 @@ class VMapViewer(
             self.cbb_map_type,
             [
                 ("2Dmap", "2Dmap"),
+                ("Line Profile", "Line Profile"),
                 ("Wafer_300mm", "Wafer_300mm"),
                 ("Wafer_200mm", "Wafer_200mm"),
                 ("Wafer_100mm", "Wafer_100mm"),
             ],
         )
-        self.cbb_map_type.setFixedWidth(120)
-        self.cbb_map_type.currentIndexChanged.connect(lambda: self.plot_heatmap())
+        self.cbb_map_type.setMinimumWidth(120)
+        self.cbb_map_type.setMaximumWidth(150)
+        self.cbb_map_type.currentIndexChanged.connect(self._on_map_type_combo_changed)
         type_layout.addWidget(self.cbb_map_type)
 
         self.cbb_palette = CustomizedPalette()
@@ -589,13 +597,17 @@ class VMapViewer(
             or not (np.array_equal(self._sites_x, old_sites_x) and np.array_equal(self._sites_y, old_sites_y))
         )
 
-        # When map dataset or its coordinate geometry changes, reset rendered artists and cached 2D geometry
+        # When map dataset or its coordinate geometry changes, reset rendered artists and cached 2D/1D geometry
         if coords_changed:
             self._cached_2d_geometry = None
+            self._cached_line_geometry = None
             self._last_rendered_map_name = None
             self._last_rendered_cache_key = None
             self.img = None
             self.cbar = None
+            self._profile_curve = None
+            self._profile_selection_guide = None
+            self._hover_marker = None
             if hasattr(self, '_current_dx'):
                 del self._current_dx
             if hasattr(self, '_current_dy'):
@@ -740,6 +752,19 @@ class VMapViewer(
             pass
 
     # ═══ Internal signal handlers ═══
+
+    def _sync_map_type_controls(self):
+        """Enable/disable heatmap-only controls based on the active map type."""
+        is_line = combo_data_or_text(self.cbb_map_type) == "Line Profile"
+        if hasattr(self, "cbb_palette"):
+            self.cbb_palette.setEnabled(not is_line)
+        if hasattr(self, "action_smoothing"):
+            self.action_smoothing.setEnabled(not is_line)
+
+    def _on_map_type_combo_changed(self):
+        """Map type changed - sync control availability and refresh plot."""
+        self._sync_map_type_controls()
+        self.plot_heatmap()
 
     def _on_parameter_changed(self):
         """Z parameter changed - update range and refresh plot."""

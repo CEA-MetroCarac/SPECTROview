@@ -50,6 +50,7 @@ from spectroview.ai_agent.m_conversation_store import MConversationStore
 from spectroview.model.m_settings import MSettings
 from spectroview.model.graphs.m_plot_recipe_store import MPlotRecipeStore
 from spectroview.ai_agent.m_prompt_manager import PromptManager
+from spectroview.ai_agent.m_skill_registry import SkillRegistry, SkillSpec
 from spectroview.ai_agent.agent.commands import (
     AgentCommand, CreatePlot, DeletePlots, UpdatePlot,
 )
@@ -234,7 +235,7 @@ class VMChat(QObject):
         "compose_multipanel_figure", "delete_graph", "describe_graph_capabilities",
         "duplicate_graph", "export_graph", "get_active_graph",
         "get_active_workspace", "get_application_state", "get_context",
-        "list_graph_styles_and_recipes", "list_graphs", "load_dataframe",
+        "get_skill", "list_graph_styles_and_recipes", "list_graphs", "load_dataframe",
         "load_files", "plot_graph", "plot_graphs", "query_dataframe",
         "redo_graph_action", "save_graph_style_template", "save_plot_recipe",
         "select_dataframe", "set_active_workspace", "show_graph",
@@ -258,7 +259,7 @@ class VMChat(QObject):
         "query_dataframe", "get_statistics", "analyze_dataframe",
         "get_map_heatmap", "spectroscopy_calculator", "list_graphs",
         "get_active_graph", "describe_graph_capabilities",
-        "list_graph_styles_and_recipes", "get_context",
+        "list_graph_styles_and_recipes", "get_context", "get_skill",
     })
 
     #: Keywords that keep the full tool catalog even when only DataFrames are loaded.
@@ -315,6 +316,7 @@ class VMChat(QObject):
         self._loop_count: int = 0
         self._cancelled: bool = False
         self._active_turn_tools: Optional[List[Dict[str, Any]]] = None
+        self._active_turn_skills: List[SkillSpec] = []
         self._turn_readonly_cache: Dict[tuple[str, str], str] = {}
         self._turn_metrics: Dict[str, int] = self._empty_turn_metrics()
 
@@ -327,10 +329,11 @@ class VMChat(QObject):
         self.recipe_store = MPlotRecipeStore(self._recipe_folder)
         self.max_context_messages: Optional[int] = None # None means no cap
 
-        # ── Prompt engineering ───────────────────────────────────────────
+        # ── Prompt engineering & progressive domain skills ───────────────
         # PromptManager loads Markdown files from the ai_agent/ subdirectories.
-        # To change AI behaviour, edit the .md files — not this file.
+        # SkillRegistry discovers modular domain skills under skills/.
         self._prompt_mgr = PromptManager()
+        self._skill_registry = SkillRegistry()
 
         # ── Small-model mode ──────────────────────────────────────────────
         # None = auto-detect; True/False = manual override (set_small_model_mode).
@@ -466,6 +469,38 @@ class VMChat(QObject):
     def list_mcp_prompts(self):
         """Return every workflow prompt discovered by the MCP hub."""
         return self._hub.list_prompts()
+
+    @property
+    def skill_registry(self) -> SkillRegistry:
+        """Return the active :class:`SkillRegistry` backing domain skill lookup."""
+        return self._skill_registry
+
+    def list_skills(self) -> List[SkillSpec]:
+        """Return all domain skills discovered by the skill registry."""
+        return self._skill_registry.list_skills()
+
+    def select_skills_for_turn(self, user_text: str) -> List[SkillSpec]:
+        """Select up to 2 relevant domain skills for *user_text* (0 for trivial/small-model turns)."""
+        if self._is_small_model:
+            return []
+        recent_users = [
+            m.get("content", "")
+            for m in self._conversation.messages[-6:-1]
+            if m.get("role") == "user"
+        ]
+        active_ws = ""
+        api = self._application_api
+        if api is not None:
+            try:
+                active_ws = str((api.get_application_state() or {}).get("active_workspace") or "")
+            except Exception:  # noqa: BLE001
+                active_ws = ""
+        return self._skill_registry.select_relevant_skills(
+            user_text,
+            recent_user_messages=recent_users,
+            active_workspace=active_ws,
+            max_skills=2,
+        )
 
     def get_mcp_prompt(self, name: str, arguments: Optional[Dict[str, str]] = None) -> str:
         """Render a workflow prompt from the MCP hub."""
@@ -686,6 +721,7 @@ class VMChat(QObject):
         self._loop_count = 0
         self._cancelled = False
         self._active_turn_tools = self.select_tools_for_turn(user_text)
+        self._active_turn_skills = self.select_skills_for_turn(user_text)
         self._turn_readonly_cache.clear()
         self._turn_metrics = self._empty_turn_metrics()
 
@@ -726,6 +762,7 @@ class VMChat(QObject):
         
     def new_conversation(self) -> None:
         self._save_history_to_file()
+        self._active_turn_skills = []
         self._conversation = self.conversation_store.create_conversation()
         self.conversation_changed.emit(self._conversation.title)
 
@@ -1110,6 +1147,12 @@ class VMChat(QObject):
                 f"{active_df_info}\n"
                 f"{graphs_info}"
             )
+            if self._active_turn_skills:
+                skills_block = self._skill_registry.render_active_skills_block(
+                    self._active_turn_skills
+                )
+                if skills_block:
+                    dynamic_context += f"\n{skills_block}\n"
 
         _LANG_RESPONSE_HINTS = {
             "fr": "French (français)",

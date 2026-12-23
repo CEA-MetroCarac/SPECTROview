@@ -2,7 +2,7 @@
 
 SPECTROview includes a complete, **optional** AI layer that lets you drive every workspace — **Spectra**, **Maps**, and **Graphs** — through natural language instead of manual clicking or custom scripting.
 
-Two unified interfaces expose the exact same **71 Desktop MCP tools**, **10 read-only resources**, and **3 workflow prompts**:
+Two unified interfaces expose the exact same **73 Desktop MCP tools**, **11 read-only resources**, and **3 workflow prompts**:
 
 1. **Integrated AI Chat** — a standalone window launched from SPECTROview (`Ctrl + Shift + A`) connected to your choice of local (Ollama) or cloud LLM provider.
 2. **External AI Harnesses (Local MCP Server)** — a localhost [Model Context Protocol (MCP)](https://modelcontextprotocol.io) endpoint (`http://127.0.0.1:8765/mcp`) that lets external AI clients and coding agents control a live SPECTROview desktop session.
@@ -12,7 +12,7 @@ Two unified interfaces expose the exact same **71 Desktop MCP tools**, **10 read
 
 ```mermaid
 flowchart LR
-    CHAT["Integrated AI Chat<br/>(Ctrl+Shift+A · Ollama / Cloud LLMs)"] --> MCP["Unified Desktop MCP Catalog<br/>(71 tools · 10 resources · 3 prompts)"]
+    CHAT["Integrated AI Chat<br/>(Ctrl+Shift+A · Ollama / Cloud LLMs)"] --> MCP["Unified Desktop MCP Catalog<br/>(73 tools · 11 resources · 3 prompts)"]
     EXT["External AI Harnesses<br/>(Claude · Cursor · VS Code · Antigravity)"] --> MCP
     MCP --> SPEC["Spectra Workspace<br/>(load, preprocess, fit)"]
     MCP --> MAPS["Maps Workspace<br/>(2D/wafer maps, VBF batch fit, heatmaps)"]
@@ -24,7 +24,7 @@ flowchart LR
 | **Where it runs** | Separate SPECTROview window (movable across monitors) | Any external MCP-compatible client or IDE |
 | **Setup** | Select provider/model (and API key for cloud) | Toggle **Enable local MCP endpoint** in Settings |
 | **LLM choice** | Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom | Managed by your external AI harness |
-| **Workspace access** | Spectra, Maps, and Graphs (71 tools + `get_context`) | Spectra, Maps, and Graphs (71 tools, 10 resources, 3 prompts) |
+| **Workspace access** | Spectra, Maps, and Graphs (73 tools + `get_context`) | Spectra, Maps, and Graphs (73 tools, 11 resources, 3 prompts) |
 | **Best for** | Interactive everyday analysis without leaving SPECTROview | Automated multi-file workflows, coding agents, external tool chains |
 
 <div align="center">
@@ -179,8 +179,8 @@ Add SPECTROview's Streamable HTTP endpoint to your client configuration (adjust 
 
 #### **What External AI Harnesses Receive**
 
-- **71 typed tools** returning predictable JSON envelopes (`{"ok": true, "result": ...}` or `{"ok": false, "error": {"code": "...", "message": "..."}}`).
-- **10 read-only resources** (`spectroview://application/state`, `workspace/current`, `datasets`, `dataframes/detail`, `graphs/detail`, `graphs/current`, `fit/current`, `fit/results`, `capabilities`, `styles_and_recipes`).
+- **73 typed tools** returning predictable JSON envelopes (`{"ok": true, "result": ...}` or `{"ok": false, "error": {"code": "...", "message": "..."}}`).
+- **11 read-only resources** (`spectroview://application/state`, `workspace/current`, `datasets`, `dataframes/detail`, `graphs/detail`, `graphs/current`, `fit/current`, `fit/results`, `capabilities`, `styles_and_recipes`, `skills`).
 - **3 reusable workflow prompts**: `spectrum_fitting_workflow`, `hyperspectral_map_workflow`, and `publication_plotting_workflow`.
 
 For complete tool-by-tool schemas, envelopes, thread-safety details, and developer extension instructions, see [Developer Guide — Local MCP Server](../developer/mcp_server.md).

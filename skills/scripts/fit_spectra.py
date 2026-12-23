@@ -1,8 +1,8 @@
 """Run SPECTROview Vectorized Batch Fit (VBF) on single spectra, batches, or maps."""
 from __future__ import annotations
 
-import argparse
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -14,46 +14,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _common  # noqa: E402
 
 
-def _load_peaks_json(arg: str, labels: Optional[List[str]]) -> Dict[str, Any]:
-    from spectroview.api import fitting
-    from spectroview.fit_engine.models import BATCHED_MODELS
-
-    p = Path(arg)
-    raw = p.read_text(encoding="utf-8") if p.is_file() else arg
-    parsed = json.loads(raw)
-
-    if isinstance(parsed, dict) and "0" in parsed and isinstance(parsed["0"], dict) and "peak_models" in parsed["0"]:
-        fm = parsed["0"]
-    elif isinstance(parsed, dict) and "peak_models" in parsed:
-        fm = parsed
-    elif isinstance(parsed, list):
-        for i, pk in enumerate(parsed):
-            m_name = pk.get("model") if isinstance(pk, dict) else None
-            if m_name not in BATCHED_MODELS:
-                raise ValueError(
-                    f"Peak {i} has unsupported model '{m_name}'. Allowed: {sorted(BATCHED_MODELS)}."
-                )
-        fm = fitting.build_fit_model(parsed)
-    else:
-        raise ValueError("--peaks-json must be a JSON list of peak dicts, a fit_model dict, or a file path.")
-
-    for idx_key, entry in fm.get("peak_models", {}).items():
-        for m_name in entry.keys():
-            if m_name not in BATCHED_MODELS:
-                raise ValueError(
-                    f"Peak '{idx_key}' uses unsupported model '{m_name}'. Allowed: {sorted(BATCHED_MODELS)}."
-                )
-
-    _common.ensure_peak_labels(fm, labels)
-    return fm
-
-
-def _check_bound_pinning(ws: Any, fit_model: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _check_bound_pinning(ws: Any, fit_model: Dict[str, Any], block_name: str) -> List[Dict[str, Any]]:
     """Detect fitted parameters pinned against min/max bounds across spectra."""
     from spectroview.fit_engine.evaluator import VBFevaluator
 
+    md = ws.store.get_map_data(block_name)
     ev = VBFevaluator.from_fit_model(fit_model)
     n_total = ev._n_total
+    if md is None or md.peak_params is None or md.peak_params.shape[1] != n_total:
+        return []
+
     lo_all = np.array(ev._param_lower, dtype=np.float64)
     hi_all = np.array(ev._param_upper, dtype=np.float64)
     vary_all = np.array(ev._param_vary, dtype=bool)
@@ -61,53 +31,167 @@ def _check_bound_pinning(ws: Any, fit_model: Dict[str, Any]) -> List[Dict[str, A
 
     labels = fit_model.get("peak_labels") or []
     warnings: List[Dict[str, Any]] = []
+    p = md.peak_params
+    n_rows = p.shape[0]
 
-    for block_name in ws.names:
-        md = ws.store.get_map_data(block_name)
-        if md is None or md.peak_params is None or md.peak_params.shape[1] != n_total:
+    for k in range(n_total):
+        if not vary_all[k]:
             continue
-        p = md.peak_params
-        n_rows = p.shape[0]
-        for k in range(n_total):
-            if not vary_all[k]:
-                continue
-            col_name = names_all[k]
-            if labels and "_" in col_name:
-                pref, prop = col_name.split("_", 1)
-                if pref.startswith("m") and pref[1:].isdigit():
-                    idx = int(pref[1:]) - 1
-                    if 0 <= idx < len(labels):
-                        col_name = f"{prop}_{labels[idx]}"
+        col_name = names_all[k]
+        if labels and "_" in col_name:
+            pref, prop = col_name.split("_", 1)
+            if pref.startswith("m") and pref[1:].isdigit():
+                idx = int(pref[1:]) - 1
+                if 0 <= idx < len(labels):
+                    col_name = f"{prop}_{labels[idx]}"
 
-            lo = lo_all[k]
-            hi = hi_all[k]
-            if np.isfinite(lo):
-                tol_lo = max(1e-6, 1e-4 * max(abs(lo), 1.0))
-                n_lo = int(np.count_nonzero(np.abs(p[:, k] - lo) <= tol_lo))
-                if n_lo > 0 and (n_lo / n_rows) >= 0.1:
-                    warnings.append({
-                        "block": block_name,
-                        "parameter": col_name,
-                        "bound": "min",
-                        "bound_value": float(lo),
-                        "n_pinned": n_lo,
-                        "n_total": int(n_rows),
-                        "fraction": float(n_lo / n_rows),
-                    })
-            if np.isfinite(hi):
-                tol_hi = max(1e-6, 1e-4 * max(abs(hi), 1.0))
-                n_hi = int(np.count_nonzero(np.abs(p[:, k] - hi) <= tol_hi))
-                if n_hi > 0 and (n_hi / n_rows) >= 0.1:
-                    warnings.append({
-                        "block": block_name,
-                        "parameter": col_name,
-                        "bound": "max",
-                        "bound_value": float(hi),
-                        "n_pinned": n_hi,
-                        "n_total": int(n_rows),
-                        "fraction": float(n_hi / n_rows),
-                    })
+        lo = lo_all[k]
+        hi = hi_all[k]
+        if np.isfinite(lo):
+            tol_lo = max(1e-6, 1e-4 * max(abs(lo), 1.0))
+            n_lo = int(np.count_nonzero(np.abs(p[:, k] - lo) <= tol_lo))
+            if n_lo > 0 and (n_lo / n_rows) >= 0.1:
+                warnings.append({
+                    "block": block_name,
+                    "parameter": col_name,
+                    "bound": "min",
+                    "bound_value": float(lo),
+                    "n_pinned": n_lo,
+                    "n_total": int(n_rows),
+                    "fraction": round(float(n_lo / n_rows), 4),
+                })
+        if np.isfinite(hi):
+            tol_hi = max(1e-6, 1e-4 * max(abs(hi), 1.0))
+            n_hi = int(np.count_nonzero(np.abs(p[:, k] - hi) <= tol_hi))
+            if n_hi > 0 and (n_hi / n_rows) >= 0.1:
+                warnings.append({
+                    "block": block_name,
+                    "parameter": col_name,
+                    "bound": "max",
+                    "bound_value": float(hi),
+                    "n_pinned": n_hi,
+                    "n_total": int(n_rows),
+                    "fraction": round(float(n_hi / n_rows), 4),
+                })
     return warnings
+
+
+def _check_unmodeled_residuals(md: Any, block_name: str) -> List[Dict[str, Any]]:
+    """Detect structured positive residual peaks indicating missing peak components."""
+    y_bf = getattr(md, "Y_bestfit", None)
+    x_ax = np.asarray(md.x_axis, dtype=np.float64)
+    if y_bf is None or len(x_ax) < 8 or len(y_bf) != md.n_spectra:
+        return []
+
+    act = (
+        np.asarray(md.is_active, dtype=bool)
+        if getattr(md, "is_active", None) is not None and len(md.is_active) == md.n_spectra
+        else np.ones(md.n_spectra, dtype=bool)
+    )
+    if md.fit_success is not None and len(md.fit_success) == md.n_spectra:
+        act = act & np.asarray(md.fit_success, dtype=bool)
+
+    valid_rows = np.flatnonzero(act & np.any(np.asarray(y_bf, dtype=np.float64) != 0.0, axis=1))
+    if valid_rows.size == 0:
+        return []
+    if valid_rows.size > 256:
+        valid_rows = valid_rows[np.linspace(0, valid_rows.size - 1, 256, dtype=int)]
+
+    y_obs = np.asarray(md.y_matrix[valid_rows], dtype=np.float64)
+    y_mod = np.asarray(y_bf[valid_rows], dtype=np.float64)
+    if y_obs.shape != y_mod.shape:
+        return []
+
+    res_mat = y_obs - y_mod
+    if x_ax[0] > x_ax[-1]:
+        x_ax = x_ax[::-1]
+        res_mat = res_mat[:, ::-1]
+        y_mod = y_mod[:, ::-1]
+
+    if res_mat.shape[0] == 1:
+        res_p90 = res_mat[0]
+        mod_hi = float(np.nanmax(y_mod[0]))
+        mod_lo = float(np.nanmin(y_mod[0]))
+    else:
+        res_p90 = np.nanpercentile(res_mat, 90, axis=0)
+        mod_hi = float(np.nanmax(np.nanpercentile(y_mod, 90, axis=0)))
+        mod_lo = float(np.nanmin(np.nanpercentile(y_mod, 10, axis=0)))
+
+    sig_span = max(mod_hi - mod_lo, 0.0)
+    d2_res = np.diff(res_mat, n=2, axis=1)
+    fin_d2 = d2_res[np.isfinite(d2_res)]
+    sigma_res = (
+        float(np.median(np.abs(fin_d2 - np.median(fin_d2))) / (0.6745 * math.sqrt(6.0)))
+        if fin_d2.size > 0
+        else 0.0
+    )
+    thresh = max(sigma_res * 6.0, sig_span * 0.08, 1e-9)
+    res_pos = np.nan_to_num(res_p90, nan=0.0)
+    if float(np.max(res_pos)) <= thresh:
+        return []
+
+    from scipy.signal import find_peaks
+
+    r_idx, r_props = find_peaks(
+        np.maximum(res_pos, 0.0),
+        height=thresh,
+        prominence=thresh * 0.6,
+        width=2,
+    )
+    if r_idx.size == 0:
+        return []
+
+    top_k = np.argsort(r_props["prominences"])[::-1][:3]
+    xs = sorted(round(float(x_ax[r_idx[k]]), 2) for k in top_k)
+    return [{
+        "block": block_name,
+        "peak_positions": xs,
+        "message": (
+            f"Unmodeled positive residual peak(s) near X={xs} in '{block_name}'; "
+            "consider adding missing peak component(s)."
+        ),
+    }]
+
+
+def _apply_derived_columns(df: Any, derived_args: Optional[List[str]]) -> List[str]:
+    """Compute optional derived columns via sandboxed pandas evaluation."""
+    if not derived_args or df is None or df.empty:
+        return []
+
+    from spectroview.ai_agent.utils.safe_eval import evaluate_pandas_expression
+
+    pairs: List[tuple[str, str]] = []
+    for raw in derived_args:
+        text = raw.strip()
+        if not text:
+            continue
+        if text.startswith("{"):
+            parsed = json.loads(text)
+            if not isinstance(parsed, dict):
+                raise ValueError("--derived-columns JSON must be an object of {col_name: expression}.")
+            for k, v in parsed.items():
+                pairs.append((str(k).strip(), str(v).strip()))
+        elif "=" in text:
+            col_name, expr = text.split("=", 1)
+            pairs.append((col_name.strip(), expr.strip()))
+        else:
+            raise ValueError(
+                f"Invalid --derived-columns entry {raw!r}; expected 'col_name=expression' or JSON dict."
+            )
+
+    added: List[str] = []
+    for col_name, expr in pairs:
+        if not col_name or not expr:
+            raise ValueError(f"Empty column name or expression in --derived-columns: {col_name!r}={expr!r}")
+        try:
+            df[col_name] = df.eval(expr)
+        except Exception:
+            val, err = evaluate_pandas_expression(df, expr)
+            if err is not None:
+                raise ValueError(f"Failed to compute derived column '{col_name}': {err}")
+            df[col_name] = val
+        added.append(col_name)
+    return added
 
 
 def _save_fit_plot(kind: str, ws: Any, plot_out: Path) -> str:
@@ -117,7 +201,6 @@ def _save_fit_plot(kind: str, ws: Any, plot_out: Path) -> str:
 
     _common.ensure_parent(plot_out)
 
-    # Select up to 4 representative spectra (median R2 for maps, else first blocks)
     samples = []
     if kind == "maps":
         md = ws.store.get_map_data(ws.names[0])
@@ -153,6 +236,7 @@ def _save_fit_plot(kind: str, ws: Any, plot_out: Path) -> str:
             for j, p_arr in enumerate(md.Y_peaks):
                 lbl = pk_labels[j] if j < len(pk_labels) else f"P{j + 1}"
                 ax_top.plot(x, p_arr[row_i], lw=1.0, ls="--", alpha=0.85, label=lbl)
+                ax_top.fill_between(x, 0.0, p_arr[row_i], alpha=0.18, linewidth=0)
 
         r2_val = float(md.fit_r2[row_i]) if md.fit_r2 is not None else float("nan")
         ax_top.set_title(f"{label} (R²={r2_val:.4f})")
@@ -170,13 +254,18 @@ def _save_fit_plot(kind: str, ws: Any, plot_out: Path) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run SPECTROview VBF fitting on spectra or maps.")
+    parser = _common.SkillArgumentParser(
+        description="Run SPECTROview VBF fitting on spectra or maps."
+    )
     parser.add_argument("inputs", nargs="+", help="Input spectral files or workspace (.spectra / .maps).")
     parser.add_argument("--kind", choices=["auto", "spectra", "map"], default="auto")
-    parser.add_argument("--map-type", default="2Dmap", choices=["2Dmap", "wafer_300", "wafer_200", "wafer_100"])
-    parser.add_argument("--template", default=None, help="Path to GUI-compatible fit-model JSON template.")
+    parser.add_argument("--map-type", default="auto", choices=list(_common.ALLOWED_MAP_TYPES))
+    parser.add_argument("--template", default=None, help="Path to GUI or MCP fit-model JSON template.")
     parser.add_argument("--peaks-json", default=None, help="Inline JSON or path to JSON peak list / fit_model.")
     parser.add_argument("--labels", default=None, help="Optional comma-separated peak labels.")
+    parser.add_argument("--x-shift", type=float, default=None, help="Optional additive X shift applied before fitting.")
+    parser.add_argument("--calibrate-si-measured", type=float, default=None,
+                        help="Measured Si peak position; shifts X by (520.7 - measured) before fitting.")
     parser.add_argument("--range-min", type=float, default=None)
     parser.add_argument("--range-max", type=float, default=None)
     parser.add_argument("--baseline-mode", default=None,
@@ -195,6 +284,12 @@ def main() -> None:
     parser.add_argument("--fit-negative", action="store_true")
     parser.add_argument("--min-r2", type=float, default=0.90, help="R² quality threshold for warnings.")
     parser.add_argument("--only-converged", action="store_true", help="Filter collected rows to converged spectra.")
+    parser.add_argument(
+        "--derived-columns",
+        action="append",
+        default=None,
+        help="Optional derived column(s): 'col_name=expression' (repeatable) or JSON dict.",
+    )
     parser.add_argument("--export-results", default=None, help="Optional .csv or .xlsx export path.")
     parser.add_argument("--save-workspace", default=None, help="Optional .spectra or .maps workspace path.")
     parser.add_argument("--save-template", default=None, help="Optional .json fit-model template output path.")
@@ -209,14 +304,27 @@ def main() -> None:
 
         paths = [Path(p) for p in args.inputs]
         kind, ws = _common.load_any_spectral(paths, force_kind=args.kind, map_type=args.map_type)
-        labels = [l.strip() for l in args.labels.split(",") if l.strip()] if args.labels else None
+        labels = [lbl.strip() for lbl in args.labels.split(",") if lbl.strip()] if args.labels else None
+
+        applied_x_shift = 0.0
+        if args.calibrate_si_measured is not None:
+            applied_x_shift += 520.7 - float(args.calibrate_si_measured)
+        if args.x_shift is not None:
+            applied_x_shift += float(args.x_shift)
+        if applied_x_shift != 0.0:
+            for name in ws.names:
+                md = ws.store.get_map_data(name)
+                if md is not None:
+                    _common.apply_x_shift_to_mapdata(md, applied_x_shift)
 
         base_fit_model: Optional[Dict[str, Any]] = None
         if args.template:
-            base_fit_model = fitting.load_fit_model_template(Path(args.template))
-            _common.ensure_peak_labels(base_fit_model, labels)
+            tpl_p = Path(args.template)
+            if not tpl_p.is_file():
+                raise FileNotFoundError(f"Fit model template not found: {tpl_p}")
+            base_fit_model = _common.load_fit_model_any(str(tpl_p), labels)
         elif args.peaks_json:
-            base_fit_model = _load_peaks_json(args.peaks_json, labels)
+            base_fit_model = _common.load_fit_model_any(args.peaks_json, labels)
 
         bl_cfg = _common.build_baseline_config(
             mode=args.baseline_mode,
@@ -269,12 +377,16 @@ def main() -> None:
         elapsed_s = time.perf_counter() - t0
 
         df = ws.collect_results(only_converged=args.only_converged)
+        added_derived = _apply_derived_columns(df, args.derived_columns)
+        if added_derived:
+            ws.df_fit_results = df
 
         n_total = 0
         n_converged = 0
         all_r2: List[np.ndarray] = []
         low_r2_items: List[str] = []
         bound_warnings: List[Dict[str, Any]] = []
+        residual_warnings: List[Dict[str, Any]] = []
 
         for name in ws.names:
             md = ws.store.get_map_data(name)
@@ -286,7 +398,8 @@ def main() -> None:
                 bad_idx = np.flatnonzero(~np.isfinite(md.fit_r2) | (md.fit_r2 < args.min_r2))
                 for i in bad_idx[:20]:
                     low_r2_items.append(md.fnames[i] if i < len(md.fnames) else f"{name}#{i}")
-            bound_warnings.extend(_check_bound_pinning(ws, effective_models[name]))
+            bound_warnings.extend(_check_bound_pinning(ws, effective_models[name], name))
+            residual_warnings.extend(_check_unmodeled_residuals(md, name))
 
         r2_vec = np.concatenate(all_r2) if all_r2 else np.array([], dtype=np.float64)
         param_summary: Dict[str, Any] = {}
@@ -306,23 +419,28 @@ def main() -> None:
 
         payload: Dict[str, Any] = {
             "kind": kind,
-            "elapsed_seconds": float(elapsed_s),
-            "ms_per_spectrum": float(elapsed_s / max(n_total, 1) * 1000.0),
+            "elapsed_seconds": round(float(elapsed_s), 4),
+            "ms_per_spectrum": round(float(elapsed_s / max(n_total, 1) * 1000.0), 4),
+            "x_shift_applied": applied_x_shift,
             "validation": {
                 "n_total": n_total,
                 "n_converged": n_converged,
-                "convergence_rate": float(n_converged / max(n_total, 1)),
+                "convergence_rate": round(float(n_converged / max(n_total, 1)), 6),
                 "r_squared": _common.summary_stats(r2_vec),
                 "min_r2_threshold": float(args.min_r2),
                 "n_below_min_r2": len(low_r2_items),
                 "below_min_r2_sample": low_r2_items[:10],
                 "bound_warnings": bound_warnings,
+                "residual_warnings": residual_warnings,
             },
             "parameter_summary": param_summary,
+            "derived_columns": added_derived,
             "n_result_rows": int(len(df)) if df is not None else 0,
             "rows_truncated": rows_truncated,
             "rows": rows,
         }
+        if kind == "maps":
+            payload["map_type"] = ws.map_type
 
         if args.export_results:
             if df is None or df.empty:

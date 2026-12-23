@@ -20,6 +20,7 @@ spectroview/ai_agent/
 ├── m_prompt_manager.py            # Loads, caches, assembles the .md fragments
 ├── m_conversation.py              # Conversation data model
 ├── m_conversation_store.py        # Conversation persistence (JSON files)
+├── m_skill_registry.py            # Progressive-disclosure Skill discovery & routing
 │
 ├── agent/                         # Qt-free core
 │   ├── commands.py                #   CreatePlot / UpdatePlot / DeletePlots
@@ -121,7 +122,8 @@ between them, and the Anthropic backend translates the pair into
 ## Token Efficiency & Telemetry
 
 - **Compact MCP schemas (`mcp/hub.py`)**: `_compact_schema()` collapses duplicated `$defs/GraphPatch` refs (raw server schemas stay exhaustive), drops redundant `title`/`default: null`/duplicate `plots`, prunes unused `$defs`, and minifies JSON outputs with `separators=(",", ": ")`.
-- **Turn-stable tool selection (`vm_chat.py`)**: `select_tools_for_turn()` scopes pure DataFrame/Graph turns to 28 tools and upgrades to all 73 mid-turn on `load_files`/`select_map`/`set_active_workspace`.
+- **Turn-stable tool selection (`vm_chat.py`)**: `select_tools_for_turn()` scopes pure DataFrame/Graph turns to 29 tools and upgrades to all 74 mid-turn on `load_files`/`select_map`/`set_active_workspace`.
+- **Progressive domain skills (`m_skill_registry.py`)**: `SkillRegistry` discovers `skills/SKILL.md` plus sibling `skills/<name>/SKILL.md` packages, injects up to 2 compact MCP-mode skill playbooks into `# Live SPECTROview Context` (skipping trivial and small-model turns), and serves full text / `references/*.md` on demand via `get_skill` and `spectroview://skills`.
 - **Static-prefix prompt caching**: `_build_system_prompt_parts()` separates the static Markdown prefix (`98.5%`) from `# Live SPECTROview Context`, and `AnthropicWorker` sets ephemeral `cache_control` breakpoints.
 - **Usage telemetry & read cache**: All three workers emit normalized `usage_received` dicts accumulated in `VMChat.last_turn_metrics` and rendered in `_AgentStepsSection`. `_turn_readonly_cache` deduplicates repeated read-only calls inside one user turn, and `safe_eval` / `apply_x_correction(apply_all=True)` / `transform_dataframe(new_columns={...})` prevent avoidable retry loops.
 
@@ -131,7 +133,7 @@ between them, and the Anthropic backend translates the pair into
 
 `MCPHub` owns one asyncio loop in a background thread and keeps a session open
 per server in `config/servers.yaml` (which connects the built-in `spectroview`
-server via `create_desktop_mcp_server`, exposing all 72 tools, 10 resources via
+server via `create_desktop_mcp_server`, exposing all 73 tools, 11 resources via
 `get_context`, and 3 workflow prompts). When invoked from the Qt main thread,
 `MCPHub._submit()` pumps `QCoreApplication.processEvents()` so in-process MCP
 tools running on FastMCP's worker thread never deadlock

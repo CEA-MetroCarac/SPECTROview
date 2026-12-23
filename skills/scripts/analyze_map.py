@@ -1,7 +1,6 @@
 """Spatial hyperspectral map and wafer analysis via SPECTROview."""
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -19,6 +18,18 @@ def _ensure_df_results(ws: Any) -> Optional[pd.DataFrame]:
     return ws.collect_results(only_converged=False)
 
 
+def _resolve_wafer_diameter(ws: Any, x_vec: np.ndarray, y_vec: np.ndarray, explicit_size: Optional[float]) -> float:
+    from spectroview.model.spectra.heatmap import infer_wafer_diameter, wafer_diameter_from_map_type
+
+    if explicit_size is not None:
+        return float(explicit_size)
+    from_mt = wafer_diameter_from_map_type(ws.map_type)
+    if from_mt is not None:
+        return float(from_mt)
+    inferred = infer_wafer_diameter(x_vec, y_vec)
+    return float(inferred) if inferred is not None else 300.0
+
+
 def _plot_grid_or_wafer(
     ws: Any,
     map_name: str,
@@ -30,18 +41,20 @@ def _plot_grid_or_wafer(
     cmap: str,
     vmin: Optional[float],
     vmax: Optional[float],
-    wafer_size: float,
+    wafer_size: Optional[float],
 ) -> str:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from spectroview.api import graphs
-    from spectroview.model.spectra.spectral_parameters import compute_map_grid
+    from spectroview.model.spectra.heatmap import is_line_profile_map_type, is_wafer_map_type
+    from spectroview.model.spectra.spectral_parameters import analyze_map_geometry, compute_map_grid
 
     _common.ensure_parent(plot_out)
     fig, ax = plt.subplots(figsize=(6.5, 5.5))
 
-    if ws.map_type != "2Dmap":
+    if is_wafer_map_type(ws.map_type):
+        eff_diam = _resolve_wafer_diameter(ws, x_vec, y_vec, wafer_size)
         df_plot = pd.DataFrame({"X": x_vec, "Y": y_vec, col_label: z_vec})
         graphs.plot_wafer(
             df_plot,
@@ -53,9 +66,18 @@ def _plot_grid_or_wafer(
             cmap=cmap,
             vmin=vmin,
             vmax=vmax,
-            wafer_size=wafer_size,
+            wafer_size=eff_diam,
             show_stats=True,
         )
+    elif is_line_profile_map_type(ws.map_type):
+        geom = analyze_map_geometry(np.column_stack([x_vec, y_vec]))
+        pos = geom.positions[geom.order] if geom.is_profile and geom.positions is not None else x_vec
+        vals = z_vec[geom.order] if geom.is_profile and geom.order is not None else z_vec
+        ax.plot(pos, vals, marker="o", ms=4, lw=1.6, color="#1f77b4")
+        ax.set_title(f"{map_name}: {col_label}")
+        ax.set_xlabel(geom.axis_label if geom.is_profile else "X")
+        ax.set_ylabel(col_label)
+        ax.grid(True, linestyle="--", alpha=0.4)
     else:
         grid, extent, auto_vmin, auto_vmax = compute_map_grid(np.column_stack([x_vec, y_vec]), z_vec)
         if grid is None:
@@ -76,6 +98,11 @@ def _plot_grid_or_wafer(
 
 def main() -> None:
     try:
+        from spectroview.model.spectra.heatmap import (
+            classify_spatial_map,
+            get_wafer_radius,
+            is_wafer_map_type,
+        )
         from spectroview.model.spectra.spectral_parameters import (
             PARAM_INTEGRATED_INTENSITY,
             SPECTRAL_PARAMETERS,
@@ -87,10 +114,12 @@ def main() -> None:
     except Exception as exc:
         _common.emit_error(type(exc).__name__, str(exc))
 
-    parser = argparse.ArgumentParser(description="Analyze hyperspectral 2D or wafer maps via SPECTROview.")
+    parser = _common.SkillArgumentParser(
+        description="Analyze hyperspectral 2D, Line Profile, or wafer maps via SPECTROview."
+    )
     parser.add_argument("input", help="Map file (.txt/.csv/.wdf/.spc/.l6m/.ngc) or .maps workspace.")
     parser.add_argument("--map-name", default=None, help="Target map name (defaults to first loaded map).")
-    parser.add_argument("--map-type", default="2Dmap", choices=["2Dmap", "wafer_300", "wafer_200", "wafer_100"])
+    parser.add_argument("--map-type", default="auto", choices=list(_common.ALLOWED_MAP_TYPES))
     parser.add_argument("--action", required=True,
                         choices=["band_map", "fit_map", "extract_spectra", "line_profile", "zone_stats"])
     parser.add_argument("--x-min", type=float, default=None, help="Lower spectral bound for band_map.")
@@ -110,7 +139,12 @@ def main() -> None:
     parser.add_argument("--cmap", default="jet")
     parser.add_argument("--vmin", type=float, default=None)
     parser.add_argument("--vmax", type=float, default=None)
-    parser.add_argument("--wafer-size", type=float, default=300.0)
+    parser.add_argument(
+        "--wafer-size",
+        type=float,
+        default=None,
+        help="Optional wafer diameter in mm (100/200/300). Omit to auto-detect from map_type or coordinates.",
+    )
     parser.add_argument("--export-csv", default=None, help="Optional CSV output path.")
     parser.add_argument("--plot-out", default=None, help="Optional PNG plot output path.")
     args = parser.parse_args()
@@ -126,20 +160,25 @@ def main() -> None:
             raise ValueError(f"Map '{map_name}' not found. Available: {ws.names}")
 
         geom = analyze_map_geometry(md.coords)
+        cls = classify_spatial_map(md.coords[:, 0], md.coords[:, 1], md.map_metadata)
         x_ax = md.x_axis
         Y_mat = md.y_matrix
         x_coords = md.coords[:, 0]
         y_coords = md.coords[:, 1]
         is_sub = md.is_baseline_subtracted
         sub_flag = bool(is_sub.any()) if isinstance(is_sub, np.ndarray) else bool(is_sub)
+        is_wafer = is_wafer_map_type(ws.map_type)
 
         payload: Dict[str, Any] = {
             "map_name": map_name,
             "map_type": ws.map_type,
             "action": args.action,
             "n_pixels": int(md.n_spectra),
-            "geometry": "1D_profile" if geom.is_profile else "2D_map",
+            "geometry": "1D_profile" if geom.is_profile else ("wafer" if is_wafer else "2D_map"),
+            "spatial_classification": cls["geometry"],
         }
+        if is_wafer:
+            payload["wafer_diameter_mm"] = _resolve_wafer_diameter(ws, x_coords, y_coords, args.wafer_size)
 
         if args.action == "band_map":
             lo = args.x_min if args.x_min is not None else float(np.min(x_ax))
@@ -211,7 +250,7 @@ def main() -> None:
                 payload["exported_csv"] = str(out_csv.resolve())
 
             if args.plot_out:
-                if ws.map_type != "2Dmap":
+                if is_wafer:
                     df_res = _ensure_df_results(ws)
                     sub = df_res[df_res["Filename"] == map_name]
                     payload["plot_path"] = _plot_grid_or_wafer(
@@ -255,11 +294,16 @@ def main() -> None:
                 mode = f"nearest_xy=({tx}, {ty})->({x_coords[nearest]}, {y_coords[nearest]})"
             elif args.roi is not None:
                 rx1, rx2, ry1, ry2 = args.roi
-                mask = (x_coords >= min(rx1, rx2)) & (x_coords <= max(rx1, rx2)) & (y_coords >= min(ry1, ry2)) & (y_coords <= max(ry1, ry2))
+                mask = (
+                    (x_coords >= min(rx1, rx2))
+                    & (x_coords <= max(rx1, rx2))
+                    & (y_coords >= min(ry1, ry2))
+                    & (y_coords <= max(ry1, ry2))
+                )
                 mode = f"roi=[{rx1},{rx2}]x[{ry1},{ry2}]"
             elif args.zone is not None:
-                radius = 150.0 if "300" in ws.map_type else (100.0 if "200" in ws.map_type else 50.0)
-                dist = np.sqrt(x_coords ** 2 + y_coords ** 2)
+                radius = _resolve_wafer_diameter(ws, x_coords, y_coords, args.wafer_size) / 2.0
+                dist = np.hypot(x_coords, y_coords)
                 if args.zone == "Center":
                     mask = dist <= radius * 0.35
                 elif args.zone == "Mid-Radius":
@@ -351,6 +395,11 @@ def main() -> None:
                 payload["plot_path"] = str(out_p.resolve())
 
         elif args.action == "zone_stats":
+            if not is_wafer:
+                payload["geometry_note"] = (
+                    f"Map '{map_name}' is classified as '{cls['geometry']}' (map_type='{ws.map_type}'), "
+                    "not a circular wafer map; radial wafer zones may not be physically meaningful."
+                )
             df_res = _ensure_df_results(ws)
             if df_res is not None and not df_res.empty:
                 sub = df_res[df_res["Filename"] == map_name].copy()
@@ -367,14 +416,29 @@ def main() -> None:
                 sub = pd.DataFrame({"X": x_coords, "Y": y_coords, col: vals})
 
             if "Zone" not in sub.columns or "Quadrant" not in sub.columns:
-                radius = 150.0 if "300" in ws.map_type else (100.0 if "200" in ws.map_type else 50.0)
-                dist = np.sqrt(sub["X"].to_numpy() ** 2 + sub["Y"].to_numpy() ** 2)
-                sub["Zone"] = np.where(dist <= radius * 0.35, "Center",
-                                       np.where(dist >= radius * 0.8, "Edge", "Mid-Radius"))
-                xv, yv = sub["X"].to_numpy(), sub["Y"].to_numpy()
-                sub["Quadrant"] = np.where((xv < 0) & (yv < 0), "Q1",
-                                           np.where((xv < 0) & (yv > 0), "Q2",
-                                                    np.where((xv > 0) & (yv > 0), "Q3", "Q4")))
+                radius = (
+                    float(args.wafer_size) / 2.0
+                    if args.wafer_size is not None
+                    else (
+                        get_wafer_radius(ws.map_type)
+                        if is_wafer
+                        else _resolve_wafer_diameter(ws, sub["X"].to_numpy(), sub["Y"].to_numpy(), None) / 2.0
+                    )
+                )
+                xv, yv = sub["X"].to_numpy(dtype=np.float64), sub["Y"].to_numpy(dtype=np.float64)
+                dist = np.hypot(xv, yv)
+                sub["Zone"] = np.where(
+                    dist <= radius * 0.35,
+                    "Center",
+                    np.where(dist >= radius * 0.8, "Edge", "Mid-Radius"),
+                )
+                # Match SpectraStore.build_fit_results_df strictly (axis points x==0 or y==0 stay NaN)
+                quad = np.full(len(xv), np.nan, dtype=object)
+                quad[(xv < 0) & (yv < 0)] = "Q1"
+                quad[(xv < 0) & (yv > 0)] = "Q2"
+                quad[(xv > 0) & (yv > 0)] = "Q3"
+                quad[(xv > 0) & (yv < 0)] = "Q4"
+                sub["Quadrant"] = quad
 
             zone_summary = {
                 str(z): _common.summary_stats(grp[col].to_numpy())

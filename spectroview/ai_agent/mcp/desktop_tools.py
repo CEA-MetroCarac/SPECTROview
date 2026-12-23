@@ -180,6 +180,19 @@ def register_desktop_extensions(
         """Available graph style templates, plot recipes, and publication export presets."""
         return json.dumps(application_result("list_graph_styles_and_recipes"), indent=2, default=str)
 
+    @mcp.resource("spectroview://skills")
+    def skills_catalog_resource() -> str:
+        """Catalog of modular SPECTROview domain skills and on-demand reference guides."""
+        from spectroview.ai_agent.m_skill_registry import SkillRegistry
+
+        registry = getattr(context, "skill_registry", None) or SkillRegistry()
+        skills = [s.to_summary_dict() for s in registry.list_skills()]
+        return json.dumps(
+            {"ok": True, "result": {"count": len(skills), "skills": skills}},
+            indent=2,
+            ensure_ascii=False,
+        )
+
     # ------------------------------------------------------------------
     # Workflow prompts
     # ------------------------------------------------------------------
@@ -761,3 +774,34 @@ def register_desktop_extensions(
     def apply_plot_recipe(recipe_name_or_id: str, df_name: str = "") -> dict:
         """Apply a saved plot recipe against a loaded DataFrame in the Graphs workspace."""
         return application_result("apply_plot_recipe", recipe_name_or_id, df_name)
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_skill(
+        skill_name: str,
+        reference: Optional[str] = None,
+        mode: Literal["mcp", "full"] = "mcp",
+    ) -> dict:
+        """Load a SPECTROview domain skill playbook or one of its reference guides on demand.
+
+        Omit ``reference`` to read the skill's workflow instructions (``mode='mcp'`` omits
+        offline CLI blocks for token efficiency; ``mode='full'`` returns the full SKILL.md).
+        Pass ``reference`` (e.g. ``'material_modes_and_physics.md'``) to load a deep-dive guide.
+        """
+        from spectroview.ai_agent.m_skill_registry import SkillRegistry
+
+        registry = getattr(context, "skill_registry", None) or SkillRegistry()
+        try:
+            data = registry.load_skill_content(
+                skill_name, reference=reference, mode=mode
+            )
+            return {"ok": True, "result": data}
+        except KeyError as exc:
+            return {
+                "ok": False,
+                "error": {"code": "SKILL_NOT_FOUND", "message": str(exc)},
+            }
+        except ValueError as exc:
+            return {
+                "ok": False,
+                "error": {"code": "INVALID_SKILL_REQUEST", "message": str(exc)},
+            }

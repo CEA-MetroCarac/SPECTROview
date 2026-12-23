@@ -147,7 +147,8 @@ synthetisches Tool `get_context(uri)` bereitstellt, dessen `uri`-Enum genau die 
 ### **Token-Effizienz, Prompt-Caching & Telemetrie** { #token-efficiency-prompt-caching-telemetry }
 
 - **Schema-Kompaktierung (`mcp/hub.py`)**: `_compact_schema()` ersetzt die duplizierte `$defs/GraphPatch`-Referenz durch ein kompaktes Objektschema (der rohe MCP-Server behält das vollständige `GraphPatch`), kollabiert optionale `anyOf`-Unions, entfernt `title` / `default: null` sowie das redundante `plots`-Feld in `plot_graph`, bereinigt ungenutzte `$defs` und minimiert JSON-Ausgaben (`separators=(",", ": ")`).
-- **Workspace-bewusste Tool-Auswahl (`vm_chat.py`)**: `select_tools_for_turn()` begrenzt reine DataFrame-/Graph-Anfragen auf 28 Tools und wechselt bei `load_files`/`select_map` automatisch auf alle 73 Tools.
+- **Workspace-bewusste Tool-Auswahl (`vm_chat.py`)**: `select_tools_for_turn()` begrenzt reine DataFrame-/Graph-Anfragen auf 29 Tools (inkl. `get_skill`) und wechselt bei `load_files`/`select_map` automatisch auf alle 74 Tools.
+- **Progressive Fach-Skills (`m_skill_registry.py`)**: `SkillRegistry` erkennt `skills/SKILL.md` (`spectroview-spectroscopy`) sowie Geschwisterpakete (`spectroview-raman-pl-interpretation`, `spectroview-publication-plotting`), lädt bis zu 2 kompakte MCP-Leitfäden in `# Live SPECTROview Context` (ohne das statische Präfix-Caching zu brechen; bei trivialen Anfragen und kleinen Modellen übersprungen) und stellt Referenzen bei Bedarf über `get_skill` und `spectroview://skills` bereit.
 - **Präfix-Cache & Telemetrie**: `_build_system_prompt_parts()` trennt den statischen Präfix (`98,5 %`) vom dynamischen Anhang unter `# Live SPECTROview Context`; `AnthropicWorker` setzt ephemere `cache_control`-Breakpoints. Alle drei Worker senden normalisierte `usage_received`-Metriken (`input_tokens`, `output_tokens`, `cached_tokens`, `reasoning_tokens`, `total_tokens`), die in `_AgentStepsSection` angezeigt werden.
 - **Lese-Cache & Schleifenreduktion**: `_turn_readonly_cache` dedupliziert identische Leseaufrufe je Zug; `MConversation._compact_tool_content()` komprimiert hybride `Details:`-Antworten (`keep_recent_tool_turns=1`), behält aber `peaks` bei; `get_spectrum` nutzt extremwerterhaltendes Downsampling mit `prominent_peaks_x`; der Live-Kontext unterscheidet `geometry=2Dmap`, `wafer`, `line_scan` und `ambiguous`; `apply_x_correction(apply_all=True)`, `transform_dataframe(new_columns={...})` und sichere Builtins in `safe_eval` reduzieren unnötige Iterationen.
 
@@ -184,7 +185,7 @@ spectroview/ai_agent/
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
 ├── mcp/
-│   ├── server.py            # SPECTROview's FastMCP server: 71 tools + 10 resources + 3 prompts (desktop profile)
+│   ├── server.py            # SPECTROview's FastMCP server: 73 tools + 11 resources + 3 prompts (desktop profile)
 │   ├── hub.py               # MCP client: one loop thread, one session per server
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
@@ -204,7 +205,8 @@ spectroview/ai_agent/
 | `m_conversation_store.py` | **Model** | Durchsucht den Verlaufsordner, listet gespeicherte Unterhaltungen als schlanke Zusammenfassungen auf und lädt Unterhaltungen anhand ihrer ID. |
 | `agent/ports.py` | **Model** | `AppContext` — das Einzige, was die MCP-Tools über die Anwendung wissen. `RecordingContext` ist die In-Memory-Implementierung, die in jedem Tool-Test verwendet wird. |
 | `agent/commands.py` | **Model** | `CreatePlot`/`UpdatePlot`/`DeletePlots` — das, worum ein Tool die Anwendung bittet, anstelle roher Dictionaries mit Schlüsseln `_graph_update`/`_graph_delete`. |
-| `mcp/server.py` | **Model** | FastMCP-Server mit den gemeinsamen Tools und über `create_desktop_mcp_server` (in `config/servers.yaml`) allen **71 Tools**, **10 Ressourcen** und **3 Workflow-Prompts** auf Basis von `SpectroviewApplicationAPI` (kompaktes 6-Tool-Profil für Unit-Tests erhalten). |
+| `m_skill_registry.py` | **Model** | Reines Modell `SkillRegistry` zur Erkennung von `skills/SKILL.md` und `skills/<name>/SKILL.md` mit `mtime`-Cache, CLI-Filterung (`mode="mcp"`) und deterministischer Skill-Auswahl. |
+| `mcp/server.py` | **Model** | FastMCP-Server mit den gemeinsamen Tools und über `create_desktop_mcp_server` (in `config/servers.yaml`) allen **73 Tools**, **11 Ressourcen** und **3 Workflow-Prompts** auf Basis von `SpectroviewApplicationAPI` (kompaktes 6-Tool-Profil für Unit-Tests erhalten). |
 | `mcp/hub.py` | **Model** | MCP-Client: Hintergrund-Ereignisschleife, eine persistente Sitzung pro konfiguriertem Server, Qualifizierung von Tool-Namen, Positivlisten (Allowlists) und das synthetische Ressourcen-Tool `get_context`. |
 | `mcp/config.py` | **Model** | Parst und validiert `config/servers.yaml`; überspringt (mit Warnung) jeden Eintrag, der fehlerhaft, deaktiviert oder eine doppelte ID ist. |
 | `utils/safe_eval.py` | **Model** | Gemeinsamer, in einer Sandbox laufender Evaluator für pandas-Ausdrücke, der sowohl von `query_dataframe` als auch vom Filter-Validierungsschritt in `plot_graph`/`update_graph` genutzt wird. |

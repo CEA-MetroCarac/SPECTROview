@@ -1,10 +1,10 @@
 """Inspect spectroscopic files, workspaces, or tabular datasets via SPECTROview."""
 from __future__ import annotations
 
-import argparse
+import math
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
@@ -12,39 +12,135 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _common  # noqa: E402
 
 
-def _find_prominent_peaks(x: np.ndarray, y: np.ndarray, noise: float, max_peaks: int) -> List[Dict[str, Any]]:
+def _extract_peaks_1d(
+    x: np.ndarray,
+    y: np.ndarray,
+    noise: float,
+    max_peaks: int,
+    source: str = "mean",
+) -> Tuple[List[Dict[str, Any]], str]:
+    from scipy.ndimage import percentile_filter
     from scipy.signal import find_peaks, peak_widths
 
     if len(x) < 5 or len(y) < 5 or max_peaks <= 0:
-        return []
-    y_f = np.asarray(y, dtype=np.float64)
+        return [], "Linear"
+
     x_f = np.asarray(x, dtype=np.float64)
+    y_f = np.asarray(y, dtype=np.float64)
     order = np.argsort(x_f)
     x_s = x_f[order]
-    y_s = y_f[order]
+    y_s = y_f[order].copy()
 
-    dyn_range = float(np.nanmax(y_s) - np.nanmedian(y_s))
-    prom_thresh = max(5.0 * max(noise, 1e-12), 0.03 * max(dyn_range, 1e-12))
-    peaks, props = find_peaks(y_s, prominence=prom_thresh, distance=max(3, len(x_s) // 100))
+    idx_pos = np.arange(len(x_s), dtype=np.float64)
+    finite = np.isfinite(y_s)
+    if not np.all(finite):
+        if np.any(finite):
+            y_s[~finite] = np.interp(idx_pos[~finite], idx_pos[finite], y_s[finite])
+        else:
+            return [], "Linear"
+
+    q10, q50, q90 = np.percentile(y_s, [10, 50, 90])
+    iqr_hi = max(float(q90 - q50), noise * 3.0, 1e-9)
+    y_clean = np.maximum(y_s, float(q10) - 2.0 * iqr_hi)
+
+    if len(y_clean) >= 15:
+        win_pts = max(15, min(251, len(y_clean) // 4))
+        local_bl = percentile_filter(y_clean, percentile=15, size=win_pts, mode="nearest")
+    else:
+        local_bl = np.full_like(y_clean, float(np.percentile(y_clean, 15)))
+
+    y_corr = np.maximum(y_clean - local_bl, 0.0)
+    pos_span = float(np.max(y_corr))
+    if len(local_bl) >= 3:
+        lin_trend = np.linspace(float(local_bl[0]), float(local_bl[-1]), len(local_bl))
+        bl_curve = float(np.max(np.abs(local_bl - lin_trend)))
+    else:
+        bl_curve = 0.0
+    rec_bl = "arpls" if bl_curve > max(noise * 4.0, pos_span * 0.04, 1e-12) else "Linear"
+
+    prom_thresh = max(5.0 * max(noise, 1e-12), 0.02 * max(pos_span, 1e-12))
+    peaks, props = find_peaks(y_corr, prominence=prom_thresh, distance=max(3, len(x_s) // 120))
     if len(peaks) == 0:
-        return []
+        return [], rec_bl
 
-    widths, _, _, _ = peak_widths(y_s, peaks, rel_height=0.5)
+    widths, _, left_ips, right_ips = peak_widths(y_corr, peaks, rel_height=0.5)
     dx_med = float(np.median(np.abs(np.diff(x_s)))) if len(x_s) > 1 else 1.0
     prominences = props["prominences"]
-    top_order = np.argsort(prominences)[::-1][:max_peaks]
 
     out: List[Dict[str, Any]] = []
-    for idx in top_order:
-        p_i = int(peaks[idx])
+    for k, p_raw in enumerate(peaks):
+        p_i = int(p_raw)
+        h_above = float(y_corr[p_i])
+        snr_val = h_above / max(noise, 1e-12)
+        if len(x_s) > 60 and widths[k] < 1.3 and snr_val < 40.0:
+            continue
+        x0_val = float(x_s[p_i])
+        lx = float(np.interp(left_ips[k], idx_pos, x_s))
+        rx = float(np.interp(right_ips[k], idx_pos, x_s))
+        fwhm_est = max(rx - lx, dx_med * 1.5)
+        asym = (rx - x0_val) / max(x0_val - lx, dx_med * 0.5)
         out.append({
-            "x": float(x_s[p_i]),
-            "y": float(y_s[p_i]),
-            "prominence": float(prominences[idx]),
-            "fwhm_est": float(widths[idx] * dx_med),
+            "x": round(x0_val, 4),
+            "y": round(float(y_s[p_i]), 4),
+            "prominence": round(float(prominences[k]), 4),
+            "fwhm_est": round(float(fwhm_est), 4),
+            "snr": round(float(snr_val), 2),
+            "asymmetry": round(float(asym), 3),
+            "source": source,
         })
+
+    out.sort(key=lambda item: item["prominence"], reverse=True)
+    out = out[:max_peaks]
     out.sort(key=lambda item: item["x"])
-    return out
+    return out, rec_bl
+
+
+def _find_prominent_peaks_for_block(
+    x: np.ndarray,
+    Y: np.ndarray,
+    is_active: Any,
+    noise: float,
+    max_peaks: int,
+) -> Tuple[List[Dict[str, Any]], str]:
+    Y64 = np.asarray(Y, dtype=np.float64)
+    if Y64.ndim == 1:
+        Y64 = Y64[np.newaxis, :]
+
+    act = (
+        np.asarray(is_active, dtype=bool)
+        if is_active is not None and len(is_active) == Y64.shape[0]
+        else np.ones(Y64.shape[0], dtype=bool)
+    )
+    act_rows = np.flatnonzero(act)
+    if act_rows.size == 0:
+        act_rows = np.arange(Y64.shape[0])
+    if act_rows.size > 512:
+        act_rows = act_rows[np.linspace(0, act_rows.size - 1, 512, dtype=int)]
+
+    sub = Y64[act_rows]
+    mean_spec = np.nanmean(sub, axis=0)
+    peaks, rec_bl = _extract_peaks_1d(
+        x,
+        mean_spec,
+        noise,
+        max_peaks,
+        source="mean" if Y64.shape[0] > 1 else "spectrum",
+    )
+
+    # Also scan 95th-percentile envelope on multi-spectrum blocks so localized flake/defect peaks appear
+    if Y64.shape[0] > 1:
+        p95_spec = np.nanpercentile(sub, 95, axis=0)
+        dx = float(np.median(np.abs(np.diff(np.sort(x))))) if len(x) > 1 else 1.0
+        p95_peaks, _ = _extract_peaks_1d(x, p95_spec, noise, max_peaks, source="map_p95")
+        for cand in p95_peaks:
+            min_sep = max(0.6 * cand["fwhm_est"], dx * 5.0)
+            if all(abs(cand["x"] - existing["x"]) > min_sep for existing in peaks):
+                peaks.append(cand)
+        peaks.sort(key=lambda item: item["prominence"], reverse=True)
+        peaks = peaks[:max_peaks]
+        peaks.sort(key=lambda item: item["x"])
+
+    return peaks, rec_bl
 
 
 def _quality_diagnostics(Y: np.ndarray) -> Dict[str, Any]:
@@ -56,7 +152,6 @@ def _quality_diagnostics(Y: np.ndarray) -> Dict[str, Any]:
     spec_range = np.nanmax(Y64, axis=1) - np.nanmedian(Y64, axis=1)
     snr_vec = spec_range / np.maximum(noise_vec, 1e-12)
 
-    # Second-difference cosmic-ray spike heuristic
     spike_spectra = 0
     if Y64.shape[1] >= 5:
         d2 = -np.diff(Y64, n=2, axis=1)
@@ -65,7 +160,6 @@ def _quality_diagnostics(Y: np.ndarray) -> Dict[str, Any]:
         spike_mask = (d2 - med_d2) > (15.0 * np.maximum(mad_d2, 1e-12))
         spike_spectra = int(np.count_nonzero(np.any(spike_mask, axis=1)))
 
-    # Flat/zero spectra & saturation suspect heuristic
     flat_spectra = int(np.count_nonzero(np.ptp(Y64, axis=1) <= 1e-9))
     sat_spectra = 0
     if Y64.shape[1] >= 3:
@@ -77,7 +171,7 @@ def _quality_diagnostics(Y: np.ndarray) -> Dict[str, Any]:
     return {
         "mad_noise": _common.summary_stats(noise_vec),
         "estimated_snr": _common.summary_stats(snr_vec),
-        "median_noise": med_noise,
+        "median_noise": round(med_noise, 6) if math.isfinite(med_noise) else 0.0,
         "negative_points": int(np.count_nonzero(Y64 < 0)),
         "non_finite_points": int(np.count_nonzero(~np.isfinite(Y64))),
         "flat_or_zero_spectra": flat_spectra,
@@ -109,7 +203,11 @@ def _save_inspection_plot(kind: str, ws: Any, plot_out: Path) -> str:
         axes[0].legend(loc="best")
         axes[0].grid(True, linestyle="--", alpha=0.4)
 
-        from spectroview.model.spectra.spectral_parameters import compute_map_grid, compute_spectral_parameter, PARAM_INTEGRATED_INTENSITY
+        from spectroview.model.spectra.spectral_parameters import (
+            PARAM_INTEGRATED_INTENSITY,
+            compute_map_grid,
+            compute_spectral_parameter,
+        )
 
         vals, ok, _ = compute_spectral_parameter(x, Y, (float(np.min(x)), float(np.max(x))), PARAM_INTEGRATED_INTENSITY)
         if ok:
@@ -173,7 +271,9 @@ def _inspect_dataset(paths: List[Path]) -> Dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Inspect spectroscopic files, workspaces, or datasets using SPECTROview.")
+    parser = _common.SkillArgumentParser(
+        description="Inspect spectroscopic files, workspaces, or datasets using SPECTROview."
+    )
     parser.add_argument("inputs", nargs="+", help="One or more input file paths.")
     parser.add_argument("--kind", choices=["auto", "spectra", "map", "dataset"], default="auto",
                         help="Override automatic file type detection.")
@@ -205,8 +305,14 @@ def main() -> None:
             is_mono_dec = bool(np.all(np.diff(x_cur) < 0)) if len(x_cur) > 1 else False
 
             qual = _quality_diagnostics(Y_cur)
-            mean_spec = np.nanmean(np.asarray(Y_cur, dtype=np.float64), axis=0)
-            peaks = _find_prominent_peaks(x_cur, mean_spec, qual["median_noise"], args.max_peaks)
+            peaks, rec_bl = _find_prominent_peaks_for_block(
+                x_cur, Y_cur, getattr(md, "is_active", None), qual["median_noise"], args.max_peaks
+            )
+            x_min = float(np.min(x_cur))
+            x_max = float(np.max(x_cur))
+            cal_hint = _common.detect_si_calibration_hint(
+                peaks, x_min, x_max, float(getattr(md, "xcorrection_value", 0.0) or 0.0)
+            )
 
             is_sub = md.is_baseline_subtracted
             sub_flag = bool(is_sub.any()) if isinstance(is_sub, np.ndarray) else bool(is_sub)
@@ -219,6 +325,7 @@ def main() -> None:
                 "has_processed_state": md.Y is not None or md.x is not None,
                 "is_baseline_subtracted": sub_flag,
                 "baseline_config": md.baseline_config,
+                "recommended_baseline": rec_bl,
                 "range_min": md.range_min,
                 "range_max": md.range_max,
                 "xcorrection_value": float(md.xcorrection_value),
@@ -226,9 +333,9 @@ def main() -> None:
                 "has_fit_model": bool(md.fit_model),
                 "has_fit_results": bool(md.has_fit_results()),
                 "x_axis": {
-                    "min": float(np.min(x_cur)),
-                    "max": float(np.max(x_cur)),
-                    "median_step": float(np.median(diffs)),
+                    "min": round(x_min, 4),
+                    "max": round(x_max, 4),
+                    "median_step": round(float(np.median(diffs)), 6),
                     "monotonic": is_mono_inc or is_mono_dec,
                     "direction": "ascending" if is_mono_inc else ("descending" if is_mono_dec else "non-monotonic"),
                     "unit_hint": md.map_metadata.get("X-axis Unit") or md.map_metadata.get("Spectral Unit"),
@@ -238,13 +345,27 @@ def main() -> None:
                 "prominent_peaks": peaks,
                 "metadata": md.map_metadata,
             }
+            if cal_hint is not None:
+                block["calibration_hint"] = cal_hint
 
             if kind == "maps":
+                from spectroview.model.spectra.heatmap import classify_spatial_map
                 from spectroview.model.spectra.spectral_parameters import analyze_map_geometry
 
                 geom = analyze_map_geometry(md.coords)
+                cls = classify_spatial_map(md.coords[:, 0], md.coords[:, 1], md.map_metadata)
+                compat_geom = (
+                    "1D_profile"
+                    if geom.is_profile
+                    else ("wafer" if cls["geometry"] == "wafer" else "2D_map")
+                )
                 block["spatial"] = {
-                    "geometry": "1D_profile" if geom.is_profile else "2D_map",
+                    "geometry": compat_geom,
+                    "classification": cls["geometry"],
+                    "confidence": cls["confidence"],
+                    "inferred_wafer_diameter": cls["inferred_wafer_diameter"],
+                    "suggested_map_type": cls["suggested_map_type"],
+                    "suggested_plot_style": cls["suggested_plot_style"],
                     "profile_axis": geom.axis_label if geom.is_profile else None,
                     "x_min": float(np.min(md.coords[:, 0])),
                     "x_max": float(np.max(md.coords[:, 0])),
@@ -263,6 +384,8 @@ def main() -> None:
             "total_spectra": int(ws.store.n_spectra),
             "blocks": blocks,
         }
+        if kind == "maps":
+            result["map_type"] = ws.map_type
         if args.plot_out:
             result["plot_path"] = _save_inspection_plot(kind, ws, Path(args.plot_out))
 

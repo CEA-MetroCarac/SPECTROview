@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {
+      "path": ".",
+      "include_only": ["skills"]
+    },
+    {
+      "path": "skills",
+      "exclude": ["references", "scripts"]
+    }
+  ]
+}

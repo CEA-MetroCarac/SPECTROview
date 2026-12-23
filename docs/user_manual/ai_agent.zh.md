@@ -2,7 +2,7 @@
 
 SPECTROview 内置了一套完整且**可选**的 AI 能力层，让您能够通过自然语言直接驱动所有工作区 —— **光谱** (Spectra)、**二维图谱** (Maps) 与 **图表** (Graphs)，无需反复点击界面或编写脚本。
 
-两个统一入口共享完全相同的 **71 个桌面端 MCP 工具**、**10 个只读资源** 与 **3 个工作流提示**：
+两个统一入口共享完全相同的 **73 个桌面端 MCP 工具**、**11 个只读资源** 与 **3 个工作流提示**：
 
 1. **内置 AI 对话** —— 从 SPECTROview 启动的独立聊天窗口（`Ctrl + Shift + A`），可连接本地（Ollama）或云端大语言模型。
 2. **外部 AI 宿主（本地 MCP 服务器）** —— 本地 [Model Context Protocol (MCP)](https://modelcontextprotocol.io) 端点（`http://127.0.0.1:8765/mcp`），供外部 AI 客户端与编程智能体直接操控正在运行的 SPECTROview 会话。
@@ -12,7 +12,7 @@ SPECTROview 内置了一套完整且**可选**的 AI 能力层，让您能够通
 
 ```mermaid
 flowchart LR
-    CHAT["内置 AI 对话<br/>(Ctrl+Shift+A · Ollama / 云端 LLM)"] --> MCP["统一桌面端 MCP 目录<br/>(71 个工具 · 10 个资源 · 3 个提示)"]
+    CHAT["内置 AI 对话<br/>(Ctrl+Shift+A · Ollama / 云端 LLM)"] --> MCP["统一桌面端 MCP 目录<br/>(73 个工具 · 11 个资源 · 3 个提示)"]
     EXT["外部 AI 宿主<br/>(Claude · Cursor · VS Code · Antigravity)"] --> MCP
     MCP --> SPEC["光谱工作区<br/>(加载、预处理、拟合)"]
     MCP --> MAPS["二维图谱工作区<br/>(晶圆/2D 成像、VBF 批拟合、热力图)"]
@@ -24,7 +24,7 @@ flowchart LR
 | **运行位置** | SPECTROview 独立窗口（可拖移至多显示器） | 任意支持 MCP 的外部客户端或 IDE |
 | **配置方式** | 选择服务商与模型（云端需 API 密钥） | 在设置中开启 **启用本地 MCP 端点** |
 | **模型选择** | Ollama、OpenAI、DeepSeek、Gemini、Mistral、Anthropic、Custom | 由外部 AI 宿主自行管理 |
-| **工作区权限** | 光谱、二维图谱、图表（71 个工具 + `get_context`） | 光谱、二维图谱、图表（71 个工具、10 个资源、3 个提示） |
+| **工作区权限** | 光谱、二维图谱、图表（73 个工具 + `get_context`） | 光谱、二维图谱、图表（73 个工具、11 个资源、3 个提示） |
 | **适用场景** | 不离开 SPECTROview 的交互式日常分析 | 多文件自动化流程、编程智能体、外部工具链协作 |
 
 <div align="center">
@@ -179,8 +179,8 @@ http://127.0.0.1:8765/mcp
 
 #### **外部 AI 宿主可获取的能力** { #what-external-ai-harnesses-receive }
 
-- **71 个类型化工具**：统一返回可预测的 JSON 封装（`{"ok": true, "result": ...}` 或 `{"ok": false, "error": {"code": "...", "message": "..."}}`）。
-- **10 个只读资源**：`spectroview://application/state`、`workspace/current`、`datasets`、`dataframes/detail`、`graphs/detail`、`graphs/current`、`fit/current`、`fit/results`、`capabilities`、`styles_and_recipes`。
+- **73 个类型化工具**：统一返回可预测的 JSON 封装（`{"ok": true, "result": ...}` 或 `{"ok": false, "error": {"code": "...", "message": "..."}}`）。
+- **11 个只读资源**：`spectroview://application/state`、`workspace/current`、`datasets`、`dataframes/detail`、`graphs/detail`、`graphs/current`、`fit/current`、`fit/results`、`capabilities`、`styles_and_recipes`、`skills`。
 - **3 个可复用工作流提示**：`spectrum_fitting_workflow`、`hyperspectral_map_workflow`、`publication_plotting_workflow`。
 
 完整的工具参数模式、线程安全机制与扩展开发指南请参阅 [开发者指南 — 本地 MCP 服务器](../developer/mcp_server.md)。

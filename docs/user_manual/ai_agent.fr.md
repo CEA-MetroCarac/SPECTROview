@@ -2,7 +2,7 @@
 
 SPECTROview intègre une couche d'IA complète et **optionnelle** qui vous permet de piloter tous les espaces de travail — **Spectra**, **Maps** et **Graphs** — en langage naturel, sans clic répétitif ni écriture de script.
 
-Deux interfaces unifiées exposent exactement les mêmes **71 outils MCP de bureau**, **10 ressources en lecture seule** et **3 invites de flux de travail** :
+Deux interfaces unifiées exposent exactement les mêmes **73 outils MCP de bureau**, **11 ressources en lecture seule** et **3 invites de flux de travail** :
 
 1. **Chat IA intégré** — une fenêtre autonome lancée depuis SPECTROview (`Ctrl + Shift + A`), connectée au fournisseur LLM de votre choix, en local (Ollama) ou dans le cloud.
 2. **Harnais IA externes (serveur MCP local)** — un point d'accès local [Model Context Protocol (MCP)](https://modelcontextprotocol.io) (`http://127.0.0.1:8765/mcp`) qui permet à des clients IA et agents externes de piloter une session SPECTROview ouverte.
@@ -12,7 +12,7 @@ Deux interfaces unifiées exposent exactement les mêmes **71 outils MCP de bure
 
 ```mermaid
 flowchart LR
-    CHAT["Chat IA intégré<br/>(Ctrl+Shift+A · Ollama / LLM cloud)"] --> MCP["Catalogue MCP de bureau unifié<br/>(71 outils · 10 ressources · 3 invites)"]
+    CHAT["Chat IA intégré<br/>(Ctrl+Shift+A · Ollama / LLM cloud)"] --> MCP["Catalogue MCP de bureau unifié<br/>(73 outils · 11 ressources · 3 invites)"]
     EXT["Harnais IA externes<br/>(Claude · Cursor · VS Code · Antigravity)"] --> MCP
     MCP --> SPEC["Espace Spectra<br/>(chargement, prétraitement, fit)"]
     MCP --> MAPS["Espace Maps<br/>(cartes 2D/wafer, fit VBF batch, cartes thermiques)"]
@@ -24,7 +24,7 @@ flowchart LR
 | **Emplacement** | Fenêtre séparée de SPECTROview (déplaçable sur plusieurs écrans) | Tout client ou IDE compatible MCP |
 | **Mise en route** | Choisir un fournisseur/modèle (et clé API si cloud) | Activer **Enable local MCP endpoint** dans les paramètres |
 | **Choix du LLM** | Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom | Géré par votre harnais IA externe |
-| **Accès aux espaces** | Spectra, Maps et Graphs (71 outils + `get_context`) | Spectra, Maps et Graphs (71 outils, 10 ressources, 3 invites) |
+| **Accès aux espaces** | Spectra, Maps et Graphs (73 outils + `get_context`) | Spectra, Maps et Graphs (73 outils, 11 ressources, 3 invites) |
 | **Idéal pour** | Analyse interactive quotidienne sans quitter SPECTROview | Flux multi-fichiers automatisés, agents de code, chaînes d'outils externes |
 
 <div align="center">
@@ -179,8 +179,8 @@ Ajoutez le point d'accès Streamable HTTP de SPECTROview à la configuration de 
 
 #### **Ce que reçoivent les harnais IA externes**
 
-- **71 outils typés** renvoyant des enveloppes JSON prévisibles (`{"ok": true, "result": ...}` ou `{"ok": false, "error": {"code": "...", "message": "..."}}`).
-- **10 ressources en lecture seule** (`spectroview://application/state`, `workspace/current`, `datasets`, `dataframes/detail`, `graphs/detail`, `graphs/current`, `fit/current`, `fit/results`, `capabilities`, `styles_and_recipes`).
+- **73 outils typés** renvoyant des enveloppes JSON prévisibles (`{"ok": true, "result": ...}` ou `{"ok": false, "error": {"code": "...", "message": "..."}}`).
+- **11 ressources en lecture seule** (`spectroview://application/state`, `workspace/current`, `datasets`, `dataframes/detail`, `graphs/detail`, `graphs/current`, `fit/current`, `fit/results`, `capabilities`, `styles_and_recipes`, `skills`).
 - **3 invites de flux réutilisables** : `spectrum_fitting_workflow`, `hyperspectral_map_workflow` et `publication_plotting_workflow`.
 
 Pour les schémas complets, la sûreté multi-thread et l'extension de nouveaux outils, consultez le [Guide développeur — Serveur MCP local](../developer/mcp_server.md).

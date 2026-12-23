@@ -11,7 +11,7 @@ SPECTROview может предоставлять состояние и науч
 ```mermaid
 flowchart TD
     GUI["Интерфейс PySide6"] --> VM["ViewModel рабочих пространств"]
-    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (72 инструмента, 10 ресурсов, 3 промпта)"]
+    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (73 инструмента, 11 ресурсов, 3 промпта)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Локальный MCP Streamable HTTP"] --> TOOLS["Общие инструменты FastMCP (server.py)"]
@@ -84,7 +84,7 @@ SPECTROview должен оставаться запущенным. Отключ
 
 ## Инструменты { #tools }
 
-Внешний настольный профиль предоставляет **72 инструмента** в пяти группах.
+Внешний настольный профиль предоставляет **73 инструмента** в пяти группах.
 Каждый прикладной инструмент возвращает стабильную JSON-обёртку:
 
 ```json
@@ -207,6 +207,7 @@ SPECTROview должен оставаться запущенным. Отключ
 | `apply_plot_recipe` | Применить рецепт к DataFrame | Запись |
 | `export_graph` | Экспорт PNG/TIFF/SVG/PDF/EPS (DPI 72–1200, прозрачность, тема, размер, пресет журнала) | Запись на диск |
 | `compose_multipanel_figure` | Собрать несколько графиков в сетку с общими/панельными подписями и экспортировать | Запись на диск |
+| `get_skill` | Загрузить модульный предметный навык SPECTROview (`mode="mcp"|"full"`) или справочник `references/*.md` | Чтение |
 
 ## Ресурсы и промпты { #resources-and-prompts }
 
@@ -224,6 +225,7 @@ SPECTROview должен оставаться запущенным. Отключ
 | `spectroview://fit/results` | Предпросмотр собранных результатов подгонки |
 | `spectroview://capabilities` | Стили, параметры, модели, бейзлайны и пресеты |
 | `spectroview://styles_and_recipes` | Шаблоны стилей, рецепты, пресеты и форматы |
+| `spectroview://skills` | Каталог модульных предметных навыков SPECTROview и справочных руководств |
 
 ### Промпты { #prompts }
 
@@ -271,7 +273,7 @@ HTTP/ASGI-поток никогда не обращается к состоян�
 `VChatPanel`) используют одну и ту же фабрику `create_desktop_mcp_server`
 (`spectroview/ai_agent/config/servers.yaml`). `Main` передаёт
 `self.application_api` в `VChatPanel`, поэтому `VMChatContext` напрямую
-делегирует все 72 инструмента, 10 ресурсов (через `get_context`) и 3 промпта
+делегирует все 73 инструмента, 11 ресурсов (через `get_context`) и 3 промпта
 в `SpectroviewApplicationAPI`. `MCPHub._submit()` вызывает
 `QCoreApplication.processEvents()` в главном потоке Qt, исключая взаимную
 блокировку с `QtMainThreadDispatcher`, а `MAX_APP_AGENT_TURNS = 200`

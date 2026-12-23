@@ -131,7 +131,8 @@ SPECTROview 还提供了一套完整的外部桌面端 MCP 配置文件。它复
 ### **Token 优化、提示词缓存与用量遥测** { #token-efficiency-prompt-caching-telemetry }
 
 - **Schema 压缩（`mcp/hub.py`）**：`_compact_schema()` 将重复的 `$defs/GraphPatch` 引用替换为紧凑对象 Schema（原始 MCP 服务器仍保留完整 `GraphPatch`），折叠可空 `anyOf` 联合类型，移除 `title` / `default: null` 及 `plot_graph` 中重复的 `plots` 字段，清理未使用的 `$defs`，并使用 `separators=(",", ": ")` 压缩 JSON 工具返回。
-- **按工作区动态裁剪工具（`vm_chat.py`）**：`select_tools_for_turn()` 仅在已加载 DataFrame、无光谱/图谱且无光谱关键词时收敛至 28 个 Graphs/DataFrame 工具；调用 `load_files`/`select_map` 等扩展工具后自动恢复全部 73 个工具。
+- **按工作区动态裁剪工具（`vm_chat.py`）**：`select_tools_for_turn()` 仅在已加载 DataFrame、无光谱/图谱且无光谱关键词时收敛至 29 个 Graphs/DataFrame 工具（含 `get_skill`）；调用 `load_files`/`select_map` 等扩展工具后自动恢复全部 74 个工具。
+- **渐进式领域技能（`m_skill_registry.py`）**：`SkillRegistry` 自动发现 `skills/SKILL.md`（`spectroview-spectroscopy`）及同级技能包（`spectroview-raman-pl-interpretation`、`spectroview-publication-plotting`），按需将最多 2 份精简 MCP 模式指南注入 `# Live SPECTROview Context`（保持静态前缀缓存不变，并对简单问候或小模型跳过），并通过 `get_skill` 与 `spectroview://skills` 按需加载全文及 `references/*.md`。
 - **前缀缓存与遥测**：`_build_system_prompt_parts()` 将静态内容置于开头（占 `98.5%`），动态上下文追加在 `# Live SPECTROview Context` 下；`AnthropicWorker` 为工具定义和静态前缀附加临时 `cache_control` 断点。三个 Worker 均发出标准化 `usage_received`（`input_tokens`、`output_tokens`、`cached_tokens`、`reasoning_tokens`、`total_tokens`），并在 `_AgentStepsSection` 中展示。
 - **单轮只读缓存与循环精简**：`_turn_readonly_cache` 避免同一轮内重复执行相同的只读工具；`MConversation._compact_tool_content()` 支持压缩混合 `Details:` 包络（默认 `keep_recent_tool_turns=1`）并保留 `peaks`；`get_spectrum` 采用保留极值的降采样并附带 `prominent_peaks_x`；实时上下文准确区分 `geometry=2Dmap`、`wafer`、`line_scan` 与 `ambiguous`；`apply_x_correction(apply_all=True)`、`transform_dataframe(new_columns={...})` 及 `safe_eval` 安全内置函数显著减少无效重试。
 
@@ -168,7 +169,7 @@ spectroview/ai_agent/
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
 ├── mcp/
-│   ├── server.py            # SPECTROview's FastMCP server: 71 tools + 10 resources + 3 prompts (desktop profile)
+│   ├── server.py            # SPECTROview's FastMCP server: 73 tools + 11 resources + 3 prompts (desktop profile)
 │   ├── hub.py               # MCP client: one loop thread, one session per server
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
@@ -188,7 +189,8 @@ spectroview/ai_agent/
 | `m_conversation_store.py` | **Model** | 扫描历史目录，将已保存对话以轻量摘要形式列出，并按 ID 加载完整对话。 |
 | `agent/ports.py` | **Model** | `AppContext` —— MCP 工具了解应用程序的唯一接口。`RecordingContext` 是所有工具测试使用的内存实现。 |
 | `agent/commands.py` | **Model** | `CreatePlot`/`UpdatePlot`/`DeletePlots` —— 工具向应用程序发起的带类型命令，取代过去以 `_graph_update`/`_graph_delete` 为键的原始字典。 |
-| `mcp/server.py` | **Model** | FastMCP 服务器，暴露共享工具，并通过 `create_desktop_mcp_server`（由 `config/servers.yaml` 引用）基于 `SpectroviewApplicationAPI` 提供全部 **71 个工具**、**10 个资源**与 **3 个工作流提示**（精简 6 工具配置保留供单元测试使用）。 |
+| `m_skill_registry.py` | **Model** | 纯模型层 `SkillRegistry`，支持扫描 `skills/SKILL.md` 与 `skills/<name>/SKILL.md`、`mtime` 缓存、CLI 段落剔除（`mode="mcp"`）及确定性轮次技能路由。 |
+| `mcp/server.py` | **Model** | FastMCP 服务器，暴露共享工具，并通过 `create_desktop_mcp_server`（由 `config/servers.yaml` 引用）基于 `SpectroviewApplicationAPI` 提供全部 **73 个工具**、**11 个资源**与 **3 个工作流提示**（精简 6 工具配置保留供单元测试使用）。 |
 | `mcp/hub.py` | **Model** | MCP 客户端：后台事件循环、每个已配置服务器一个持久会话、工具名称限定前缀处理、白名单过滤以及合成的 `get_context` 资源访问工具。 |
 | `mcp/config.py` | **Model** | 解析并校验 `config/servers.yaml`；遇到格式错误、已禁用或 ID 重复的条目时跳过（并记录警告）。 |
 | `utils/safe_eval.py` | **Model** | 共享的沙箱化 pandas 表达式求值器，同时供 `query_dataframe` 以及 `plot_graph`/`update_graph` 中的筛选条件校验步骤使用。 |

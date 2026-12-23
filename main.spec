@@ -66,13 +66,18 @@ except Exception as exc:
 # ------------------------------------------------------------
 extra_datas = []
 
-# Static AI Agent prompts/rules/knowledge/examples/config (never CHATLOG or TEMPLATE)
+# Static AI Agent prompts/rules/knowledge/examples/config & domain skills
+# (never CHATLOG or TEMPLATE)
 for rel_pattern in [
     "spectroview/ai_agent/config/*.yaml",
     "spectroview/ai_agent/prompts/*.md",
     "spectroview/ai_agent/rules/*.md",
     "spectroview/ai_agent/knowledge/*.md",
     "spectroview/ai_agent/examples/*.md",
+    "skills/SKILL.md",
+    "skills/references/*.md",
+    "skills/*/SKILL.md",
+    "skills/*/references/*.md",
 ]:
     for src_path in glob.glob(rel_pattern):
         dest_dir = os.path.dirname(src_path).replace("\\", "/")
@@ -169,6 +174,7 @@ hidden_imports = [
     "spectroview.ai_agent.v_chat_widgets",
     "spectroview.ai_agent.vm_chat",
     "spectroview.ai_agent.m_llm_client",
+    "spectroview.ai_agent.m_skill_registry",
     "spectroview.application.dispatch",
     "spectroview.application.errors",
     "spectroview.application.service",

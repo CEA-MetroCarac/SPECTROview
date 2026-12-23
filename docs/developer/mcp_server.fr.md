@@ -11,7 +11,7 @@ autre port est sélectionné.
 ```mermaid
 flowchart TD
     GUI["Interface PySide6"] --> VM["ViewModels d'espaces de travail"]
-    CHAT["Chat IA intégré (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (72 outils, 10 ressources, 3 invites)"]
+    CHAT["Chat IA intégré (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (73 outils, 11 ressources, 3 invites)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["MCP Streamable HTTP local"] --> TOOLS["Outils FastMCP partagés (server.py)"]
@@ -86,7 +86,7 @@ l'application arrête le serveur.
 
 ## Outils
 
-Le profil bureau externe expose **72 outils** répartis en cinq domaines. Chaque
+Le profil bureau externe expose **73 outils** répartis en cinq domaines. Chaque
 outil applicatif retourne une enveloppe JSON prévisible :
 
 ```json
@@ -207,7 +207,7 @@ ou appliqués à tous les graphiques ouverts via `apply_graph_style(graph_id="al
 | `save_plot_recipe` | Sauvegarder les graphiques ouverts comme recette | Écriture |
 | `apply_plot_recipe` | Appliquer une recette à un DataFrame | Écriture |
 | `export_graph` | Exporter PNG/TIFF/SVG/PDF/EPS (DPI 72–1200, transparence, thème, taille, préréglage revue) | Écriture disque |
-| `compose_multipanel_figure` | Composer plusieurs graphiques en grille avec étiquettes partagées et exporter | Écriture disque |
+| `compose_multipanel_figure` | Composer plusieurs graphiques en grille avec étiquettes partagées/panneaux et exporter | Écriture disque |
 
 ## Ressources et invites
 
@@ -225,6 +225,7 @@ ou appliqués à tous les graphiques ouverts via `apply_graph_style(graph_id="al
 | `spectroview://fit/results` | Aperçu des résultats collectés Spectra et Maps |
 | `spectroview://capabilities` | Styles, paramètres spectraux, modèles de fit, baselines, préréglages |
 | `spectroview://styles_and_recipes` | Modèles de style, recettes, préréglages revues, formats d'export |
+| `spectroview://skills` | Catalogue des compétences métier SPECTROview et guides de référence à la demande |
 
 ### Invites
 
@@ -272,7 +273,7 @@ Les clients MCP externes (`LocalMCPRuntime`) et le chat IA intégré (`VMChat` +
 `VChatPanel`) partagent exactement la même fabrique `create_desktop_mcp_server`
 (`spectroview/ai_agent/config/servers.yaml`). Lorsque `Main` crée
 `VChatPanel`, il lui attache `self.application_api`, ce qui permet à
-`VMChatContext` de déléguer directement les 72 outils, 10 ressources (via
+`VMChatContext` de déléguer directement les 73 outils, 11 ressources (via
 `get_context`) et 3 invites à `SpectroviewApplicationAPI`. `MCPHub._submit()`
 alimente `QCoreApplication.processEvents()` lorsqu'il est appelé depuis le
 thread principal Qt afin d'éviter tout interblocage avec

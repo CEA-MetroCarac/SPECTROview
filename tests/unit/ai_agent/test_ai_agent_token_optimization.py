@@ -90,7 +90,7 @@ class TestSchemaCompactionAndMinification:
         vm = VMChat()
         try:
             tools = vm.list_mcp_tools()
-            assert len(tools) == 73
+            assert len(tools) == 74
             raw_bytes = len(json.dumps(tools, ensure_ascii=False, separators=(",", ":")))
             assert raw_bytes < 60_000, f"Expected compacted catalog < 60 KB, got {raw_bytes} B"
 
@@ -155,11 +155,11 @@ class TestTurnStableToolSelection:
             scoped_names = {t["function"]["name"] for t in scoped}
             assert {"plot_graph", "plot_graphs", "query_dataframe", "load_files"}.issubset(scoped_names)
 
-            # Spectral keyword retains full 73-tool catalog
+            # Spectral keyword retains full 74-tool catalog
             full = vm.select_tools_for_turn("Fit Raman spectrum peaks with Lorentzian")
-            assert len(full) == 73
+            assert len(full) == 74
             # list_mcp_tools() always exposes the full catalog
-            assert len(vm.list_mcp_tools()) == 73
+            assert len(vm.list_mcp_tools()) == 74
         finally:
             vm.shutdown()
 
@@ -178,7 +178,7 @@ class TestTurnStableToolSelection:
             vm.process_query("Please organize this table")
             assert len(fake.calls) == 2
             assert len(fake.calls[0]["tools"]) < 40
-            assert len(fake.calls[1]["tools"]) == 73
+            assert len(fake.calls[1]["tools"]) == 74
         finally:
             vm.shutdown()
 

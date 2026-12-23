@@ -2,7 +2,7 @@
 
 SPECTROview bietet eine vollständige, **optionale** KI-Schicht, mit der Sie jeden Arbeitsbereich — **Spektren** (Spectra), **Karten** (Maps) und **Diagramme** (Graphs) — in natürlicher Sprache steuern können, ohne manuelles Klicken oder eigene Skripte.
 
-Zwei einheitliche Schnittstellen bieten exakt dieselben **71 Desktop-MCP-Tools**, **10 schreibgeschützten Ressourcen** und **3 Workflow-Prompts**:
+Zwei einheitliche Schnittstellen bieten exakt dieselben **73 Desktop-MCP-Tools**, **11 schreibgeschützten Ressourcen** und **3 Workflow-Prompts**:
 
 1. **Integrierter KI-Chat** — ein eigenständiges Fenster aus SPECTROview (`Ctrl + Shift + A`) mit freier Wahl zwischen lokalem (Ollama) und Cloud-LLM.
 2. **Externe KI-Harnesses (lokaler MCP-Server)** — ein lokaler [Model-Context-Protocol-(MCP)](https://modelcontextprotocol.io)-Endpunkt (`http://127.0.0.1:8765/mcp`), über den externe KI-Clients und Coding-Agenten eine laufende SPECTROview-Sitzung steuern.
@@ -12,7 +12,7 @@ Zwei einheitliche Schnittstellen bieten exakt dieselben **71 Desktop-MCP-Tools**
 
 ```mermaid
 flowchart LR
-    CHAT["Integrierter KI-Chat<br/>(Ctrl+Shift+A · Ollama / Cloud-LLMs)"] --> MCP["Einheitlicher Desktop-MCP-Katalog<br/>(71 Tools · 10 Ressourcen · 3 Prompts)"]
+    CHAT["Integrierter KI-Chat<br/>(Ctrl+Shift+A · Ollama / Cloud-LLMs)"] --> MCP["Einheitlicher Desktop-MCP-Katalog<br/>(73 Tools · 11 Ressourcen · 3 Prompts)"]
     EXT["Externe KI-Harnesses<br/>(Claude · Cursor · VS Code · Antigravity)"] --> MCP
     MCP --> SPEC["Arbeitsbereich Spektren<br/>(Laden, Vorverarbeitung, Fit)"]
     MCP --> MAPS["Arbeitsbereich Karten<br/>(2D-/Wafer-Karten, VBF-Batch-Fit, Heatmaps)"]
@@ -24,7 +24,7 @@ flowchart LR
 | **Ausführungsort** | Eigenständiges SPECTROview-Fenster (auf mehreren Monitoren verschiebbar) | Jeder externe MCP-kompatible Client oder jede IDE |
 | **Einrichtung** | Anbieter/Modell wählen (und API-Key für Cloud) | **Lokalen MCP-Endpunkt aktivieren** in den Einstellungen |
 | **LLM-Auswahl** | Ollama, OpenAI, DeepSeek, Gemini, Mistral, Anthropic, Custom | Durch Ihr externes KI-Harness verwaltet |
-| **Arbeitsbereichszugriff** | Spektren, Karten & Diagramme (71 Tools + `get_context`) | Spektren, Karten & Diagramme (71 Tools, 10 Ressourcen, 3 Prompts) |
+| **Arbeitsbereichszugriff** | Spektren, Karten & Diagramme (73 Tools + `get_context`) | Spektren, Karten & Diagramme (73 Tools, 11 Ressourcen, 3 Prompts) |
 | **Ideal für** | Interaktive Alltagsanalyse direkt in SPECTROview | Automatisierte Multi-Datei-Workflows, Coding-Agenten, externe Tool-Ketten |
 
 <div align="center">
@@ -179,8 +179,8 @@ Fügen Sie den Streamable-HTTP-Endpunkt von SPECTROview in Ihre Client-Konfigura
 
 #### **Was externe KI-Harnesses erhalten** { #what-external-ai-harnesses-receive }
 
-- **71 typisierte Tools** mit einheitlichen JSON-Umschlägen (`{"ok": true, "result": ...}` oder `{"ok": false, "error": {"code": "...", "message": "..."}}`).
-- **10 schreibgeschützte Ressourcen** (`spectroview://application/state`, `workspace/current`, `datasets`, `dataframes/detail`, `graphs/detail`, `graphs/current`, `fit/current`, `fit/results`, `capabilities`, `styles_and_recipes`).
+- **73 typisierte Tools** mit einheitlichen JSON-Umschlägen (`{"ok": true, "result": ...}` oder `{"ok": false, "error": {"code": "...", "message": "..."}}`).
+- **11 schreibgeschützte Ressourcen** (`spectroview://application/state`, `workspace/current`, `datasets`, `dataframes/detail`, `graphs/detail`, `graphs/current`, `fit/current`, `fit/results`, `capabilities`, `styles_and_recipes`, `skills`).
 - **3 wiederverwendbare Workflow-Prompts**: `spectrum_fitting_workflow`, `hyperspectral_map_workflow` und `publication_plotting_workflow`.
 
 Vollständige Tool-Schemata, Thread-Sicherheit und Erweiterungshinweise finden Sie im [Entwicklerhandbuch — Lokaler MCP-Server](../developer/mcp_server.md).

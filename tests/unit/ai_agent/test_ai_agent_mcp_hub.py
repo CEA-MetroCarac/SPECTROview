@@ -241,13 +241,14 @@ class TestConfigLoading:
             tool_names = {t["function"]["name"] for t in tools}
             resources = h.list_resources()
             prompts = h.list_prompts()
-            assert len(tool_names) == 73  # 72 desktop MCP tools + synthetic get_context
+            assert len(tool_names) == 74  # 73 desktop MCP tools + synthetic get_context
             assert CONTEXT_TOOL in tool_names
             assert "fit_spectrum" in tool_names
             assert "get_map_heatmap" in tool_names
             assert "export_graph" in tool_names
             assert "compose_multipanel_figure" in tool_names
-            assert len(resources) == 10
+            assert "get_skill" in tool_names
+            assert len(resources) == 11
             assert len(prompts) == 3
             rendered = h.get_prompt("spectrum_fitting_workflow", {"file_path": "/tmp/sample.txt"})
             assert rendered and "Error:" not in rendered

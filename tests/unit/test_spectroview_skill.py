@@ -15,7 +15,7 @@ import yaml
 from spectroview.api import fitting, workspace
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_DIR = REPO_ROOT / "skills" / "spectroview-spectroscopy"
+SKILL_DIR = REPO_ROOT / "skills"
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 DATA_DIR = REPO_ROOT / "examples" / "spectroscopic_data"
 BENCH_DIR = REPO_ROOT / "examples" / "fit_benchmarking_data"
@@ -169,12 +169,26 @@ def test_preprocess_spectra_nondestructive_and_roundtrip(tmp_path: Path):
     assert len(md.x) == blk["n_points_processed"]
     assert float(md.x.min()) >= 340.0 and float(md.x.max()) <= 450.0
 
-    # Also test Si calibration shift
+    # Also test Si calibration shift persists in both x0 and x across save/reload
+    cal_ws = tmp_path / "mos2_cal.spectra"
     res_cal = _run_script(
         "preprocess_spectra.py",
-        [str(src), "--calibrate-si-measured", "519.7"],
+        [str(src), "--calibrate-si-measured", "519.7", "--save-workspace", str(cal_ws)],
     )
     assert res_cal["operations"]["x_shift_applied"] == pytest.approx(1.0, abs=1e-6)
+    ws_cal = workspace.SpectraWorkspace.load(cal_ws)
+    md_cal = ws_cal.store.get_map_data(ws_cal.names[0])
+    md_raw = workspace.SpectraWorkspace.load(ws_out).store.get_map_data(ws.names[0])
+    assert float(md_cal.x0[0]) == pytest.approx(float(md_raw.x0[0]) + 1.0, abs=1e-5)
+    assert float(md_cal.x[0]) == pytest.approx(float(md_raw.x0[0]) + 1.0, abs=1e-5)
+
+    # Also test auto-anchored Linear baseline (no --baseline-points supplied)
+    res_lin = _run_script(
+        "preprocess_spectra.py",
+        [str(src), "--range-min", "340", "--range-max", "450", "--baseline-mode", "Linear"],
+    )
+    assert res_lin["blocks"][0]["is_baseline_subtracted"] is True
+    assert len(res_lin["operations"]["baseline"]["points"][0]) == 2
 
 
 def test_detect_peaks_and_template_roundtrip(tmp_path: Path):
@@ -231,6 +245,7 @@ def test_fit_spectra_single_robust_trpl_and_bound_warnings(tmp_path: Path):
         [
             str(DATA_DIR / "MoS2_Raman.spc"),
             "--template", str(tpl_path),
+            "--derived-columns", "delta_omega=x0_A1g - x0_E2g",
             "--export-results", str(csv_out),
             "--plot-out", str(plot_out),
         ],
@@ -239,9 +254,11 @@ def test_fit_spectra_single_robust_trpl_and_bound_warnings(tmp_path: Path):
     assert val["convergence_rate"] == pytest.approx(1.0)
     assert val["r_squared"]["median"] > 0.94
     assert val["bound_warnings"] == []
+    assert "delta_omega" in res_fit["derived_columns"]
     row = res_fit["rows"][0]
     assert 380.0 <= row["x0_E2g"] <= 388.0
     assert 401.0 <= row["x0_A1g"] <= 409.0
+    assert row["delta_omega"] == pytest.approx(row["x0_A1g"] - row["x0_E2g"], abs=1e-4)
     assert "area_E2g" in row and "area_A1g" in row
     assert csv_out.is_file() and plot_out.is_file()
 
@@ -414,27 +431,45 @@ def test_analyze_map_pl_si_and_wafer(tmp_path: Path):
     assert res_prof["n_samples"] == 50
     assert prof_csv.is_file() and prof_plot.is_file()
 
-    # 3. Wafer 200mm band_map + zone_stats (max radius ~89 mm)
+    # 3. Wafer 200mm auto-detected band_map + zone_stats (max radius ~89 mm)
     wafer_plot = tmp_path / "wafer_band.png"
-    _run_script(
+    res_wafer = _run_script(
         "analyze_map.py",
         [
             str(DATA_DIR / "wafer1_process1.csv"),
-            "--map-type", "wafer_200",
-            "--wafer-size", "200",
+            "--map-type", "auto",
             "--action", "band_map",
             "--x-min", "500",
             "--x-max", "540",
             "--plot-out", str(wafer_plot),
         ],
     )
+    assert res_wafer["map_type"] == "Wafer_200mm"
+    assert res_wafer["wafer_diameter_mm"] == pytest.approx(200.0)
     assert wafer_plot.is_file()
+
+    # 4. 1D Line Profile (profil.wdf) auto-detection
+    prof_wdf_plot = tmp_path / "line_profile_wdf.png"
+    res_lp = _run_script(
+        "analyze_map.py",
+        [
+            str(DATA_DIR / "profil.wdf"),
+            "--map-type", "auto",
+            "--action", "band_map",
+            "--x-min", "500",
+            "--x-max", "540",
+            "--plot-out", str(prof_wdf_plot),
+        ],
+    )
+    assert res_lp["map_type"] == "Line Profile"
+    assert res_lp["geometry"] == "1D_profile"
+    assert prof_wdf_plot.is_file()
 
     res_zone = _run_script(
         "analyze_map.py",
         [
             str(DATA_DIR / "wafer1_process1.csv"),
-            "--map-type", "wafer_200",
+            "--map-type", "auto",
             "--action", "zone_stats",
             "--x-min", "500",
             "--x-max", "540",
@@ -563,4 +598,10 @@ def test_analyze_map_emits_structured_json_on_import_error():
     payload = json.loads(proc.stdout)
     assert payload["ok"] is False
     assert payload["error"]["type"] == "ModuleNotFoundError"
+
+
+def test_skill_cli_emits_structured_json_on_argument_error():
+    """Verify SkillArgumentParser emits JSON error envelope instead of stderr text."""
+    err_res = _run_script("inspect_data.py", ["--unknown-flag"], expect_ok=False)
+    assert err_res["error"]["type"] == "ArgumentError"
 

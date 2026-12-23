@@ -1,7 +1,6 @@
 """Non-destructive spectral preprocessing via SPECTROview workspaces."""
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -67,10 +66,12 @@ def _export_processed_csv(ws: Any, names: List[str], export_path: Path) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Non-destructively preprocess spectra or maps via SPECTROview.")
+    parser = _common.SkillArgumentParser(
+        description="Non-destructively preprocess spectra or maps via SPECTROview."
+    )
     parser.add_argument("inputs", nargs="+", help="Input spectral files or workspace (.spectra / .maps).")
     parser.add_argument("--kind", choices=["auto", "spectra", "map"], default="auto")
-    parser.add_argument("--map-type", default="2Dmap", choices=["2Dmap", "wafer_300", "wafer_200", "wafer_100"])
+    parser.add_argument("--map-type", default="auto", choices=list(_common.ALLOWED_MAP_TYPES))
     parser.add_argument("--names", default=None, help="Optional comma-separated subset of block/spectrum names.")
     parser.add_argument("--reinit", action="store_true", help="Revert loaded workspace to raw x0/Y0 first.")
     parser.add_argument("--range-min", type=float, default=None, help="Minimum X value to keep.")
@@ -79,13 +80,16 @@ def main() -> None:
                         choices=["arpls", "airpls", "asls", "modpoly", "sonneveld_vesser", "Linear", "Polynomial"])
     parser.add_argument("--baseline-coef", type=float, default=5.0, help="log10(lambda) for Whittaker baselines.")
     parser.add_argument("--baseline-order", type=int, default=3, help="Polynomial order for Polynomial/modpoly.")
-    parser.add_argument("--baseline-points", default=None,
-                        help="Anchor points for Linear/Polynomial: JSON [[x...],[y...]] or comma-separated x values.")
+    parser.add_argument(
+        "--baseline-points",
+        default=None,
+        help="Anchor points for Linear/Polynomial: JSON [[x...],[y...]] or comma-separated x values (optional for Linear, which auto-anchors endpoints).",
+    )
     parser.add_argument("--baseline-attached", action="store_true", help="Attach manual anchor points to smoothed Y.")
     parser.add_argument("--baseline-sigma", type=float, default=4.0, help="Gaussian sigma for attached anchors.")
     parser.add_argument("--no-subtract", action="store_true", help="Evaluate baseline without subtracting into Y.")
     parser.add_argument("--normalize", default=None, help="'max' to normalize per spectrum or a positive float divisor.")
-    parser.add_argument("--x-shift", type=float, default=None, help="Additive shift applied to working X axis.")
+    parser.add_argument("--x-shift", type=float, default=None, help="Additive shift applied to X axis.")
     parser.add_argument("--calibrate-si-measured", type=float, default=None,
                         help="Measured Si peak position; shifts X by (520.7 - measured).")
     parser.add_argument("--save-workspace", default=None, help="Optional .spectra or .maps output path.")
@@ -105,9 +109,13 @@ def main() -> None:
             raise ValueError("No spectra or maps loaded.")
 
         if args.reinit:
+            for name in target_names:
+                md = ws.store.get_map_data(name)
+                if md is not None and float(getattr(md, "xcorrection_value", 0.0) or 0.0) != 0.0:
+                    _common.apply_x_shift_to_mapdata(md, -float(md.xcorrection_value))
+                    md.xcorrection_value = 0.0
             ws.reinit(names=target_names)
 
-        # Apply working X calibration shift non-destructively (preserving x0/Y0 raw reference)
         applied_x_shift = 0.0
         if args.calibrate_si_measured is not None:
             applied_x_shift += 520.7 - float(args.calibrate_si_measured)
@@ -117,17 +125,14 @@ def main() -> None:
         if applied_x_shift != 0.0:
             for name in target_names:
                 md = ws.store.get_map_data(name)
-                if md.x is None:
-                    md.x = md.x0.copy()
-                if md.Y is None:
-                    md.Y = md.Y0.copy()
-                md.x = md.x + applied_x_shift
-                md.xcorrection_value = float(md.xcorrection_value) + applied_x_shift
+                if md is None:
+                    raise ValueError(f"Spectrum/map '{name}' not found.")
+                _common.apply_x_shift_to_mapdata(md, applied_x_shift)
 
         if args.range_min is not None or args.range_max is not None:
             ws.crop(range_min=args.range_min, range_max=args.range_max, names=target_names)
 
-        bl_cfg = _common.build_baseline_config(
+        bl_cfg_template = _common.build_baseline_config(
             mode=args.baseline_mode,
             coef=args.baseline_coef,
             order=args.baseline_order,
@@ -136,8 +141,13 @@ def main() -> None:
             sigma=args.baseline_sigma,
             is_subtracted=not args.no_subtract,
         )
-        if bl_cfg is not None:
-            ws.set_baseline(bl_cfg, names=target_names)
+        effective_bl = None
+        if bl_cfg_template is not None:
+            for name in target_names:
+                md = ws.store.get_map_data(name)
+                mat_bl = _common.materialize_baseline_config(bl_cfg_template, md.x_axis, md.y_matrix)
+                effective_bl = mat_bl
+                ws.set_baseline(mat_bl, names=[name])
             if not args.no_subtract:
                 ws.subtract_baseline(names=target_names)
 
@@ -180,11 +190,13 @@ def main() -> None:
                 "x_shift_applied": applied_x_shift,
                 "range_min": args.range_min,
                 "range_max": args.range_max,
-                "baseline": bl_cfg,
+                "baseline": effective_bl,
                 "normalize": norm_desc,
             },
             "blocks": summaries,
         }
+        if kind == "maps":
+            result["map_type"] = ws.map_type
 
         if args.save_workspace:
             out_ws = _common.ensure_parent(Path(args.save_workspace))

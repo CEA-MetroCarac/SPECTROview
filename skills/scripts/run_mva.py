@@ -1,7 +1,6 @@
 """Multivariate Analysis (PCA / NMF) and spectral anomaly detection via SPECTROview."""
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -17,13 +16,15 @@ def _top_loading_peaks(x: np.ndarray, loading: np.ndarray, top_k: int = 3) -> Di
     order_pos = np.argsort(loading)[::-1][:top_k]
     order_neg = np.argsort(loading)[:top_k]
     return {
-        "positive_peaks": [{"x": float(x[i]), "weight": float(loading[i])} for i in order_pos],
-        "negative_peaks": [{"x": float(x[i]), "weight": float(loading[i])} for i in order_neg],
+        "positive_peaks": [{"x": round(float(x[i]), 4), "weight": round(float(loading[i]), 6)} for i in order_pos],
+        "negative_peaks": [{"x": round(float(x[i]), 4), "weight": round(float(loading[i]), 6)} for i in order_neg],
     }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run PCA or NMF on spectra or hyperspectral maps via SPECTROview.")
+    parser = _common.SkillArgumentParser(
+        description="Run PCA or NMF on spectra or hyperspectral maps via SPECTROview."
+    )
     parser.add_argument("inputs", nargs="+", help="Input spectral file(s), map file, or workspace.")
     parser.add_argument("--kind", choices=["auto", "spectra", "map"], default="auto")
     parser.add_argument("--method", required=True, choices=["pca", "nmf"])
@@ -33,7 +34,7 @@ def main() -> None:
     parser.add_argument("--range-min", type=float, default=None)
     parser.add_argument("--range-max", type=float, default=None)
     parser.add_argument("--baseline-mode", default=None,
-                        choices=["arpls", "airpls", "asls", "modpoly", "sonneveld_vesser"])
+                        choices=["arpls", "airpls", "asls", "modpoly", "sonneveld_vesser", "Linear"])
     parser.add_argument("--baseline-coef", type=float, default=5.0)
     parser.add_argument("--normalize", default=None, choices=["max"])
     parser.add_argument("--anomaly-sigma", type=float, default=3.0,
@@ -76,10 +77,15 @@ def main() -> None:
         if args.range_min is not None or args.range_max is not None:
             x, Y = preprocessing.crop_spectra(x, Y, args.range_min, args.range_max)
         if args.baseline_mode:
-            bl_cfg = _common.build_baseline_config(mode=args.baseline_mode, coef=args.baseline_coef)
+            bl_cfg = _common.build_baseline_config(
+                mode=args.baseline_mode, coef=args.baseline_coef, x_ref=x, y_ref=Y
+            )
             Y, _ = preprocessing.subtract_baseline(x, Y, bl_cfg)
         if args.normalize == "max":
             Y = preprocessing.normalize_spectra(Y)
+
+        if Y.shape[0] < 2:
+            raise ValueError(f"MVA ({args.method.upper()}) requires at least 2 spectra, got {Y.shape[0]}.")
 
         if args.method == "pca":
             res = analysis.pca(Y, n_components=args.n_components, center=not args.no_center)
@@ -89,8 +95,8 @@ def main() -> None:
             comp_info = [
                 {
                     "component": f"PC{i + 1}",
-                    "explained_variance_ratio": float(res.explained_variance_ratio[i]),
-                    "cumulative_variance": float(res.cumulative_variance[i]),
+                    "explained_variance_ratio": round(float(res.explained_variance_ratio[i]), 6),
+                    "cumulative_variance": round(float(res.cumulative_variance[i]), 6),
                     **_top_loading_peaks(x, loadings[i]),
                 }
                 for i in range(res.n_components)
@@ -98,10 +104,11 @@ def main() -> None:
             method_summary: Dict[str, Any] = {
                 "centered": not args.no_center,
                 "n_components": int(res.n_components),
-                "total_explained_variance": float(res.cumulative_variance[-1]) if res.n_components > 0 else 0.0,
+                "total_explained_variance": round(float(res.cumulative_variance[-1]), 6) if res.n_components > 0 else 0.0,
                 "components": comp_info,
             }
         else:
+            n_neg = int(np.count_nonzero(Y < 0.0))
             res = analysis.nmf(Y, n_components=args.n_components, max_iter=args.max_iter)
             scores = res.W
             loadings = res.H
@@ -115,8 +122,9 @@ def main() -> None:
             ]
             method_summary = {
                 "n_components": int(loadings.shape[0]),
-                "reconstruction_error_fro": float(res.reconstruction_error),
+                "reconstruction_error_fro": round(float(res.reconstruction_error), 6),
                 "n_iterations": int(res.n_iterations),
+                "n_clipped_negatives": n_neg,
                 "components": comp_info,
             }
 
@@ -130,7 +138,7 @@ def main() -> None:
             item: Dict[str, Any] = {
                 "index": int(idx),
                 "name": names[idx] if idx < len(names) else f"#{idx}",
-                "reconstruction_error": float(err[idx]),
+                "reconstruction_error": round(float(err[idx]), 6),
             }
             if coords is not None:
                 item["x"] = float(coords[idx, 0])
@@ -142,11 +150,11 @@ def main() -> None:
             "method": args.method,
             "n_spectra": int(Y.shape[0]),
             "n_points": int(Y.shape[1]),
-            "x_range": [float(np.min(x)), float(np.max(x))],
+            "x_range": [round(float(np.min(x)), 4), round(float(np.max(x)), 4)],
             **method_summary,
             "reconstruction_error": {
                 **_common.summary_stats(err),
-                "anomaly_threshold": float(thresh),
+                "anomaly_threshold": round(float(thresh), 6),
                 "n_anomalies": int(len(anom_idx)),
                 "top_anomalies": anomalies,
             },

@@ -10,7 +10,7 @@ at `http://127.0.0.1:8765/mcp` unless another port is selected.
 ```mermaid
 flowchart TD
     GUI["PySide6 GUI"] --> VM["Workspace ViewModels"]
-    CHAT["Integrated AI Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (72 tools, 10 resources, 3 prompts)"]
+    CHAT["Integrated AI Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (73 tools, 11 resources, 3 prompts)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Local MCP Streamable HTTP"] --> TOOLS["Shared FastMCP tools (server.py)"]
@@ -87,7 +87,7 @@ closing SPECTROview stops the endpoint.
 
 ## Tools
 
-The external desktop MCP profile exposes **72 tools** across five domains.
+The external desktop MCP profile exposes **73 tools** across five domains.
 Every desktop application tool returns a predictable JSON envelope:
 
 ```json
@@ -209,6 +209,7 @@ customization field is exposed through the typed `GraphPatch` parameter
 | `apply_plot_recipe` | Apply saved plot recipe to a DataFrame | Write |
 | `export_graph` | Export PNG/TIFF/SVG/PDF/EPS with DPI (72–1200), transparency, theme override, size, journal preset | Filesystem write |
 | `compose_multipanel_figure` | Compose open/saved graphs into a grid with shared/panel labels and export | Filesystem write |
+| `get_skill` | Load a modular SPECTROview domain skill (`mode="mcp"|"full"`) or one of its `references/*.md` guides on demand | Read |
 
 ## Resources and prompts
 
@@ -226,6 +227,7 @@ customization field is exposed through the typed `GraphPatch` parameter
 | `spectroview://fit/results` | Preview of collected Spectra and Maps fit results |
 | `spectroview://capabilities` | Plot styles, spectral parameters, fit models, baselines, presets |
 | `spectroview://styles_and_recipes` | Style templates, plot recipes, journal presets, export formats |
+| `spectroview://skills` | Catalog of modular SPECTROview domain skills and on-demand reference guides |
 
 ### Prompts
 
@@ -274,7 +276,7 @@ Both external MCP clients (`LocalMCPRuntime`) and the integrated AI Chat
 (`VMChat` + `VChatPanel`) share the exact same `create_desktop_mcp_server`
 factory (`spectroview/ai_agent/config/servers.yaml`). When `Main` creates
 `VChatPanel`, it attaches `self.application_api`, so `VMChatContext` delegates
-all 72 tools, 10 resources (via `get_context`), and 3 workflow prompts directly
+all 73 tools, 11 resources (via `get_context`), and 3 workflow prompts directly
 to `SpectroviewApplicationAPI`. `MCPHub._submit()` pumps
 `QCoreApplication.processEvents()` when called from the Qt main thread so
 in-process tool calls never deadlock `QtMainThreadDispatcher`, and

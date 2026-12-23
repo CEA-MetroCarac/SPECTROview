@@ -1,7 +1,6 @@
 """Spectroscopic quick calculators and unit conversions via SPECTROview."""
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
 
@@ -10,7 +9,9 @@ import _common  # noqa: E402
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Spectroscopic quick calculators via spectroview.api.calculators.")
+    parser = _common.SkillArgumentParser(
+        description="Spectroscopic quick calculators via spectroview.api.calculators."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_spot = sub.add_parser("spot-size", help="Calculate laser spot diameter, depth of focus, and power density.")

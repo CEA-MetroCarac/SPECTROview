@@ -8,7 +8,7 @@
 - **二维图谱** (Maps)：针对高光谱数据集的处理进行了优化，包括大规模晶圆数据与二维图谱。
 - **图表** (Graphs)：专为强大的统计绘图与全面的数据可视化而设计。
 
-可选的停靠式 **[AI 智能体与 MCP](ai_agent.md)** 面板（`Ctrl + Shift + A`）以及 **本地 MCP 服务器**覆盖全部三个工作区，支持使用自然语言完成数据处理、拟合、分析与绘图。
+可选的 **[AI 对话](ai_chat.md)** 窗口（`Ctrl + Shift + A`）、**[MCP 工具](mcp_tools.md)** 服务器以及可定制的 **[AI 技能](ai_skills.md)** 覆盖全部三个工作区，支持自然语言数据处理、拟合、分析与绘图。
 
 <div align="center">
   <img src="../user_manual_images/Home/Three_Workspaces.gif" alt="三个工作区" width="800"><br>

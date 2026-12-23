@@ -182,10 +182,11 @@ def register_desktop_extensions(
 
     @mcp.resource("spectroview://skills")
     def skills_catalog_resource() -> str:
-        """Catalog of modular SPECTROview domain skills and on-demand reference guides."""
+        """Catalog of enabled built-in and user-defined SPECTROview domain skills."""
         from spectroview.ai_agent.m_skill_registry import SkillRegistry
 
-        registry = getattr(context, "skill_registry", None) or SkillRegistry()
+        registry = getattr(context, "skill_registry", None) or SkillRegistry.from_settings()
+        registry.sync_from_settings()
         skills = [s.to_summary_dict() for s in registry.list_skills()]
         return json.dumps(
             {"ok": True, "result": {"count": len(skills), "skills": skills}},
@@ -781,20 +782,28 @@ def register_desktop_extensions(
         reference: Optional[str] = None,
         mode: Literal["mcp", "full"] = "mcp",
     ) -> dict:
-        """Load a SPECTROview domain skill playbook or one of its reference guides on demand.
+        """Load a built-in or user-defined SPECTROview skill playbook or resource file on demand.
 
         Omit ``reference`` to read the skill's workflow instructions (``mode='mcp'`` omits
         offline CLI blocks for token efficiency; ``mode='full'`` returns the full SKILL.md).
-        Pass ``reference`` (e.g. ``'material_modes_and_physics.md'``) to load a deep-dive guide.
+        Pass ``reference`` (e.g. ``'material_modes_and_physics.md'`` or ``'data/peaks.csv'``)
+        to load a guide or small reference file. For large CSV/JSON databases, prefer
+        ``query_skill_resource`` instead of reading the full file.
         """
-        from spectroview.ai_agent.m_skill_registry import SkillRegistry
+        from spectroview.ai_agent.m_skill_registry import SkillDisabledError, SkillRegistry
 
-        registry = getattr(context, "skill_registry", None) or SkillRegistry()
+        registry = getattr(context, "skill_registry", None) or SkillRegistry.from_settings()
+        registry.sync_from_settings()
         try:
             data = registry.load_skill_content(
                 skill_name, reference=reference, mode=mode
             )
             return {"ok": True, "result": data}
+        except SkillDisabledError as exc:
+            return {
+                "ok": False,
+                "error": {"code": "SKILL_DISABLED", "message": str(exc)},
+            }
         except KeyError as exc:
             return {
                 "ok": False,
@@ -804,4 +813,57 @@ def register_desktop_extensions(
             return {
                 "ok": False,
                 "error": {"code": "INVALID_SKILL_REQUEST", "message": str(exc)},
+            }
+
+    @mcp.tool(annotations=READ_ONLY)
+    def query_skill_resource(
+        skill_name: str,
+        resource: str,
+        query: Optional[str] = None,
+        filters: Optional[Dict[str, str]] = None,
+        numeric_column: Optional[str] = None,
+        target_values: Optional[List[float]] = None,
+        tolerance: Optional[float] = None,
+        columns: Optional[List[str]] = None,
+        limit: Annotated[int, Field(ge=1, le=100)] = 25,
+        offset: Annotated[int, Field(ge=0)] = 0,
+    ) -> dict:
+        """Query, filter, or peak-match a skill's CSV/TSV/JSON/YAML/MD/TXT reference resource.
+
+        Use this instead of loading large reference databases into context. Pass
+        ``target_values`` (measured peak positions) and optional ``tolerance`` to find
+        matching reference peaks sorted by smallest delta.
+        """
+        from spectroview.ai_agent.m_skill_registry import SkillDisabledError, SkillRegistry
+
+        registry = getattr(context, "skill_registry", None) or SkillRegistry.from_settings()
+        registry.sync_from_settings()
+        try:
+            data = registry.query_skill_resource(
+                skill_name,
+                resource,
+                query=query,
+                filters=filters,
+                numeric_column=numeric_column,
+                target_values=target_values,
+                tolerance=tolerance,
+                columns=columns,
+                limit=limit,
+                offset=offset,
+            )
+            return {"ok": True, "result": data}
+        except SkillDisabledError as exc:
+            return {
+                "ok": False,
+                "error": {"code": "SKILL_DISABLED", "message": str(exc)},
+            }
+        except KeyError as exc:
+            return {
+                "ok": False,
+                "error": {"code": "SKILL_RESOURCE_NOT_FOUND", "message": str(exc)},
+            }
+        except ValueError as exc:
+            return {
+                "ok": False,
+                "error": {"code": "INVALID_SKILL_QUERY", "message": str(exc)},
             }

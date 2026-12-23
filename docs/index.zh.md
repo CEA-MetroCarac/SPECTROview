@@ -61,7 +61,7 @@ hide:
 
     ---
 
-    通过内置 AI 对话（本地 Ollama 或云端 LLM）使用自然语言驱动 **光谱**、**二维图谱** 与 **图表** 工作区，或通过本地 MCP 服务器连接外部 AI 宿主（71 个工具、10 个资源、3 个工作流提示）。
+    通过内置 AI 对话（本地 Ollama 或云端 LLM）、可扩展的 **AI 技能** 或本地 MCP 服务器（74 个工具、11 个资源、3 个工作流提示）使用自然语言驱动 **光谱**、**二维图谱** 与 **图表** 工作区。
 
 </div>
 
@@ -113,8 +113,8 @@ hide:
 -   [:material-account-hard-hat: **用户手册**](user_manual/index.md)
     <br> 涵盖所有功能的分步指南，从数据加载到高级拟合与可视化。
 
--   [:material-robot-happy-outline: **AI 智能体与 MCP**](user_manual/ai_agent.md)
-    <br> 通过内置 AI 对话（本地或云端 LLM）驱动所有工作区，或借助本地 MCP 服务器连接外部 AI 宿主。
+-   [:material-robot-happy-outline: **AI 功能**](user_manual/ai_chat.md)
+    <br> 通过 [AI 对话](user_manual/ai_chat.md)、[MCP 工具](user_manual/mcp_tools.md) 与可定制的 [AI 技能](user_manual/ai_skills.md) 驱动所有工作区。
 
 -   [:material-code-tags: **开发者指南**](developer/index.md)
     <br> 架构概览、数据流水线内部原理及开发者贡献指南。

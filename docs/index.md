@@ -61,7 +61,7 @@ hide:
 
     ---
 
-    Drive **Spectra**, **Maps**, and **Graphs** in natural language via the built-in AI Chat (local Ollama or cloud LLMs) or connect external AI harnesses over the local MCP server (71 tools, 10 resources, 3 workflow prompts).
+    Drive **Spectra**, **Maps**, and **Graphs** in natural language via the built-in AI Chat (local Ollama or cloud LLMs), extensible **AI Skills**, or external AI harnesses over the local MCP server (74 tools, 11 resources, 3 workflow prompts).
 
 </div>
 
@@ -113,8 +113,8 @@ hide:
 -   [:material-account-hard-hat: **User Manual**](user_manual/index.md)
     <br> Step-by-step guides covering all features, from data loading to advanced fitting and visualization.
 
--   [:material-robot-happy-outline: **AI Agent & MCP**](user_manual/ai_agent.md)
-    <br> Drive every workspace via the integrated AI Chat (local or cloud LLMs) or connect external AI harnesses over the local MCP server.
+-   [:material-robot-happy-outline: **AI Features**](user_manual/ai_chat.md)
+    <br> Drive every workspace via [AI Chat](user_manual/ai_chat.md), [MCP Tools](user_manual/mcp_tools.md), and customizable [AI Skills](user_manual/ai_skills.md).
 
 -   [:material-code-tags: **Developer Guide**](developer/index.md)
     <br> Architecture overview, data pipeline internals, and contribution guidelines for developers.

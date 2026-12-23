@@ -8,7 +8,7 @@
 - **`Maps`**: Optimized for handling hyperspectral datasets, including extensive wafer data and 2D maps.
 - **`Graphs`**: Designed for robust statistical plotting and comprehensive data visualization.
 
-An optional dockable **[AI Agent & MCP](ai_agent.md)** panel (`Ctrl + Shift + A`) and **Local MCP Server** work across all three workspaces for natural-language processing, fitting, analysis, and plotting.
+An optional **[AI Chat](ai_chat.md)** window (`Ctrl + Shift + A`), **[MCP Tools](mcp_tools.md)** server, and customizable **[AI Skills](ai_skills.md)** work across all three workspaces for natural-language processing, fitting, analysis, and plotting.
 
 <div align="center">
   <img src="../user_manual_images/Home/Three_Workspaces.gif" alt="Three Workspaces" width="800"><br>

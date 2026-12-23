@@ -61,7 +61,7 @@ hide:
 
     ---
 
-    Pilotez **Spectra**, **Maps** et **Graphs** en langage naturel via le Chat IA intégré (Ollama local ou LLM cloud) ou connectez des harnais IA externes au serveur MCP local (71 outils, 10 ressources, 3 invites).
+    Pilotez **Spectra**, **Maps** et **Graphs** en langage naturel via le Chat IA intégré (Ollama local ou LLM cloud), les **Compétences IA** personnalisables ou des harnais IA externes sur le serveur MCP local (74 outils, 11 ressources, 3 invites).
 
 </div>
 
@@ -113,8 +113,8 @@ hide:
 -   [:material-account-hard-hat: **Manuel utilisateur**](user_manual/index.md)
     <br> Guides étape par étape couvrant toutes les fonctionnalités, du chargement des données jusqu'à l'ajustement et la visualisation avancés.
 
--   [:material-robot-happy-outline: **Agent IA et MCP**](user_manual/ai_agent.md)
-    <br> Pilotez chaque espace de travail via le Chat IA intégré (LLM locaux ou cloud) ou connectez des harnais IA externes au serveur MCP local.
+-   [:material-robot-happy-outline: **Fonctionnalités IA**](user_manual/ai_chat.md)
+    <br> Pilotez chaque espace via le [Chat IA](user_manual/ai_chat.md), les [Outils MCP](user_manual/mcp_tools.md) et les [Compétences IA](user_manual/ai_skills.md) personnalisables.
 
 -   [:material-code-tags: **Guide développeur**](developer/index.md)
     <br> Vue d'ensemble de l'architecture, fonctionnement interne du pipeline de données et recommandations pour les contributeurs.

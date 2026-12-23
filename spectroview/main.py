@@ -462,6 +462,14 @@ class Main(QMainWindow):
                     ws.refresh_peak_profiles()
 
         dlg.peak_profiles_changed.connect(_refresh_workspace_peak_profiles)
+
+        def _refresh_ai_skills() -> None:
+            if hasattr(self, "application_api") and self.application_api is not None:
+                self.application_api.refresh_skill_registry()
+            if self._chat_panel is not None:
+                self._chat_panel.vm.refresh_skill_registry()
+
+        dlg.skills_changed.connect(_refresh_ai_skills)
         initial_theme = self.settings.get_theme()
         initial_language = self.settings.get_language()
         if dlg.exec():
@@ -471,6 +479,7 @@ class Main(QMainWindow):
             if hasattr(self, 'v_maps_workspace') and hasattr(self.v_maps_workspace, 'v_spectra_viewer'):
                 self.v_maps_workspace.v_spectra_viewer._plot()
             self._sync_mcp_runtime()
+            _refresh_ai_skills()
             if self._chat_panel is not None:
                 self._chat_panel.reload_settings()
         else:

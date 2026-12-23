@@ -16,7 +16,8 @@ The `Settings Panel` features a modern two-panel interface with real-time search
     1. **General** — SPECTROview Working Folder, Interface Theme, Interface Language, portable configuration backup/restore, and update preferences.
     2. **Fit Settings** — Optimizer convergence parameters, robust loss function, peak polarity, and global peak limits (with dedicated curve-fitting icon).
     3. **AI Settings** — LLM provider credentials, connection testing, and local MCP server.
-    4. **About** — Application version, build number, Python environment, runtime dependency versions, documentation, and citation.
+    4. **AI Skills** — Browse, create, import (folder/ZIP), edit, enable/disable, and delete personalized AI skills and scientific reference databases.
+    5. **About** — Application version, build number, Python environment, runtime dependency versions, documentation, and citation.
 - **Right Content Area**: Displays all options for the selected tab. All informational text, environment details, and citations are selectable with the mouse for easy copying.
 - **Footer**: Shows application version with standard **Save** and **Cancel** buttons.
 
@@ -26,7 +27,7 @@ The `Settings Panel` features a modern two-panel interface with real-time search
 
 ### **1. SPECTROview Working Folder & Preferences** *(General tab)*
 
-Specify a single universal root folder for all of SPECTROview's templates, recipes, styles, peak profiles, AI chat history, and configuration backup. When you set it, six subfolders and a portable configuration file are created automatically inside it:
+Specify a single universal root folder for all of SPECTROview's templates, recipes, styles, peak profiles, AI chat history, and configuration backup. When you set it, seven subfolders and a portable configuration file are created automatically inside it:
 
 | Subfolder / File | Contents |
 |------------------|----------|
@@ -35,6 +36,7 @@ Specify a single universal root folder for all of SPECTROview's templates, recip
 | `plot_recipe/` | Plot Recipes — saved sets of full plot configurations (data bindings + style) for the `Graphs` workspace. |
 | `plot_style/` | Style Templates — saved appearance-only styles that can be applied to any existing graph. |
 | `ai_chat_history/` | AI chat conversation logs (JSON). Conversations are automatically saved here. |
+| `skills/` | Personalized user AI skills (`SKILL.md`, `references/`, `data/`). Preserved across updates and reinstalls. |
 | `template/` | General plot templates and workspace templates. |
 | `config.json` | Portable configuration backup. Non-secret application settings are mirrored to this JSON file. |
 
@@ -104,7 +106,7 @@ These parameters define **absolute boundary conditions** that are applied global
 
 ### **4. AI Settings** *(AI Settings tab)*
 
-The **AI Settings** tab configures both the **Integrated AI Chat** and the **Local MCP Server** for external AI harnesses (see [AI Agent & MCP](ai_agent.md)). Nothing here is required to use the rest of SPECTROview.
+The **AI Settings** tab configures both the **Integrated AI Chat** and the **Local MCP Server** for external AI harnesses (see [AI Chat](ai_chat.md) and [MCP Tools](mcp_tools.md)). Nothing here is required to use the rest of SPECTROview.
 
 #### **API Keys**
 
@@ -150,7 +152,7 @@ to the currently running SPECTROview session. The default endpoint is
 
 The bind address is fixed to localhost (`127.0.0.1`); it is not exposed to the
 LAN or internet. Keep SPECTROview running while the client is connected. See
-[Connecting External AI Harnesses (MCP)](ai_agent.md#3-connecting-external-ai-harnesses-mcp)
+[Connecting External AI Harnesses (MCP)](mcp_tools.md#3-connecting-external-ai-harnesses)
 for ready-to-use client configuration examples.
 
 ---

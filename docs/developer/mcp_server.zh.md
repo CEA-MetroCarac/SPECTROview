@@ -7,7 +7,7 @@ SPECTROview 可以将当前运行中的桌面应用程序状态及科学工作�
 ```mermaid
 flowchart TD
     GUI["PySide6 GUI"] --> VM["工作区 ViewModels"]
-    CHAT["内置 AI 对话 (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (73 个工具、11 个资源、3 个提示)"]
+    CHAT["内置 AI 对话 (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (74 个工具、11 个资源、3 个提示)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["本地 MCP Streamable HTTP"] --> TOOLS["共享 FastMCP 工具 (server.py)"]
@@ -62,7 +62,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 
 ## 工具列表 { #tools }
 
-外部桌面 MCP 配置文件共暴露 **73 个工具**，按五大领域分组。每个应用工具返回统一 JSON 封装：
+外部桌面 MCP 配置文件共暴露 **74 个工具**，按五大领域分组。每个应用工具返回统一 JSON 封装：
 
 ```json
 {"ok": true, "result": {}}
@@ -232,7 +232,7 @@ HTTP/ASGI 线程从不直接读写 Qt 状态。`QtMainThreadDispatcher` 将调�
 
 ## 与现有 AI 对话的兼容性 { #existing-ai-chat-compatibility }
 
-外部 MCP 客户端（`LocalMCPRuntime`）与内置 AI 对话（`VMChat` + `VChatPanel`）共用同一个 `create_desktop_mcp_server` 工厂（`spectroview/ai_agent/config/servers.yaml`）。`Main` 创建 `VChatPanel` 时注入 `self.application_api`，因此 `VMChatContext` 将全部 73 个工具、11 个资源（通过 `get_context`）及 3 个工作流提示直接委派给 `SpectroviewApplicationAPI`。`MCPHub._submit()` 在 Qt 主线程调用期间驱动 `QCoreApplication.processEvents()` 以避免与 `QtMainThreadDispatcher` 死锁，且 `MAX_APP_AGENT_TURNS = 200`（可通过 `MSettings.get_ai_max_agent_turns()` 在 `50`–`1000` 间配置）支持完整的多步骤科研工作流。精简的六工具工厂 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的 DataFrame 单元测试使用。
+外部 MCP 客户端（`LocalMCPRuntime`）与内置 AI 对话（`VMChat` + `VChatPanel`）共用同一个 `create_desktop_mcp_server` 工厂（`spectroview/ai_agent/config/servers.yaml`）。`Main` 创建 `VChatPanel` 时注入 `self.application_api`，因此 `VMChatContext` 将全部 74 个工具、11 个资源（通过 `get_context`）及 3 个工作流提示直接委派给 `SpectroviewApplicationAPI`。`MCPHub._submit()` 在 Qt 主线程调用期间驱动 `QCoreApplication.processEvents()` 以避免与 `QtMainThreadDispatcher` 死锁，且 `MAX_APP_AGENT_TURNS = 200`（可通过 `MSettings.get_ai_max_agent_turns()` 在 `50`–`1000` 间配置）支持完整的多步骤科研工作流。精简的六工具工厂 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的 DataFrame 单元测试使用。
 
 ## 新增功能步骤 { #adding-a-capability }
 

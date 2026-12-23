@@ -1,5 +1,6 @@
 ---
 name: spectroview-publication-plotting
+category: visualization
 description: >-
   Design, customize, batch-create, harmonize, and export publication-quality
   figures in SPECTROview's native Graphs workspace across all 20 plot styles,

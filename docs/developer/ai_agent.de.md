@@ -185,7 +185,7 @@ spectroview/ai_agent/
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
 ├── mcp/
-│   ├── server.py            # SPECTROview's FastMCP server: 73 tools + 11 resources + 3 prompts (desktop profile)
+│   ├── server.py            # SPECTROview's FastMCP server: 74 tools + 11 resources + 3 prompts (desktop profile)
 │   ├── hub.py               # MCP client: one loop thread, one session per server
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
@@ -205,8 +205,9 @@ spectroview/ai_agent/
 | `m_conversation_store.py` | **Model** | Durchsucht den Verlaufsordner, listet gespeicherte Unterhaltungen als schlanke Zusammenfassungen auf und lädt Unterhaltungen anhand ihrer ID. |
 | `agent/ports.py` | **Model** | `AppContext` — das Einzige, was die MCP-Tools über die Anwendung wissen. `RecordingContext` ist die In-Memory-Implementierung, die in jedem Tool-Test verwendet wird. |
 | `agent/commands.py` | **Model** | `CreatePlot`/`UpdatePlot`/`DeletePlots` — das, worum ein Tool die Anwendung bittet, anstelle roher Dictionaries mit Schlüsseln `_graph_update`/`_graph_delete`. |
-| `m_skill_registry.py` | **Model** | Reines Modell `SkillRegistry` zur Erkennung von `skills/SKILL.md` und `skills/<name>/SKILL.md` mit `mtime`-Cache, CLI-Filterung (`mode="mcp"`) und deterministischer Skill-Auswahl. |
-| `mcp/server.py` | **Model** | FastMCP-Server mit den gemeinsamen Tools und über `create_desktop_mcp_server` (in `config/servers.yaml`) allen **73 Tools**, **11 Ressourcen** und **3 Workflow-Prompts** auf Basis von `SpectroviewApplicationAPI` (kompaktes 6-Tool-Profil für Unit-Tests erhalten). |
+| `m_skill_registry.py` | **Model** | Reines Dual-Source-Modell `SkillRegistry` (integrierte `skills/` + Benutzer-`<working_folder>/skills/`) mit `mtime`-Cache, CLI-Filterung (`mode="mcp"`), `<user_skill>`-Abgrenzung und `query_skill_resource`. |
+| `m_skill_manager.py` | **Model** | Sicheres CRUD, Validierung, Startvorlagen, gehärteter Ordner-/ZIP-Import, skriptfreie Duplizierung und Arbeitsordner-Migration für Benutzerfähigkeiten. |
+| `mcp/server.py` | **Model** | FastMCP-Server mit den gemeinsamen Tools und über `create_desktop_mcp_server` (in `config/servers.yaml`) allen **74 Tools**, **11 Ressourcen** und **3 Workflow-Prompts** auf Basis von `SpectroviewApplicationAPI` (kompaktes 6-Tool-Profil für Unit-Tests erhalten). |
 | `mcp/hub.py` | **Model** | MCP-Client: Hintergrund-Ereignisschleife, eine persistente Sitzung pro konfiguriertem Server, Qualifizierung von Tool-Namen, Positivlisten (Allowlists) und das synthetische Ressourcen-Tool `get_context`. |
 | `mcp/config.py` | **Model** | Parst und validiert `config/servers.yaml`; überspringt (mit Warnung) jeden Eintrag, der fehlerhaft, deaktiviert oder eine doppelte ID ist. |
 | `utils/safe_eval.py` | **Model** | Gemeinsamer, in einer Sandbox laufender Evaluator für pandas-Ausdrücke, der sowohl von `query_dataframe` als auch vom Filter-Validierungsschritt in `plot_graph`/`update_graph` genutzt wird. |

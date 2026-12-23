@@ -39,7 +39,7 @@
 # └───────────────────────────────────────────────────────────────────────────┘
 
 servers:
-  # SPECTROview's full desktop MCP server (73 tools, 11 resources, 3 workflow
+  # SPECTROview's full desktop MCP server (74 tools, 11 resources, 3 workflow
   # prompts) covering Spectra, Maps, VBF fitting, MVA/analysis, calculators,
   # domain skills, and native Graph workspace plotting/styling/export. Disabling
   # this leaves the agent unable to touch the application at all.

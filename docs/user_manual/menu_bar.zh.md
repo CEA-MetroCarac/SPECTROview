@@ -10,7 +10,7 @@
 | ![保存](../user_manual_images/menu_bar/save.png) | **保存** (Save)：将当前活动工作区保存为专用文件（`.maps`、`.spectra` 或 `.graphs`），方便您随时暂停并轻松恢复工作。 |
 | ![清空](../user_manual_images/menu_bar/clear.png) | **Clear**：清空当前活动工作区，重置已加载的数据、视图、已拟合的峰模型、拟合结果以及多元分析状态，以便开启新的分析会话。 |
 | ![计算](../user_manual_images/menu_bar/quick_calculation.png) | **Calculators**：打开 `Quick Calculators` 工具（`Ctrl + Shift + C`，详见下文）。 |
-| ![AI 助手](../user_manual_images/menu_bar/ai_agent.png) | **SPECTROview AI 助手** (SPECTROview AI Agent)：打开独立的内置 AI 对话窗口（`Ctrl + Shift + A`），通过自然语言在 **光谱**、**二维图谱** 与 **图表** 工作区中检查、拟合、分析与绘图。详见 [AI 智能体与 MCP](ai_agent.md)。 |
+| ![AI 助手](../user_manual_images/menu_bar/ai_agent.png) | **SPECTROview AI 助手** (SPECTROview AI Agent)：打开独立的内置 AI 对话窗口（`Ctrl + Shift + A`），通过自然语言在 **光谱**、**二维图谱** 与 **图表** 工作区中检查、拟合、分析与绘图。详见 [AI 对话](ai_chat.md)（以及 [MCP 工具](mcp_tools.md) 与 [AI 技能](ai_skills.md)）。 |
 | ![设置](../user_manual_images/menu_bar/settings.png) | **设置** (Settings)：打开 `Settings Panel`（`Ctrl + Shift + S`，详见下文）。 |
 | ![检查更新](../user_manual_images/menu_bar/check_update.png) | **检查更新** (Check for updates)：手动在 GitHub Releases 页面检查是否有新版本发布。 |
 | ![主题](../user_manual_images/menu_bar/theme.png) | **Theme**：打开下拉菜单以选择界面主题 —— **现代深色** (Modern Dark)、**现代中性灰** (Modern Gray)、**现代浅色** (Modern Light)、**经典深色** (Classic Dark) 或 **经典浅色** (Classic Light)。 |

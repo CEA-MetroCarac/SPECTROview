@@ -169,7 +169,7 @@ spectroview/ai_agent/
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
 ├── mcp/
-│   ├── server.py            # SPECTROview's FastMCP server: 73 tools + 11 resources + 3 prompts (desktop profile)
+│   ├── server.py            # SPECTROview's FastMCP server: 74 tools + 11 resources + 3 prompts (desktop profile)
 │   ├── hub.py               # MCP client: one loop thread, one session per server
 │   └── config.py            # servers.yaml -> validated ServerSpec list
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
@@ -189,8 +189,9 @@ spectroview/ai_agent/
 | `m_conversation_store.py` | **Model** | Сканирует папку истории, возвращает список сохранённых диалогов в виде лёгких сводок, загружает диалоги по ID. |
 | `agent/ports.py` | **Model** | `AppContext` — единственное, что инструменты MCP знают о приложении. `RecordingContext` — реализация в памяти, используемая во всех тестах инструментов. |
 | `agent/commands.py` | **Model** | `CreatePlot`/`UpdatePlot`/`DeletePlots` — то, что инструмент запрашивает у приложения, вместо сырых словарей с ключами `_graph_update`/`_graph_delete`. |
-| `m_skill_registry.py` | **Model** | Чистая модель `SkillRegistry`, обнаруживающая `skills/SKILL.md` и пакеты `skills/<name>/SKILL.md` с кэшем `mtime`, исключением CLI-секций (`mode="mcp"`) и детерминированным выбором навыков. |
-| `mcp/server.py` | **Model** | FastMCP-сервер с общими инструментами и через `create_desktop_mcp_server` (в `config/servers.yaml`) со всеми **73 инструментами**, **11 ресурсами** и **3 промптами** поверх `SpectroviewApplicationAPI` (компактный профиль на 6 инструментов сохранён для модульных тестов). |
+| `m_skill_registry.py` | **Model** | Двухисточниковая модель `SkillRegistry` (встроенные `skills/` + пользовательские `<working_folder>/skills/`), кэш `mtime`, фильтрация CLI (`mode="mcp"`), изоляция `<user_skill>` и запросы `query_skill_resource`. |
+| `m_skill_manager.py` | **Model** | Безопасный CRUD, валидация, шаблоны, защищённый импорт папок/ZIP, копирование без скриптов и миграция пользовательских навыков. |
+| `mcp/server.py` | **Model** | FastMCP-сервер с общими инструментами и через `create_desktop_mcp_server` (в `config/servers.yaml`) со всеми **74 инструментами**, **11 ресурсами** и **3 промптами** поверх `SpectroviewApplicationAPI` (компактный профиль на 6 инструментов сохранён для модульных тестов). |
 | `mcp/hub.py` | **Model** | Клиент MCP: фоновый цикл событий, одна постоянная сессия на каждый настроенный сервер, квалификация имён инструментов, белые списки и синтетический ресурсный инструмент `get_context`. |
 | `mcp/config.py` | **Model** | Разбирает и валидирует `config/servers.yaml`; пропускает (с предупреждением) любую некорректную, отключённую или дублирующую по ID запись. |
 | `utils/safe_eval.py` | **Model** | Общий изолированный вычислитель pandas-выражений, используемый как в `query_dataframe`, так и на этапе валидации фильтров в `plot_graph`/`update_graph`. |

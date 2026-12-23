@@ -68,7 +68,10 @@ nav:
     - Save & Load: user_manual/save_load.md
     - Shortcuts & Tips: user_manual/shortcuts.md
   - Data Visualization: data_visualization.md
-  - AI Agent: user_manual/ai_agent.md
+  - AI Features:
+    - AI Chat: user_manual/ai_chat.md
+    - MCP Tools: user_manual/mcp_tools.md
+    - AI Skills: user_manual/ai_skills.md
   - Developer Guide:
     - Architecture: developer/index.md
     - File Loading Pipeline: developer/file_loading.md
@@ -162,6 +165,10 @@ plugins:
             Save & Load: Sauvegarde et chargement
             Shortcuts & Tips: Raccourcis et astuces
             Data Visualization: Visualisation de données
+            AI Features: Fonctionnalités IA
+            AI Chat: Chat IA
+            MCP Tools: Outils MCP
+            AI Skills: Compétences IA
             AI Agent: Agent IA
             Developer Guide: Guide développeur
             Architecture: Architecture
@@ -197,6 +204,10 @@ plugins:
             Save & Load: Speichern & Laden
             Shortcuts & Tips: Tastenkürzel & Tipps
             Data Visualization: Datenvisualisierung
+            AI Features: KI-Funktionen
+            AI Chat: KI-Chat
+            MCP Tools: MCP-Tools
+            AI Skills: KI-Fähigkeiten
             AI Agent: KI-Agent
             Developer Guide: Entwicklerhandbuch
             Architecture: Architektur
@@ -232,6 +243,10 @@ plugins:
             Save & Load: Сохранение и загрузка
             Shortcuts & Tips: Горячие клавиши и советы
             Data Visualization: Визуализация данных
+            AI Features: Функции ИИ
+            AI Chat: ИИ-чат
+            MCP Tools: Инструменты MCP
+            AI Skills: Навыки ИИ
             AI Agent: ИИ-агент
             Developer Guide: Руководство разработчика
             Architecture: Архитектура
@@ -267,6 +282,10 @@ plugins:
             Save & Load: 保存与加载
             Shortcuts & Tips: 快捷键与技巧
             Data Visualization: 数据可视化
+            AI Features: AI 功能
+            AI Chat: AI 对话
+            MCP Tools: MCP 工具
+            AI Skills: AI 技能
             AI Agent: AI 智能体
             Developer Guide: 开发者指南
             Architecture: 架构

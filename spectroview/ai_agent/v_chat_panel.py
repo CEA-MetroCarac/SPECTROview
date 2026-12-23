@@ -1042,6 +1042,7 @@ class VChatPanel(QWidget):
 
         self.vm.refresh_recipe_store()
         self.vm.refresh_history_store()
+        self.vm.refresh_skill_registry()
         self._refresh_data_indicator()
         self._refresh_status()
 

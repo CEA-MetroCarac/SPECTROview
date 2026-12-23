@@ -173,11 +173,11 @@ class TestUnifiedWorkingFolderUI:
 class TestTwoPanelNavigationAndSearch:
     def test_sidebar_contains_all_four_sections(self, qapp):
         dialog = _dialog(qapp)
-        assert dialog._nav_list.count() == 4
+        assert dialog._nav_list.count() == 5
         # Verify horizontal scroll bar is disabled to keep sidebar clean
         assert dialog._nav_list.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
-        items = [dialog._nav_list.item(i).text() for i in range(4)]
-        assert items == ["General", "Fit Settings", "AI Settings", "About"]
+        items = [dialog._nav_list.item(i).text() for i in range(5)]
+        assert items == ["General", "Fit Settings", "AI Settings", "AI Skills", "About"]
 
     def test_fit_settings_uses_fit_curve_icon(self, qapp):
         dialog = _dialog(qapp)
@@ -194,23 +194,26 @@ class TestTwoPanelNavigationAndSearch:
         assert dialog._nav_list.item(1).isHidden() is False
         assert dialog._nav_list.item(2).isHidden() is True
         assert dialog._nav_list.item(3).isHidden() is True
+        assert dialog._nav_list.item(4).isHidden() is True
         assert dialog._stack.currentIndex() == 1
 
         # Search for "mcp" -> only "AI Settings" matches
         dialog._search_edit.setText("mcp")
         assert dialog._nav_list.item(1).isHidden() is True
         assert dialog._nav_list.item(2).isHidden() is False
+        assert dialog._nav_list.item(3).isHidden() is True
         assert dialog._stack.currentIndex() == 2
 
         # Search for "citation" -> only "About" matches
         dialog._search_edit.setText("citation")
         assert dialog._nav_list.item(2).isHidden() is True
-        assert dialog._nav_list.item(3).isHidden() is False
-        assert dialog._stack.currentIndex() == 3
+        assert dialog._nav_list.item(3).isHidden() is True
+        assert dialog._nav_list.item(4).isHidden() is False
+        assert dialog._stack.currentIndex() == 4
 
         # Clear search -> all visible
         dialog._search_edit.setText("")
-        for i in range(4):
+        for i in range(5):
             assert dialog._nav_list.item(i).isHidden() is False
 
     def test_select_section_and_open_about_tab(self, qapp):
@@ -223,8 +226,12 @@ class TestTwoPanelNavigationAndSearch:
         assert dialog._stack.currentIndex() == 2
         assert dialog._content_title.text() == "AI Settings"
 
-        dialog.open_about_tab()
+        dialog.select_section("skills")
         assert dialog._stack.currentIndex() == 3
+        assert dialog._content_title.text() == "AI Skills"
+
+        dialog.open_about_tab()
+        assert dialog._stack.currentIndex() == 4
         assert dialog._content_title.text() == "About"
 
         dialog.select_section("general")
@@ -611,4 +618,54 @@ class TestPeakProfilesUI:
             win.close()
             win.deleteLater()
             qapp.processEvents()
+
+
+class TestAISkillsTab:
+    def test_lists_builtin_and_user_skills_and_protects_builtins(self, qapp, tmp_path):
+        from spectroview.ai_agent.m_skill_manager import create_user_skill
+
+        vm = VMSettings()
+        vm.settings.set_working_folder(str(tmp_path))
+        create_user_skill(
+            tmp_path / "skills",
+            "lab-mos2-fit",
+            "Lab optimized MoS2 protocol.",
+            category="fitting",
+        )
+        dialog = VSettingsDialog(vm)
+        dialog.select_section("skills")
+        tab = dialog.tab_ai_skills
+
+        names = [dialog.tbl_skills.item(r, 1).text() for r in range(dialog.tbl_skills.rowCount())]
+        assert "spectroview-spectroscopy" in names
+        assert "lab-mos2-fit" in names
+
+        # Select built-in skill -> Edit & Delete disabled, Customize Copy enabled
+        builtin_row = names.index("spectroview-spectroscopy")
+        dialog.tbl_skills.selectRow(builtin_row)
+        assert dialog.btn_edit_skill.isEnabled() is False
+        assert dialog.btn_delete_skill.isEnabled() is False
+        assert dialog.btn_duplicate_skill.isEnabled() is True
+        assert "SKILL.md" in tab.txt_preview.toPlainText() or "SPECTROview" in tab.txt_preview.toPlainText()
+
+        # Select user skill -> Edit & Delete enabled
+        user_row = names.index("lab-mos2-fit")
+        dialog.tbl_skills.selectRow(user_row)
+        assert dialog.btn_edit_skill.isEnabled() is True
+        assert dialog.btn_delete_skill.isEnabled() is True
+
+        # Toggle enabled checkbox persists to MSettings
+        chk_item = dialog.tbl_skills.item(user_row, 0)
+        chk_item.setCheckState(Qt.Unchecked)
+        assert vm.settings.is_skill_enabled("lab-mos2-fit") is False
+
+        dialog.close()
+        dialog.deleteLater()
+
+    def test_search_skills_selects_ai_skills_tab(self, qapp):
+        dialog = _dialog(qapp)
+        dialog._search_edit.setText("skills")
+        assert dialog._stack.currentWidget() is dialog._tab_ai_skills
+        dialog.close()
+        dialog.deleteLater()
 

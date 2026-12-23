@@ -114,6 +114,11 @@ class VMChatContext(RecordingContext):
     def _api(self) -> Optional[Any]:
         return getattr(self._vm, "_application_api", None)
 
+    @property
+    def skill_registry(self) -> SkillRegistry:
+        """Share the live :class:`SkillRegistry` with in-process MCP tools."""
+        return self._vm._skill_registry
+
     def __getattr__(self, name: str) -> Any:
         # Guard against lookups before __init__ completes.
         vm = self.__dict__.get("_vm")
@@ -236,7 +241,7 @@ class VMChat(QObject):
         "duplicate_graph", "export_graph", "get_active_graph",
         "get_active_workspace", "get_application_state", "get_context",
         "get_skill", "list_graph_styles_and_recipes", "list_graphs", "load_dataframe",
-        "load_files", "plot_graph", "plot_graphs", "query_dataframe",
+        "load_files", "plot_graph", "plot_graphs", "query_dataframe", "query_skill_resource",
         "redo_graph_action", "save_graph_style_template", "save_plot_recipe",
         "select_dataframe", "set_active_workspace", "show_graph",
         "transform_dataframe", "undo_graph_action", "update_graph",
@@ -259,7 +264,7 @@ class VMChat(QObject):
         "query_dataframe", "get_statistics", "analyze_dataframe",
         "get_map_heatmap", "spectroscopy_calculator", "list_graphs",
         "get_active_graph", "describe_graph_capabilities",
-        "list_graph_styles_and_recipes", "get_context", "get_skill",
+        "list_graph_styles_and_recipes", "get_context", "get_skill", "query_skill_resource",
     })
 
     #: Keywords that keep the full tool catalog even when only DataFrames are loaded.
@@ -331,9 +336,10 @@ class VMChat(QObject):
 
         # ── Prompt engineering & progressive domain skills ───────────────
         # PromptManager loads Markdown files from the ai_agent/ subdirectories.
-        # SkillRegistry discovers modular domain skills under skills/.
+        # SkillRegistry discovers built-in skills under skills/ and user skills
+        # under <working_folder>/skills/.
         self._prompt_mgr = PromptManager()
-        self._skill_registry = SkillRegistry()
+        self._skill_registry = SkillRegistry.from_settings(self._settings)
 
         # ── Small-model mode ──────────────────────────────────────────────
         # None = auto-detect; True/False = manual override (set_small_model_mode).
@@ -395,8 +401,13 @@ class VMChat(QObject):
         self._max_agent_turns = int(turns) if turns is not None else None
 
     def sync_settings(self) -> None:
-        """Reload QSettings backing store so changes from Settings apply immediately."""
+        """Reload QSettings backing store and refresh user skills immediately."""
         self._settings.settings.sync()
+        self.refresh_skill_registry()
+
+    def refresh_skill_registry(self) -> None:
+        """Reload built-in and user AI skills from disk and settings."""
+        self._skill_registry.reload()
 
     @property
     def effective_max_agent_turns(self) -> int:
@@ -721,6 +732,7 @@ class VMChat(QObject):
         self._loop_count = 0
         self._cancelled = False
         self._active_turn_tools = self.select_tools_for_turn(user_text)
+        self._skill_registry.sync_from_settings()
         self._active_turn_skills = self.select_skills_for_turn(user_text)
         self._turn_readonly_cache.clear()
         self._turn_metrics = self._empty_turn_metrics()
@@ -1147,6 +1159,12 @@ class VMChat(QObject):
                 f"{active_df_info}\n"
                 f"{graphs_info}"
             )
+            if not self._is_small_model:
+                user_skills_idx = self._skill_registry.render_user_skills_index(
+                    exclude_names=[s.name for s in self._active_turn_skills]
+                )
+                if user_skills_idx:
+                    dynamic_context += f"\n{user_skills_idx}\n"
             if self._active_turn_skills:
                 skills_block = self._skill_registry.render_active_skills_block(
                     self._active_turn_skills

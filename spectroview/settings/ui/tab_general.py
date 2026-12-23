@@ -123,6 +123,7 @@ class GeneralTabPage(QWidget):
             "• peak_profile/ (saved global peak limit profiles)\n"
             "• plot_recipe/ & plot_style/ (graph recipes and custom styles)\n"
             "• ai_chat_history/ (AI assistant conversation logs)\n"
+            "• skills/ (personalized user AI skills and reference databases)\n"
             "• template/ (general plot templates)\n"
             "• config.json (portable settings backup for seamless PC migration)",
         )

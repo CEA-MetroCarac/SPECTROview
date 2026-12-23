@@ -8,7 +8,7 @@
 - **`Maps`** : Optimisé pour l'exploitation de jeux de données hyperspectraux, notamment les cartographies de plaquettes (*wafers*) et les cartes 2D de grande taille.
 - **`Graphs`** : Conçu pour le tracé statistique avancé et la génération de graphiques de synthèse.
 
-Un panneau latéral optionnel **[Agent IA et MCP](ai_agent.md)** (`Ctrl + Shift + A`) ainsi qu'un **Serveur MCP local** fonctionnent sur les trois espaces pour le traitement, l'ajustement, l'analyse et le tracé en langage naturel.
+Une fenêtre optionnelle **[Chat IA](ai_chat.md)** (`Ctrl + Shift + A`), le serveur **[Outils MCP](mcp_tools.md)** et les **[Compétences IA](ai_skills.md)** personnalisables fonctionnent sur les trois espaces pour le traitement, l'ajustement, l'analyse et le tracé en langage naturel.
 
 <div align="center">
   <img src="../user_manual_images/Home/Three_Workspaces.gif" alt="Trois espaces de travail" width="800"><br>

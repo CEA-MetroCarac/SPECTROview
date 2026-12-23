@@ -16,7 +16,8 @@ Le panneau `Settings Panel` propose une interface moderne à deux volets avec fi
     1. **General** — Dossier de travail SPECTROview (`Working Folder`), thème de l'interface, langue de l'interface, sauvegarde/restauration portable de la configuration et préférences de mise à jour.
     2. **Fit Settings** — Paramètres de convergence de l'optimiseur, fonction de perte robuste, polarité des pics et limites globales des pics (avec icône dédiée à l'ajustement de courbes).
     3. **AI Settings** — Identifiants des fournisseurs LLM, test de connexion et serveur MCP local.
-    4. **About** — Version de l'application, numéro de build, environnement Python, versions des dépendances d'exécution, documentation et citation.
+    4. **AI Skills** — Consulter, créer, importer (dossier/ZIP), modifier, activer/désactiver et supprimer vos compétences IA et bases de référence.
+    5. **About** — Version de l'application, numéro de build, environnement Python, versions des dépendances d'exécution, documentation et citation.
 - **Zone de contenu droite** : Affiche toutes les options de l'onglet sélectionné. Tous les textes informatifs, détails d'environnement et citations peuvent être sélectionnés à la souris pour être copiés facilement.
 - **Pied de page** : Affiche la version de l'application ainsi que les boutons standard **Save** et **Cancel**.
 
@@ -26,7 +27,7 @@ Le panneau `Settings Panel` propose une interface moderne à deux volets avec fi
 
 ### **1. Dossier de travail SPECTROview et préférences** *(onglet General)*
 
-Définissez un dossier racine unique pour l'ensemble des modèles, profils de pics, recettes, styles, historiques de discussion IA et sauvegardes de configuration de SPECTROview. Lors de sa définition, six sous-dossiers et un fichier de configuration portable y sont créés automatiquement :
+Définissez un dossier racine unique pour l'ensemble des modèles, profils de pics, recettes, styles, historiques de discussion IA et sauvegardes de configuration de SPECTROview. Lors de sa définition, sept sous-dossiers et un fichier de configuration portable y sont créés automatiquement :
 
 | Sous-dossier / Fichier | Contenu |
 |------------------|----------|
@@ -35,6 +36,7 @@ Définissez un dossier racine unique pour l'ensemble des modèles, profils de pi
 | `plot_recipe/` | Recettes de tracé (*Plot Recipes*) — ensembles sauvegardés de configurations complètes (liaisons de données + style) pour l'espace `Graphs`. |
 | `plot_style/` | Modèles de style (*Style Templates*) — styles d'apparence uniquement applicables à n'importe quel graphique existant. |
 | `ai_chat_history/` | Journaux de conversations IA (JSON). Les échanges y sont enregistrés automatiquement. |
+| `skills/` | Compétences IA personnalisées (`SKILL.md`, `references/`, `data/`). Préservées lors des mises à jour. |
 | `template/` | Modèles généraux de tracés et d'espaces de travail. |
 | `config.json` | Sauvegarde portable de la configuration. Les paramètres non confidentiels de l'application y sont reflétés. |
 
@@ -104,7 +106,7 @@ Ces paramètres définissent des **conditions aux limites absolues** appliquées
 
 ### **4. Paramètres IA** *(onglet AI Settings)*
 
-L'onglet **AI Settings** configure à la fois le **Chat IA intégré** et le **Serveur MCP local** pour les harnais IA externes (voir [Agent IA et MCP](ai_agent.md)). Rien n'y est obligatoire pour utiliser le reste de SPECTROview.
+L'onglet **AI Settings** configure à la fois le **Chat IA intégré** et le **Serveur MCP local** pour les harnais IA externes (voir [Chat IA](ai_chat.md) et [Outils MCP](mcp_tools.md)). Rien n'y est obligatoire pour utiliser le reste de SPECTROview.
 
 #### **Clés API**
 
@@ -145,7 +147,7 @@ N'activez cette option que lorsqu'un client MCP de confiance exécuté sur la m�
 | **Enable local MCP endpoint** | Désactivé | Démarre ou arrête le serveur MCP intégré. |
 | **Port** | 8765 | Port HTTP Streamable local (1024–65535). Choisissez-en un autre si ce port est occupé. |
 
-L'adresse d'écoute est strictement fixée sur localhost (`127.0.0.1`) ; le serveur n'est pas exposé sur le réseau local ni sur Internet. Laissez SPECTROview ouvert pendant que le client est connecté. Voir [Connecter des harnais IA externes (MCP)](ai_agent.md#3-connecting-external-ai-harnesses-mcp) pour des exemples de configuration prêts à l'emploi.
+L'adresse d'écoute est strictement fixée sur localhost (`127.0.0.1`) ; le serveur n'est pas exposé sur le réseau local ni sur Internet. Laissez SPECTROview ouvert pendant que le client est connecté. Voir [Connecter des harnais IA externes (MCP)](mcp_tools.md#3-connecter-des-harnais-ia-externes) pour des exemples de configuration prêts à l'emploi.
 
 ---
 

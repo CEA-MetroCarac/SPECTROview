@@ -272,13 +272,15 @@ class MSettings:
     # Universal user-configured root folder with auto-created subfolders:
     # fit_model/ (fit models), peak_profile/ (global peak limit profiles),
     # plot_recipe/ (recipes), plot_style/ (styles),
-    # ai_chat_history/ (chat logs), template/ (templates), plus config.json.
+    # ai_chat_history/ (chat logs), skills/ (user AI skills),
+    # template/ (templates), plus config.json.
     _WORKING_SUBFOLDERS = (
         "fit_model",
         "peak_profile",
         "plot_recipe",
         "plot_style",
         "ai_chat_history",
+        "skills",
         "template",
     )
     CONFIG_FILENAME = "config.json"
@@ -540,6 +542,15 @@ class MSettings:
     def get_ai_history_folder(self) -> str:
         """Alias for get_history_folder()."""
         return self.get_history_folder()
+
+    def get_skills_folder(self, working_folder: Optional[str] = None) -> str:
+        """Return the folder for user-defined AI skills ('skills' subfolder)."""
+        folder = (
+            (working_folder or "").strip()
+            if working_folder is not None
+            else self.get_working_folder()
+        )
+        return os.path.join(folder, "skills") if folder else ""
 
     # ---------- Portable JSON Configuration (Backup & Restore) ----------
     def get_config_dict(self) -> dict:
@@ -836,6 +847,54 @@ class MSettings:
     def set_ai_max_agent_turns(self, turns: int) -> None:
         """Persist the max tool-calling turns for integrated AI Chat (clamped to 50–1000)."""
         self.set_ai_value("max_agent_turns", self._clamp_ai_max_agent_turns(turns))
+
+    def get_disabled_skills(self) -> list[str]:
+        """Return sorted unique canonical names of disabled AI skills."""
+        raw = self.get_ai_value("disabled_skills", "[]")
+        items: list = []
+        if isinstance(raw, (list, tuple, set)):
+            items = list(raw)
+        elif isinstance(raw, str) and raw.strip():
+            try:
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    items = parsed
+            except (json.JSONDecodeError, TypeError):
+                items = [part.strip() for part in raw.split(",") if part.strip()]
+        seen: dict[str, str] = {}
+        for item in items:
+            name = str(item or "").strip()
+            if name:
+                seen[name.lower()] = name
+        return sorted(seen.values(), key=lambda s: s.lower())
+
+    def set_disabled_skills(self, names) -> None:
+        """Persist the list of disabled AI skill names (exported in config.json)."""
+        seen: dict[str, str] = {}
+        for item in names or ():
+            name = str(item or "").strip()
+            if name:
+                seen[name.lower()] = name
+        cleaned = sorted(seen.values(), key=lambda s: s.lower())
+        self.set_ai_value("disabled_skills", json.dumps(cleaned, ensure_ascii=False))
+
+    def is_skill_enabled(self, skill_name: str) -> bool:
+        """Return ``True`` unless *skill_name* is explicitly disabled."""
+        key = str(skill_name or "").strip().lower()
+        if not key:
+            return False
+        return key not in {n.lower() for n in self.get_disabled_skills()}
+
+    def set_skill_enabled(self, skill_name: str, enabled: bool) -> None:
+        """Enable or disable a single AI skill by canonical name."""
+        name = str(skill_name or "").strip()
+        if not name:
+            return
+        key = name.lower()
+        current = [n for n in self.get_disabled_skills() if n.lower() != key]
+        if not enabled:
+            current.append(name)
+        self.set_disabled_skills(current)
 
     def _migrate_legacy_ai_settings(self):
         """Copy the old QSettings("SPECTROview", "AIChat") values over once, moving API keys to SecretStore."""

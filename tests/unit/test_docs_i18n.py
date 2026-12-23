@@ -138,7 +138,7 @@ def test_all_nav_pages_have_localized_files(locale: str):
     cfg = _load_mkdocs_config()
     entries = _iter_nav_entries(cfg["nav"])
     md_paths = [path for _, path in entries if path is not None]
-    assert len(md_paths) == 32
+    assert len(md_paths) == 34
 
     missing: list[str] = []
     empty: list[str] = []

@@ -1,9 +1,10 @@
 ---
 name: spectroview-spectroscopy
+category: spectroscopy
 description: >-
   Inspect, preprocess, peak-fit, batch-fit, spatially map, and run PCA/NMF on
   Raman, photoluminescence (PL), time-resolved PL (TRPL), and hyperspectral
-  datasets using SPECTROview's live Desktop MCP tools (73 tools, 11 resources)
+  datasets using SPECTROview's live Desktop MCP tools (74 tools, 11 resources)
   or headless CLI scripts under scripts/ (.wdf, .spc, .l6s, .l6m, .ngs, .ngc,
   .dat, .txt, .csv, .spectra, .maps, .xlsx). Use when inspecting spectra or
   maps, subtracting baselines, calibrating X axes, detecting/fitting peaks,

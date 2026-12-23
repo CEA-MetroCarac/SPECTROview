@@ -11,7 +11,7 @@ ausschließlich an `127.0.0.1` und verwendet MCP Streamable HTTP unter
 ```mermaid
 flowchart TD
     GUI["PySide6-GUI"] --> VM["ViewModels der Arbeitsbereiche"]
-    CHAT["Integrierter KI-Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (73 Tools, 11 Ressourcen, 3 Prompts)"]
+    CHAT["Integrierter KI-Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (74 Tools, 11 Ressourcen, 3 Prompts)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Lokales MCP Streamable HTTP"] --> TOOLS["Gemeinsame FastMCP-Tools (server.py)"]
@@ -85,7 +85,7 @@ der Anwendung stoppt den Endpunkt.
 
 ## Tools { #tools }
 
-Das externe Desktop-Profil stellt **73 Tools** in fünf Bereichen bereit. Jedes
+Das externe Desktop-Profil stellt **74 Tools** in fünf Bereichen bereit. Jedes
 Anwendungstool liefert einen stabilen JSON-Umschlag:
 
 ```json
@@ -274,7 +274,7 @@ Sowohl externe MCP-Clients (`LocalMCPRuntime`) als auch der integrierte KI-Chat
 (`VMChat` + `VChatPanel`) nutzen exakt dieselbe Factory
 `create_desktop_mcp_server` (`spectroview/ai_agent/config/servers.yaml`).
 `Main` übergibt `self.application_api` an `VChatPanel`, sodass `VMChatContext`
-alle 73 Tools, 11 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
+alle 74 Tools, 11 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
 an `SpectroviewApplicationAPI` delegiert. `MCPHub._submit()` pumpt
 `QCoreApplication.processEvents()` auf dem Qt-Hauptthread, damit In-Process-Aufrufe
 `QtMainThreadDispatcher` nicht blockieren, und `MAX_APP_AGENT_TURNS = 200`

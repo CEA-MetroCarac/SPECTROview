@@ -7,6 +7,8 @@ from spectroview.settings.ui.settings_dialog import SettingsDialog, VSettingsDia
 from spectroview.settings.ui.tab_general import GeneralTabPage
 from spectroview.settings.ui.tab_fit import FitSettingsTabPage
 from spectroview.settings.ui.tab_ai import AISettingsTabPage
+from spectroview.settings.ui.tab_ai_skills import AISkillsTabPage
+from spectroview.settings.ui.skill_editor_dialog import SkillEditorDialog
 from spectroview.settings.ui.tab_about import AboutTabPage, get_runtime_package_versions
 
 __all__ = [
@@ -15,6 +17,8 @@ __all__ = [
     "GeneralTabPage",
     "FitSettingsTabPage",
     "AISettingsTabPage",
+    "AISkillsTabPage",
+    "SkillEditorDialog",
     "AboutTabPage",
     "get_runtime_package_versions",
 ]

@@ -48,6 +48,7 @@ class VMSettings(QObject):
     settings_loaded = Signal(dict)
     settings_saved = Signal()
     working_folder_changed = Signal(str)
+    skills_changed = Signal()
     connection_test_started = Signal()
     connection_test_finished = Signal(bool, str)
 
@@ -55,6 +56,14 @@ class VMSettings(QObject):
         super().__init__(parent)
         self.settings = MSettings()
         self._test_worker: Optional[_ConnectionTestWorker] = None
+        self._skill_registry = None
+
+    def _get_skill_registry(self):
+        if self._skill_registry is None:
+            from spectroview.ai_agent.m_skill_registry import SkillRegistry
+
+            self._skill_registry = SkillRegistry.from_settings(self.settings)
+        return self._skill_registry
 
     # ---------- Load ----------
     def load(self):
@@ -70,6 +79,7 @@ class VMSettings(QObject):
         data["include_prereleases"] = self.settings.get_update_include_prereleases()
         data["theme"] = self.settings.get_theme()
         data["language"] = self.settings.get_language()
+        data["disabled_skills"] = self.settings.get_disabled_skills()
         self.settings_loaded.emit(data)
 
     # ---------- Save ----------
@@ -78,6 +88,7 @@ class VMSettings(QObject):
         data.pop("history_folder", None)
         data.pop("peak_profiles", None)
         data.pop("user_peak_profiles", None)
+        data.pop("disabled_skills", None)
 
         if "check_updates_startup" in data:
             self.settings.set_check_for_updates(bool(data.pop("check_updates_startup")))
@@ -110,7 +121,219 @@ class VMSettings(QObject):
         else:
             self.settings.export_config()
 
+        if self._skill_registry is not None:
+            self._skill_registry.reload()
         self.settings_saved.emit()
+
+    # ---------- AI Skills Management ----------
+    def get_skills_folder(self, working_folder: Optional[str] = None) -> str:
+        """Return ``<working_folder>/skills`` for user-defined AI skills."""
+        return self.settings.get_skills_folder(working_folder)
+
+    def _require_skills_folder(self, working_folder: Optional[str] = None) -> str:
+        folder = self.get_skills_folder(working_folder)
+        if not folder:
+            raise ValueError(
+                tr("Please configure a SPECTROview Working Folder in the General tab first.")
+            )
+        return folder
+
+    def list_skills(self, working_folder: Optional[str] = None):
+        """Return ``(all_skill_specs, diagnostics)`` including disabled and shadowed entries."""
+        reg = self._get_skill_registry()
+        if working_folder is not None:
+            skills_dir = self.settings.get_skills_folder(working_folder)
+            reg.set_user_skills_dir(skills_dir or None)
+        reg.reload()
+        return (
+            reg.list_skills(include_disabled=True, include_shadowed=True),
+            reg.list_diagnostics(),
+        )
+
+    def set_skill_enabled(self, skill_name: str, enabled: bool) -> None:
+        """Enable or disable a skill persistently and notify listeners."""
+        self.settings.set_skill_enabled(skill_name, enabled)
+        self._get_skill_registry().reload()
+        self.skills_changed.emit()
+
+    def read_skill_file(self, skill_dir, rel_path: str = "SKILL.md") -> str:
+        """Read a skill's ``SKILL.md`` or an allowlisted resource file safely."""
+        from pathlib import Path
+        from spectroview.ai_agent.m_skill_registry import _is_within_dir
+
+        base = Path(skill_dir).resolve()
+        clean = (rel_path or "SKILL.md").strip().replace("\\", "/")
+        target = (base / clean).resolve()
+        if not _is_within_dir(target, base) or not target.is_file():
+            raise FileNotFoundError(f"Resource not found: {rel_path}")
+        return target.read_text(encoding="utf-8", errors="replace")
+
+    def create_user_skill(
+        self,
+        name: str,
+        description: str,
+        *,
+        category: str = "general",
+        workspaces=(),
+        triggers=(),
+        body: str = "",
+        template: str = "blank",
+        overwrite: bool = False,
+        working_folder: Optional[str] = None,
+    ):
+        from spectroview.ai_agent.m_skill_manager import create_user_skill as _create
+
+        skills_dir = self._require_skills_folder(working_folder)
+        created = _create(
+            skills_dir,
+            name,
+            description,
+            category=category,
+            workspaces=workspaces,
+            triggers=triggers,
+            body=body,
+            template=template,
+            overwrite=overwrite,
+        )
+        self._get_skill_registry().reload()
+        self.skills_changed.emit()
+        return created
+
+    def save_user_skill(
+        self,
+        skill_dir,
+        raw_text: str,
+        *,
+        working_folder: Optional[str] = None,
+    ):
+        from spectroview.ai_agent.m_skill_manager import save_user_skill_markdown
+
+        skills_dir = self._require_skills_folder(working_folder)
+        diag = save_user_skill_markdown(skill_dir, skills_dir, raw_text)
+        self._get_skill_registry().reload()
+        self.skills_changed.emit()
+        return diag
+
+    def duplicate_skill_to_user(
+        self,
+        skill_name: str,
+        *,
+        new_name: Optional[str] = None,
+        overwrite: bool = False,
+        working_folder: Optional[str] = None,
+    ):
+        from spectroview.ai_agent.m_skill_manager import duplicate_skill_to_user as _dup
+
+        skills_dir = self._require_skills_folder(working_folder)
+        reg = self._get_skill_registry()
+        reg.reload()
+        spec = reg.get_skill_spec(skill_name, include_disabled=True)
+        if spec is None:
+            raise KeyError(f"Unknown skill: {skill_name}")
+        created = _dup(spec, skills_dir, new_name=new_name, overwrite=overwrite)
+        reg.reload()
+        self.skills_changed.emit()
+        return created
+
+    def import_skill_from_folder(
+        self,
+        folder_path: str,
+        *,
+        overwrite: bool = False,
+        working_folder: Optional[str] = None,
+    ):
+        from spectroview.ai_agent.m_skill_manager import import_skill_from_folder as _imp
+
+        skills_dir = self._require_skills_folder(working_folder)
+        installed, warnings = _imp(folder_path, skills_dir, overwrite=overwrite)
+        self._get_skill_registry().reload()
+        self.skills_changed.emit()
+        return installed, warnings
+
+    def import_skill_from_zip(
+        self,
+        zip_path: str,
+        *,
+        overwrite: bool = False,
+        working_folder: Optional[str] = None,
+    ):
+        from spectroview.ai_agent.m_skill_manager import import_skill_from_zip as _imp
+
+        skills_dir = self._require_skills_folder(working_folder)
+        installed, warnings = _imp(zip_path, skills_dir, overwrite=overwrite)
+        self._get_skill_registry().reload()
+        self.skills_changed.emit()
+        return installed, warnings
+
+    def delete_user_skill(
+        self,
+        skill_name: str,
+        *,
+        working_folder: Optional[str] = None,
+    ) -> bool:
+        from spectroview.ai_agent.m_skill_manager import delete_user_skill as _del
+
+        skills_dir = self._require_skills_folder(working_folder)
+        deleted = _del(skill_name, skills_dir)
+        if deleted:
+            # Drop stale disabled flag for the deleted skill
+            if not self.settings.is_skill_enabled(skill_name):
+                self.settings.set_skill_enabled(skill_name, True)
+            self._get_skill_registry().reload()
+            self.skills_changed.emit()
+        return deleted
+
+    def add_skill_resource(
+        self,
+        skill_dir,
+        src_path: str,
+        *,
+        subdir: str = "data",
+        overwrite: bool = False,
+        working_folder: Optional[str] = None,
+    ):
+        from spectroview.ai_agent.m_skill_manager import add_resource_file
+
+        skills_dir = self._require_skills_folder(working_folder)
+        dst = add_resource_file(skill_dir, skills_dir, src_path, subdir=subdir, overwrite=overwrite)
+        self._get_skill_registry().reload()
+        self.skills_changed.emit()
+        return dst
+
+    def remove_skill_resource(
+        self,
+        skill_dir,
+        rel_path: str,
+        *,
+        working_folder: Optional[str] = None,
+    ) -> bool:
+        from spectroview.ai_agent.m_skill_manager import remove_resource_file
+
+        skills_dir = self._require_skills_folder(working_folder)
+        removed = remove_resource_file(skill_dir, skills_dir, rel_path)
+        if removed:
+            self._get_skill_registry().reload()
+            self.skills_changed.emit()
+        return removed
+
+    def list_user_skills_in_folder(self, working_folder: str) -> list[str]:
+        from spectroview.ai_agent.m_skill_manager import list_user_skill_dirs
+
+        return [p.name for p in list_user_skill_dirs(working_folder)]
+
+    def migrate_user_skills(
+        self,
+        old_working_folder: str,
+        new_working_folder: str,
+        *,
+        overwrite: bool = False,
+    ) -> dict:
+        from spectroview.ai_agent.m_skill_manager import migrate_user_skills as _mig
+
+        report = _mig(old_working_folder, new_working_folder, overwrite=overwrite)
+        self._get_skill_registry().reload()
+        self.skills_changed.emit()
+        return report
 
     # ---------- Peak Profiles ----------
     def get_peak_profiles(

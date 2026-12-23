@@ -10,7 +10,7 @@ at `http://127.0.0.1:8765/mcp` unless another port is selected.
 ```mermaid
 flowchart TD
     GUI["PySide6 GUI"] --> VM["Workspace ViewModels"]
-    CHAT["Integrated AI Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (73 tools, 11 resources, 3 prompts)"]
+    CHAT["Integrated AI Chat (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (74 tools, 11 resources, 3 prompts)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Local MCP Streamable HTTP"] --> TOOLS["Shared FastMCP tools (server.py)"]
@@ -87,7 +87,7 @@ closing SPECTROview stops the endpoint.
 
 ## Tools
 
-The external desktop MCP profile exposes **73 tools** across five domains.
+The external desktop MCP profile exposes **74 tools** across five domains.
 Every desktop application tool returns a predictable JSON envelope:
 
 ```json
@@ -276,7 +276,7 @@ Both external MCP clients (`LocalMCPRuntime`) and the integrated AI Chat
 (`VMChat` + `VChatPanel`) share the exact same `create_desktop_mcp_server`
 factory (`spectroview/ai_agent/config/servers.yaml`). When `Main` creates
 `VChatPanel`, it attaches `self.application_api`, so `VMChatContext` delegates
-all 73 tools, 11 resources (via `get_context`), and 3 workflow prompts directly
+all 74 tools, 11 resources (via `get_context`), and 3 workflow prompts directly
 to `SpectroviewApplicationAPI`. `MCPHub._submit()` pumps
 `QCoreApplication.processEvents()` when called from the Qt main thread so
 in-process tool calls never deadlock `QtMainThreadDispatcher`, and

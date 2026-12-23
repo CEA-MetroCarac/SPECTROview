@@ -20,6 +20,8 @@ from spectroview.settings.ui import (
     GeneralTabPage,
     FitSettingsTabPage,
     AISettingsTabPage,
+    AISkillsTabPage,
+    SkillEditorDialog,
     AboutTabPage,
 )
 
@@ -32,6 +34,8 @@ __all__ = [
     "GeneralTabPage",
     "FitSettingsTabPage",
     "AISettingsTabPage",
+    "AISkillsTabPage",
+    "SkillEditorDialog",
     "AboutTabPage",
     "TRACKED_PACKAGES",
     "generate_build_snapshot",

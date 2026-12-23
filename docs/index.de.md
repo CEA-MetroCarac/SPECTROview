@@ -61,7 +61,7 @@ hide:
 
     ---
 
-    Steuern Sie **Spektren**, **Karten** und **Diagramme** in natürlicher Sprache über den integrierten KI-Chat (lokales Ollama oder Cloud-LLMs) oder verbinden Sie externe KI-Harnesses per lokalem MCP-Server (71 Tools, 10 Ressourcen, 3 Prompts).
+    Steuern Sie **Spektren**, **Karten** und **Diagramme** in natürlicher Sprache über den integrierten KI-Chat (lokales Ollama oder Cloud-LLMs), erweiterbare **KI-Fähigkeiten** oder externe KI-Harnesses per lokalem MCP-Server (74 Tools, 11 Ressourcen, 3 Prompts).
 
 </div>
 
@@ -113,8 +113,8 @@ hide:
 -   [:material-account-hard-hat: **Benutzerhandbuch**](user_manual/index.md)
     <br> Schritt-für-Schritt-Anleitungen zu allen Funktionen – vom Laden der Daten bis zur fortgeschrittenen Kurvenanpassung und Visualisierung.
 
--   [:material-robot-happy-outline: **KI-Agent & MCP**](user_manual/ai_agent.md)
-    <br> Steuern Sie jeden Arbeitsbereich über den integrierten KI-Chat (lokale oder Cloud-LLMs) oder verbinden Sie externe KI-Harnesses per lokalem MCP-Server.
+-   [:material-robot-happy-outline: **KI-Funktionen**](user_manual/ai_chat.md)
+    <br> Steuern Sie jeden Arbeitsbereich über [KI-Chat](user_manual/ai_chat.md), [MCP-Tools](user_manual/mcp_tools.md) und anpassbare [KI-Fähigkeiten](user_manual/ai_skills.md).
 
 -   [:material-code-tags: **Entwicklerhandbuch**](developer/index.md)
     <br> Architekturübersicht, interne Funktionsweise der Datenpipeline und Beitragsrichtlinien für Entwickler.

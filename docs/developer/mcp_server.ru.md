@@ -11,7 +11,7 @@ SPECTROview может предоставлять состояние и науч
 ```mermaid
 flowchart TD
     GUI["Интерфейс PySide6"] --> VM["ViewModel рабочих пространств"]
-    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (73 инструмента, 11 ресурсов, 3 промпта)"]
+    CHAT["Встроенный ИИ-чат (VMChat + MCPHub)"] --> DESK["create_desktop_mcp_server (74 инструмента, 11 ресурсов, 3 промпта)"]
     CHAT --> CTX["VMChatContext -> SpectroviewApplicationAPI"]
     CTX --> API["SpectroviewApplicationAPI"]
     HTTP["Локальный MCP Streamable HTTP"] --> TOOLS["Общие инструменты FastMCP (server.py)"]
@@ -84,7 +84,7 @@ SPECTROview должен оставаться запущенным. Отключ
 
 ## Инструменты { #tools }
 
-Внешний настольный профиль предоставляет **73 инструмента** в пяти группах.
+Внешний настольный профиль предоставляет **74 инструмента** в пяти группах.
 Каждый прикладной инструмент возвращает стабильную JSON-обёртку:
 
 ```json
@@ -273,7 +273,7 @@ HTTP/ASGI-поток никогда не обращается к состоян�
 `VChatPanel`) используют одну и ту же фабрику `create_desktop_mcp_server`
 (`spectroview/ai_agent/config/servers.yaml`). `Main` передаёт
 `self.application_api` в `VChatPanel`, поэтому `VMChatContext` напрямую
-делегирует все 73 инструмента, 11 ресурсов (через `get_context`) и 3 промпта
+делегирует все 74 инструмента, 11 ресурсов (через `get_context`) и 3 промпта
 в `SpectroviewApplicationAPI`. `MCPHub._submit()` вызывает
 `QCoreApplication.processEvents()` в главном потоке Qt, исключая взаимную
 блокировку с `QtMainThreadDispatcher`, а `MAX_APP_AGENT_TURNS = 200`

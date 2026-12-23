@@ -79,11 +79,30 @@ class SpectroviewApplicationAPI(
         self._application = application
         self._dispatcher: Dispatcher = dispatcher or DirectDispatcher()
         self._ready = True
+        self._skill_registry: Optional[Any] = None
         self._init_fit_tracking()
 
     # ------------------------------------------------------------------
-    # Boundary helpers
+    # Boundary helpers & Domain Skills
     # ------------------------------------------------------------------
+
+    @property
+    def skill_registry(self):
+        """Lazily initialized dual-source ``SkillRegistry`` backed by app settings."""
+        if self._skill_registry is None:
+            from spectroview.ai_agent.m_skill_registry import SkillRegistry
+
+            app_settings = getattr(self._application, "settings", None)
+            if app_settings is not None:
+                self._skill_registry = SkillRegistry.from_settings(app_settings)
+            else:
+                self._skill_registry = SkillRegistry.from_settings()
+        return self._skill_registry
+
+    def refresh_skill_registry(self) -> None:
+        """Reload built-in and user skill caches after Settings changes."""
+        if self._skill_registry is not None:
+            self._skill_registry.reload()
 
     def close(self) -> None:
         self._ready = False

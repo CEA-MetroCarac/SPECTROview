@@ -61,6 +61,7 @@ class TestWorkingFolder:
         assert (working / "plot_recipe").is_dir()
         assert (working / "plot_style").is_dir()
         assert (working / "ai_chat_history").is_dir()
+        assert (working / "skills").is_dir()
         assert (working / "template").is_dir()
         assert (working / "config.json").is_file()
 
@@ -79,6 +80,7 @@ class TestWorkingFolder:
         assert settings.get_peak_profile_folder() == str(tmp_path / "peak_profile")
         assert settings.get_plot_recipe_folder() == str(tmp_path / "plot_recipe")
         assert settings.get_plot_style_folder() == str(tmp_path / "plot_style")
+        assert settings.get_skills_folder() == str(tmp_path / "skills")
         assert settings.get_template_folder() == str(tmp_path / "template")
 
     def test_derived_subfolder_getters_empty_when_unconfigured(self, settings):
@@ -86,6 +88,7 @@ class TestWorkingFolder:
         assert settings.get_peak_profile_folder() == ""
         assert settings.get_plot_recipe_folder() == ""
         assert settings.get_plot_style_folder() == ""
+        assert settings.get_skills_folder() == ""
         assert settings.get_template_folder() == ""
 
     def test_migrates_from_legacy_template_folder(self, settings, tmp_path):
@@ -515,6 +518,24 @@ class TestPeakProfiles:
         reloaded = MSettings().load_fit_settings()
         assert reloaded["peak_profile"] == "PL (eV)"
         assert reloaded["maxshift"] == 0.1
+
+    def test_disabled_skills_round_trip_and_config_export(self, settings, tmp_path):
+        assert settings.get_disabled_skills() == []
+        assert settings.is_skill_enabled("demo-skill") is True
+
+        settings.set_skill_enabled("demo-skill", False)
+        settings.set_skill_enabled("other-skill", False)
+        assert MSettings().get_disabled_skills() == ["demo-skill", "other-skill"]
+        assert settings.is_skill_enabled("demo-skill") is False
+
+        cfg_path = tmp_path / "cfg.json"
+        settings.export_config(str(cfg_path))
+        settings.set_skill_enabled("demo-skill", True)
+        assert settings.is_skill_enabled("demo-skill") is True
+
+        assert settings.import_config(str(cfg_path)) is True
+        assert settings.is_skill_enabled("demo-skill") is False
+        assert settings.is_skill_enabled("other-skill") is False
 
 
 

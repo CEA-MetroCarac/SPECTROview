@@ -1,5 +1,6 @@
 ---
 name: spectroview-raman-pl-interpretation
+category: interpretation
 description: >-
   Interpret Raman, photoluminescence (PL), time-resolved PL (TRPL), and
   multivariate (PCA/NMF) spectroscopic results, assign characteristic phonon

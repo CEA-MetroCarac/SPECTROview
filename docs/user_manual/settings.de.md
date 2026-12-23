@@ -16,7 +16,8 @@ Das `Settings Panel` bietet eine moderne zweigeteilte Benutzeroberfläche mit Ec
     1. **Allgemein** (General) — SPECTROview-Arbeitsordner, Oberflächen-Design, Oberflächensprache, portables Konfigurations-Backup bzw. Wiederherstellung sowie Update-Einstellungen.
     2. **Fit-Einstellungen** (Fit Settings) — Konvergenzparameter des Optimierers, robuste Verlustfunktion, Peak-Polarität und globale Peak-Grenzen (mit eigenem Symbol für Kurvenanpassung).
     3. **KI-Einstellungen** (AI Settings) — Zugangsdaten für LLM-Anbieter, Verbindungstest und lokaler MCP-Server.
-    4. **Über** — Anwendungsversion, Build-Nummer, Python-Umgebung, Versionen der Laufzeitabhängigkeiten, Dokumentation und Zitation.
+    4. **KI-Fähigkeiten** (AI Skills) — Eigene KI-Fähigkeiten und Referenzdatenbanken erstellen, importieren (Ordner/ZIP), bearbeiten, umschalten und löschen.
+    5. **Über** — Anwendungsversion, Build-Nummer, Python-Umgebung, Versionen der Laufzeitabhängigkeiten, Dokumentation und Zitation.
 - **Rechter Inhaltsbereich**: Zeigt alle Optionen des ausgewählten Tabs an. Sämtliche Hinweistexte, Umgebungsdetails und Zitationen lassen sich zum einfachen Kopieren mit der Maus markieren.
 - **Fußzeile**: Zeigt die Anwendungsversion zusammen mit den Standardschaltflächen **Speichern** (Save) und **Abbrechen** (Cancel) an.
 
@@ -26,7 +27,7 @@ Das `Settings Panel` bietet eine moderne zweigeteilte Benutzeroberfläche mit Ec
 
 ### **1. SPECTROview-Arbeitsordner & Präferenzen** *(Tab Allgemein)* { #1-spectroview-working-folder-preferences-general-tab }
 
-Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak-Profile, Rezepte, Stile, KI-Chat-Verläufe und Konfigurationssicherungen von SPECTROview fest. Sobald Sie ihn angeben, werden automatisch sechs Unterordner und eine portable Konfigurationsdatei darin erstellt:
+Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak-Profile, Rezepte, Stile, KI-Chat-Verläufe und Konfigurationssicherungen von SPECTROview fest. Sobald Sie ihn angeben, werden automatisch sieben Unterordner und eine portable Konfigurationsdatei darin erstellt:
 
 | Unterordner / Datei | Inhalt |
 |---------------------|--------|
@@ -35,6 +36,7 @@ Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak
 | `plot_recipe/` | **Plot-Rezepte** (Plot Recipes) — gespeicherte Sätze vollständiger Plot-Konfigurationen (Datenbindungen + Stil) für den Arbeitsbereich **Diagramme** (`Graphs`). |
 | `plot_style/` | **Stilvorlagen** (Style Templates) — gespeicherte reine Erscheinungsbild-Stile, die auf jedes vorhandene Diagramm angewendet werden können. |
 | `ai_chat_history/` | Protokolle der KI-Chat-Unterhaltungen (JSON). Gespräche werden hier automatisch gespeichert. |
+| `skills/` | Personalisierte Benutzer-KI-Fähigkeiten (`SKILL.md`, `references/`, `data/`). Bleiben über Updates erhalten. |
 | `template/` | Allgemeine Plot- und Arbeitsbereichsvorlagen. |
 | `config.json` | Portables Konfigurations-Backup. Nicht-geheime Anwendungseinstellungen werden in diese JSON-Datei gespiegelt. |
 
@@ -104,7 +106,7 @@ Diese Parameter legen **absolute Randbedingungen** fest, die anwendungsweit für
 
 ### **4. KI-Einstellungen** *(Tab KI-Einstellungen)* { #4-ai-settings-ai-settings-tab }
 
-Der Tab **KI-Einstellungen** konfiguriert sowohl den **integrierten KI-Chat** als auch den **lokalen MCP-Server** für externe KI-Harnesses (siehe [KI-Agent & MCP](ai_agent.md)). Für die Nutzung der übrigen Funktionen von SPECTROview ist hier keine Eingabe erforderlich.
+Der Tab **KI-Einstellungen** konfiguriert sowohl den **integrierten KI-Chat** als auch den **lokalen MCP-Server** für externe KI-Harnesses (siehe [KI-Chat](ai_chat.md) und [MCP-Tools](mcp_tools.md)). Für die Nutzung der übrigen Funktionen von SPECTROview ist hier keine Eingabe erforderlich.
 
 #### **API-Schlüssel** { #api-keys }
 
@@ -146,7 +148,7 @@ Aktivieren Sie diese Option nur, wenn ein vertrauenswürdiger MCP-Client auf dem
 | **Lokalen Model-Context-Protocol-(MCP)-Endpunkt aktivieren** (Enable local MCP endpoint) | Aus | Startet oder stoppt den integrierten MCP-Server. |
 | **Port** | 8765 | Lokaler Streamable-HTTP-Port (1024–65535). Wählen Sie einen anderen Port, falls dieser belegt ist. |
 
-Die Bind-Adresse ist fest auf Localhost (`127.0.0.1`) eingestellt; der Server wird weder im lokalen Netzwerk noch im Internet freigegeben. Lassen Sie SPECTROview geöffnet, solange der Client verbunden ist. Konfigurationsbeispiele finden Sie unter [Externe KI-Harnesses verbinden (MCP)](ai_agent.md#3-connecting-external-ai-harnesses-mcp).
+Die Bind-Adresse ist fest auf Localhost (`127.0.0.1`) eingestellt; der Server wird weder im lokalen Netzwerk noch im Internet freigegeben. Lassen Sie SPECTROview geöffnet, solange der Client verbunden ist. Konfigurationsbeispiele finden Sie unter [Externe KI-Harnesses verbinden (MCP)](mcp_tools.md#3-connecting-external-ai-harnesses).
 
 ---
 

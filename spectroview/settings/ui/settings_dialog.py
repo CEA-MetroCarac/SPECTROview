@@ -45,6 +45,7 @@ from spectroview.i18n import (
 )
 from spectroview.settings.ui.tab_about import AboutTabPage
 from spectroview.settings.ui.tab_ai import AISettingsTabPage
+from spectroview.settings.ui.tab_ai_skills import AISkillsTabPage
 from spectroview.settings.ui.tab_fit import FitSettingsTabPage
 from spectroview.settings.ui.tab_general import GeneralTabPage
 from spectroview.settings.vm_settings import VMSettings
@@ -185,11 +186,13 @@ class SettingsDialog(QDialog):
     language_selected = Signal(str)
     check_updates_requested = Signal()
     peak_profiles_changed = Signal()
+    skills_changed = Signal()
 
     def __init__(self, vm: VMSettings, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.vm = vm
         self._refreshing_theme = False
+        self._initial_working_folder = vm.settings.get_working_folder()
 
         bind_window_title(self, "Settings")
         self.resize(820, 640)
@@ -301,6 +304,7 @@ class SettingsDialog(QDialog):
         self._tab_general = GeneralTabPage(self)
         self._tab_fit = FitSettingsTabPage(self)
         self._tab_ai = AISettingsTabPage(self)
+        self._tab_ai_skills = AISkillsTabPage(self.vm, self)
         self._tab_about = AboutTabPage(self)
 
         # Sections definition: (widget, title, icon, keywords)
@@ -308,6 +312,7 @@ class SettingsDialog(QDialog):
             (self._tab_general, "General", Icons.settings(size=20), self._tab_general.KEYWORDS),
             (self._tab_fit, "Fit Settings", Icons.fit_curve(size=20), self._tab_fit.KEYWORDS),
             (self._tab_ai, "AI Settings", Icons.sparkles(size=20), self._tab_ai.KEYWORDS),
+            (self._tab_ai_skills, "AI Skills", Icons.brain(size=20), self._tab_ai_skills.KEYWORDS),
             (self._tab_about, "About", Icons.about(size=20), self._tab_about.KEYWORDS),
         ]
 
@@ -337,6 +342,9 @@ class SettingsDialog(QDialog):
         self._tab_about.check_updates_requested.connect(self.check_updates_requested.emit)
         self._tab_fit.save_profile_requested.connect(self._on_save_peak_profile)
         self._tab_fit.delete_profile_requested.connect(self._on_delete_peak_profile)
+        self._tab_ai_skills.configure_working_folder_requested.connect(
+            lambda: self.select_section("general")
+        )
 
     def _bind_compat_properties(self) -> None:
         """Bind widget attributes directly on dialog for test suite and caller backward compatibility."""
@@ -389,6 +397,17 @@ class SettingsDialog(QDialog):
         self.spin_mcp_port = self._tab_ai.spin_mcp_port
         self.lbl_mcp_endpoint = self._tab_ai.lbl_mcp_endpoint
 
+        # AI Skills tab
+        self.tab_ai_skills = self._tab_ai_skills
+        self.tbl_skills = self._tab_ai_skills.tbl_skills
+        self.btn_new_skill = self._tab_ai_skills.btn_new
+        self.btn_import_skill_folder = self._tab_ai_skills.btn_import_folder
+        self.btn_import_skill_zip = self._tab_ai_skills.btn_import_zip
+        self.btn_edit_skill = self._tab_ai_skills.btn_edit
+        self.btn_duplicate_skill = self._tab_ai_skills.btn_duplicate
+        self.btn_delete_skill = self._tab_ai_skills.btn_delete
+        self.btn_reload_skills = self._tab_ai_skills.btn_reload
+
         # About tab
         self.btn_check_updates = self._tab_about.btn_check_updates
         self.btn_copy_citation = self._tab_about.btn_copy_citation
@@ -398,14 +417,63 @@ class SettingsDialog(QDialog):
     # ──────────────────────────────────────────────
     def _connect_vm(self) -> None:
         self.vm.settings_loaded.connect(self._apply_settings)
-        self.vm.working_folder_changed.connect(self.le_working_folder.setText)
+        self.vm.working_folder_changed.connect(self._on_working_folder_changed)
+        self.vm.skills_changed.connect(self.skills_changed.emit)
         self.vm.connection_test_finished.connect(self._on_connection_test_finished)
         self.vm.settings_saved.connect(self.accept)
+
+    def _on_working_folder_changed(self, new_folder: str) -> None:
+        old_folder = self._initial_working_folder
+        self.le_working_folder.setText(new_folder)
+        self._maybe_offer_skills_migration(old_folder, new_folder)
+        self._initial_working_folder = new_folder
+        self._tab_ai_skills.set_working_folder(new_folder)
+
+    def _maybe_offer_skills_migration(self, old_folder: str, new_folder: str) -> None:
+        old_clean = (old_folder or "").strip()
+        new_clean = (new_folder or "").strip()
+        if not old_clean or not new_clean:
+            return
+        if os.path.normpath(old_clean) == os.path.normpath(new_clean):
+            return
+        old_skills = self.vm.list_user_skills_in_folder(old_clean)
+        if not old_skills:
+            return
+        ans = QMessageBox.question(
+            self,
+            tr("Migrate User AI Skills"),
+            tr(
+                "Found {count} user AI skill(s) in the previous Working Folder. "
+                "Copy them to '{new_folder}'? (Originals will be kept intact.)",
+                count=len(old_skills),
+                new_folder=os.path.join(new_clean, "skills"),
+            ),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.Yes,
+        )
+        if ans != QMessageBox.Yes:
+            return
+        report = self.vm.migrate_user_skills(old_clean, new_clean, overwrite=False)
+        skipped = report.get("skipped_existing", [])
+        if skipped:
+            ow = QMessageBox.question(
+                self,
+                tr("Overwrite Existing Skills"),
+                tr(
+                    "These skills already exist in the new folder: {names}. Overwrite them?",
+                    names=", ".join(skipped),
+                ),
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if ow == QMessageBox.Yes:
+                self.vm.migrate_user_skills(old_clean, new_clean, overwrite=True)
 
     def _apply_settings(self, data: dict) -> None:
         self._tab_general.apply_settings(data)
         self._tab_fit.apply_settings(data)
         self._tab_ai.apply_settings(data)
+        self._tab_ai_skills.set_working_folder(data.get("working_folder", ""))
 
     # ──────────────────────────────────────────────
     # Navigation & Search Filtering
@@ -497,6 +565,8 @@ class SettingsDialog(QDialog):
             idx = self._stack.indexOf(self._tab_fit)
         elif name_lower in ("ai", "ai_agent", "chat"):
             idx = self._stack.indexOf(self._tab_ai)
+        elif name_lower in ("skills", "ai_skills", "ai skills"):
+            idx = self._stack.indexOf(self._tab_ai_skills)
         elif name_lower in ("about", "info"):
             idx = self._stack.indexOf(self._tab_about)
         else:
@@ -684,12 +754,21 @@ class SettingsDialog(QDialog):
         data.update(self._tab_general.get_settings())
         data.update(self._tab_fit.get_settings())
         data.update(self._tab_ai.get_settings())
+        new_folder = str(data.get("working_folder", "") or "").strip()
+        old_folder = self._initial_working_folder
+        if (
+            old_folder
+            and new_folder
+            and os.path.normpath(old_folder) != os.path.normpath(new_folder)
+        ):
+            self._maybe_offer_skills_migration(old_folder, new_folder)
+            self._initial_working_folder = new_folder
         self.vm.save(data)
 
     def refresh_theme_styles(self) -> None:
         """Refresh inline label styles across the dialog and tabs on live theme switch."""
         self._version_label.setStyleSheet(f"color: {current_tokens().text_muted}; font-size: 11px;")
-        for tab in (self._tab_general, self._tab_ai, self._tab_about):
+        for tab in (self._tab_general, self._tab_ai, self._tab_ai_skills, self._tab_about):
             if hasattr(tab, "refresh_theme_styles"):
                 tab.refresh_theme_styles()
         if hasattr(self, "_nav_list"):

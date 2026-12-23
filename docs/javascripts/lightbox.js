@@ -128,11 +128,8 @@
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     overlay.hidden = false;
-
-    window.requestAnimationFrame(function () {
-      overlay.classList.add("is-open");
-      closeBtn.focus();
-    });
+    overlay.classList.add("is-open");
+    closeBtn.focus();
   }
 
   function closeLightbox() {

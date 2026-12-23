@@ -979,19 +979,14 @@ html {
   justify-content: center;
   gap: 0.9rem;
   padding: 1.5rem 3.5rem;
-  background: rgba(2, 6, 15, 0.94);
+  background: rgba(2, 6, 15, 0.95);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  opacity: 0;
-  transition: opacity 0.16s ease;
+  opacity: 1;
 }
 
 .viz-lightbox[hidden] {
   display: none;
-}
-
-.viz-lightbox.is-open {
-  opacity: 1;
 }
 
 .viz-lightbox__stage {
@@ -1001,6 +996,12 @@ html {
   justify-content: center;
   max-width: 92vw;
   max-height: 78vh;
+  animation: svLightboxPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes svLightboxPop {
+  from { transform: scale(0.97); }
+  to   { transform: scale(1); }
 }
 
 .viz-lightbox__img {
@@ -1153,8 +1154,10 @@ html {
   .viz-card__media::after,
   .viz-jump-pill,
   .viz-lightbox,
+  .viz-lightbox__stage,
   .viz-lightbox__close,
   .viz-lightbox__nav {
     transition: none;
+    animation: none;
   }
 }

@@ -6,73 +6,354 @@ from matplotlib.backends.backend_qtagg import (
     FigureCanvasQTAgg as FigureCanvas,
     NavigationToolbar2QT,
 )
+from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
 import numpy as np
-from PySide6.QtCore import QEvent, QObject, QTimer
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtWidgets import (
+    QDialog,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
-from spectroview import PLOT_POLICY_LIGHT
-from spectroview.i18n import tr
-from spectroview.view.theme import current_tokens
+from spectroview import PLOT_POLICY_DARK, PLOT_POLICY_LIGHT
+from spectroview.i18n import bind_tooltip, tr
+from spectroview.view.components.common.v_notification import show_notification
+from spectroview.view.components.graphs.v_export_dialog import VFigureExportDialog
+from spectroview.view.theme import Icons, current_tokens
+from spectroview.viewmodel.common.export_utils import copy_fig_to_clb
 from spectroview.viewmodel.common.spectral_utils import parse_coords_from_fname
 
 
 class _PlotTab(QWidget):
-    """A widget containing a matplotlib Figure, Canvas, and NavigationToolbar."""
+    """A widget containing a matplotlib Figure, Canvas, and themed bottom control bar."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, export_stem: str = "mva_plot"):
         super().__init__(parent)
+        self._export_stem = export_stem
+        self._has_plot = False
+        self._export_theme_snapshot = None
+
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setSpacing(4)
 
         with plt.style.context(PLOT_POLICY_LIGHT):
             self.figure = Figure(layout="compressed", dpi=80)
             self.ax = self.figure.add_subplot(111)
         self.canvas = FigureCanvas(self.figure)
+        self.canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.canvas.mpl_connect("figure_leave_event", self._on_figure_leave)
+
+        # Matplotlib toolbar kept hidden as a background helper for pan/zoom/home
         self.toolbar = NavigationToolbar2QT(self.canvas, self)
+        self.toolbar.hide()
+        self.toolbar.set_message = self._on_toolbar_message
 
-        class ToolbarEventFilter(QObject):
-            def __init__(self, toolbar):
-                # Parented to `toolbar` so Qt cancels the pending single-shot
-                # timer on teardown -- unparented, it could fire 100ms later
-                # against an already-deleted toolbar.
-                super().__init__(toolbar)
-                self.toolbar = toolbar
-                self._timer = QTimer(self)
-                self._timer.setSingleShot(True)
-                self._timer.setInterval(100)
-                self._timer.timeout.connect(self._update_icons)
+        # Canvas card wrapper matching VSpectraViewer and VMapViewer
+        self.canvas_card = QFrame(self)
+        self.canvas_card.setObjectName("canvasCard")
+        self.canvas_card.setFrameShape(QFrame.NoFrame)
+        card_layout = QVBoxLayout(self.canvas_card)
+        card_layout.setContentsMargins(5, 5, 5, 5)
+        card_layout.setSpacing(0)
+        card_layout.addWidget(self.canvas)
 
-            def eventFilter(self, obj, event):
-                if event.type() == QEvent.PaletteChange:
-                    self._timer.start()
-                return False
+        # Themed custom control bar placed below the canvas
+        self.control_bar = self._create_control_bar()
 
-            def _update_icons(self):
-                try:
-                    action_dict = {action.text(): action for action in self.toolbar.actions() if action.text()}
-                except RuntimeError:
-                    return  # toolbar's C++ object already deleted
-                for text, tooltip_text, image_file, name_of_method in self.toolbar.toolitems:
-                    if text in action_dict and image_file is not None:
-                        try:
-                            icon = self.toolbar._icon(image_file + '.png')
-                            action_dict[text].setIcon(icon)
-                        except Exception:
-                            pass
+        layout.addWidget(self.canvas_card, stretch=1)
+        layout.addWidget(self.control_bar)
+        self._update_canvas_card_style()
 
-        self.toolbar_filter = ToolbarEventFilter(self.toolbar)
-        self.toolbar.installEventFilter(self.toolbar_filter)
+    def _create_control_bar(self) -> QGroupBox:
+        """Create a compact themed toolbar matching SPECTROview viewers."""
+        bar = QGroupBox(self)
+        bar.setObjectName("controlBarPanel")
+        bar.setFixedHeight(36)
+        bar_layout = QHBoxLayout(bar)
+        bar_layout.setContentsMargins(4, 2, 4, 2)
+        bar_layout.setSpacing(4)
 
-        layout.addWidget(self.toolbar)
-        layout.addWidget(self.canvas)
+        tok = current_tokens()
+        icon_color = tok.text_primary
+
+        # Navigation buttons (Home/Rescale, Pan, Zoom)
+        self.btn_home = QPushButton(bar)
+        self.btn_home.setIcon(Icons.rescale(color=icon_color))
+        self.btn_home.setIconSize(QSize(20, 20))
+        self.btn_home.setFixedSize(28, 28)
+        bind_tooltip(self.btn_home, "Rescale / Reset original view")
+        self.btn_home.clicked.connect(self.toolbar.home)
+        self.btn_rescale = self.btn_home
+        bar_layout.addWidget(self.btn_home)
+
+        self.btn_pan = QToolButton(bar)
+        self.btn_pan.setCheckable(True)
+        self.btn_pan.setIcon(Icons.pan(color=icon_color))
+        self.btn_pan.setIconSize(QSize(20, 20))
+        self.btn_pan.setFixedSize(28, 28)
+        bind_tooltip(self.btn_pan, "Pan / Drag axes with left mouse, zoom with right")
+        self.btn_pan.clicked.connect(self.toolbar.pan)
+        bar_layout.addWidget(self.btn_pan)
+
+        self.btn_zoom = QToolButton(bar)
+        self.btn_zoom.setCheckable(True)
+        self.btn_zoom.setIcon(Icons.zoom(color=icon_color))
+        self.btn_zoom.setIconSize(QSize(20, 20))
+        self.btn_zoom.setFixedSize(28, 28)
+        bind_tooltip(self.btn_zoom, "Zoom to rectangle")
+        self.btn_zoom.clicked.connect(self.toolbar.zoom)
+        bar_layout.addWidget(self.btn_zoom)
+
+        # Bidirectional sync with hidden matplotlib toolbar action states
+        action_dict = {a.text(): a for a in self.toolbar.actions() if a.text()}
+        if "Pan" in action_dict:
+            action_dict["Pan"].toggled.connect(self.btn_pan.setChecked)
+        if "Zoom" in action_dict:
+            action_dict["Zoom"].toggled.connect(self.btn_zoom.setChecked)
+
+        bar_layout.addStretch()
+
+        # Built-in live coordinates display
+        self.lbl_coordinates = QLabel("", bar)
+        self.lbl_coordinates.setObjectName("lblCoordinates")
+        self.lbl_coordinates.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.lbl_coordinates.setMinimumWidth(160)
+        self.lbl_coordinates.setStyleSheet(
+            f"font-size: 11px; padding: 0px 4px; color: {tok.text_secondary};"
+        )
+        bar_layout.addWidget(self.lbl_coordinates)
+
+        # Vertical separator between coordinates and copy/export actions
+        separator = QFrame(bar)
+        separator.setFrameShape(QFrame.VLine)
+        separator.setFrameShadow(QFrame.Sunken)
+        bar_layout.addWidget(separator)
+
+        # Copy button
+        self.btn_copy = QPushButton(bar)
+        self.btn_copy.setIcon(Icons.copy(color=icon_color))
+        self.btn_copy.setIconSize(QSize(20, 20))
+        self.btn_copy.setFixedSize(28, 28)
+        bind_tooltip(self.btn_copy, "Copy figure to clipboard")
+        self.btn_copy.clicked.connect(self._copy_figure_to_clipboard)
+        bar_layout.addWidget(self.btn_copy)
+
+        # Export button
+        self.btn_export = QPushButton(bar)
+        self.btn_export.setIcon(Icons.export(color=icon_color))
+        self.btn_export.setIconSize(QSize(20, 20))
+        self.btn_export.setFixedSize(28, 28)
+        bind_tooltip(
+            self.btn_export,
+            "Export figure to image or vector file (PNG, SVG, PDF, TIFF, EPS)",
+        )
+        self.btn_export.clicked.connect(self._export_figure)
+        bar_layout.addWidget(self.btn_export)
+
+        return bar
+
+    def _on_toolbar_message(self, s: str) -> None:
+        """Forward matplotlib coordinate/status messages to the custom label."""
+        clean_s = " ".join(s.split()) if s else ""
+        if hasattr(self, "lbl_coordinates"):
+            self.lbl_coordinates.setText(clean_s)
+        if hasattr(self.toolbar, "locLabel"):
+            self.toolbar.locLabel.setText(s)
+
+    def _on_figure_leave(self, _event) -> None:
+        """Clear live coordinate readout when cursor leaves the canvas."""
+        if hasattr(self, "lbl_coordinates"):
+            self.lbl_coordinates.setText("")
+        if hasattr(self.toolbar, "locLabel"):
+            self.toolbar.locLabel.setText("")
+
+    def _update_canvas_card_style(self) -> None:
+        """Match canvas card background to figure patch with themed border."""
+        tok = current_tokens()
+        fig_hex = to_hex(self.figure.patch.get_facecolor())
+        self.canvas_card.setStyleSheet(
+            f"QFrame#canvasCard {{ background-color: {fig_hex}; border: 1px solid {tok.border}; border-radius: 8px; }}"
+        )
+
+    def apply_theme(self, theme: str = "") -> None:
+        """Update toolbar icons, coordinate text, and canvas card border for active theme."""
+        tok = current_tokens()
+        icon_color = tok.text_primary
+        self.btn_home.setIcon(Icons.rescale(color=icon_color))
+        self.btn_pan.setIcon(Icons.pan(color=icon_color))
+        self.btn_zoom.setIcon(Icons.zoom(color=icon_color))
+        self.btn_copy.setIcon(Icons.copy(color=icon_color))
+        self.btn_export.setIcon(Icons.export(color=icon_color))
+        self.lbl_coordinates.setStyleSheet(
+            f"font-size: 11px; padding: 0px 4px; color: {tok.text_secondary};"
+        )
+        self._update_canvas_card_style()
+
+    apply_global_theme = apply_theme
+
+    def _copy_figure_to_clipboard(self) -> None:
+        """Copy the matplotlib figure to the system clipboard."""
+        copy_fig_to_clb(self.canvas)
+        self._flash_copy_feedback()
+
+    def _flash_copy_feedback(self) -> None:
+        """Provide 1-second visual checkmark feedback on the copy button."""
+        self.btn_copy.setIcon(Icons.check())
+        QTimer.singleShot(1000, self, self._reset_copy_feedback)
+
+    def _reset_copy_feedback(self) -> None:
+        try:
+            icon_color = current_tokens().text_primary
+            self.btn_copy.setIcon(Icons.copy(color=icon_color))
+        except (RuntimeError, AttributeError, TypeError):
+            pass
+
+    def _apply_export_theme(self, theme_key: str) -> None:
+        """Temporarily swap figure colors for export and restore original colors afterwards."""
+        if theme_key == "dark":
+            if self._export_theme_snapshot is None:
+                axes_snap = []
+                for ax in self.figure.axes:
+                    spines_snap = {
+                        name: spine.get_edgecolor()
+                        for name, spine in ax.spines.items()
+                    }
+                    legend = ax.get_legend()
+                    legend_snap = None
+                    if legend is not None:
+                        frame = legend.get_frame()
+                        legend_snap = (
+                            frame.get_facecolor(),
+                            frame.get_edgecolor(),
+                            [t.get_color() for t in legend.get_texts()],
+                        )
+                    axes_snap.append({
+                        "ax": ax,
+                        "facecolor": ax.get_facecolor(),
+                        "title_color": ax.title.get_color(),
+                        "xlabel_color": ax.xaxis.label.get_color(),
+                        "ylabel_color": ax.yaxis.label.get_color(),
+                        "xtick_colors": [t.get_color() for t in ax.get_xticklabels()],
+                        "ytick_colors": [t.get_color() for t in ax.get_yticklabels()],
+                        "tick_params_x": ax.xaxis.get_tick_params(which="major"),
+                        "tick_params_y": ax.yaxis.get_tick_params(which="major"),
+                        "text_colors": [t.get_color() for t in ax.texts],
+                        "spines": spines_snap,
+                        "legend": legend_snap,
+                    })
+                self._export_theme_snapshot = {
+                    "fig_facecolor": self.figure.get_facecolor(),
+                    "axes": axes_snap,
+                }
+
+            with plt.style.context(PLOT_POLICY_DARK):
+                fig_fc = plt.rcParams["figure.facecolor"]
+                ax_fc = plt.rcParams["axes.facecolor"]
+                edge_c = plt.rcParams["axes.edgecolor"]
+                label_c = plt.rcParams["axes.labelcolor"]
+                xtick_c = plt.rcParams["xtick.color"]
+                ytick_c = plt.rcParams["ytick.color"]
+                text_c = plt.rcParams["text.color"]
+                leg_fc = plt.rcParams["legend.facecolor"]
+                leg_ec = plt.rcParams["legend.edgecolor"]
+
+            self.figure.patch.set_facecolor(fig_fc)
+            for ax in self.figure.axes:
+                ax.set_facecolor(ax_fc)
+                ax.title.set_color(text_c)
+                ax.xaxis.label.set_color(label_c)
+                ax.yaxis.label.set_color(label_c)
+                ax.tick_params(axis="x", colors=xtick_c)
+                ax.tick_params(axis="y", colors=ytick_c)
+                for spine in ax.spines.values():
+                    spine.set_edgecolor(edge_c)
+                for txt in ax.texts:
+                    txt.set_color(text_c)
+                legend = ax.get_legend()
+                if legend is not None:
+                    frame = legend.get_frame()
+                    frame.set_facecolor(ax_fc if leg_fc == "inherit" else leg_fc)
+                    frame.set_edgecolor(leg_ec)
+                    for txt in legend.get_texts():
+                        txt.set_color(text_c)
+        elif self._export_theme_snapshot is not None:
+            snap = self._export_theme_snapshot
+            self.figure.patch.set_facecolor(snap["fig_facecolor"])
+            for entry in snap["axes"]:
+                ax = entry["ax"]
+                ax.set_facecolor(entry["facecolor"])
+                ax.title.set_color(entry["title_color"])
+                ax.xaxis.label.set_color(entry["xlabel_color"])
+                ax.yaxis.label.set_color(entry["ylabel_color"])
+                for spine_name, color in entry["spines"].items():
+                    if spine_name in ax.spines:
+                        ax.spines[spine_name].set_edgecolor(color)
+                ax.tick_params(axis="x", colors=entry["tick_params_x"].get("labelcolor", "black"))
+                ax.tick_params(axis="y", colors=entry["tick_params_y"].get("labelcolor", "black"))
+                for lbl, col in zip(ax.get_xticklabels(), entry["xtick_colors"]):
+                    lbl.set_color(col)
+                for lbl, col in zip(ax.get_yticklabels(), entry["ytick_colors"]):
+                    lbl.set_color(col)
+                for txt, col in zip(ax.texts, entry["text_colors"]):
+                    txt.set_color(col)
+                legend = ax.get_legend()
+                if legend is not None and entry["legend"] is not None:
+                    leg_fc, leg_ec, leg_txt_colors = entry["legend"]
+                    frame = legend.get_frame()
+                    frame.set_facecolor(leg_fc)
+                    frame.set_edgecolor(leg_ec)
+                    for txt, col in zip(legend.get_texts(), leg_txt_colors):
+                        txt.set_color(col)
+            self._export_theme_snapshot = None
+
+        self.canvas.draw()
+
+    def _export_figure(self) -> None:
+        """Open the export dialog to save this MVA figure (PNG/SVG/PDF/TIFF/EPS)."""
+        if not self._has_plot:
+            show_notification(tr("No plot to export."), notification_type="warning")
+            return
+
+        dialog = VFigureExportDialog(
+            self.canvas,
+            default_filename_stem=self._export_stem,
+            default_theme_key="light",
+            current_theme_key="light",
+            retheme_callback=self._apply_export_theme,
+            title_key="Export Figure",
+            parent=self,
+        )
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._flash_export_feedback()
+
+    def _flash_export_feedback(self) -> None:
+        """Provide 1-second visual checkmark feedback on the export button."""
+        self.btn_export.setIcon(Icons.check())
+        QTimer.singleShot(1000, self, self._reset_export_feedback)
+
+    def _reset_export_feedback(self) -> None:
+        try:
+            icon_color = current_tokens().text_primary
+            self.btn_export.setIcon(Icons.export(color=icon_color))
+        except (RuntimeError, AttributeError, TypeError):
+            pass
 
     def clear_and_placeholder(self, message: str | None = None):
         """Clear the axes and show a placeholder message."""
         if message is None:
             message = tr("Run an analysis to see results here")
+        self._has_plot = False
+        self._export_theme_snapshot = None
         tok = current_tokens()
         self.ax.clear()
         self.ax.text(
@@ -85,7 +366,10 @@ class _PlotTab(QWidget):
         self.canvas.draw_idle()
 
     def redraw(self):
-        """Convenience method to redraw the canvas."""
+        """Convenience method to redraw the canvas and reset navigation history."""
+        self._has_plot = True
+        self._export_theme_snapshot = None
+        self.toolbar.update()
         self.canvas.draw_idle()
 
 

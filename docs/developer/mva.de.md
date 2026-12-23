@@ -8,7 +8,7 @@ Die MVA-Funktion folgt dem Architekturmuster MVVM (Model-View-ViewModel):
 
 - **Model** (`spectroview/model/analysis/m_mva.py`): Enthält die mathematische Kernlogik der MVA-Verfahren, insbesondere die Hauptkomponentenanalyse (PCA) und die nicht-negative Matrixfaktorisierung (NMF). Verwendet standardmäßige numerische Bibliotheken (`numpy`, `scipy`) ohne zusätzliche Abhängigkeiten wie `scikit-learn`.
 - **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`): Orchestriert den Datenfluss. Es extrahiert vorverarbeitete Daten aus den aktiven Spektren, ruft das Model zur Berechnung auf, speichert Ergebnisse zwischen und berechnet Rekonstruktionsfehler pro Spektrum.
-- **View** (`spectroview/view/components/lower_tabs/`: `v_mva.py`, `v_mva_plots.py`): Stellt die Benutzeroberfläche mit einem Plotbereich aus mehreren Tabs (**Zusammenfassung** (Summary), **Scree-Plot** (Scree Plot), **Ladungen (Loadings)**, **Heatmap**, **Scores** und **Residuen** (Residuals)), interaktiven Parametersteuerelementen sowie `matplotlib`-Navigationssymbolleisten für jeden Plot bereit.
+- **View** (`spectroview/view/components/lower_tabs/`: `v_mva.py`, `v_mva_plots.py`): Stellt die Benutzeroberfläche mit einem Plotbereich aus mehreren Tabs (**Zusammenfassung** (Summary), **Scree-Plot** (Scree Plot), **Ladungen (Loadings)**, **Heatmap**, **Scores** und **Residuen** (Residuals)), interaktiven Parametersteuerelementen sowie einer unten platzierten, an das Theme angepassten Steuerleiste (Zurücksetzen/Home, Verschieben, Zoomen, Live-Koordinaten, Kopieren in die Zwischenablage und Exportieren) für jeden Plot bereit.
 
 ## **Algorithmische Implementierung** { #algorithm-implementation }
 
@@ -85,7 +85,7 @@ Jeder Plot-Typ belegt einen eigenen Tab in einem `QTabWidget`:
 - **Scores**: Interaktives 2D-Streudiagramm mit Achsenauswahl.
 - **Residuen**: Rekonstruktionsqualität pro Spektrum.
 
-Jeder Tab enthält eine `matplotlib`-`NavigationToolbar` zum Zoomen, Verschieben und Speichern.
+Jeder Tab enthält eine unten platzierte, an das Theme angepasste Steuerleiste (gestützt auf eine ausgeblendete `matplotlib`-`NavigationToolbar2QT`) zum Zurücksetzen (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Kopieren in die Zwischenablage und Exportieren der Abbildung.
 
 ## **Datenpipeline** { #data-pipeline }
 

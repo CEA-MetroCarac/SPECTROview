@@ -8,7 +8,7 @@ The MVA feature follows the MVVM (Model-View-ViewModel) architectural pattern:
 
 - **Model** (`spectroview/model/analysis/m_mva.py`): Contains the core mathematics for MVA techniques, specifically Principal Component Analysis (PCA) and Non-negative Matrix Factorization (NMF). Uses standard numerical libraries (`numpy`, `scipy`) without requiring extra dependencies like `scikit-learn`.
 - **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`): Orchestrates the data flow. It extracts preprocessed data from active spectra, invokes the Model to perform calculations, caches results, and computes per-spectrum reconstruction errors.
-- **View** (`spectroview/view/components/lower_tabs/`: `v_mva.py`, `v_mva_plots.py`): Provides the user interface with a tabbed plot panel (Summary, Scree Plot, Loadings, Heatmap, Scores, Residuals), interactive parameter controls, and `matplotlib` navigation toolbars for each plot.
+- **View** (`spectroview/view/components/lower_tabs/`: `v_mva.py`, `v_mva_plots.py`): Provides the user interface with a tabbed plot panel (Summary, Scree Plot, Loadings, Heatmap, Scores, Residuals), interactive parameter controls, and a themed bottom plot control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard, and Export figure) for each plot.
 
 ## **Algorithm Implementation**
 
@@ -81,7 +81,7 @@ Each plot type occupies its own tab in a `QTabWidget`:
 - **Scores**: Interactive 2D scatter with axis selection.
 - **Residuals**: Per-spectrum reconstruction quality.
 
-Each tab includes a `matplotlib` `NavigationToolbar` for zoom, pan, and save operations.
+Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `NavigationToolbar2QT`) providing Rescale/Home, Pan, Zoom, live coordinates, Copy figure to clipboard, and Export figure actions.
 
 ## **Data Pipeline**
 

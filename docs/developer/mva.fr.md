@@ -8,7 +8,7 @@ La fonctionnalité MVA suit le patron architectural MVVM (Model-View-ViewModel) 
 
 - **Model** (`spectroview/model/analysis/m_mva.py`) : Contient les mathématiques fondamentales des techniques MVA, à savoir l'Analyse en Composantes Principales (PCA) et la Factorisation par Matrices Non Négatives (NMF). Utilise exclusivement les bibliothèques numériques standard (`numpy`, `scipy`) sans dépendance supplémentaire telle que `scikit-learn`.
 - **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`) : Orchestre le flux de données. Extrait les données prétraitées des spectres actifs, appelle le Model pour calculer les décompositions, met les résultats en cache et calcule les erreurs de reconstruction par spectre.
-- **View** (`spectroview/view/components/lower_tabs/` : `v_mva.py`, `v_mva_plots.py`) : Fournit l'interface utilisateur avec panneau d'onglets graphiques (`Summary`, `Scree Plot`, `Loadings`, `Heatmap`, `Scores`, `Residuals`), contrôles de paramètres interactifs et barres d'outils `matplotlib` sur chaque tracé.
+- **View** (`spectroview/view/components/lower_tabs/` : `v_mva.py`, `v_mva_plots.py`) : Fournit l'interface utilisateur avec panneau d'onglets graphiques (`Summary`, `Scree Plot`, `Loadings`, `Heatmap`, `Scores`, `Residuals`), contrôles de paramètres interactifs et barre de contrôle inférieure thématisée (réinitialisation/Home, Pan, Zoom, coordonnées en direct, copie dans le presse-papiers et export de figure) sur chaque tracé.
 
 ## **Implémentation algorithmique**
 
@@ -85,7 +85,7 @@ Chaque tracé occupe son propre onglet dans un `QTabWidget` :
 - **Scores** : Nuage 2D interactif avec choix d'axes.
 - **Residuals** : Qualité de reconstruction par spectre.
 
-Chaque onglet inclut une `NavigationToolbar` `matplotlib` pour zoomer, déplacer et enregistrer.
+Chaque onglet inclut une barre de contrôle inférieure thématisée (adossée à une `NavigationToolbar2QT` `matplotlib` masquée) pour réinitialiser la vue (Home), déplacer (Pan), zoomer, afficher les coordonnées en direct, copier la figure dans le presse-papiers et l'exporter.
 
 ## **Pipeline de données**
 

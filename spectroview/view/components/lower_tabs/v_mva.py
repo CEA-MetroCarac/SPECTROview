@@ -1,8 +1,9 @@
 """View for Multivariate Analysis (MVA) tab — UI controls and result plots.
 
 Provides a tabbed interface for visualizing MVA results with dedicated tabs
-for Scree Plot, Loadings, Scores, and Residuals. Each tab includes a
-matplotlib navigation toolbar for interactive plot exploration.
+for Summary, Scree Plot, Loadings, Heatmap, Scores, and Residuals. Each tab
+includes a themed bottom plot control bar for interactive exploration, live
+coordinates, clipboard copy, and figure export.
 
 References
 ----------
@@ -53,8 +54,8 @@ class VMVA(QWidget, MVAPlotMixin):
     """View for Multivariate Analysis (MVA) feature.
 
     The right panel uses a QTabWidget with dedicated tabs for each plot
-    type (Scree Plot, Loadings, Scores, Residuals), each equipped with a
-    matplotlib NavigationToolbar.
+    type (Summary, Scree Plot, Loadings, Heatmap, Scores, Residuals), each
+    equipped with a themed bottom plot toolbar.
 
     References
     ----------
@@ -234,12 +235,12 @@ class VMVA(QWidget, MVAPlotMixin):
         self.plot_tabs = QTabWidget()
 
         # Create plot tabs
-        self.tab_summary = _PlotTab()
-        self.tab_scree = _PlotTab()
-        self.tab_loadings = _PlotTab()
-        self.tab_heatmap = _PlotTab()
-        self.tab_scores = _PlotTab()
-        self.tab_residuals = _PlotTab()
+        self.tab_summary = _PlotTab(export_stem="mva_summary")
+        self.tab_scree = _PlotTab(export_stem="mva_scree")
+        self.tab_loadings = _PlotTab(export_stem="mva_loadings")
+        self.tab_heatmap = _PlotTab(export_stem="mva_heatmap")
+        self.tab_scores = _PlotTab(export_stem="mva_scores")
+        self.tab_residuals = _PlotTab(export_stem="mva_residuals")
 
         self.plot_tabs.addTab(self.tab_summary, tr("Summary"))
         self.plot_tabs.addTab(self.tab_scree, tr("Scree Plot"))
@@ -432,9 +433,24 @@ class VMVA(QWidget, MVAPlotMixin):
         self._status_is_ready = False
         self.lbl_status.setText(msg)
 
+    def _all_plot_tabs(self):
+        """Return all MVA plot tab widgets."""
+        return (
+            self.tab_summary,
+            self.tab_scree,
+            self.tab_loadings,
+            self.tab_heatmap,
+            self.tab_scores,
+            self.tab_residuals,
+        )
+
     def apply_theme(self, theme: str = ""):
         """Update icons and colors on theme change."""
         tok = current_tokens()
         self.btn_run.setIcon(Icons.play(color=tok.text_primary))
         self.btn_send.setIcon(Icons.send(color=tok.text_primary))
         self.lbl_status.setStyleSheet(f"color: {tok.text_muted}; font-style: italic;")
+        for tab in self._all_plot_tabs():
+            tab.apply_theme(theme)
+
+    apply_global_theme = apply_theme

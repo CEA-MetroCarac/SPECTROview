@@ -102,7 +102,7 @@ All bulk actions (baseline subtract, peak paste, reinit, fit) follow this patter
 
 **Package**: [`spectra_viewer/`](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/spectra_viewer/__init__.py) (`v_plot_heatmap.py`)
 
-`VSpectraViewer` is the core spectral canvas widget. In addition to multi-line 1D spectrum visualization, it provides a native **2D Heatmap Mode** (`btn_heatmap`, located alongside `btn_3d` on the right side of the toolbar directly to the left of `btn_options` / `btn_copy`) for visualizing series data (e.g., temperature variations, kinetics, line scans):
+`VSpectraViewer` is the core spectral canvas widget. In addition to multi-line 1D spectrum visualization, it provides a native **2D Heatmap Mode** (`btn_heatmap`, located alongside `btn_3d` on the right side of the toolbar directly to the left of `btn_options` / `btn_copy` / `btn_export`) for visualizing series data (e.g., temperature variations, kinetics, line scans):
 
 - **Data Alignment & Ragged Matrix Interpolation**: When selected spectra possess differing or ragged wavenumber grids, `_plot_heatmap()` aligns all rows onto a common spectral range via `scipy.interpolate.interp1d`.
 - **Y-Axis Token Extraction**: Automatically parses numeric parameters embedded in filenames (e.g. `_100C_`, `_250K_`) using regex tokenization, or defaults to index-based ordering (`0..N-1`).

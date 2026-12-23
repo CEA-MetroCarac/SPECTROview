@@ -7,10 +7,14 @@ from unittest.mock import MagicMock, patch
 import matplotlib.backend_bases as mbb
 from matplotlib.colors import to_hex
 import numpy as np
-from PySide6.QtWidgets import QDialog
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QDialog
 
+from spectroview.model.spectra.spectra_store import SpectraStore
 from spectroview.view.components.lower_tabs.v_mva import VMVA
 from spectroview.view.components.lower_tabs.v_mva_plots import _PlotTab
+from spectroview.view.workspaces.v_workspace_maps import VWorkspaceMaps
+from spectroview.view.workspaces.v_workspace_spectra import VWorkspaceSpectra
 
 
 class TestMVAPlotTabToolbar:
@@ -243,6 +247,207 @@ class TestVMVAToolbarIntegration:
             for tab in mva._all_plot_tabs():
                 for btn in (tab.btn_home, tab.btn_pan, tab.btn_zoom, tab.btn_copy, tab.btn_export):
                     assert not btn.icon().isNull()
+        finally:
+            mva.close()
+            mva.deleteLater()
+            qapp.processEvents()
+
+
+def _populate_test_map(store: SpectraStore, map_name: str = "wafer_a", n_pts: int = 6):
+    x0 = np.linspace(100.0, 500.0, 20)
+    rng = np.random.default_rng(7)
+    y0 = rng.uniform(1.0, 10.0, size=(n_pts, len(x0))).astype(np.float32)
+    coords = np.column_stack([np.arange(n_pts, dtype=float), np.zeros(n_pts, dtype=float)])
+    fnames = [f"{map_name}_({i}, 0)" for i in range(n_pts)]
+    store.add_map(
+        name=map_name,
+        x0=x0,
+        Y0=y0,
+        coords=coords,
+        fnames=fnames,
+        is_active=np.ones(n_pts, dtype=bool),
+    )
+
+
+class TestMapsWorkspaceMVASync:
+    """Regression tests ensuring Maps workspace MVA never falls back to Spectra mode."""
+
+    def test_maps_workspace_runs_pca_on_single_multi_spectrum_map(self, qapp):
+        ws = VWorkspaceMaps()
+        try:
+            _populate_test_map(ws.vm.store, "map_one", n_pts=5)
+            ws.vm.maps["map_one"] = ws.vm._build_map_df_from_md(
+                ws.vm.store.get_map_data("map_one")
+            )
+            ws.vm.select_map("map_one")
+
+            assert ws.vm_mva._maps_mode is True
+            assert ws.vm_mva._store is ws.vm.store
+            assert ws.vm_mva._current_map_name == "map_one"
+
+            results = []
+            errors = []
+            ws.vm_mva.pca_results_ready.connect(results.append)
+            ws.vm_mva.notify.connect(errors.append)
+
+            ws.vm_mva.run_pca(2, True)
+            assert len(results) == 1
+            assert not any("At least 2 active spectra" in msg for msg in errors)
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_maps_mode_without_selected_map_reports_no_map_selected(self, qapp):
+        ws = VWorkspaceMaps()
+        try:
+            # Even with >=2 spectra in store (each 1-spectrum map), Maps mode must not fall back
+            _populate_test_map(ws.vm.store, "m1", n_pts=1)
+            _populate_test_map(ws.vm.store, "m2", n_pts=1)
+            ws.vm_mva.set_current_map_name(None)
+
+            notices = []
+            ws.vm_mva.notify.connect(notices.append)
+            ws.vm_mva.run_pca(2, True)
+            assert any("No map selected." in msg for msg in notices)
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_load_work_rebinds_store_in_spectra_and_maps_workspaces(self, qapp):
+        ws_maps = VWorkspaceMaps()
+        ws_spec = VWorkspaceSpectra()
+        try:
+            new_maps_store = SpectraStore()
+            _populate_test_map(new_maps_store, "loaded_map", n_pts=4)
+
+            def _fake_maps_load(_path):
+                ws_maps.vm.store = new_maps_store
+                ws_maps.vm.maps = {
+                    "loaded_map": ws_maps.vm._build_map_df_from_md(
+                        new_maps_store.get_map_data("loaded_map")
+                    )
+                }
+                ws_maps.vm.current_map_name = "loaded_map"
+                ws_maps.vm.selected_map_names = ["loaded_map"]
+
+            with patch.object(ws_maps.vm, "load_work", side_effect=_fake_maps_load):
+                ws_maps.load_work("dummy.maps")
+
+            assert ws_maps.vm_mva._maps_mode is True
+            assert ws_maps.vm_mva._store is new_maps_store
+            assert ws_maps.vm_mva._current_map_name == "loaded_map"
+
+            new_spec_store = SpectraStore()
+            _populate_test_map(new_spec_store, "spec_1", n_pts=1)
+
+            def _fake_spec_load(_path):
+                ws_spec.vm.store = new_spec_store
+
+            with patch.object(ws_spec.vm, "load_work", side_effect=_fake_spec_load):
+                ws_spec.load_work("dummy.spectra")
+
+            assert ws_spec.vm_mva._store is new_spec_store
+        finally:
+            ws_maps.close()
+            ws_maps.deleteLater()
+            ws_spec.close()
+            ws_spec.deleteLater()
+            qapp.processEvents()
+
+
+class TestMVACtrlClickDataCopy:
+    """Tests for Ctrl+Click Excel-ready TSV data copy across all 6 MVA tabs."""
+
+    def test_ctrl_click_without_data_warns_user(self, qapp):
+        mva = VMVA()
+        try:
+            with patch(
+                "spectroview.view.components.lower_tabs.v_mva_plots.QApplication.keyboardModifiers",
+                return_value=Qt.ControlModifier,
+            ), patch(
+                "spectroview.view.components.lower_tabs.v_mva_plots.show_notification"
+            ) as mock_notify:
+                mva.tab_loadings.btn_copy.click()
+                mock_notify.assert_called_once()
+                assert "No data to copy." in mock_notify.call_args.args[0]
+        finally:
+            mva.close()
+            mva.deleteLater()
+            qapp.processEvents()
+
+    def test_ctrl_click_copies_tsv_for_all_pca_and_nmf_tabs(self, qapp):
+        from spectroview.model.analysis.m_mva import MMVA
+
+        mva = VMVA()
+        try:
+            rng = np.random.default_rng(42)
+            x_axis = np.linspace(200.0, 400.0, 10)
+            x_mat = rng.uniform(1.0, 5.0, size=(5, len(x_axis)))
+            fnames = [f"sample_({i}, {i * 2})" for i in range(5)]
+            model = MMVA()
+
+            # PCA
+            pca_res = model.run_pca(x_mat, 3, center=True)
+            pca_err = model.reconstruction_error_per_spectrum(
+                x_mat, pca_res.scores, pca_res.loadings, pca_res.mean_spectrum
+            )
+            mva.display_pca_results({
+                "result": pca_res,
+                "x_axis": x_axis,
+                "fnames": fnames,
+                "reconstruction_errors": pca_err,
+                "data_matrix": x_mat,
+            })
+
+            expected_headers = {
+                mva.tab_summary: ("Component", "Wavenumber", "PC1_loading", "Spectrum", "PC1_score"),
+                mva.tab_scree: ("Component", "Explained Variance (%)", "Cumulative Variance (%)"),
+                mva.tab_loadings: ("Wavenumber", "PC1", "PC2", "PC3"),
+                mva.tab_heatmap: ("Spectrum", "X", "Y", "PC1"),
+                mva.tab_scores: ("Spectrum", "PC1", "PC2"),
+                mva.tab_residuals: ("Spectrum", "Reconstruction Error (L2)"),
+            }
+
+            with patch(
+                "spectroview.view.components.lower_tabs.v_mva_plots.QApplication.keyboardModifiers",
+                return_value=Qt.ControlModifier,
+            ):
+                for tab, headers in expected_headers.items():
+                    tab.btn_copy.click()
+                    text = QApplication.clipboard().text()
+                    assert "\t" in text
+                    first_line = text.splitlines()[0]
+                    for h in headers:
+                        assert h in first_line
+
+            # NMF
+            nmf_res = model.run_nmf(x_mat, 2, max_iter=50, tol=1e-3, seed=42)
+            nmf_err = model.reconstruction_error_per_spectrum(
+                x_mat, nmf_res.W, nmf_res.H, mean_spectrum=None
+            )
+            mva.display_nmf_results({
+                "result": nmf_res,
+                "x_axis": x_axis,
+                "fnames": fnames,
+                "reconstruction_errors": nmf_err,
+                "data_matrix": x_mat,
+            })
+
+            with patch(
+                "spectroview.view.components.lower_tabs.v_mva_plots.QApplication.keyboardModifiers",
+                return_value=Qt.ControlModifier,
+            ):
+                mva.tab_loadings.btn_copy.click()
+                assert "NMF1" in QApplication.clipboard().text().splitlines()[0]
+
+                mva.tab_scores.btn_copy.click()
+                scores_hdr = QApplication.clipboard().text().splitlines()[0]
+                assert "NMF1" in scores_hdr and "NMF2" in scores_hdr
+
+                mva.tab_heatmap.btn_copy.click()
+                assert "NMF1" in QApplication.clipboard().text().splitlines()[0]
         finally:
             mva.close()
             mva.deleteLater()

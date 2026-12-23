@@ -229,6 +229,15 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         self.vm_live_maps.spatial_sites_changed.connect(self.v_live_maps.set_spatial_sites)
         self.v_live_maps.spectra_selected.connect(self._on_live_maps_point_selection)
 
+        self._sync_mva_context()
+
+    def _sync_mva_context(self):
+        """Keep VMMVA synchronized with Maps mode, active SpectraStore, and primary map."""
+        if hasattr(self, "vm_mva"):
+            self.vm_mva.set_maps_mode(True)
+            self.vm_mva.set_store(self.vm.store)
+            self.vm_mva.set_current_map_name(self.vm.current_map_name)
+
     def _on_selection_changed_for_live_maps(self, selected_data):
         """No-op in Maps workspace: spectra point clicks do not alter map-level Live Maps."""
         pass
@@ -292,9 +301,9 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         """Handle single or multi-map selection changes from VMapsList."""
         old_primary = self.vm.current_map_name
         self.vm.select_maps(selected_names, primary_name)
+        self._sync_mva_context()
         new_primary = self.vm.current_map_name
         if new_primary and new_primary != old_primary:
-            self.vm_mva.set_current_map_name(new_primary)
             map_metadata = self.vm.maps_metadata.get(new_primary, {})
             self.v_more_tab.show_metadata(map_metadata)
         elif not new_primary:
@@ -532,6 +541,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         # Update Live Maps (deferred cleanly when Live Maps tab is hidden; clears on empty)
         self._sync_live_maps()
         self._sync_selected_points_to_live_maps(initial_points)
+        self._sync_mva_context()
     
     def _on_fit_results_updated(self, df_fit_results):
         """Update map viewer parameter lists when fit results change.
@@ -672,6 +682,13 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         # Clear cache in all dialog viewers
         for dialog in self.viewer_dialogs:
             dialog.clear_cache_for_map("")
+
+        # Reset old MVA results and re-bind to newly loaded store/map
+        if hasattr(self, "vm_mva"):
+            self.vm_mva.clear()
+        if hasattr(self, "v_mva"):
+            self.v_mva.clear()
+        self._sync_mva_context()
         
         # Close all dialog viewers
         for dialog in list(self.viewer_dialogs):  # Copy list to avoid modification during iteration
@@ -711,3 +728,10 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         # Clear cache in all dialog viewers
         for dialog in self.viewer_dialogs:
             dialog.clear_cache_for_map("")
+
+        # Reset old MVA results and re-bind to newly loaded store/map
+        if hasattr(self, "vm_mva"):
+            self.vm_mva.clear()
+        if hasattr(self, "v_mva"):
+            self.v_mva.clear()
+        self._sync_mva_context()

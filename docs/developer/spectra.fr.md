@@ -102,7 +102,7 @@ Toutes les actions globales (soustraction de ligne de base, collage de pics, ré
 
 **Paquet** : [`spectra_viewer/`](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/spectra_viewer/__init__.py) (`v_plot_heatmap.py`)
 
-`VSpectraViewer` est le widget central de tracé spectral. En plus de l'affichage multi-courbes 1D, il intègre un **mode carte thermique 2D** natif (`btn_heatmap`, placé avec `btn_3d` à droite de la barre d'outils juste à gauche de `btn_options` / `btn_copy`) destiné aux séries (profils en température, cinétiques, balayages linéaires) :
+`VSpectraViewer` est le widget central de tracé spectral. En plus de l'affichage multi-courbes 1D, il intègre un **mode carte thermique 2D** natif (`btn_heatmap`, placé avec `btn_3d` à droite de la barre d'outils juste à gauche de `btn_options` / `btn_copy` / `btn_export`) destiné aux séries (profils en température, cinétiques, balayages linéaires) :
 
 - **Alignement des données et interpolation sur grilles irrégulières** : Lorsque les spectres sélectionnés ont des grilles de nombres d'onde différentes, `_plot_heatmap()` aligne toutes les lignes sur une plage commune via `scipy.interpolate.interp1d`.
 - **Extraction de jetons d'axe Y** : Analyse automatiquement les paramètres numériques encodés dans les noms de fichiers (par exemple `_100C_`, `_250K_`) par expressions régulières, ou se rabat sur l'indexation séquentielle (`0..N-1`).

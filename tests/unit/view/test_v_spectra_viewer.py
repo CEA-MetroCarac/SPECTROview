@@ -508,14 +508,15 @@ def test_control_bar_layout_options_and_copy_on_far_right(viewer):
             if toolbar_index == -1:
                 has_stretch_before_toolbar = True
 
-    # Check right-end placement: Heatmap, 3D View, Gear (Options), Copy
-    assert widgets[-1] is viewer.btn_copy
-    assert widgets[-2] is viewer.btn_options
-    assert widgets[-3] is viewer.btn_3d
-    assert widgets[-4] is viewer.btn_heatmap
+    # Check right-end placement: Heatmap, 3D View, Gear (Options), Copy, Export
+    assert widgets[-1] is viewer.btn_export
+    assert widgets[-2] is viewer.btn_copy
+    assert widgets[-3] is viewer.btn_options
+    assert widgets[-4] is viewer.btn_3d
+    assert widgets[-5] is viewer.btn_heatmap
     # Preceded by vertical separator
-    assert isinstance(widgets[-5], QFrame)
-    assert widgets[-5].frameShape() == QFrame.VLine
+    assert isinstance(widgets[-6], QFrame)
+    assert widgets[-6].frameShape() == QFrame.VLine
     # Stretch is present to push items across the bar
     assert has_stretch_before_toolbar
 
@@ -1909,6 +1910,85 @@ def test_fill_peak_area_persistence_and_cross_viewer_sync(qapp, settings):
     finally:
         v1.close()
         v2.close()
+
+
+def test_spectra_viewer_export_button(viewer):
+    """Verify btn_export initialization, empty warning, dialog launch, retheme round-trip, and theme icons."""
+    from unittest.mock import MagicMock, patch
+    from PySide6.QtWidgets import QDialog
+    from spectroview.i18n import combo_data_or_text
+
+    assert hasattr(viewer, "btn_export")
+    assert not viewer.btn_export.icon().isNull()
+    assert not viewer.btn_export.isCheckable()
+    assert viewer.btn_export.width() == 30 and viewer.btn_export.height() == 30
+
+    # No data -> warning notification, no dialog
+    viewer._tensor_data = None
+    with patch(
+        "spectroview.view.components.spectra_viewer.v_spectra_viewer.show_notification"
+    ) as mock_notify, patch(
+        "spectroview.view.components.spectra_viewer.v_spectra_viewer.VFigureExportDialog"
+    ) as mock_dialog_cls:
+        viewer.btn_export.click()
+        mock_notify.assert_called_once()
+        mock_dialog_cls.assert_not_called()
+
+    # With data -> launches VFigureExportDialog with expected stem & retheme callback
+    data = _tensor_data(1)
+    data["fnames"] = ["sample_01.txt"]
+    viewer.set_plot_data(data)
+
+    mock_dialog = MagicMock()
+    mock_dialog.exec.return_value = QDialog.DialogCode.Accepted
+    with patch(
+        "spectroview.view.components.spectra_viewer.v_spectra_viewer.VFigureExportDialog",
+        return_value=mock_dialog,
+    ) as mock_dialog_cls:
+        viewer.btn_export.click()
+        mock_dialog_cls.assert_called_once()
+        kwargs = mock_dialog_cls.call_args.kwargs
+        assert kwargs["default_filename_stem"] == "sample_01"
+        assert kwargs["title_key"] == "Export Figure"
+        retheme_cb = kwargs["retheme_callback"]
+        mock_dialog.exec.assert_called_once()
+
+    # Retheme callback toggles cleanly and clears _is_copying
+    orig_theme = combo_data_or_text(viewer.cbb_theme)
+    retheme_cb("dark")
+    assert combo_data_or_text(viewer.cbb_theme) == "Dark Mode"
+    assert viewer._is_copying is False
+    retheme_cb("light")
+    assert combo_data_or_text(viewer.cbb_theme) == "Light Mode"
+    assert viewer._is_copying is False
+    viewer.cbb_theme.setCurrentText(orig_theme)
+
+    # Heatmap and 3D stems
+    data_multi = _tensor_data(2)
+    data_multi["map_name"] = "wafer_map.wdf"
+    viewer.set_plot_data(data_multi)
+    viewer._heatmap_mode = True
+    with patch(
+        "spectroview.view.components.spectra_viewer.v_spectra_viewer.VFigureExportDialog",
+        return_value=mock_dialog,
+    ) as mock_dialog_cls:
+        viewer.btn_export.click()
+        assert mock_dialog_cls.call_args.kwargs["default_filename_stem"] == "wafer_map_heatmap"
+    viewer._heatmap_mode = False
+    viewer._3d_mode = True
+    with patch(
+        "spectroview.view.components.spectra_viewer.v_spectra_viewer.VFigureExportDialog",
+        return_value=mock_dialog,
+    ) as mock_dialog_cls:
+        viewer.btn_export.click()
+        assert mock_dialog_cls.call_args.kwargs["default_filename_stem"] == "wafer_map_3d"
+    viewer._3d_mode = False
+
+    viewer._reset_export_feedback()
+    viewer.apply_global_theme("dark")
+    assert not viewer.btn_export.icon().isNull()
+    viewer.apply_global_theme("light")
+    assert not viewer.btn_export.icon().isNull()
 
 
 

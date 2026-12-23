@@ -37,6 +37,7 @@ class VMMVA(QObject):
         self._store: SpectraStore | None = None
 
         # Maps workspace: analyse spectra within a single map
+        self._maps_mode: bool = False
         self._current_map_name: str | None = None
 
         # Cache last results for export
@@ -51,6 +52,10 @@ class VMMVA(QObject):
     def set_store(self, store: SpectraStore):
         """Inject the SpectraStore reference from VMWorkspaceSpectra."""
         self._store = store
+
+    def set_maps_mode(self, enabled: bool):
+        """Enable Maps-workspace mode so MVA never falls back to all-maps mode."""
+        self._maps_mode = bool(enabled)
 
     def set_current_map_name(self, name: str | None):
         """Set the active map for Maps-workspace MVA."""
@@ -74,6 +79,8 @@ class VMMVA(QObject):
 
         if self._current_map_name is not None:
             return self._build_from_single_map(self._current_map_name)
+        if self._maps_mode:
+            raise ValueError(tr("No map selected."))
         return self._build_from_all_maps()
 
     # ── Private builders ──────────────────────────────────────────────

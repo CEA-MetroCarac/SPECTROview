@@ -39,7 +39,7 @@ The MVA tab features a **split-panel layout**:
 - **Export**: Send results (scores) to the `Graphs` workspace for further analysis.
 
 #### **2.2. Right Panel - Tabbed Plots**
-Results are displayed across multiple tabs, each with a themed bottom control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard, and Export figure):
+Results are displayed across multiple tabs, each with a themed bottom control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard / `Ctrl + Click` TSV data copy, and Export figure):
 
 | Tab | PCA | NMF | Description |
 |-----|-----|-----|-------------|
@@ -56,7 +56,7 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 - The **Heatmap** tab visualizes where a chosen component score concentrates across spatial `(x, y)` map coordinates.
 - The **Scores** plot reveals groupings and outliers in your dataset.
 - The **Residuals** tab helps identify spectra that are poorly reconstructed by the model.
-- Each plot tab includes a **themed bottom toolbar** for resetting the view (Home), panning, zooming, reading live cursor coordinates, copying figures to the clipboard, and exporting images (PNG, SVG, PDF, TIFF, EPS).
+- Each plot tab includes a **themed bottom toolbar** for resetting the view (Home), panning, zooming, reading live cursor coordinates, copying figures to the clipboard (hold `Ctrl + Click`, or `Cmd + Click` on macOS, to copy Excel-ready tab-separated plot data), and exporting images (PNG, SVG, PDF, TIFF, EPS).
 
 
 -----

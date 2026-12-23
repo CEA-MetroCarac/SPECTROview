@@ -102,7 +102,7 @@ Alle Sammelaktionen (Basislinienabzug, Peak-Einfügen, Zurücksetzen, Fitting) f
 
 **Paket**: [`spectra_viewer/`](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/spectra_viewer/__init__.py) (`v_plot_heatmap.py`)
 
-`VSpectraViewer` ist das zentrale Spektren-Canvas-Widget. Neben der mehrlinigen 1D-Spektrendarstellung bietet es einen nativen **2D-Heatmap-Modus** (`btn_heatmap`, platziert neben `btn_3d` auf der rechten Seite der Symbolleiste unmittelbar links neben `btn_options` / `btn_copy`) zur Visualisierung von Messreihen (z. B. Temperaturvariationen, Kinetiken, Linienscans):
+`VSpectraViewer` ist das zentrale Spektren-Canvas-Widget. Neben der mehrlinigen 1D-Spektrendarstellung bietet es einen nativen **2D-Heatmap-Modus** (`btn_heatmap`, platziert neben `btn_3d` auf der rechten Seite der Symbolleiste unmittelbar links neben `btn_options` / `btn_copy` / `btn_export`) zur Visualisierung von Messreihen (z. B. Temperaturvariationen, Kinetiken, Linienscans):
 
 - **Datenausrichtung & Interpolation unregelmäßiger Matrizen**: Wenn ausgewählte Spektren unterschiedliche oder unregelmäßige Wellenzahlraster besitzen, richtet `_plot_heatmap()` alle Zeilen über `scipy.interpolate.interp1d` auf einen gemeinsamen Spektralbereich aus.
 - **Y-Achsen-Token-Extraktion**: Liest numerische Parameter, die in Dateinamen eingebettet sind (z. B. `_100C_`, `_250K_`), automatisch per Regex-Tokenisierung aus oder fällt auf eine indexbasierte Sortierung (`0..N-1`) zurück.

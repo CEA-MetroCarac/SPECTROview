@@ -102,7 +102,7 @@ self.btn_reinit.clicked.connect(lambda: self._apply_with_ctrl(vm.reinit_spectra)
 
 **包路径**：[`spectra_viewer/`](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/spectra_viewer/__init__.py) (`v_plot_heatmap.py`)
 
-`VSpectraViewer` 是核心的光谱绘图画布控件。除了多曲线一维光谱可视化外，它还提供了原生的**二维热图模式**（`btn_heatmap`，与 `btn_3d` 一同位于工具栏右侧、紧邻 `btn_options` / `btn_copy` 左侧），用于可视化系列光谱数据（例如变温实验、动力学过程、线扫描等）：
+`VSpectraViewer` 是核心的光谱绘图画布控件。除了多曲线一维光谱可视化外，它还提供了原生的**二维热图模式**（`btn_heatmap`，与 `btn_3d` 一同位于工具栏右侧、紧邻 `btn_options` / `btn_copy` / `btn_export` 左侧），用于可视化系列光谱数据（例如变温实验、动力学过程、线扫描等）：
 
 - **数据对齐与非规则网格插值**：当所选光谱拥有不同的或非对齐的波数网格时，`_plot_heatmap()` 会通过 `scipy.interpolate.interp1d` 将所有光谱行对齐到公共的光谱范围内。
 - **Y 轴字段提取**：使用正则表达式自动解析文件名中嵌入的数值参数（例如 `_100C_`、`_250K_`），若未匹配到则默认回退为按索引顺序排列（`0..N-1`）。

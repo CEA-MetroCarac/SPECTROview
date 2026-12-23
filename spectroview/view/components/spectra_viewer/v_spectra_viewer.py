@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import warnings
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
@@ -12,6 +13,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
     QComboBox,
+    QDialog,
     QFrame,
     QGroupBox,
     QHBoxLayout,
@@ -42,6 +44,8 @@ from spectroview.i18n import (
 from spectroview.view.components.common.customized_widgets import (
     NoDoubleClickZoomToolbar,
 )
+from spectroview.view.components.common.v_notification import show_notification
+from spectroview.view.components.graphs.v_export_dialog import VFigureExportDialog
 from spectroview.view.components.rgb_live_maps.v_range_bracket_mixin import (
     SpectraRangeBracketMixin,
 )
@@ -529,6 +533,17 @@ class VSpectraViewer(
         self.btn_copy.clicked.connect(self._emit_copy)
         layout.addWidget(self.btn_copy)
 
+        self.btn_export = QPushButton()
+        self.btn_export.setIcon(Icons.export())
+        bind_tooltip(
+            self.btn_export,
+            "Export figure to image or vector file (PNG, SVG, PDF, TIFF, EPS)",
+        )
+        self.btn_export.setIconSize(QSize(22, 22))
+        self.btn_export.setFixedSize(30, 30)
+        self.btn_export.clicked.connect(self._export_figure)
+        layout.addWidget(self.btn_export)
+
         return bar
 
     def _tool_btn(self, icon, tooltip, checked=False):
@@ -778,6 +793,75 @@ class VSpectraViewer(
         except (RuntimeError, AttributeError, TypeError):
             pass
 
+    def _export_figure(self):
+        """Open the export dialog to save the current spectra figure (PNG/SVG/PDF/TIFF/EPS)."""
+        if not self._tensor_data:
+            show_notification(tr("No plot to export."), notification_type="warning")
+            return
+
+        original_theme = combo_data_or_text(self.cbb_theme) or "Light Mode"
+        target_theme = (
+            combo_data_or_text(self.cbb_copy_theme)
+            if hasattr(self, "cbb_copy_theme")
+            else original_theme
+        ) or original_theme
+        current_theme_key = "dark" if original_theme == "Dark Mode" else "light"
+        default_theme_key = "dark" if target_theme == "Dark Mode" else "light"
+
+        fnames = self._tensor_data.get("fnames") or []
+        map_name = self._tensor_data.get("map_name")
+        if len(fnames) == 1:
+            stem = Path(str(fnames[0])).stem
+        elif map_name:
+            stem = Path(str(map_name)).stem
+        else:
+            stem = "spectra"
+        if getattr(self, "_heatmap_mode", False):
+            stem = f"{stem}_heatmap"
+        elif getattr(self, "_3d_mode", False):
+            stem = f"{stem}_3d"
+
+        def _retheme(theme_key: str) -> None:
+            theme_name = "Dark Mode" if theme_key == "dark" else "Light Mode"
+            self._is_copying = True
+            try:
+                self.cbb_theme.blockSignals(True)
+                set_combo_by_data_or_text(self.cbb_theme, theme_name)
+                self._apply_plot_style()
+                self._plot()
+                self.canvas.draw()
+            finally:
+                self.cbb_theme.blockSignals(False)
+                self._is_copying = False
+
+        dialog = VFigureExportDialog(
+            self.canvas,
+            default_filename_stem=stem,
+            default_theme_key=default_theme_key,
+            current_theme_key=current_theme_key,
+            retheme_callback=_retheme,
+            title_key="Export Figure",
+            parent=self,
+        )
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._flash_export_feedback()
+
+    def _flash_export_feedback(self) -> None:
+        """Provide 1-second visual checkmark feedback on export button."""
+        self.btn_export.setIcon(Icons.check())
+        QTimer.singleShot(1000, self, self._reset_export_feedback)
+
+    def _reset_export_feedback(self) -> None:
+        try:
+            from spectroview.view.theme import ThemeManager
+
+            icon_color = (
+                ThemeManager.instance().icon_color if ThemeManager.instance() else None
+            )
+            self.btn_export.setIcon(Icons.export(color=icon_color))
+        except (RuntimeError, AttributeError, TypeError):
+            pass
+
     def _update_norm_button_style(self):
         """Update norm toggle button styling based on current theme tokens."""
         tok = current_tokens()
@@ -799,6 +883,7 @@ class VSpectraViewer(
             self.btn_bestfit.setIcon(Icons.bestfit(color=icon_color))
             self.btn_legend.setIcon(Icons.legend(color=icon_color))
             self.btn_copy.setIcon(Icons.copy(color=icon_color))
+            self.btn_export.setIcon(Icons.export(color=icon_color))
             self.btn_options.setIcon(Icons.settings(color=icon_color))
             self.btn_heatmap.setIcon(Icons.map_2d(color=icon_color))
             self.btn_3d.setIcon(Icons.view_3d(color=icon_color))

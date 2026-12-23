@@ -10,8 +10,10 @@ from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
 import numpy as np
-from PySide6.QtCore import QSize, Qt, QTimer
+import pandas as pd
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QFrame,
     QGroupBox,
@@ -29,18 +31,21 @@ from spectroview.i18n import bind_tooltip, tr
 from spectroview.view.components.common.v_notification import show_notification
 from spectroview.view.components.graphs.v_export_dialog import VFigureExportDialog
 from spectroview.view.theme import Icons, current_tokens
-from spectroview.viewmodel.common.export_utils import copy_fig_to_clb
+from spectroview.viewmodel.common.export_utils import copy_df_to_clb, copy_fig_to_clb
 from spectroview.viewmodel.common.spectral_utils import parse_coords_from_fname
 
 
 class _PlotTab(QWidget):
     """A widget containing a matplotlib Figure, Canvas, and themed bottom control bar."""
 
+    copy_data_requested = Signal()
+
     def __init__(self, parent=None, export_stem: str = "mva_plot"):
         super().__init__(parent)
         self._export_stem = export_stem
         self._has_plot = False
         self._export_theme_snapshot = None
+        self._copy_data_provider = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
@@ -144,7 +149,10 @@ class _PlotTab(QWidget):
         self.btn_copy.setIcon(Icons.copy(color=icon_color))
         self.btn_copy.setIconSize(QSize(20, 20))
         self.btn_copy.setFixedSize(28, 28)
-        bind_tooltip(self.btn_copy, "Copy figure to clipboard")
+        bind_tooltip(
+            self.btn_copy,
+            "Copy figure to clipboard. Hold Ctrl + Click to copy data to clipboard",
+        )
         self.btn_copy.clicked.connect(self._copy_figure_to_clipboard)
         bar_layout.addWidget(self.btn_copy)
 
@@ -201,8 +209,24 @@ class _PlotTab(QWidget):
 
     apply_global_theme = apply_theme
 
+    def set_copy_data_provider(self, provider) -> None:
+        """Register callable returning a DataFrame for Ctrl+Click TSV copy."""
+        self._copy_data_provider = provider
+
     def _copy_figure_to_clipboard(self) -> None:
-        """Copy the matplotlib figure to the system clipboard."""
+        """Copy figure (click) or Excel-ready TSV plot data (Ctrl+Click) to clipboard."""
+        if QApplication.keyboardModifiers() & Qt.ControlModifier:
+            self.copy_data_requested.emit()
+            df = (
+                self._copy_data_provider()
+                if self._copy_data_provider is not None
+                else None
+            )
+            if df is not None and not df.empty and copy_df_to_clb(df):
+                self._flash_copy_feedback()
+            else:
+                show_notification(tr("No data to copy."), notification_type="warning")
+            return
         copy_fig_to_clb(self.canvas)
         self._flash_copy_feedback()
 
@@ -375,6 +399,150 @@ class _PlotTab(QWidget):
 
 class MVAPlotMixin:
     """Plot rendering helpers for Summary, Scree, Loadings, Heatmap, Scores, and Residuals tabs."""
+
+    def _wire_copy_data_providers(self) -> None:
+        """Register Ctrl+Click TSV data providers on all MVA plot tabs."""
+        self.tab_summary.set_copy_data_provider(self._build_summary_clipboard_df)
+        self.tab_scree.set_copy_data_provider(self._build_scree_clipboard_df)
+        self.tab_loadings.set_copy_data_provider(self._build_loadings_clipboard_df)
+        self.tab_heatmap.set_copy_data_provider(self._build_heatmap_clipboard_df)
+        self.tab_scores.set_copy_data_provider(self._build_scores_clipboard_df)
+        self.tab_residuals.set_copy_data_provider(self._build_residuals_clipboard_df)
+
+    def _active_mva_payload(self) -> tuple[dict | None, bool]:
+        """Return ``(payload, is_pca)`` for the currently displayed MVA result."""
+        if self._pca_payload is not None:
+            return self._pca_payload, True
+        if self._nmf_payload is not None:
+            return self._nmf_payload, False
+        return None, False
+
+    def _build_summary_clipboard_df(self) -> pd.DataFrame | None:
+        """Build side-by-side Excel-ready DataFrame summarizing Scree, Loadings, and Scores."""
+        payload, is_pca = self._active_mva_payload()
+        if payload is None:
+            return None
+        result = payload["result"]
+        prefix = "PC" if is_pca else "NMF"
+        x_axis = payload["x_axis"]
+        fnames = payload["fnames"]
+        loadings = result.loadings if is_pca else result.H
+        scores = result.scores if is_pca else result.W
+
+        columns: dict[str, pd.Series] = {}
+        if is_pca:
+            n_scree = min(len(result.explained_variance_ratio), 10)
+            columns["Component"] = pd.Series(np.arange(1, n_scree + 1))
+            columns["Explained Variance (%)"] = pd.Series(
+                result.explained_variance_ratio[:n_scree] * 100.0
+            )
+            columns["Cumulative Variance (%)"] = pd.Series(
+                result.cumulative_variance[:n_scree] * 100.0
+            )
+
+        columns["Wavenumber"] = pd.Series(x_axis)
+        for i in range(min(3, loadings.shape[0])):
+            columns[f"{prefix}{i + 1}_loading"] = pd.Series(loadings[i])
+
+        columns["Spectrum"] = pd.Series(fnames)
+        for i in range(scores.shape[1]):
+            columns[f"{prefix}{i + 1}_score"] = pd.Series(scores[:, i])
+
+        return pd.DataFrame(columns)
+
+    def _build_scree_clipboard_df(self) -> pd.DataFrame | None:
+        """Build DataFrame for PCA Scree Plot (explained & cumulative variance)."""
+        if self._pca_payload is None:
+            return None
+        result = self._pca_payload["result"]
+        n = len(result.explained_variance_ratio)
+        return pd.DataFrame({
+            "Component": np.arange(1, n + 1),
+            "Explained Variance (%)": result.explained_variance_ratio * 100.0,
+            "Cumulative Variance (%)": result.cumulative_variance * 100.0,
+        })
+
+    def _build_loadings_clipboard_df(self) -> pd.DataFrame | None:
+        """Build DataFrame for Loadings plot (Wavenumber + component loadings)."""
+        payload, is_pca = self._active_mva_payload()
+        if payload is None:
+            return None
+        result = payload["result"]
+        prefix = "PC" if is_pca else "NMF"
+        loadings = result.loadings if is_pca else result.H
+        data = {"Wavenumber": payload["x_axis"]}
+        for i in range(loadings.shape[0]):
+            data[f"{prefix}{i + 1}"] = loadings[i]
+        return pd.DataFrame(data)
+
+    def _build_heatmap_clipboard_df(self) -> pd.DataFrame | None:
+        """Build DataFrame for spatial Heatmap tab (Spectrum, X, Y, score)."""
+        payload, is_pca = self._active_mva_payload()
+        if payload is None:
+            return None
+        result = payload["result"]
+        fnames = payload["fnames"]
+        prefix = "PC" if is_pca else "NMF"
+        scores = result.scores if is_pca else result.W
+
+        comp_idx = self.cbb_heatmap_comp.currentIndex()
+        if comp_idx < 0 or comp_idx >= scores.shape[1]:
+            return None
+
+        sel_fnames: list[str] = []
+        coords_x: list[float] = []
+        coords_y: list[float] = []
+        valid_indices: list[int] = []
+        for i, fname in enumerate(fnames):
+            coords = parse_coords_from_fname(fname)
+            if coords is not None:
+                sel_fnames.append(fname)
+                coords_x.append(coords[0])
+                coords_y.append(coords[1])
+                valid_indices.append(i)
+
+        if not valid_indices:
+            return None
+
+        return pd.DataFrame({
+            "Spectrum": sel_fnames,
+            "X": coords_x,
+            "Y": coords_y,
+            f"{prefix}{comp_idx + 1}": scores[valid_indices, comp_idx],
+        })
+
+    def _build_scores_clipboard_df(self) -> pd.DataFrame | None:
+        """Build DataFrame for Scores scatter tab (Spectrum + selected X/Y axes)."""
+        payload, is_pca = self._active_mva_payload()
+        if payload is None:
+            return None
+        result = payload["result"]
+        fnames = payload["fnames"]
+        prefix = "PC" if is_pca else "NMF"
+        scores = result.scores if is_pca else result.W
+
+        ix = self.cbb_score_x.currentIndex()
+        iy = self.cbb_score_y.currentIndex()
+        if ix < 0 or iy < 0 or ix >= scores.shape[1] or iy >= scores.shape[1]:
+            return None
+
+        data: dict[str, object] = {
+            "Spectrum": fnames,
+            f"{prefix}{ix + 1}": scores[:, ix],
+        }
+        if iy != ix:
+            data[f"{prefix}{iy + 1}"] = scores[:, iy]
+        return pd.DataFrame(data)
+
+    def _build_residuals_clipboard_df(self) -> pd.DataFrame | None:
+        """Build DataFrame for Residuals plot (Spectrum + L2 reconstruction error)."""
+        payload, _is_pca = self._active_mva_payload()
+        if payload is None:
+            return None
+        return pd.DataFrame({
+            "Spectrum": payload["fnames"],
+            "Reconstruction Error (L2)": payload["reconstruction_errors"],
+        })
 
     def _show_all_placeholders(self):
         """Show placeholder messages on all plot tabs."""

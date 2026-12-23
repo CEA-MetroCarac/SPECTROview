@@ -241,6 +241,7 @@ class VMVA(QWidget, MVAPlotMixin):
         self.tab_heatmap = _PlotTab(export_stem="mva_heatmap")
         self.tab_scores = _PlotTab(export_stem="mva_scores")
         self.tab_residuals = _PlotTab(export_stem="mva_residuals")
+        self._wire_copy_data_providers()
 
         self.plot_tabs.addTab(self.tab_summary, tr("Summary"))
         self.plot_tabs.addTab(self.tab_scree, tr("Scree Plot"))

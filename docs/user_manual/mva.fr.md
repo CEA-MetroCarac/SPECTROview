@@ -44,7 +44,7 @@ L'onglet MVA repose sur une **disposition à deux panneaux** :
 
 #### **2.2. Panneau droit — Onglets de graphiques**
 
-Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une barre de contrôle inférieure thématisée (réinitialisation/Home, Pan, Zoom, coordonnées en direct, copie dans le presse-papiers et export de figure) :
+Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une barre de contrôle inférieure thématisée (réinitialisation/Home, Pan, Zoom, coordonnées en direct, copie dans le presse-papiers / `Ctrl + Click` données TSV et export de figure) :
 
 | Onglet | PCA | NMF | Description |
 |--------|-----|-----|-------------|
@@ -62,7 +62,7 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 - L'onglet **Heatmap** visualise les zones spatiales où le score d'une composante donnée se concentre selon les coordonnées `(x, y)` de la carte.
 - Le graphique **Scores** met en évidence les regroupements et les spectres atypiques de votre jeu de données.
 - L'onglet **Residuals** permet d'identifier les spectres mal reconstruits par le modèle.
-- Chaque onglet graphique intègre une **barre d'outils inférieure thématisée** pour réinitialiser la vue (Home), se déplacer (Pan), zoomer, lire les coordonnées en direct, copier la figure dans le presse-papiers et l'exporter (PNG, SVG, PDF, TIFF, EPS).
+- Chaque onglet graphique intègre une **barre d'outils inférieure thématisée** pour réinitialiser la vue (Home), se déplacer (Pan), zoomer, lire les coordonnées en direct, copier la figure dans le presse-papiers (maintenez `Ctrl + Click`, ou `Cmd + Click` sous macOS, pour copier les données tabulées prêtes pour Excel) et l'exporter (PNG, SVG, PDF, TIFF, EPS).
 
 
 -----

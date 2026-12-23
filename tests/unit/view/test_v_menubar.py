@@ -25,6 +25,12 @@ def test_v_menubar_actions_and_icons(qtbot):
     # Ensure vector icon exists and renders
     assert not Icons.get("llm_ai").isNull()
 
+    # Clear current workspace uses dedicated 'clear' icon (distinct from 'trash')
+    assert menubar.actionClearWS is not None
+    assert menubar.actionClearWS.text() == "Clear current workspace"
+    assert not menubar.actionClearWS.icon().isNull()
+    assert menubar.actionClearWS.icon().name() == "clear"
+
     # Ensure theme options contains the 5 canonical themes
     theme_keys = {key for key, _ in THEME_OPTIONS if key != "---"}
     assert theme_keys == {"dark", "gray", "light", "classic_dark", "classic_light"}

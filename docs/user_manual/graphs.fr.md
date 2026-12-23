@@ -21,7 +21,7 @@ Les quatre boutons utilitaires disponibles vous permettent de :
 - **View** : Inspecter le tableau de données dans une fenêtre dédiée.
 - **Delete** : Retirer le jeu de données de l'espace de travail.
 - **Save** : Exporter le jeu de données au format Excel ou CSV.
-- **Refresh** : Recharger dynamiquement le fichier CSV/Excel s'il a été modifié à l'extérieur.
+- **Refresh** : Recharger dynamiquement le fichier CSV/Excel s'il a été modifié à l'extérieur et mettre à jour automatiquement tous les graphiques existants créés à partir de ce jeu de données.
 
 ________
 

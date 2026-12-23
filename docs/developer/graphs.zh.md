@@ -213,7 +213,7 @@ MDI 区域中的每个图表都是一个 `VGraph` 实例。它持有一个 Matpl
 
 ### **源路径追踪与刷新** { #source-tracking-and-refresh }
 
-每个已加载 DataFrame 的源文件路径均记录在 `self.dataframe_sources` 中。"Refresh" 按钮会从磁盘重新读取文件，方便外部工具修改数据后的迭代分析工作流。
+每个已加载 DataFrame 的源文件路径均记录在 `self.dataframe_sources` 中。"Refresh" 按钮通过 `VMWorkspaceGraphs.refresh_dataframe()` 从磁盘重新读取文件，并自动重新渲染引用该 DataFrame 的所有现有图表（`VWorkspaceGraphs._refresh_graphs_for_dataframe()`），保留筛选条件、样式、图例位置、活动工具栏绑定以及已打开的 Customize 对话框；对于必需列或筛选条件已失效的图表，则跳过刷新并发出警告。这方便了外部工具修改数据后的迭代分析工作流。
 
 ### **编程式注入** { #programmatic-injection }
 

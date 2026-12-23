@@ -978,7 +978,7 @@
     "Redo the last undone action (Ctrl+Shift+Z)": "重做上一步已撤销操作 (Ctrl+Shift+Z)",
     "Refractive Index (n)": "折射率 (n)",
     "Refractive Index:": "折射率：",
-    "Refresh DataFrame from source file": "从源文件刷新 DataFrame",
+    "Refresh DataFrame from source file and update existing graphs": "从源文件刷新 DataFrame 并更新现有图表",
     "Refresh fit model list.": "刷新拟合模型列表。",
     "Refresh model list / re-check connection": "刷新模型列表 / 重新检查连接",
     "Reinit": "重置",
@@ -1521,6 +1521,12 @@
     ],
     "Created {count} wafer plot|Created {count} wafer plots": [
       "已创建 {count} 张晶圆图"
+    ],
+    "DataFrame '{name}' refreshed successfully ({count} graph updated)|DataFrame '{name}' refreshed successfully ({count} graphs updated)": [
+      "DataFrame '{name}' 刷新成功（已更新 {count} 个图表）"
+    ],
+    "DataFrame '{name}' refreshed, but {count} graph could not be updated ({ids}).|DataFrame '{name}' refreshed, but {count} graphs could not be updated ({ids}).": [
+      "DataFrame '{name}' 已刷新，但有 {count} 个图表无法更新（{ids}）。"
     ],
     "Delete {count} selected map?|Delete {count} selected maps?": [
       "确定删除所选 {count} 幅图谱吗？"

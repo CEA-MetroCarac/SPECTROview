@@ -141,14 +141,38 @@ class GraphsDataFramesMixin:
         success = self.vm.refresh_dataframe(df_name)
 
         if success:
-            self.vm.notify.emit(
-                tr("DataFrame '{name}' refreshed successfully", name=df_name)
-            )
+            updated_count, failed_graphs = self._refresh_graphs_for_dataframe(df_name)
 
             if current_graph_id:
                 graph_model = self.vm.get_graph(current_graph_id)
                 if graph_model and graph_model.df_name == df_name:
                     self._sync_gui_from_graph(graph_model)
+
+            if failed_graphs:
+                failed_ids = ", ".join(f"#{gid}" for gid, _ in failed_graphs)
+                self._show_notification(
+                    tr_plural(
+                        "DataFrame '{name}' refreshed, but {count} graph could not be updated ({ids}).",
+                        "DataFrame '{name}' refreshed, but {count} graphs could not be updated ({ids}).",
+                        len(failed_graphs),
+                        name=df_name,
+                        ids=failed_ids,
+                    ),
+                    notification_type="warning",
+                )
+            elif updated_count > 0:
+                self.vm.notify.emit(
+                    tr_plural(
+                        "DataFrame '{name}' refreshed successfully ({count} graph updated)",
+                        "DataFrame '{name}' refreshed successfully ({count} graphs updated)",
+                        updated_count,
+                        name=df_name,
+                    )
+                )
+            else:
+                self.vm.notify.emit(
+                    tr("DataFrame '{name}' refreshed successfully", name=df_name)
+                )
         else:
             self._show_notification(
                 tr(

@@ -232,7 +232,7 @@ Each secondary axis can use a different column and has its own label, min/max li
 
 ### **Source Tracking and Refresh**
 
-Every loaded DataFrame's source file path is stored in `self.dataframe_sources`. The "Refresh" button re-reads the file from disk, enabling iterative workflows where external tools modify the data.
+Every loaded DataFrame's source file path is stored in `self.dataframe_sources`. The "Refresh" button re-reads the file from disk via `VMWorkspaceGraphs.refresh_dataframe()` and automatically re-renders every existing graph referencing that DataFrame (`VWorkspaceGraphs._refresh_graphs_for_dataframe()`), preserving filters, styling, legend position, active toolbar wiring, and any open Customize dialog while skipping and warning on graphs whose required columns or filters are no longer valid. This enables iterative workflows where external tools modify the data.
 
 ### **Programmatic Injection**
 

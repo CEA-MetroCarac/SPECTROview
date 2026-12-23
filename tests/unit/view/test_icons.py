@@ -132,3 +132,17 @@ def test_get_tinted_icon_bridge(qapp):
     icon_custom = get_tinted_icon("c:/dummy/path/trash.png", "#EF4444")
     assert isinstance(icon_custom, QIcon)
     assert not icon_custom.isNull()
+
+
+def test_clear_icon_distinct_from_trash(qapp):
+    """Ensure the Clear Workspace icon is valid and visually distinct from Trash."""
+    clear_icon = Icons.clear()
+    trash_icon = Icons.trash()
+    assert not clear_icon.isNull()
+    assert not Icons.get("clear.png").isNull()
+    assert clear_icon.name() == "clear"
+
+    clear_img = clear_icon.pixmap(QSize(24, 24)).toImage()
+    trash_img = trash_icon.pixmap(QSize(24, 24)).toImage()
+    assert not clear_img.isNull()
+    assert bytes(clear_img.bits()) != bytes(trash_img.bits())

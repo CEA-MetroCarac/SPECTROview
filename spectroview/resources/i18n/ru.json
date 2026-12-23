@@ -978,7 +978,7 @@
     "Redo the last undone action (Ctrl+Shift+Z)": "Повторить отменённое действие (Ctrl+Shift+Z)",
     "Refractive Index (n)": "Показатель преломления (n)",
     "Refractive Index:": "Показатель преломления:",
-    "Refresh DataFrame from source file": "Обновить DataFrame из исходного файла",
+    "Refresh DataFrame from source file and update existing graphs": "Обновить DataFrame из исходного файла и обновить существующие графики",
     "Refresh fit model list.": "Обновить список моделей аппроксимации.",
     "Refresh model list / re-check connection": "Обновить список моделей / проверить подключение",
     "Reinit": "Сброс",
@@ -1531,6 +1531,16 @@
       "Создана {count} карта пластины",
       "Созданы {count} карты пластины",
       "Создано {count} карт пластин"
+    ],
+    "DataFrame '{name}' refreshed successfully ({count} graph updated)|DataFrame '{name}' refreshed successfully ({count} graphs updated)": [
+      "DataFrame '{name}' успешно обновлён (обновлён {count} график)",
+      "DataFrame '{name}' успешно обновлён (обновлено {count} графика)",
+      "DataFrame '{name}' успешно обновлён (обновлено {count} графиков)"
+    ],
+    "DataFrame '{name}' refreshed, but {count} graph could not be updated ({ids}).|DataFrame '{name}' refreshed, but {count} graphs could not be updated ({ids}).": [
+      "DataFrame '{name}' обновлён, но не удалось обновить {count} график ({ids}).",
+      "DataFrame '{name}' обновлён, но не удалось обновить {count} графика ({ids}).",
+      "DataFrame '{name}' обновлён, но не удалось обновить {count} графиков ({ids})."
     ],
     "Delete {count} selected map?|Delete {count} selected maps?": [
       "Удалить {count} выбранную карту?",

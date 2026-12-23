@@ -213,7 +213,7 @@ Jede Nebenachse kann eine eigene Datenspalte verwenden und besitzt eine eigene B
 
 ### **Quellenverfolgung und Aktualisierung** { #source-tracking-and-refresh }
 
-Der Quelldateipfad jedes geladenen DataFrames wird in `self.dataframe_sources` gespeichert. Die Schaltfläche „Refresh“ liest die Datei erneut von der Festplatte ein und ermöglicht so iterative Workflows, wenn externe Werkzeuge die Daten aktualisieren.
+Der Quelldateipfad jedes geladenen DataFrames wird in `self.dataframe_sources` gespeichert. Die Schaltfläche „Refresh“ liest die Datei über `VMWorkspaceGraphs.refresh_dataframe()` erneut von der Festplatte ein und rendert automatisch jedes vorhandene Diagramm neu, das dieses DataFrame referenziert (`VWorkspaceGraphs._refresh_graphs_for_dataframe()`). Dabei bleiben Filter, Stil, Legendenposition, aktive Werkzeugleiste und ein geöffneter Customize-Dialog erhalten, während Diagramme mit nicht mehr gültigen Spalten oder Filtern mit einer Warnung übersprungen werden. Dies ermöglicht iterative Workflows, wenn externe Werkzeuge die Daten aktualisieren.
 
 ### **Programmatische Injektion** { #programmatic-injection }
 

@@ -21,7 +21,7 @@ Die vier verfügbaren Funktionsschaltflächen ermöglichen es Ihnen:
 - **View**: Die Datentabelle direkt in der Anwendung einzusehen.
 - **Löschen** (Delete): Den Datensatz aus dem Arbeitsbereich zu entfernen.
 - **Speichern** (Save): Den Datensatz als Excel- oder CSV-Datei zu exportieren.
-- **Refresh**: Die CSV-/Excel-Datei dynamisch neu zu laden, falls sie extern geändert wurde.
+- **Refresh**: Die CSV-/Excel-Datei dynamisch neu zu laden, falls sie extern geändert wurde, und alle aus diesem Datensatz erstellten Diagramme automatisch aktualisieren.
 
 ________
 

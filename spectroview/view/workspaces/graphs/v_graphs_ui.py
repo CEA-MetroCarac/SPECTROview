@@ -217,7 +217,7 @@ class GraphsUIMixin:
         self.btn_refresh_df = QPushButton()
         self.btn_refresh_df.setIcon(Icons.refresh())
         self.btn_refresh_df.setIconSize(QSize(18, 18))
-        bind_tooltip(self.btn_refresh_df, "Refresh DataFrame from source file")
+        bind_tooltip(self.btn_refresh_df, "Refresh DataFrame from source file and update existing graphs")
         self.btn_refresh_df.setMaximumWidth(35)
         self.btn_refresh_df.setMaximumHeight(22)
 

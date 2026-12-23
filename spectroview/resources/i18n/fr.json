@@ -978,7 +978,7 @@
     "Redo the last undone action (Ctrl+Shift+Z)": "Rétablir la dernière action annulée (Ctrl+Shift+Z)",
     "Refractive Index (n)": "Indice de réfraction (n)",
     "Refractive Index:": "Indice de réfraction :",
-    "Refresh DataFrame from source file": "Actualiser le DataFrame depuis le fichier source",
+    "Refresh DataFrame from source file and update existing graphs": "Actualiser le DataFrame depuis le fichier source et mettre à jour les graphiques existants",
     "Refresh fit model list.": "Actualiser la liste des modèles d'ajustement.",
     "Refresh model list / re-check connection": "Actualiser la liste des modèles / revérifier la connexion",
     "Reinit": "Réinit.",
@@ -1526,6 +1526,14 @@
     "Created {count} wafer plot|Created {count} wafer plots": [
       "{count} carte wafer créée",
       "{count} cartes wafer créées"
+    ],
+    "DataFrame '{name}' refreshed successfully ({count} graph updated)|DataFrame '{name}' refreshed successfully ({count} graphs updated)": [
+      "DataFrame '{name}' actualisé avec succès ({count} graphique mis à jour)",
+      "DataFrame '{name}' actualisé avec succès ({count} graphiques mis à jour)"
+    ],
+    "DataFrame '{name}' refreshed, but {count} graph could not be updated ({ids}).|DataFrame '{name}' refreshed, but {count} graphs could not be updated ({ids}).": [
+      "DataFrame '{name}' actualisé, mais {count} graphique n'a pas pu être mis à jour ({ids}).",
+      "DataFrame '{name}' actualisé, mais {count} graphiques n'ont pas pu être mis à jour ({ids})."
     ],
     "Delete {count} selected map?|Delete {count} selected maps?": [
       "Supprimer {count} carte sélectionnée ?",

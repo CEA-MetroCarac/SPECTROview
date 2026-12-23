@@ -317,6 +317,84 @@ class GraphsMdiMixin:
                 and self._customize_dialog.graph_id == graph_id):
             self._customize_dialog.switch_graph(graph_widget, graph_id)
 
+    def _refresh_graphs_for_dataframe(self, df_name: str) -> tuple[int, list[tuple[int, str]]]:
+        """Re-render every open graph backed by ``df_name`` after a source reload."""
+        refreshed_df = self.vm.get_dataframe(df_name)
+        if refreshed_df is None:
+            return 0, []
+
+        available_columns = set(refreshed_df.columns)
+        updated_count = 0
+        failed_graphs: list[tuple[int, str]] = []
+
+        for graph_id in self.vm.get_graph_ids():
+            if graph_id not in self.graph_widgets:
+                continue
+            model = self.vm.get_graph(graph_id)
+            if model is None or model.df_name != df_name:
+                continue
+
+            graph_widget, _, sub_window = self.graph_widgets[graph_id]
+
+            axis_errors = validate_plot_axes(
+                model.plot_style,
+                refreshed_df.columns,
+                x=model.x,
+                y=model.y,
+                z=model.z,
+                yerr_col=getattr(model, "yerr_col", None),
+                xerr_col=getattr(model, "xerr_col", None),
+            )
+            for attr in ("y2", "y3", "x2"):
+                col = getattr(model, attr, None)
+                if col and col not in available_columns:
+                    axis_errors.append(
+                        f"Unknown {attr.upper()} column '{col}'."
+                    )
+            if axis_errors:
+                failed_graphs.append((graph_id, axis_errors[0]))
+                continue
+
+            filtered_df = self.vm.apply_filters(model.df_name, model.filters)
+            if filtered_df is None:
+                failed_graphs.append((graph_id, "filter error"))
+                continue
+
+            if getattr(graph_widget, "ax", None) is not None:
+                graph_widget._save_legend_position()
+                if graph_widget.legend_bbox != model.legend_bbox:
+                    self.vm.sync_derived_graph_properties(
+                        graph_id, {"legend_bbox": graph_widget.legend_bbox}
+                    )
+
+            try:
+                self._configure_graph_from_model(graph_widget, model)
+                graph_widget.create_plot_widget(model.dpi)
+                self._render_plot(graph_widget, filtered_df, model)
+            except Exception as exc:
+                failed_graphs.append((graph_id, str(exc)))
+                continue
+
+            self.vm.sync_derived_graph_properties(graph_id, {
+                "legend_properties": graph_widget.legend_properties,
+                "legend_bbox": graph_widget.legend_bbox,
+            })
+            sub_window.setWindowTitle(self._graph_window_title(model))
+
+            if (
+                self._customize_dialog is not None
+                and self._customize_dialog.isVisible()
+                and self._customize_dialog.graph_id == graph_id
+            ):
+                self._refresh_open_customize_dialog(graph_widget)
+
+            updated_count += 1
+
+        if updated_count > 0 or failed_graphs:
+            self._sync_active_graph_toolbar()
+
+        return updated_count, failed_graphs
+
     def _on_replicate_graph(self, graph_id: int):
         """Replicate a graph."""
         graph_model = self.vm.get_graph(graph_id)

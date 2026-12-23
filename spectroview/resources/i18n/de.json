@@ -978,7 +978,7 @@
     "Redo the last undone action (Ctrl+Shift+Z)": "Letzte rückgängig gemachte Aktion wiederherstellen (Strg+Umschalt+Z)",
     "Refractive Index (n)": "Brechungsindex (n)",
     "Refractive Index:": "Brechungsindex:",
-    "Refresh DataFrame from source file": "DataFrame aus Quelldatei aktualisieren",
+    "Refresh DataFrame from source file and update existing graphs": "DataFrame aus Quelldatei aktualisieren und vorhandene Diagramme aktualisieren",
     "Refresh fit model list.": "Fit-Modellliste aktualisieren.",
     "Refresh model list / re-check connection": "Modellliste aktualisieren / Verbindung erneut prüfen",
     "Reinit": "Zurücksetzen",
@@ -1526,6 +1526,14 @@
     "Created {count} wafer plot|Created {count} wafer plots": [
       "{count} Wafer-Plot erstellt",
       "{count} Wafer-Plots erstellt"
+    ],
+    "DataFrame '{name}' refreshed successfully ({count} graph updated)|DataFrame '{name}' refreshed successfully ({count} graphs updated)": [
+      "DataFrame '{name}' erfolgreich aktualisiert ({count} Diagramm aktualisiert)",
+      "DataFrame '{name}' erfolgreich aktualisiert ({count} Diagramme aktualisiert)"
+    ],
+    "DataFrame '{name}' refreshed, but {count} graph could not be updated ({ids}).|DataFrame '{name}' refreshed, but {count} graphs could not be updated ({ids}).": [
+      "DataFrame '{name}' aktualisiert, aber {count} Diagramm konnte nicht aktualisiert werden ({ids}).",
+      "DataFrame '{name}' aktualisiert, aber {count} Diagramme konnten nicht aktualisiert werden ({ids})."
     ],
     "Delete {count} selected map?|Delete {count} selected maps?": [
       "{count} ausgewählte Karte löschen?",

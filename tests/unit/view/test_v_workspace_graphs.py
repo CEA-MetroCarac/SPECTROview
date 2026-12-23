@@ -1347,3 +1347,174 @@ class TestUpdatePlotPreservesCustomizeGraphOptions:
         assert updated.y2logscale is True
         assert widget.y2label == 'Custom Y2 Label'
         assert widget.y2logscale is True
+
+
+class TestRefreshDataframeUpdatesGraphs:
+    """Refreshing a DataFrame from its source file must also update every
+    existing graph backed by that DataFrame while preserving filters,
+    active toolbar wiring, and unrelated graphs."""
+
+    def test_refresh_dataframe_updates_all_matching_graphs(self, ws, tmp_path):
+        import pandas as pd
+
+        src = tmp_path / "sensor.csv"
+        df_v1 = pd.DataFrame({
+            "X": [1, 2, 3, 4],
+            "Y1": [10.0, 20.0, 30.0, 40.0],
+            "Y2": [100.0, 200.0, 300.0, 400.0],
+            "Grp": ["A", "A", "B", "B"],
+        })
+        df_v1.to_csv(src, index=False, sep=";")
+        ws.vm.load_dataframes([str(src)])
+        df_name = "sensor"
+        ws.vm.select_dataframe(df_name)
+
+        g1_model = ws.vm.create_graph({
+            "df_name": df_name,
+            "plot_style": "line",
+            "x": "X",
+            "y": ["Y1"],
+        })
+        g1 = ws._build_graph_widget(g1_model, ws.vm.apply_filters(df_name, []), lambda e: None)
+
+        filter_grp_a = [{"expression": "Grp == 'A'", "state": True}]
+        g2_model = ws.vm.create_graph({
+            "df_name": df_name,
+            "plot_style": "scatter",
+            "x": "X",
+            "y": ["Y2"],
+            "filters": filter_grp_a,
+        })
+        g2 = ws._build_graph_widget(
+            g2_model, ws.vm.apply_filters(df_name, filter_grp_a), lambda e: None
+        )
+        sw2 = ws.graph_widgets[g2_model.graph_id][2]
+        ws.mdi_area.setActiveSubWindow(sw2)
+
+        undo_depth_before = len(ws.vm._undo_stack)
+        notifications = []
+        ws.vm.notify.connect(notifications.append)
+
+        # Modify source file on disk (change values + add a new row in Grp A)
+        df_v2 = pd.DataFrame({
+            "X": [1, 2, 3, 4, 5],
+            "Y1": [15.0, 25.0, 35.0, 45.0, 55.0],
+            "Y2": [150.0, 250.0, 350.0, 450.0, 550.0],
+            "Grp": ["A", "A", "B", "B", "A"],
+        })
+        df_v2.to_csv(src, index=False, sep=";")
+
+        items = ws.df_listbox.findItems(df_name, Qt.MatchExactly)
+        assert items
+        ws.df_listbox.setCurrentItem(items[0])
+        ws._on_refresh_df()
+
+        # DataFrame reloaded
+        assert len(ws.vm.get_dataframe(df_name)) == 5
+
+        # Graph 1 updated with all 5 rows and new Y1 values
+        assert len(g1.df) == 5
+        assert list(g1.ax.lines[0].get_ydata()) == [15.0, 25.0, 35.0, 45.0, 55.0]
+
+        # Graph 2 updated while preserving its Grp == 'A' filter (3 rows now)
+        assert len(g2.df) == 3
+        offsets = g2.ax.collections[0].get_offsets()
+        assert list(offsets[:, 1]) == [150.0, 250.0, 550.0]
+
+        # Shared active toolbar points to the newly built container of active g2
+        assert g2.toolbar_container.parent() is ws.graph_toolbar_slot
+
+        # Refresh must not push extra undo history snapshots
+        assert len(ws.vm._undo_stack) == undo_depth_before
+
+        # Notification reports refreshed count
+        assert any(
+            "refreshed successfully" in msg and "2 graphs updated" in msg
+            for msg in notifications
+        )
+
+    def test_refresh_dataframe_leaves_other_dataframe_graphs_untouched(self, ws, tmp_path):
+        import pandas as pd
+
+        src_a = tmp_path / "alpha.csv"
+        src_b = tmp_path / "beta.csv"
+        pd.DataFrame({"X": [1, 2], "Y": [1.0, 2.0]}).to_csv(src_a, index=False, sep=";")
+        pd.DataFrame({"X": [1, 2], "Y": [10.0, 20.0]}).to_csv(src_b, index=False, sep=";")
+        ws.vm.load_dataframes([str(src_a), str(src_b)])
+
+        ma = ws.vm.create_graph({"df_name": "alpha", "plot_style": "line", "x": "X", "y": ["Y"]})
+        mb = ws.vm.create_graph({"df_name": "beta", "plot_style": "line", "x": "X", "y": ["Y"]})
+        ga = ws._build_graph_widget(ma, ws.vm.get_dataframe("alpha").copy(), lambda e: None)
+        gb = ws._build_graph_widget(mb, ws.vm.get_dataframe("beta").copy(), lambda e: None)
+
+        old_b_df = gb.df
+        pd.DataFrame({"X": [1, 2], "Y": [9.0, 8.0]}).to_csv(src_a, index=False, sep=";")
+
+        ws.df_listbox.setCurrentItem(ws.df_listbox.findItems("alpha", Qt.MatchExactly)[0])
+        ws._on_refresh_df()
+
+        assert list(ga.ax.lines[0].get_ydata()) == [9.0, 8.0]
+        assert gb.df is old_b_df
+        assert list(gb.ax.lines[0].get_ydata()) == [10.0, 20.0]
+
+    def test_refresh_dataframe_missing_column_warns_and_updates_valid_sibling(self, ws, tmp_path):
+        import pandas as pd
+        from spectroview.view.components.common.v_notification import NotificationManager
+
+        mgr = NotificationManager.instance()
+        mgr.clear_history()
+
+        src = tmp_path / "cols.csv"
+        pd.DataFrame({
+            "X": [1, 2, 3],
+            "Y1": [1.0, 2.0, 3.0],
+            "Y2": [10.0, 20.0, 30.0],
+        }).to_csv(src, index=False, sep=";")
+        ws.vm.load_dataframes([str(src)])
+
+        m1 = ws.vm.create_graph({"df_name": "cols", "plot_style": "line", "x": "X", "y": ["Y1"]})
+        m2 = ws.vm.create_graph({"df_name": "cols", "plot_style": "line", "x": "X", "y": ["Y2"]})
+        g1 = ws._build_graph_widget(m1, ws.vm.get_dataframe("cols").copy(), lambda e: None)
+        g2 = ws._build_graph_widget(m2, ws.vm.get_dataframe("cols").copy(), lambda e: None)
+        old_g2_df = g2.df.copy()
+
+        # Drop Y2 and change Y1 on disk
+        pd.DataFrame({"X": [1, 2, 3], "Y1": [4.0, 5.0, 6.0]}).to_csv(src, index=False, sep=";")
+
+        ws.df_listbox.setCurrentItem(ws.df_listbox.findItems("cols", Qt.MatchExactly)[0])
+        ws._on_refresh_df()
+
+        # Valid sibling graph updated
+        assert list(g1.ax.lines[0].get_ydata()) == [4.0, 5.0, 6.0]
+        # Broken graph kept intact (not deleted, previous canvas/df preserved)
+        assert m2.graph_id in ws.graph_widgets
+        pd.testing.assert_frame_equal(g2.df, old_g2_df)
+
+        # Warning notification emitted
+        history = mgr.get_history()
+        assert any(
+            h["type"] == "warning" and "could not be updated" in h["message"]
+            for h in history
+        )
+
+    def test_refresh_dataframe_updates_open_customize_dialog(self, ws, tmp_path):
+        import pandas as pd
+
+        src = tmp_path / "dlg.csv"
+        pd.DataFrame({"X": [1, 2, 3], "Y": [2.0, 4.0, 6.0]}).to_csv(src, index=False, sep=";")
+        ws.vm.load_dataframes([str(src)])
+
+        model = ws.vm.create_graph({"df_name": "dlg", "plot_style": "line", "x": "X", "y": ["Y"]})
+        gw = ws._build_graph_widget(model, ws.vm.get_dataframe("dlg").copy(), lambda e: None)
+
+        ws._show_or_switch_customize_dialog(model.graph_id)
+        dlg = ws._customize_dialog
+        assert dlg is not None and dlg.isVisible()
+
+        pd.DataFrame({"X": [1, 2, 3], "Y": [7.0, 8.0, 9.0]}).to_csv(src, index=False, sep=";")
+        ws.df_listbox.setCurrentItem(ws.df_listbox.findItems("dlg", Qt.MatchExactly)[0])
+        ws._on_refresh_df()
+
+        assert list(gw.ax.lines[0].get_ydata()) == [7.0, 8.0, 9.0]
+        assert dlg.graph_widget is gw
+        assert dlg._original_snapshot is not None

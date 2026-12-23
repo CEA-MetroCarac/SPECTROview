@@ -213,7 +213,7 @@ Chaque axe secondaire peut utiliser une colonne distincte et dispose de son prop
 
 ### **Suivi des sources et actualisation**
 
-Le chemin source de chaque DataFrame chargé est mémorisé dans `self.dataframe_sources`. Le bouton « Refresh » relit le fichier sur disque, facilitant les flux itératifs lorsque des outils externes modifient les données.
+Le chemin source de chaque DataFrame chargé est mémorisé dans `self.dataframe_sources`. Le bouton « Refresh » relit le fichier sur disque via `VMWorkspaceGraphs.refresh_dataframe()` et ré-affiche automatiquement chaque graphique existant référençant ce DataFrame (`VWorkspaceGraphs._refresh_graphs_for_dataframe()`), en préservant les filtres, le style, la position de la légende, la barre d'outils active et tout dialogue Customize ouvert, tout en ignorant (avec avertissement) les graphiques dont les colonnes ou filtres ne sont plus valides. Cela facilite les flux itératifs lorsque des outils externes modifient les données.
 
 ### **Injection programmatique**
 

@@ -21,7 +21,7 @@ The four available utility buttons allow you to:
 - **View**: Inspect the data table natively.
 - **Delete**: Remove the dataset from the workspace.
 - **Save**: Export the dataset to Excel or CSV.
-- **Refresh**: Dynamically reload the CSV/Excel file if it has been modified externally.
+- **Refresh**: Dynamically reload the CSV/Excel file if it has been modified externally and automatically update all existing graphs created from that dataset.
 
 ________
 

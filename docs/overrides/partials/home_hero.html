@@ -20,6 +20,7 @@
     'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · Real-time',
     'status_graphs': 'Graphs MDI · 20 Plot Styles · 10 Style Presets',
     'meta_right': '532 nm · cm⁻¹',
+    'try_live': 'Launch Interactive Workbench ↓',
   },
   'fr': {
     'tagline': 'Outil avancé d’analyse et de visualisation de données spectroscopiques',
@@ -41,6 +42,7 @@
     'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · Temps réel',
     'status_graphs': 'Graphs MDI · 20 styles · 10 préréglages',
     'meta_right': '532 nm · cm⁻¹',
+    'try_live': 'Ouvrir l’atelier interactif ↓',
   },
   'de': {
     'tagline': 'Fortschrittliches Werkzeug für spektroskopische Datenanalyse &amp; Visualisierung',
@@ -62,6 +64,7 @@
     'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · Echtzeit',
     'status_graphs': 'Graphs MDI · 20 Plot-Stile · 10 Presets',
     'meta_right': '532 nm · cm⁻¹',
+    'try_live': 'Interaktive Workbench öffnen ↓',
   },
   'ru': {
     'tagline': 'Продвинутый инструмент анализа и визуализации спектроскопических данных',
@@ -83,6 +86,7 @@
     'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · Онлайн',
     'status_graphs': 'Graphs MDI · 20 стилей · 10 пресетов',
     'meta_right': '532 nm · cm⁻¹',
+    'try_live': 'Открыть интерактивную среду ↓',
   },
   'zh': {
     'tagline': '先进的光谱数据分析与可视化工具',
@@ -104,6 +108,7 @@
     'status_maps': 'RGB Live Maps · MoS₂ E¹₂g / A₁g · 实时更新',
     'status_graphs': 'Graphs MDI · 20 种样式 · 10 套预设',
     'meta_right': '532 nm · cm⁻¹',
+    'try_live': '启动交互式工作台 ↓',
   },
 } %}
 {% set labels = hero_i18n.get(current_locale, hero_i18n['en']) %}
@@ -316,6 +321,7 @@
           <span class="sv-app-frame__status-text" data-sv-status>{{ labels.status_spectra }}</span>
           <span class="sv-app-frame__status-meta">{{ labels.meta_right }}</span>
         </div>
+        <a href="#sv-workbench" class="sv-hero-wb-bar" data-sv-wb-jump="active">{{ labels.try_live }}</a>
       </div>
     </div>
   </div>

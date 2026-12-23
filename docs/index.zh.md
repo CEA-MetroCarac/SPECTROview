@@ -62,6 +62,7 @@ hide:
 <div class="sv-card__links" markdown>
 [光谱与二维图谱手册 →](user_manual/spectra_maps.md)
 [VBF 引擎架构 →](developer/vbf_engine.md)
+[实时体验 ↑](#sv-workbench){ data-sv-wb-jump="spectra" }
 </div>
 </article>
 
@@ -135,6 +136,7 @@ hide:
 </div>
 <div class="sv-card__links" markdown>
 [二维图谱 Python API →](api/2dmap.md)
+[实时体验 ↑](#sv-workbench){ data-sv-wb-jump="maps" }
 </div>
 </article>
 
@@ -188,6 +190,7 @@ hide:
 <div class="sv-split__actions" markdown>
 [浏览全部 40 幅原生图表](data_visualization.md){ .sv-btn .sv-btn--surface-primary }
 [图表指南 →](user_manual/graphs.md){ .sv-btn .sv-btn--surface-secondary }
+[实时体验 ↑](#sv-workbench){ .sv-btn .sv-btn--surface-secondary data-sv-wb-jump="graphs" }
 </div>
 </div>
 

@@ -62,6 +62,7 @@ hide:
 <div class="sv-card__links" markdown>
 [Spectra &amp; Maps Manual →](user_manual/spectra_maps.md)
 [VBF Architecture →](developer/vbf_engine.md)
+[Try Live ↑](#sv-workbench){ data-sv-wb-jump="spectra" }
 </div>
 </article>
 
@@ -135,6 +136,7 @@ hide:
 </div>
 <div class="sv-card__links" markdown>
 [Maps Python API →](api/2dmap.md)
+[Try Live ↑](#sv-workbench){ data-sv-wb-jump="maps" }
 </div>
 </article>
 
@@ -188,6 +190,7 @@ hide:
 <div class="sv-split__actions" markdown>
 [Explore All 40 Native Figures](data_visualization.md){ .sv-btn .sv-btn--surface-primary }
 [Graphs Guide →](user_manual/graphs.md){ .sv-btn .sv-btn--surface-secondary }
+[Try Live ↑](#sv-workbench){ .sv-btn .sv-btn--surface-secondary data-sv-wb-jump="graphs" }
 </div>
 </div>
 

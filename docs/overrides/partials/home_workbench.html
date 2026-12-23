@@ -1,0 +1,1051 @@
+{#- Browser-native interactive SPECTROview workbench (Spectra · Maps · Graphs) -#}
+{% set wb_i18n = {
+  'en': {
+    'eyebrow': 'Interactive Workbench',
+    'title': 'Try SPECTROview Live in Your Browser',
+    'subtitle': 'Explore all three workspaces directly on real spectroscopic datasets — no installation required. Drag peaks, click map pixels, slide RGB brackets, and style publication plots live.',
+    'dataset_label': 'Dataset',
+    'reset': 'Reset',
+    'reset_title': 'Reset active workspace to default state',
+    'calc': 'Calc',
+    'calc_title': 'Quick spectroscopy calculators',
+    'calc_header': 'Quick Calculators',
+    'calc_laser': 'Laser (nm)',
+    'calc_shift': 'Raman Shift (cm⁻¹)',
+    'calc_na': 'Objective NA',
+    'calc_wl_out': 'Scattered λ',
+    'calc_ev_out': 'Energy shift',
+    'calc_spot_out': 'Spot diameter',
+    'theme_dark': 'Dark',
+    'theme_gray': 'Gray',
+    'theme_light': 'Light',
+    'fullscreen': 'Full Screen',
+    'exit_fullscreen': 'Exit Full Screen',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'ready_status': 'Ready — interactive mode',
+    'loading': 'Loading real spectroscopic datasets…',
+    'load_error': 'Unable to load workbench datasets.',
+    'rescale': 'Rescale',
+    'zoom_box': 'Zoom',
+    'add_peak': '+ Peak',
+    'mode_1d': '1D',
+    'mode_waterfall': 'Waterfall',
+    'mode_heatmap': 'Heatmap',
+    'residuals': 'Residuals',
+    'ltab_builder': 'Fit Model Builder',
+    'ltab_results': 'Fit Results',
+    'ltab_mva': 'MVA (PCA)',
+    'baseline': 'Baseline',
+    'bl_arpls': 'arPLS (Auto)',
+    'bl_linear': 'Linear',
+    'bl_poly': 'Polynomial (2nd)',
+    'bl_none': 'None',
+    'profile': 'Profile',
+    'fit_one': 'Fit Spectrum',
+    'fit_batch': 'VBF Batch Fit',
+    'col_peak': 'Peak',
+    'col_model': 'Model',
+    'col_center': 'Center',
+    'col_fwhm': 'FWHM',
+    'col_amp': 'Amplitude',
+    'col_spectrum': 'Spectrum',
+    'col_area': 'Area',
+    'col_r2': 'R²',
+    'send_graphs': 'Send to Graphs →',
+    'check_all': 'Check All',
+    'spectra_count_fmt': '{n} spectrum',
+    'spectra_count_plural': '{n} spectra',
+    'ds_graphene': 'CVD Graphene Raman',
+    'ds_mos2_si': 'MoS₂ / Si Raman',
+    'ds_ingan_pl': 'InGaN PL Series (9)',
+    'map_ds_mos2': 'MoS₂ 2D Flake (24×24)',
+    'map_ds_wafer': '200 mm Si Wafer (49)',
+    'map_mode_param': 'Parameter',
+    'map_mode_rgb': 'RGB Live',
+    'map_mode_ratio': 'R / B Ratio',
+    'z_param': 'Z-Metric',
+    'colormap': 'Colormap',
+    'mask': 'Mask',
+    'fit_pixel': 'Fit Pixel',
+    'send_map_graphs': 'Send Map to Graphs →',
+    'map_hint': 'Click pixel or drag ROI box · Drag R/B/G brackets on spectrum',
+    'stat_mean': 'Mean',
+    'stat_min': 'Min',
+    'stat_max': 'Max',
+    'stat_3s': '3σ',
+    'roi_label': 'ROI ({n} pts · mean ± σ)',
+    'pixel_label': 'Pixel ({x}, {y})',
+    'undo': 'Undo',
+    'redo': 'Redo',
+    'multipanel': '2×2 Panel',
+    'export_png': 'Export PNG',
+    'df_label': 'DataFrame',
+    'df_wafer': '200 mm Wafer Metrology (98)',
+    'df_cal': 'Raman Stress Calibration',
+    'df_wf': 'MoS₂ Layer Waterfall',
+    'df_session': '★ Session Fit Results',
+    'plot_style': 'Plot Style',
+    'st_scatter': 'Scatter + Trendline',
+    'st_box': 'Box Plot (Zone)',
+    'st_violin': 'Violin (Zone)',
+    'st_wafer': '200 mm Wafer Map',
+    'st_errorbar': 'Line + Error Bars',
+    'st_histogram': 'Histogram + KDE',
+    'st_waterfall': 'Waterfall Series',
+    'st_corr': 'Correlation Matrix',
+    'preset': 'Style Preset',
+    'pr_nature': 'Nature',
+    'pr_minimal': 'Minimal',
+    'pr_serif': 'Classic Serif',
+    'pr_dark': 'Modern Dark',
+    'pr_gray': 'Grayscale',
+    'y_metric': 'Y Metric',
+    'zones': 'Zone Filter',
+    'opt_grid': 'Grid',
+    'opt_legend': 'Legend',
+    'opt_stats': 'Stats Box',
+    'tour_play': 'Play Tour',
+    'tour_pause': 'Pause Tour',
+    'tour_paused_manual': 'Tour paused — the workbench is yours to explore.',
+    'tour_ch1': '1 · Multi-Peak Fit',
+    'tour_ch2': '2 · Probe 2D Map',
+    'tour_ch3': '3 · RGB Brackets',
+    'tour_ch4': '4 · 200 mm Wafer',
+    'tour_ch5': '5 · Graphs Presets',
+    'tour_cap1': 'Fitting CVD graphene D, G, D′ & 2D peaks in real time (LM solver)…',
+    'tour_cap2': 'Clicking spatial sites on the 24×24 MoS₂ map updates the spectrum instantly…',
+    'tour_cap3': 'Adjusting R / B / G integration brackets recomputes all 576 pixels live…',
+    'tour_cap4': 'Exploring 200 mm Si wafer strain distribution across 49 measurement sites…',
+    'tour_cap5': 'Restyling publication-ready plots with journal presets & 2×2 Multi-Panel…',
+    'toast_fitted': 'Converged · mean R² = {r2} ({ms} ms)',
+    'toast_sent_graphs': 'Sent {n} rows to Graphs workspace',
+    'toast_added_peak': 'Added peak at {x}',
+    'toast_exported': 'Exported PNG figure',
+    'toast_reset': 'Workspace reset to defaults',
+    'toast_peak_deleted': 'Peak removed',
+    'mva_note': 'Select InGaN PL Series or MoS₂ map for SVD PCA decomposition.',
+    'mobile_hint': 'Touch mode active — rotate device or view on desktop for the full multi-panel UI.',
+  },
+  'fr': {
+    'eyebrow': 'Atelier interactif',
+    'title': 'Essayez SPECTROview en direct dans votre navigateur',
+    'subtitle': 'Explorez les trois espaces de travail sur de vrais jeux de données spectroscopiques — sans installation. Déplacez les pics, cliquez sur les cartes, ajustez les fenêtres RGB et personnalisez vos graphiques.',
+    'dataset_label': 'Données',
+    'reset': 'Réinit.',
+    'reset_title': 'Réinitialiser l’espace actif',
+    'calc': 'Calc.',
+    'calc_title': 'Calculateurs rapides',
+    'calc_header': 'Calculateurs rapides',
+    'calc_laser': 'Laser (nm)',
+    'calc_shift': 'Déplacement Raman (cm⁻¹)',
+    'calc_na': 'Ouverture ON',
+    'calc_wl_out': 'λ diffusée',
+    'calc_ev_out': 'Écart d’énergie',
+    'calc_spot_out': 'Diamètre spot',
+    'theme_dark': 'Sombre',
+    'theme_gray': 'Gris',
+    'theme_light': 'Clair',
+    'fullscreen': 'Plein écran',
+    'exit_fullscreen': 'Quitter plein écran',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'ready_status': 'Prêt — mode interactif',
+    'loading': 'Chargement des jeux de données réels…',
+    'load_error': 'Impossible de charger les données de l’atelier.',
+    'rescale': 'Recadrer',
+    'zoom_box': 'Zoom',
+    'add_peak': '+ Pic',
+    'mode_1d': '1D',
+    'mode_waterfall': 'Cascade',
+    'mode_heatmap': 'Heatmap',
+    'residuals': 'Résidus',
+    'ltab_builder': 'Modèle de fit',
+    'ltab_results': 'Résultats',
+    'ltab_mva': 'MVA (PCA)',
+    'baseline': 'Ligne de base',
+    'bl_arpls': 'arPLS (Auto)',
+    'bl_linear': 'Linéaire',
+    'bl_poly': 'Polynôme (2e)',
+    'bl_none': 'Aucune',
+    'profile': 'Profil',
+    'fit_one': 'Ajuster le spectre',
+    'fit_batch': 'Fit par lots VBF',
+    'col_peak': 'Pic',
+    'col_model': 'Modèle',
+    'col_center': 'Centre',
+    'col_fwhm': 'FWHM',
+    'col_amp': 'Amplitude',
+    'col_spectrum': 'Spectre',
+    'col_area': 'Aire',
+    'col_r2': 'R²',
+    'send_graphs': 'Envoyer vers Graphs →',
+    'check_all': 'Tout cocher',
+    'spectra_count_fmt': '{n} spectre',
+    'spectra_count_plural': '{n} spectres',
+    'ds_graphene': 'Raman graphène CVD',
+    'ds_mos2_si': 'Raman MoS₂ / Si',
+    'ds_ingan_pl': 'Série PL InGaN (9)',
+    'map_ds_mos2': 'Flocon MoS₂ 2D (24×24)',
+    'map_ds_wafer': 'Wafer Si 200 mm (49)',
+    'map_mode_param': 'Paramètre',
+    'map_mode_rgb': 'RGB Live',
+    'map_mode_ratio': 'Ratio R / B',
+    'z_param': 'Paramètre Z',
+    'colormap': 'Palette',
+    'mask': 'Masque',
+    'fit_pixel': 'Ajuster pixel',
+    'send_map_graphs': 'Carte vers Graphs →',
+    'map_hint': 'Cliquez un pixel ou tracez une ROI · Déplacez les bornes R/B/G',
+    'stat_mean': 'Moy.',
+    'stat_min': 'Min',
+    'stat_max': 'Max',
+    'stat_3s': '3σ',
+    'roi_label': 'ROI ({n} pts · moy. ± σ)',
+    'pixel_label': 'Pixel ({x}, {y})',
+    'undo': 'Annuler',
+    'redo': 'Rétablir',
+    'multipanel': 'Multi 2×2',
+    'export_png': 'Exporter PNG',
+    'df_label': 'DataFrame',
+    'df_wafer': 'Métrologie wafer 200 mm (98)',
+    'df_cal': 'Calibration contrainte Raman',
+    'df_wf': 'Cascade couches MoS₂',
+    'df_session': '★ Résultats de la session',
+    'plot_style': 'Style de tracé',
+    'st_scatter': 'Nuage + régression',
+    'st_box': 'Boîte à moustaches',
+    'st_violin': 'Violon (Zone)',
+    'st_wafer': 'Carte wafer 200 mm',
+    'st_errorbar': 'Ligne + barres d’erreur',
+    'st_histogram': 'Histogramme + KDE',
+    'st_waterfall': 'Série en cascade',
+    'st_corr': 'Matrice de corrélation',
+    'preset': 'Préréglage',
+    'pr_nature': 'Nature',
+    'pr_minimal': 'Minimal',
+    'pr_serif': 'Classic Serif',
+    'pr_dark': 'Modern Dark',
+    'pr_gray': 'Niveaux de gris',
+    'y_metric': 'Métrique Y',
+    'zones': 'Filtre zones',
+    'opt_grid': 'Grille',
+    'opt_legend': 'Légende',
+    'opt_stats': 'Stats',
+    'tour_play': 'Visite guidée',
+    'tour_pause': 'Pause',
+    'tour_paused_manual': 'Visite en pause — l’atelier est à vous.',
+    'tour_ch1': '1 · Fit multi-pics',
+    'tour_ch2': '2 · Carte 2D',
+    'tour_ch3': '3 · Bornes RGB',
+    'tour_ch4': '4 · Wafer 200 mm',
+    'tour_ch5': '5 · Préréglages Graphs',
+    'tour_cap1': 'Ajustement temps réel des pics D, G, D′ et 2D du graphène CVD…',
+    'tour_cap2': 'Cliquez sur la carte MoS₂ 24×24 pour inspecter chaque spectre…',
+    'tour_cap3': 'Les fenêtres R / B / G recalculent les 576 pixels en direct…',
+    'tour_cap4': 'Cartographie de contrainte sur un wafer Si 200 mm (49 sites)…',
+    'tour_cap5': 'Styles éditoriaux et composition multi-panneaux 2×2…',
+    'toast_fitted': 'Convergé · R² moy. = {r2} ({ms} ms)',
+    'toast_sent_graphs': '{n} lignes envoyées vers Graphs',
+    'toast_added_peak': 'Pic ajouté à {x}',
+    'toast_exported': 'Figure PNG exportée',
+    'toast_reset': 'Espace réinitialisé',
+    'toast_peak_deleted': 'Pic supprimé',
+    'mva_note': 'Sélectionnez la série PL InGaN ou la carte MoS₂ pour la PCA SVD.',
+    'mobile_hint': 'Mode tactile — tournez l’écran ou ouvrez sur ordinateur pour l’interface complète.',
+  },
+  'de': {
+    'eyebrow': 'Interaktive Workbench',
+    'title': 'SPECTROview live im Browser testen',
+    'subtitle': 'Erkunden Sie alle drei Arbeitsbereiche direkt mit echten Spektroskopie-Datensätzen — ohne Installation. Peaks verschieben, Kartenpixel anklicken, RGB-Fenster ziehen und Publikationsgrafiken live stylen.',
+    'dataset_label': 'Datensatz',
+    'reset': 'Reset',
+    'reset_title': 'Aktiven Arbeitsbereich zurücksetzen',
+    'calc': 'Rechner',
+    'calc_title': 'Spektroskopie-Schnellrechner',
+    'calc_header': 'Schnellrechner',
+    'calc_laser': 'Laser (nm)',
+    'calc_shift': 'Raman-Shift (cm⁻¹)',
+    'calc_na': 'Objektiv NA',
+    'calc_wl_out': 'Gestreute λ',
+    'calc_ev_out': 'Energieversatz',
+    'calc_spot_out': 'Spotdurchmesser',
+    'theme_dark': 'Dunkel',
+    'theme_gray': 'Grau',
+    'theme_light': 'Hell',
+    'fullscreen': 'Vollbild',
+    'exit_fullscreen': 'Vollbild beenden',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'ready_status': 'Bereit — interaktiver Modus',
+    'loading': 'Lade echte spektroskopische Datensätze…',
+    'load_error': 'Datensätze konnten nicht geladen werden.',
+    'rescale': 'Reskal.',
+    'zoom_box': 'Zoom',
+    'add_peak': '+ Peak',
+    'mode_1d': '1D',
+    'mode_waterfall': 'Wasserfall',
+    'mode_heatmap': 'Heatmap',
+    'residuals': 'Residuen',
+    'ltab_builder': 'Fit-Modell-Builder',
+    'ltab_results': 'Fit-Ergebnisse',
+    'ltab_mva': 'MVA (PCA)',
+    'baseline': 'Basislinie',
+    'bl_arpls': 'arPLS (Auto)',
+    'bl_linear': 'Linear',
+    'bl_poly': 'Polynom (2.)',
+    'bl_none': 'Keine',
+    'profile': 'Profil',
+    'fit_one': 'Spektrum fitten',
+    'fit_batch': 'VBF-Batch-Fit',
+    'col_peak': 'Peak',
+    'col_model': 'Modell',
+    'col_center': 'Zentrum',
+    'col_fwhm': 'FWHM',
+    'col_amp': 'Amplitude',
+    'col_spectrum': 'Spektrum',
+    'col_area': 'Fläche',
+    'col_r2': 'R²',
+    'send_graphs': 'Nach Graphs senden →',
+    'check_all': 'Alle wählen',
+    'spectra_count_fmt': '{n} Spektrum',
+    'spectra_count_plural': '{n} Spektren',
+    'ds_graphene': 'CVD-Graphen Raman',
+    'ds_mos2_si': 'MoS₂ / Si Raman',
+    'ds_ingan_pl': 'InGaN-PL-Serie (9)',
+    'map_ds_mos2': 'MoS₂-2D-Flocke (24×24)',
+    'map_ds_wafer': '200-mm-Si-Wafer (49)',
+    'map_mode_param': 'Parameter',
+    'map_mode_rgb': 'RGB Live',
+    'map_mode_ratio': 'R / B-Ratio',
+    'z_param': 'Z-Metrik',
+    'colormap': 'Farbskala',
+    'mask': 'Maske',
+    'fit_pixel': 'Pixel fitten',
+    'send_map_graphs': 'Karte nach Graphs →',
+    'map_hint': 'Pixel klicken oder ROI aufziehen · R/B/G-Fenster im Spektrum ziehen',
+    'stat_mean': 'Mittel',
+    'stat_min': 'Min',
+    'stat_max': 'Max',
+    'stat_3s': '3σ',
+    'roi_label': 'ROI ({n} Pkt · Mittel ± σ)',
+    'pixel_label': 'Pixel ({x}, {y})',
+    'undo': 'Rückg.',
+    'redo': 'Wiederh.',
+    'multipanel': '2×2 Panel',
+    'export_png': 'PNG exportieren',
+    'df_label': 'DataFrame',
+    'df_wafer': '200-mm-Wafer-Messtechnik (98)',
+    'df_cal': 'Raman-Stress-Kalibrierung',
+    'df_wf': 'MoS₂-Schicht-Wasserfall',
+    'df_session': '★ Sitzungs-Fit-Ergebnisse',
+    'plot_style': 'Plot-Stil',
+    'st_scatter': 'Scatter + Trendlinie',
+    'st_box': 'Box-Plot (Zone)',
+    'st_violin': 'Violin (Zone)',
+    'st_wafer': '200-mm-Wafer-Karte',
+    'st_errorbar': 'Linie + Fehlerbalken',
+    'st_histogram': 'Histogramm + KDE',
+    'st_waterfall': 'Wasserfall-Serie',
+    'st_corr': 'Korrelationsmatrix',
+    'preset': 'Stilvorlage',
+    'pr_nature': 'Nature',
+    'pr_minimal': 'Minimal',
+    'pr_serif': 'Classic Serif',
+    'pr_dark': 'Modern Dark',
+    'pr_gray': 'Graustufen',
+    'y_metric': 'Y-Metrik',
+    'zones': 'Zonenfilter',
+    'opt_grid': 'Gitter',
+    'opt_legend': 'Legende',
+    'opt_stats': 'Statistik',
+    'tour_play': 'Tour starten',
+    'tour_pause': 'Pause',
+    'tour_paused_manual': 'Tour pausiert — Sie können die Workbench frei bedienen.',
+    'tour_ch1': '1 · Multi-Peak-Fit',
+    'tour_ch2': '2 · 2D-Karte prüfen',
+    'tour_ch3': '3 · RGB-Fenster',
+    'tour_ch4': '4 · 200-mm-Wafer',
+    'tour_ch5': '5 · Graphs-Presets',
+    'tour_cap1': 'Echtzeit-Fit der Graphen-Moden D, G, D′ & 2D (LM-Löser)…',
+    'tour_cap2': 'Klick auf die 24×24-MoS₂-Karte aktualisiert das Spektrum sofort…',
+    'tour_cap3': 'R / B / G-Integrationsfenster berechnen alle 576 Pixel live neu…',
+    'tour_cap4': 'Spannungsverteilung auf einem 200-mm-Si-Wafer (49 Messpunkte)…',
+    'tour_cap5': 'Publikationsgrafiken mit Journal-Presets & 2×2-Multi-Panel…',
+    'toast_fitted': 'Konvergiert · mittl. R² = {r2} ({ms} ms)',
+    'toast_sent_graphs': '{n} Zeilen nach Graphs gesendet',
+    'toast_added_peak': 'Peak hinzugefügt bei {x}',
+    'toast_exported': 'PNG-Grafik exportiert',
+    'toast_reset': 'Arbeitsbereich zurückgesetzt',
+    'toast_peak_deleted': 'Peak entfernt',
+    'mva_note': 'Wählen Sie die InGaN-PL-Serie oder MoS₂-Karte für die SVD-PCA.',
+    'mobile_hint': 'Touch-Modus aktiv — drehen Sie das Gerät für das vollständige Desktop-Layout.',
+  },
+  'ru': {
+    'eyebrow': 'Интерактивная среда',
+    'title': 'Попробуйте SPECTROview прямо в браузере',
+    'subtitle': 'Изучите все три рабочие области на реальных спектроскопических данных — без установки. Двигайте пики, кликайте по картам, перетаскивайте окна RGB и оформляйте графики для публикаций.',
+    'dataset_label': 'Набор данных',
+    'reset': 'Сброс',
+    'reset_title': 'Сбросить текущую область',
+    'calc': 'Кальк.',
+    'calc_title': 'Быстрые спектроскопические калькуляторы',
+    'calc_header': 'Калькуляторы',
+    'calc_laser': 'Лазер (нм)',
+    'calc_shift': 'Сдвиг Рамана (см⁻¹)',
+    'calc_na': 'Апертура NA',
+    'calc_wl_out': 'Рассеяние λ',
+    'calc_ev_out': 'Энергия',
+    'calc_spot_out': 'Диаметр пятна',
+    'theme_dark': 'Тёмная',
+    'theme_gray': 'Серая',
+    'theme_light': 'Светлая',
+    'fullscreen': 'Полный экран',
+    'exit_fullscreen': 'Выйти',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'ready_status': 'Готово — интерактивный режим',
+    'loading': 'Загрузка реальных спектроскопических данных…',
+    'load_error': 'Не удалось загрузить данные.',
+    'rescale': 'Сброс осей',
+    'zoom_box': 'Зум',
+    'add_peak': '+ Пик',
+    'mode_1d': '1D',
+    'mode_waterfall': 'Водопад',
+    'mode_heatmap': 'Теплокарта',
+    'residuals': 'Невязки',
+    'ltab_builder': 'Конструктор модели',
+    'ltab_results': 'Результаты',
+    'ltab_mva': 'MVA (PCA)',
+    'baseline': 'Базовая линия',
+    'bl_arpls': 'arPLS (Авто)',
+    'bl_linear': 'Линейная',
+    'bl_poly': 'Полином (2 ст.)',
+    'bl_none': 'Нет',
+    'profile': 'Профиль',
+    'fit_one': 'Аппрокс. спектр',
+    'fit_batch': 'Пакетный VBF Fit',
+    'col_peak': 'Пик',
+    'col_model': 'Модель',
+    'col_center': 'Центр',
+    'col_fwhm': 'FWHM',
+    'col_amp': 'Амплитуда',
+    'col_spectrum': 'Спектр',
+    'col_area': 'Площадь',
+    'col_r2': 'R²',
+    'send_graphs': 'В «Графики» →',
+    'check_all': 'Выбрать все',
+    'spectra_count_fmt': '{n} спектр',
+    'spectra_count_plural': '{n} спектров',
+    'ds_graphene': 'Раман графена CVD',
+    'ds_mos2_si': 'Раман MoS₂ / Si',
+    'ds_ingan_pl': 'Серия PL InGaN (9)',
+    'map_ds_mos2': 'Карта MoS₂ 2D (24×24)',
+    'map_ds_wafer': 'Пластина Si 200 мм (49)',
+    'map_mode_param': 'Параметр',
+    'map_mode_rgb': 'RGB Live',
+    'map_mode_ratio': 'R / B',
+    'z_param': 'Метрика Z',
+    'colormap': 'Палитра',
+    'mask': 'Маска',
+    'fit_pixel': 'Аппрокс. пиксель',
+    'send_map_graphs': 'Карту в Graphs →',
+    'map_hint': 'Клик по пикселю или ROI · Перетаскивайте окна R/B/G',
+    'stat_mean': 'Средн.',
+    'stat_min': 'Мин',
+    'stat_max': 'Макс',
+    'stat_3s': '3σ',
+    'roi_label': 'ROI ({n} т. · средн. ± σ)',
+    'pixel_label': 'Пиксель ({x}, {y})',
+    'undo': 'Отмена',
+    'redo': 'Повтор',
+    'multipanel': '2×2 панель',
+    'export_png': 'Экспорт PNG',
+    'df_label': 'Таблица',
+    'df_wafer': 'Метрология пластины 200 мм (98)',
+    'df_cal': 'Калибровка напряжений Рамана',
+    'df_wf': 'Водопад слоёв MoS₂',
+    'df_session': '★ Результаты сеанса',
+    'plot_style': 'Стиль графика',
+    'st_scatter': 'Точки + тренд',
+    'st_box': 'Ящики (по зонам)',
+    'st_violin': 'Скрипичный (зоны)',
+    'st_wafer': 'Карта пластины 200 мм',
+    'st_errorbar': 'Линия + погрешности',
+    'st_histogram': 'Гистограмма + KDE',
+    'st_waterfall': 'Водопад спектров',
+    'st_corr': 'Матрица корреляций',
+    'preset': 'Пресет стиля',
+    'pr_nature': 'Nature',
+    'pr_minimal': 'Minimal',
+    'pr_serif': 'Classic Serif',
+    'pr_dark': 'Modern Dark',
+    'pr_gray': 'Оттенки серого',
+    'y_metric': 'Ось Y',
+    'zones': 'Фильтр зон',
+    'opt_grid': 'Сетка',
+    'opt_legend': 'Легенда',
+    'opt_stats': 'Стат.',
+    'tour_play': 'Запустить тур',
+    'tour_pause': 'Пауза',
+    'tour_paused_manual': 'Тур на паузе — среда полностью в вашем распоряжении.',
+    'tour_ch1': '1 · Подгонка пиков',
+    'tour_ch2': '2 · 2D-карта',
+    'tour_ch3': '3 · Окна RGB',
+    'tour_ch4': '4 · Пластина 200 мм',
+    'tour_ch5': '5 · Пресеты графиков',
+    'tour_cap1': 'Аппроксимация пиков D, G, D′ и 2D графена в реальном времени…',
+    'tour_cap2': 'Клик по карте MoS₂ 24×24 мгновенно обновляет спектр…',
+    'tour_cap3': 'Окна R / B / G пересчитывают все 576 пикселей в реальном времени…',
+    'tour_cap4': 'Распределение напряжений на пластине Si 200 мм (49 точек)…',
+    'tour_cap5': 'Оформление рисунков журнальными пресетами и сеткой 2×2…',
+    'toast_fitted': 'Сходимость · средн. R² = {r2} ({ms} мс)',
+    'toast_sent_graphs': 'Передано строк в Graphs: {n}',
+    'toast_added_peak': 'Добавлен пик при {x}',
+    'toast_exported': 'Рисунок PNG сохранён',
+    'toast_reset': 'Состояние сброшено',
+    'toast_peak_deleted': 'Пик удалён',
+    'mva_note': 'Выберите серию PL InGaN или карту MoS₂ для SVD PCA.',
+    'mobile_hint': 'Сенсорный режим — поверните устройство для полного макета.',
+  },
+  'zh': {
+    'eyebrow': '交互式工作台',
+    'title': '在浏览器中直接体验 SPECTROview',
+    'subtitle': '无需安装桌面端，即可基于真实光谱数据集探索三大工作区。支持峰位拖拽拟合、高光谱点击联动、RGB 实时积分窗口与发表级图表样式定制。',
+    'dataset_label': '数据集',
+    'reset': '重置',
+    'reset_title': '重置当前工作区状态',
+    'calc': '计算器',
+    'calc_title': '光谱快捷计算器',
+    'calc_header': '快捷计算器',
+    'calc_laser': '激光波长 (nm)',
+    'calc_shift': '拉曼位移 (cm⁻¹)',
+    'calc_na': '物镜 NA',
+    'calc_wl_out': '散射波长 λ',
+    'calc_ev_out': '能量位移',
+    'calc_spot_out': '光斑直径',
+    'theme_dark': '深色',
+    'theme_gray': '灰色',
+    'theme_light': '浅色',
+    'fullscreen': '全屏',
+    'exit_fullscreen': '退出全屏',
+    'tab_spectra': 'Spectra',
+    'tab_maps': 'Maps',
+    'tab_graphs': 'Graphs',
+    'ready_status': '就绪 — 交互模式',
+    'loading': '正在加载真实光谱数据集…',
+    'load_error': '无法加载工作台数据。',
+    'rescale': '缩放复位',
+    'zoom_box': '框选缩放',
+    'add_peak': '+ 添加峰',
+    'mode_1d': '1D',
+    'mode_waterfall': '瀑布图',
+    'mode_heatmap': '热图',
+    'residuals': '残差',
+    'ltab_builder': '拟合模型构建',
+    'ltab_results': '拟合结果',
+    'ltab_mva': 'MVA (PCA)',
+    'baseline': '基线',
+    'bl_arpls': 'arPLS (自动)',
+    'bl_linear': '线性',
+    'bl_poly': '二阶多项式',
+    'bl_none': '无',
+    'profile': '峰形',
+    'fit_one': '拟合当前光谱',
+    'fit_batch': 'VBF 批量拟合',
+    'col_peak': '峰',
+    'col_model': '模型',
+    'col_center': '中心位置',
+    'col_fwhm': '半高宽',
+    'col_amp': '振幅',
+    'col_spectrum': '光谱',
+    'col_area': '面积',
+    'col_r2': 'R²',
+    'send_graphs': '发送到图表 →',
+    'check_all': '全选',
+    'spectra_count_fmt': '{n} 条光谱',
+    'spectra_count_plural': '{n} 条光谱',
+    'ds_graphene': 'CVD 石墨烯拉曼',
+    'ds_mos2_si': 'MoS₂ / Si 拉曼',
+    'ds_ingan_pl': 'InGaN 光致发光序列 (9)',
+    'map_ds_mos2': 'MoS₂ 二维薄片 (24×24)',
+    'map_ds_wafer': '200 mm 硅晶圆 (49)',
+    'map_mode_param': '参数图',
+    'map_mode_rgb': 'RGB 实时',
+    'map_mode_ratio': 'R / B 比值',
+    'z_param': 'Z 指标',
+    'colormap': '色图',
+    'mask': '掩膜',
+    'fit_pixel': '拟合当前点',
+    'send_map_graphs': '图谱发送至图表 →',
+    'map_hint': '点击像素或框选 ROI · 在光谱上拖拽 R/B/G 积分窗口',
+    'stat_mean': '均值',
+    'stat_min': '最小',
+    'stat_max': '最大',
+    'stat_3s': '3σ',
+    'roi_label': 'ROI ({n} 点 · 均值 ± σ)',
+    'pixel_label': '像素 ({x}, {y})',
+    'undo': '撤销',
+    'redo': '重做',
+    'multipanel': '2×2 组合',
+    'export_png': '导出 PNG',
+    'df_label': '数据表',
+    'df_wafer': '200 mm 晶圆计量 (98)',
+    'df_cal': '拉曼应力标定',
+    'df_wf': 'MoS₂ 层数瀑布图',
+    'df_session': '★ 当前会话拟合结果',
+    'plot_style': '图表样式',
+    'st_scatter': '散点 + 趋势线',
+    'st_box': '箱线图 (分区)',
+    'st_violin': '小提琴图 (分区)',
+    'st_wafer': '200 mm 晶圆图',
+    'st_errorbar': '折线 + 误差棒',
+    'st_histogram': '直方图 + KDE',
+    'st_waterfall': '瀑布图序列',
+    'st_corr': '相关性矩阵',
+    'preset': '风格预设',
+    'pr_nature': 'Nature',
+    'pr_minimal': 'Minimal',
+    'pr_serif': 'Classic Serif',
+    'pr_dark': 'Modern Dark',
+    'pr_gray': '灰度印刷',
+    'y_metric': 'Y 指标',
+    'zones': '分区筛选',
+    'opt_grid': '网格',
+    'opt_legend': '图例',
+    'opt_stats': '统计框',
+    'tour_play': '播放导览',
+    'tour_pause': '暂停导览',
+    'tour_paused_manual': '导览已暂停 — 现在由您自由操作。',
+    'tour_ch1': '1 · 多峰拟合',
+    'tour_ch2': '2 · 二维点击',
+    'tour_ch3': '3 · RGB 窗口',
+    'tour_ch4': '4 · 200 mm 晶圆',
+    'tour_ch5': '5 · 发表级图表',
+    'tour_cap1': '实时拟合 CVD 石墨烯 D、G、D′ 与 2D 峰…',
+    'tour_cap2': '点击 24×24 MoS₂ 二维图谱像素实时联动光谱…',
+    'tour_cap3': '拖拽 R / B / G 窗口实时重算全部 576 个像素…',
+    'tour_cap4': '查看 200 mm 硅晶圆 49 个测点的应力分布…',
+    'tour_cap5': '切换期刊风格预设与 2×2 多面板组合排版…',
+    'toast_fitted': '已收敛 · 平均 R² = {r2} ({ms} ms)',
+    'toast_sent_graphs': '已将 {n} 行发送至图表工作区',
+    'toast_added_peak': '已在 {x} 添加峰',
+    'toast_exported': '已导出 PNG 图片',
+    'toast_reset': '已重置工作区',
+    'toast_peak_deleted': '已删除该峰',
+    'mva_note': '请选择 InGaN PL 序列或 MoS₂ 图谱以查看 SVD PCA 分析。',
+    'mobile_hint': '已启用触控模式 — 横屏或在桌面端可体验完整多面板界面。',
+  },
+} %}
+{% set wb = wb_i18n.get(current_locale, wb_i18n['en']) %}
+
+<section id="sv-workbench" class="sv-wb-stage" data-wb-src="{{ 'assets/home/workbench_data.json' | url }}" aria-label="{{ wb.title }}">
+  <script type="application/json" id="sv-wb-i18n">{{ wb | tojson }}</script>
+
+  <div class="sv-wb-header">
+    <span class="sv-eyebrow">{{ wb.eyebrow }}</span>
+    <h2 class="sv-wb-header__title">{{ wb.title }}</h2>
+    <p class="sv-wb-header__sub">{{ wb.subtitle }}</p>
+  </div>
+
+  <div class="sv-wb" data-wb-theme="dark" role="application" aria-label="SPECTROview interactive demo">
+    {#- Simulated guided tour cursor -#}
+    <div class="sv-wb__cursor" id="sv-wb-cursor" hidden aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="#38bdf8" stroke="#020917" stroke-width="1.5">
+        <path d="M5 3l14 9-6.5 1.5L9.5 20 5 3z"/>
+      </svg>
+    </div>
+
+    {#- Top VMenuBar replica -#}
+    <div class="sv-wb__menubar" role="toolbar" aria-label="Application toolbar">
+      <div class="sv-wb__menubar-left">
+        <span class="sv-wb__app-id">
+          <img src="{{ 'assets/home/icon_sm.png' | url }}" width="18" height="18" alt="" aria-hidden="true" />
+          <span>SPECTROview</span>
+        </span>
+        <span class="sv-wb__sep" aria-hidden="true"></span>
+        <button type="button" class="sv-wb__tool-btn" id="sv-wb-reset" title="{{ wb.reset_title }}">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span class="sv-wb__hide-sm">{{ wb.reset }}</span>
+        </button>
+        <div class="sv-wb__popover-wrap">
+          <button type="button" class="sv-wb__tool-btn" id="sv-wb-calc-btn" aria-expanded="false" aria-controls="sv-wb-calc-pop" title="{{ wb.calc_title }}">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h4"/></svg>
+            <span class="sv-wb__hide-sm">{{ wb.calc }}</span>
+          </button>
+          <div class="sv-wb__popover" id="sv-wb-calc-pop" hidden>
+            <div class="sv-wb__popover-head">
+              <strong>{{ wb.calc_header }}</strong>
+              <button type="button" class="sv-wb__icon-btn" id="sv-wb-calc-close" aria-label="Close">×</button>
+            </div>
+            <div class="sv-wb__calc-grid">
+              <label>{{ wb.calc_laser }}
+                <select id="sv-calc-laser" class="sv-wb__select">
+                  <option value="532" selected>532 nm</option>
+                  <option value="632.8">633 nm</option>
+                  <option value="785">785 nm</option>
+                  <option value="488">488 nm</option>
+                </select>
+              </label>
+              <label>{{ wb.calc_shift }}
+                <input id="sv-calc-shift" type="number" class="sv-wb__input" value="520.7" step="1" />
+              </label>
+              <label>{{ wb.calc_na }}
+                <input id="sv-calc-na" type="number" class="sv-wb__input" value="0.90" min="0.1" max="1.4" step="0.05" />
+              </label>
+            </div>
+            <div class="sv-wb__calc-out">
+              <div><span>{{ wb.calc_wl_out }}</span><strong id="sv-calc-wl">547.2 nm</strong></div>
+              <div><span>{{ wb.calc_ev_out }}</span><strong id="sv-calc-ev">64.6 meV</strong></div>
+              <div><span>{{ wb.calc_spot_out }}</span><strong id="sv-calc-spot">721 nm</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sv-wb__toast" id="sv-wb-toast" role="status" aria-live="polite">{{ wb.loading }}</div>
+
+      <div class="sv-wb__menubar-right">
+        <div class="sv-wb__themes" role="group" aria-label="Workbench theme">
+          <button type="button" class="sv-wb__theme-btn is-active" data-wb-set-theme="dark">{{ wb.theme_dark }}</button>
+          <button type="button" class="sv-wb__theme-btn" data-wb-set-theme="gray">{{ wb.theme_gray }}</button>
+          <button type="button" class="sv-wb__theme-btn" data-wb-set-theme="light">{{ wb.theme_light }}</button>
+        </div>
+        <button type="button" class="sv-wb__tool-btn" id="sv-wb-fullscreen" aria-pressed="false" title="{{ wb.fullscreen }}">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          <span class="sv-wb__hide-sm" id="sv-wb-fs-label">{{ wb.fullscreen }}</span>
+        </button>
+      </div>
+    </div>
+
+    {#- Main Workspace Tab Bar (Spectra | Maps | Graphs) -#}
+    <div class="sv-wb__tabs" role="tablist" aria-label="SPECTROview workspaces">
+      <button type="button" role="tab" class="sv-wb__tab is-active" aria-selected="true" id="sv-wb-tab-spectra" data-wb-ws="spectra">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2 13 6 13 9 5 12 19 15 9 18 13 22 13"/></svg>
+        <span>{{ wb.tab_spectra }}</span>
+      </button>
+      <button type="button" role="tab" class="sv-wb__tab" aria-selected="false" id="sv-wb-tab-maps" data-wb-ws="maps">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+        <span>{{ wb.tab_maps }}</span>
+      </button>
+      <button type="button" role="tab" class="sv-wb__tab" aria-selected="false" id="sv-wb-tab-graphs" data-wb-ws="graphs">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="20" x2="20" y2="20"/><line x1="4" y1="20" x2="4" y2="4"/><rect x="7" y="12" width="3" height="8"/><rect x="12" y="7" width="3" height="13"/><rect x="17" y="10" width="3" height="10"/></svg>
+        <span>{{ wb.tab_graphs }}</span>
+      </button>
+      <span class="sv-wb__mobile-hint">{{ wb.mobile_hint }}</span>
+    </div>
+
+    {#- Workspace Body -#}
+    <div class="sv-wb__body">
+
+      {#- ═══ WORKSPACE 1: SPECTRA ═══ -#}
+      <div class="sv-wb__view is-active" data-wb-view="spectra" role="tabpanel" aria-labelledby="sv-wb-tab-spectra">
+        <div class="sv-wb__split-h">
+          <div class="sv-wb__main-col">
+            <div class="sv-wb__viewer">
+              <div class="sv-wb__canvas-wrap">
+                <canvas id="sv-wb-spec-canvas"></canvas>
+                <div class="sv-wb__readout" id="sv-wb-spec-readout"></div>
+              </div>
+              <div class="sv-wb__plot-bar">
+                <div class="sv-wb__btn-group">
+                  <button type="button" class="sv-wb__mini-btn" id="sv-sp-rescale" title="{{ wb.rescale }}">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
+                    <span>{{ wb.rescale }}</span>
+                  </button>
+                  <button type="button" class="sv-wb__mini-btn" id="sv-sp-zoom-toggle" aria-pressed="false">{{ wb.zoom_box }}</button>
+                  <button type="button" class="sv-wb__mini-btn" id="sv-sp-add-peak" aria-pressed="false">{{ wb.add_peak }}</button>
+                </div>
+                <div class="sv-wb__seg" role="group" aria-label="View mode">
+                  <button type="button" class="sv-wb__seg-btn is-active" data-sp-mode="1d">{{ wb.mode_1d }}</button>
+                  <button type="button" class="sv-wb__seg-btn" data-sp-mode="waterfall">{{ wb.mode_waterfall }}</button>
+                  <button type="button" class="sv-wb__seg-btn" data-sp-mode="heatmap">{{ wb.mode_heatmap }}</button>
+                </div>
+                <label class="sv-wb__check"><input type="checkbox" id="sv-sp-residuals" checked /> <span>{{ wb.residuals }}</span></label>
+              </div>
+            </div>
+
+            {#- Lower Tabs: Fit Model Builder | Fit Results | MVA (PCA) -#}
+            <div class="sv-wb__lower">
+              <div class="sv-wb__ltabs" role="tablist">
+                <button type="button" role="tab" class="sv-wb__ltab is-active" aria-selected="true" data-sp-ltab="builder">{{ wb.ltab_builder }}</button>
+                <button type="button" role="tab" class="sv-wb__ltab" aria-selected="false" data-sp-ltab="results">{{ wb.ltab_results }}</button>
+                <button type="button" role="tab" class="sv-wb__ltab" aria-selected="false" data-sp-ltab="mva">{{ wb.ltab_mva }}</button>
+                <span class="sv-wb__r2-pill" id="sv-sp-r2-badge">R² = —</span>
+              </div>
+
+              <div class="sv-wb__lpanel is-active" data-sp-lpanel="builder">
+                <div class="sv-wb__fit-controls">
+                  <label class="sv-wb__inline-field"><span>{{ wb.baseline }}</span>
+                    <select id="sv-sp-baseline" class="sv-wb__select">
+                      <option value="arpls">{{ wb.bl_arpls }}</option>
+                      <option value="linear">{{ wb.bl_linear }}</option>
+                      <option value="poly">{{ wb.bl_poly }}</option>
+                      <option value="none">{{ wb.bl_none }}</option>
+                    </select>
+                  </label>
+                  <label class="sv-wb__inline-field"><span>{{ wb.profile }}</span>
+                    <select id="sv-sp-profile" class="sv-wb__select">
+                      <option value="Lorentzian">Lorentzian</option>
+                      <option value="Gaussian">Gaussian</option>
+                      <option value="PseudoVoigt">Pseudo-Voigt</option>
+                    </select>
+                  </label>
+                  <div class="sv-wb__fit-actions">
+                    <button type="button" class="sv-wb__action-btn sv-wb__action-btn--primary" id="sv-sp-fit-btn">▶ {{ wb.fit_one }}</button>
+                    <button type="button" class="sv-wb__action-btn" id="sv-sp-batch-btn">▶▶ {{ wb.fit_batch }}</button>
+                  </div>
+                </div>
+                <div class="sv-wb__table-wrap">
+                  <table class="sv-wb__table">
+                    <thead>
+                      <tr>
+                        <th>{{ wb.col_peak }}</th>
+                        <th>{{ wb.col_model }}</th>
+                        <th>{{ wb.col_center }}</th>
+                        <th>{{ wb.col_fwhm }}</th>
+                        <th>{{ wb.col_amp }}</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="sv-wb-peak-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="sv-wb__lpanel" data-sp-lpanel="results" hidden>
+                <div class="sv-wb__results-bar">
+                  <span id="sv-sp-results-summary" class="sv-wb__muted"></span>
+                  <button type="button" class="sv-wb__action-btn sv-wb__action-btn--primary" id="sv-wb-send-graphs">{{ wb.send_graphs }}</button>
+                </div>
+                <div class="sv-wb__table-wrap">
+                  <table class="sv-wb__table">
+                    <thead>
+                      <tr>
+                        <th>{{ wb.col_spectrum }}</th>
+                        <th>{{ wb.col_peak }}</th>
+                        <th>{{ wb.col_center }}</th>
+                        <th>{{ wb.col_fwhm }}</th>
+                        <th>{{ wb.col_area }}</th>
+                        <th>{{ wb.col_r2 }}</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sv-wb-results-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="sv-wb__lpanel" data-sp-lpanel="mva" hidden>
+                <div class="sv-wb__mva-wrap">
+                  <canvas id="sv-wb-mva-canvas"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sv-wb__sidebar">
+            <div class="sv-wb__side-group">
+              <div class="sv-wb__side-label">{{ wb.dataset_label }}</div>
+              <div class="sv-wb__ds-list">
+                <button type="button" class="sv-wb__ds-btn is-active" data-sp-ds="graphene">{{ wb.ds_graphene }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-sp-ds="mos2_si">{{ wb.ds_mos2_si }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-sp-ds="ingan_pl">{{ wb.ds_ingan_pl }}</button>
+              </div>
+            </div>
+            <label class="sv-wb__check sv-wb__check-all"><input type="checkbox" id="sv-sp-check-all" checked /> <span>{{ wb.check_all }}</span></label>
+            <div class="sv-wb__spec-list" id="sv-wb-spec-list"></div>
+            <div class="sv-wb__side-footer">
+              <span id="sv-wb-spec-count">1</span>
+              <div class="sv-wb__progress"><div id="sv-wb-progress-fill" style="width: 100%;"></div></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {#- ═══ WORKSPACE 2: MAPS ═══ -#}
+      <div class="sv-wb__view" data-wb-view="maps" role="tabpanel" aria-labelledby="sv-wb-tab-maps" hidden>
+        <div class="sv-wb__split-h sv-wb__split-h--maps">
+          <div class="sv-wb__main-col">
+            <div class="sv-wb__viewer">
+              <div class="sv-wb__canvas-wrap">
+                <canvas id="sv-wb-map-spec-canvas"></canvas>
+                <div class="sv-wb__readout" id="sv-wb-map-spec-readout"></div>
+              </div>
+              <div class="sv-wb__plot-bar">
+                <span class="sv-wb__map-sel-label" id="sv-wb-map-sel-label">Pixel</span>
+                <div class="sv-wb__fit-actions">
+                  <button type="button" class="sv-wb__action-btn sv-wb__action-btn--primary" id="sv-map-fit-btn">▶ {{ wb.fit_pixel }}</button>
+                  <button type="button" class="sv-wb__action-btn" id="sv-map-send-graphs">{{ wb.send_map_graphs }}</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sv-wb__lower sv-wb__lower--rgb">
+              <div class="sv-wb__rgb-header">
+                <div class="sv-wb__seg" role="group" aria-label="Map display mode">
+                  <button type="button" class="sv-wb__seg-btn is-active" data-map-mode="param">{{ wb.map_mode_param }}</button>
+                  <button type="button" class="sv-wb__seg-btn" data-map-mode="rgb">{{ wb.map_mode_rgb }}</button>
+                  <button type="button" class="sv-wb__seg-btn" data-map-mode="ratio">{{ wb.map_mode_ratio }}</button>
+                </div>
+                <span class="sv-wb__muted sv-wb__hide-sm">{{ wb.map_hint }}</span>
+              </div>
+              <div class="sv-wb__rgb-channels">
+                <div class="sv-wb__rgb-row">
+                  <span class="sv-wb__rgb-dot sv-wb__rgb-dot--r">R</span>
+                  <input type="number" id="sv-rgb-r-min" class="sv-wb__input sv-wb__input--xs" step="1" />
+                  <span>–</span>
+                  <input type="number" id="sv-rgb-r-max" class="sv-wb__input sv-wb__input--xs" step="1" />
+                </div>
+                <div class="sv-wb__rgb-row">
+                  <span class="sv-wb__rgb-dot sv-wb__rgb-dot--b">B</span>
+                  <input type="number" id="sv-rgb-b-min" class="sv-wb__input sv-wb__input--xs" step="1" />
+                  <span>–</span>
+                  <input type="number" id="sv-rgb-b-max" class="sv-wb__input sv-wb__input--xs" step="1" />
+                </div>
+                <div class="sv-wb__rgb-row">
+                  <span class="sv-wb__rgb-dot sv-wb__rgb-dot--g">G</span>
+                  <input type="number" id="sv-rgb-g-min" class="sv-wb__input sv-wb__input--xs" step="1" />
+                  <span>–</span>
+                  <input type="number" id="sv-rgb-g-max" class="sv-wb__input sv-wb__input--xs" step="1" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sv-wb__sidebar sv-wb__sidebar--maps">
+            <div class="sv-wb__seg sv-wb__seg--full" role="group" aria-label="Map dataset">
+              <button type="button" class="sv-wb__seg-btn is-active" data-map-ds="mos2_map">{{ wb.map_ds_mos2 }}</button>
+              <button type="button" class="sv-wb__seg-btn" data-map-ds="si_wafer">{{ wb.map_ds_wafer }}</button>
+            </div>
+            <div class="sv-wb__map-controls">
+              <label class="sv-wb__inline-field"><span>{{ wb.z_param }}</span>
+                <select id="sv-map-metric" class="sv-wb__select"></select>
+              </label>
+              <label class="sv-wb__inline-field"><span>{{ wb.colormap }}</span>
+                <select id="sv-map-cmap" class="sv-wb__select">
+                  <option value="turbo" selected>Turbo</option>
+                  <option value="viridis">Viridis</option>
+                  <option value="plasma">Plasma</option>
+                  <option value="inferno">Inferno</option>
+                </select>
+              </label>
+            </div>
+            <div class="sv-wb__map-canvas-wrap">
+              <canvas id="sv-wb-map-canvas"></canvas>
+              <div class="sv-wb__readout" id="sv-wb-map-readout"></div>
+            </div>
+            <label class="sv-wb__mask-row">
+              <span>{{ wb.mask }}</span>
+              <input type="range" id="sv-map-mask" min="0" max="100" value="0" />
+              <strong id="sv-map-mask-val">0%</strong>
+            </label>
+            <div class="sv-wb__map-stats" id="sv-wb-map-stats"></div>
+          </aside>
+        </div>
+      </div>
+
+      {#- ═══ WORKSPACE 3: GRAPHS ═══ -#}
+      <div class="sv-wb__view" data-wb-view="graphs" role="tabpanel" aria-labelledby="sv-wb-tab-graphs" hidden>
+        <div class="sv-wb__split-h sv-wb__split-h--graphs">
+          <div class="sv-wb__mdi">
+            <div class="sv-wb__mdi-win">
+              <div class="sv-wb__mdi-titlebar">
+                <span id="sv-gr-win-title">Graph #1 — 200 mm Wafer Metrology</span>
+                <span class="sv-wb__mdi-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+              </div>
+              <div class="sv-wb__mdi-canvas-wrap">
+                <canvas id="sv-wb-graph-canvas"></canvas>
+              </div>
+            </div>
+            <div class="sv-wb__plot-bar">
+              <div class="sv-wb__btn-group">
+                <button type="button" class="sv-wb__mini-btn" id="sv-gr-undo" disabled>{{ wb.undo }}</button>
+                <button type="button" class="sv-wb__mini-btn" id="sv-gr-redo" disabled>{{ wb.redo }}</button>
+                <button type="button" class="sv-wb__mini-btn" id="sv-gr-multi" aria-pressed="false">{{ wb.multipanel }}</button>
+              </div>
+              <button type="button" class="sv-wb__action-btn sv-wb__action-btn--primary" id="sv-gr-export">⬇ {{ wb.export_png }}</button>
+            </div>
+          </div>
+
+          <aside class="sv-wb__sidebar">
+            <div class="sv-wb__side-group">
+              <div class="sv-wb__side-label">{{ wb.df_label }}</div>
+              <select id="sv-gr-df" class="sv-wb__select sv-wb__select--full">
+                <option value="wafer_lot">{{ wb.df_wafer }}</option>
+                <option value="stress_cal">{{ wb.df_cal }}</option>
+                <option value="mos2_layers">{{ wb.df_wf }}</option>
+                <option value="session" disabled>{{ wb.df_session }}</option>
+              </select>
+            </div>
+            <div class="sv-wb__side-group">
+              <div class="sv-wb__side-label">{{ wb.plot_style }}</div>
+              <div class="sv-wb__style-grid">
+                <button type="button" class="sv-wb__ds-btn is-active" data-gr-style="scatter">{{ wb.st_scatter }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-gr-style="box">{{ wb.st_box }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-gr-style="violin">{{ wb.st_violin }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-gr-style="wafer">{{ wb.st_wafer }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-gr-style="errorbar">{{ wb.st_errorbar }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-gr-style="histogram">{{ wb.st_histogram }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-gr-style="waterfall">{{ wb.st_waterfall }}</button>
+                <button type="button" class="sv-wb__ds-btn" data-gr-style="corr">{{ wb.st_corr }}</button>
+              </div>
+            </div>
+            <div class="sv-wb__side-group">
+              <div class="sv-wb__side-label">{{ wb.preset }}</div>
+              <div class="sv-wb__preset-row">
+                <button type="button" class="sv-wb__pill-btn is-active" data-gr-preset="nature">{{ wb.pr_nature }}</button>
+                <button type="button" class="sv-wb__pill-btn" data-gr-preset="minimal">{{ wb.pr_minimal }}</button>
+                <button type="button" class="sv-wb__pill-btn" data-gr-preset="serif">{{ wb.pr_serif }}</button>
+                <button type="button" class="sv-wb__pill-btn" data-gr-preset="dark">{{ wb.pr_dark }}</button>
+                <button type="button" class="sv-wb__pill-btn" data-gr-preset="grayscale">{{ wb.pr_gray }}</button>
+              </div>
+            </div>
+            <div class="sv-wb__side-group">
+              <label class="sv-wb__side-label" for="sv-gr-metric">{{ wb.y_metric }}</label>
+              <select id="sv-gr-metric" class="sv-wb__select sv-wb__select--full">
+                <option value="Si_Position_cm1">Si Position (cm⁻¹)</option>
+                <option value="Si_FWHM_cm1">Si FWHM (cm⁻¹)</option>
+                <option value="Stress_MPa">Stress (MPa)</option>
+                <option value="Si_PeakArea">Si Peak Area (a.u.)</option>
+              </select>
+            </div>
+            <div class="sv-wb__side-group">
+              <div class="sv-wb__side-label">{{ wb.zones }}</div>
+              <div class="sv-wb__preset-row">
+                <button type="button" class="sv-wb__pill-btn is-active" data-gr-zone="Center">Center</button>
+                <button type="button" class="sv-wb__pill-btn is-active" data-gr-zone="Mid">Mid</button>
+                <button type="button" class="sv-wb__pill-btn is-active" data-gr-zone="Edge">Edge</button>
+              </div>
+            </div>
+            <div class="sv-wb__opts-row">
+              <label class="sv-wb__check"><input type="checkbox" id="sv-gr-grid" checked /> <span>{{ wb.opt_grid }}</span></label>
+              <label class="sv-wb__check"><input type="checkbox" id="sv-gr-legend" checked /> <span>{{ wb.opt_legend }}</span></label>
+              <label class="sv-wb__check"><input type="checkbox" id="sv-gr-stats" checked /> <span>{{ wb.opt_stats }}</span></label>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {#- Argus-style Guided Tour Bar (normal block flow below window — zero overlap!) -#}
+  <div class="sv-wb__tour" aria-label="Guided tour">
+    <button type="button" class="sv-wb__tour-toggle" id="sv-wb-tour-toggle" aria-pressed="false">
+      <svg class="sv-tour-ico-play" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+      <svg class="sv-tour-ico-pause" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      <span id="sv-wb-tour-toggle-label">{{ wb.tour_play }}</span>
+    </button>
+    <div class="sv-wb__chapters" role="group" aria-label="Tour chapters">
+      <button type="button" class="sv-wb__chapter" data-tour-ch="0" style="--tour-p: 0;"><span>{{ wb.tour_ch1 }}</span></button>
+      <button type="button" class="sv-wb__chapter" data-tour-ch="1" style="--tour-p: 0;"><span>{{ wb.tour_ch2 }}</span></button>
+      <button type="button" class="sv-wb__chapter" data-tour-ch="2" style="--tour-p: 0;"><span>{{ wb.tour_ch3 }}</span></button>
+      <button type="button" class="sv-wb__chapter" data-tour-ch="3" style="--tour-p: 0;"><span>{{ wb.tour_ch4 }}</span></button>
+      <button type="button" class="sv-wb__chapter" data-tour-ch="4" style="--tour-p: 0;"><span>{{ wb.tour_ch5 }}</span></button>
+    </div>
+    <span class="sv-wb__tour-caption" id="sv-wb-tour-status">{{ wb.ready_status }}</span>
+  </div>
+</section>

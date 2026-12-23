@@ -104,6 +104,31 @@ class TestPlotStyleCoverage:
         # WaferPlot draws a filled contour/mesh -> at least one collection.
         assert len(vg.ax.collections) > 0 or len(vg.ax.images) > 0
 
+    def test_wafer_measurement_site_markers_are_gray_x(self, vg, excel_df):
+        from matplotlib.collections import PathCollection
+        from matplotlib.colors import to_rgba
+        from matplotlib.markers import MarkerStyle
+
+        _configure(vg, x="X", y=["Y"], z="ampli_Si", plot_style="wafer")
+        vg.wafer_size = 300.0
+        vg.plot(excel_df)
+
+        scatter_colls = [
+            c for c in vg.ax.collections
+            if isinstance(c, PathCollection) and c.get_zorder() == 3
+        ]
+        assert len(scatter_colls) == 1
+        coll = scatter_colls[0]
+
+        assert np.allclose(coll.get_sizes(), 15)
+        assert np.allclose(coll.get_edgecolors(), [to_rgba("gray")])
+
+        ms = MarkerStyle("x")
+        expected_path = ms.get_path().transformed(ms.get_transform())
+        actual_path = coll.get_paths()[0]
+        assert np.allclose(actual_path.vertices, expected_path.vertices)
+        assert np.array_equal(actual_path.codes, expected_path.codes)
+
     def test_line_scatter(self, vg, excel_df):
         _configure(vg, x="x0_Si", y=["ampli_Si"], z="Quadrant", plot_style="line_scatter")
         vg.plot(excel_df)

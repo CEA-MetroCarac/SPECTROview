@@ -205,7 +205,7 @@ class WaferPlot:
             **imshow_kwargs,
         )
 
-        ax.scatter(x, y, facecolors='none', edgecolors='black', s=20, zorder=3)
+        ax.scatter(x, y, marker='x', color='gray', s=15, zorder=3)
 
         wafer_circle = patches.Circle((0, 0), radius=r, fill=False, color='black', linewidth=1)
         ax.add_patch(wafer_circle)

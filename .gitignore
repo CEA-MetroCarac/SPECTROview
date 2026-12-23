@@ -37,9 +37,3 @@ secrets.yml
 *.pem
 *.key
 QSettings_*.ini
-
-# Claude Code: personal/machine-specific config stays out of the shared repo.
-# Committed & team-shared: CLAUDE.md, .claude/settings.json, .claude/rules/*
-CLAUDE.local.md
-.claude/settings.local.json
-.claude/scheduled_tasks.lock

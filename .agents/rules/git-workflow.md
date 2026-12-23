@@ -65,7 +65,7 @@ Follow the repository's established Conventional Commits pattern:
   - Virtual environments (`.venv/`, `env/`).
   - Build or distribution artifacts (`build/`, `dist/`, `spectroview.egg-info/`, `site/`).
   - Temporary files, test outputs, or user logs.
-  - Personal configuration or local files (`.claude/settings.local.json`).
+  - Personal configuration or local files.
 
 ---
 

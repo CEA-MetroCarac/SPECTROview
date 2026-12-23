@@ -75,14 +75,17 @@ def _plot_grid_or_wafer(
 
 
 def main() -> None:
-    from spectroview.model.spectra.spectral_parameters import (
-        PARAM_INTEGRATED_INTENSITY,
-        SPECTRAL_PARAMETERS,
-        analyze_map_geometry,
-        compute_intensity_ratio,
-        compute_map_grid,
-        compute_spectral_parameter,
-    )
+    try:
+        from spectroview.model.spectra.spectral_parameters import (
+            PARAM_INTEGRATED_INTENSITY,
+            SPECTRAL_PARAMETERS,
+            analyze_map_geometry,
+            compute_intensity_ratio,
+            compute_map_grid,
+            compute_spectral_parameter,
+        )
+    except Exception as exc:
+        _common.emit_error(type(exc).__name__, str(exc))
 
     parser = argparse.ArgumentParser(description="Analyze hyperspectral 2D or wafer maps via SPECTROview.")
     parser.add_argument("input", help="Map file (.txt/.csv/.wdf/.spc/.l6m/.ngc) or .maps workspace.")

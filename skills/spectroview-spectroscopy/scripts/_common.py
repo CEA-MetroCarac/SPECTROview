@@ -10,6 +10,21 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 
+def ensure_repo_on_sys_path() -> Optional[Path]:
+    """Prepend enclosing SPECTROview repo root to sys.path when run from a checkout."""
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "spectroview" / "__init__.py").is_file():
+            repo_str = str(parent)
+            if not sys.path or sys.path[0] != repo_str:
+                sys.path[:] = [p for p in sys.path if p != repo_str]
+                sys.path.insert(0, repo_str)
+            return parent
+    return None
+
+
+ensure_repo_on_sys_path()
+
+
 def json_sanitize(obj: Any) -> Any:
     """Recursively convert numpy/Path/non-finite values into strict JSON-safe types."""
     if obj is None or isinstance(obj, (bool, str)):

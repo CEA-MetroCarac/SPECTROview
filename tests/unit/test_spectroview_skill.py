@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import py_compile
 import re
 import subprocess
@@ -22,14 +23,25 @@ BENCH_DIR = REPO_ROOT / "examples" / "fit_benchmarking_data"
 
 def _run_script(script_name: str, args: list[str], expect_ok: bool = True) -> dict:
     script_path = SCRIPTS_DIR / script_name
+    env = os.environ.copy()
+    existing_pp = env.get("PYTHONPATH", "")
+    repo_str = str(REPO_ROOT)
+    env["PYTHONPATH"] = f"{repo_str}{os.pathsep}{existing_pp}" if existing_pp else repo_str
     proc = subprocess.run(
         [sys.executable, str(script_path), *args],
         capture_output=True,
         text=True,
         encoding="utf-8",
+        env=env,
         check=False,
     )
-    payload = json.loads(proc.stdout)
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise AssertionError(
+            f"{script_name} did not emit valid JSON (rc={proc.returncode}):\n"
+            f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        ) from exc
     if expect_ok:
         assert proc.returncode == 0, f"{script_name} failed: {proc.stdout}\n{proc.stderr}"
         assert payload["ok"] is True
@@ -499,3 +511,56 @@ def test_spectroscopy_calculators():
         ["penetration-depth", "--wavelength-nm", "532", "--k", "0.05"],
     )
     assert res_pen["result"]["penetration_depth_nm"] > 0.0
+
+
+def test_skill_scripts_resolve_repo_checkout_without_pythonpath():
+    """Verify _common resolves the enclosing repo checkout even without PYTHONPATH."""
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    snippet = (
+        "import sys; from pathlib import Path; "
+        f"sys.path.insert(0, {str(SCRIPTS_DIR)!r}); "
+        "import _common, spectroview, spectroview.model.io; "
+        "print(Path(spectroview.__file__).resolve())"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", snippet],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+        check=False,
+    )
+    assert proc.returncode == 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert Path(proc.stdout.strip()) == (REPO_ROOT / "spectroview" / "__init__.py").resolve()
+
+
+def test_analyze_map_emits_structured_json_on_import_error():
+    """Verify analyze_map.py emits structured error JSON when spectroview fails to import."""
+    script_path = str(SCRIPTS_DIR / "analyze_map.py")
+    snippet = (
+        "import runpy, sys\n"
+        "for name in list(sys.modules):\n"
+        "    if name == 'spectroview' or name.startswith('spectroview.'):\n"
+        "        del sys.modules[name]\n"
+        "class _BlockSpectroview:\n"
+        "    def find_spec(self, fullname, path, target=None):\n"
+        "        if fullname == 'spectroview' or fullname.startswith('spectroview.'):\n"
+        "            raise ModuleNotFoundError('Simulated missing spectroview')\n"
+        "        return None\n"
+        "sys.meta_path.insert(0, _BlockSpectroview())\n"
+        f"sys.argv = [{script_path!r}, 'dummy.txt', '--action', 'band_map']\n"
+        f"runpy.run_path({script_path!r}, run_name='__main__')\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", snippet],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode != 0
+    payload = json.loads(proc.stdout)
+    assert payload["ok"] is False
+    assert payload["error"]["type"] == "ModuleNotFoundError"
+

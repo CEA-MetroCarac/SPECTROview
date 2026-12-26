@@ -21,7 +21,7 @@ flowchart LR
     AI Chat, the Local MCP Server, and AI Skills are completely optional. SPECTROview works identically without configuring any LLM provider or starting the MCP endpoint.
 
 <div align="center">
-  <img src="../user_manual_images/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
+  <img src="../assets/user_manual/AI-agent/demo_ai_agent.gif" alt="AI Chat Agent demo" width="900"><br>
   <em>Ask SPECTROview in plain language to inspect spectra, run batch fits, query reference databases, and build publication-ready graphs.</em>
 </div>
 

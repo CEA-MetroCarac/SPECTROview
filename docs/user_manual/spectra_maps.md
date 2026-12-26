@@ -3,7 +3,7 @@
 The `Maps` and `Spectra` workspaces share a unified design and many core features. However, the `Maps` workspace includes specialized tools engineered for handling large hyperspectral datasets.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/sepctra_maps_ws.gif" alt="Spectra and Maps Workspaces" width="900"><br>
+  <img src="../assets/user_manual/Spectra_Maps/sepctra_maps_ws.gif" alt="Spectra and Maps Workspaces" width="900"><br>
   <i>Interface overview of the <code>Spectra</code> and <code>Maps</code> workspaces. Both interfaces are divided into three primary sections: Top-left (<code>SpectraViewer</code>), bottom-left (<code>FitModelBuilder</code>), and right (<code>SpectraList</code> / <code>MapList</code>).</i>
 </div>
 
@@ -18,7 +18,7 @@ The action buttons located beside the `MapList` allow you to: (1) view the selec
 You can easily navigate between loaded 2D maps using the `MapList`, select multiple maps with `Ctrl+Click` or `Shift+Click`, and **drag and drop** one or more selected maps within the list to reorder them (updating Live Maps comparison order while keeping your active Primary map unchanged). The Primary selected map is rendered in the `MapViewer`. When opening or selecting a map, **the first spectrum in the map is automatically selected** and highlighted on the heatmap plot, immediately rendering its curve in `SpectraViewer` and synchronizing the baseline, peak table, and metadata. By default, the `MapViewer` displays a heatmap of signal "Intensity" or "Area". If the map has been fitted, you can select and visualize the heatmap of any fitted parameter.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/maps_switching.gif" alt="Switching Maps" width="350"><br>
+  <img src="../assets/user_manual/Spectra_Maps/maps_switching.gif" alt="Switching Maps" width="350"><br>
 </div>
 
 
@@ -31,16 +31,16 @@ You can easily navigate between loaded 2D maps using the `MapList`, select multi
 
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/mapviewer_sliders.gif" alt="MapViewer Sliders" width="600"><br>
+  <img src="../assets/user_manual/Spectra_Maps/mapviewer_sliders.gif" alt="MapViewer Sliders" width="600"><br>
 </div>
 
 **Mask Feature**: Isolate specific regions of the heatmap by defining custom, parameter-based numerical filters.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/mask.png" alt="Mask configuration" width="350">
+  <img src="../assets/user_manual/Spectra_Maps/mask.png" alt="Mask configuration" width="350">
 </div>
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/masked_map.png" alt="Masked map output" width="350"><br>
+  <img src="../assets/user_manual/Spectra_Maps/masked_map.png" alt="Masked map output" width="350"><br>
   <i>Example of the mask feature for 2D maps: An MoS2 flake is isolated by applying a mask (intensity of peak A1g > 40 a.u.) to filter out the surrounding substrate.</i>
 </div>
 
@@ -54,7 +54,7 @@ The `SpectraList` displays all loaded discrete spectra (in the `Spectra` workspa
 You can select one or multiple spectra simultaneously; the selected spectra are immediately visualized in the `SpectraViewer`. Dedicated buttons allow you to select all spectra, reinitialize spectra, save selected data to TXT, or send the currently selected spectra to the `Spectra` workspace for isolated analysis.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/spectralist.png" alt="SpectraList Widget" width="400"><br>
+  <img src="../assets/user_manual/Spectra_Maps/spectralist.png" alt="SpectraList Widget" width="400"><br>
   <i>The <code>SpectraList</code> alongside the progress bar in the <code>Maps</code> workspace.</i>
 </div>
 
@@ -83,7 +83,7 @@ The `SpectraViewer` is the central plotting widget where all spectra selected vi
 #### **3.1. `SpectraViewer` with Interactive Mouse Controls**
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/spectraviewer_interactive.gif" alt="SpectraViewer Interactive Controls" width="600">
+  <img src="../assets/user_manual/Spectra_Maps/spectraviewer_interactive.gif" alt="SpectraViewer Interactive Controls" width="600">
 </div>
 
 - **Show Peak Parameters**: Hover your cursor over any fitted peak to display a tooltip containing its precise parameters.
@@ -95,19 +95,19 @@ The `SpectraViewer` is the central plotting widget where all spectra selected vi
 
 | Button | Function |
 |--------|----------|
-| ![Rescale](../user_manual_images/Spectra_Maps/rescale.png) | **Rescale**: Automatically rescales the plot axes to fit the current data. Shortcut: `Ctrl + R`. |
-| ![Zoom](../user_manual_images/Spectra_Maps/zoom.png) | **Zoom**: When toggled on, enables a click-and-drag box zoom feature using the left mouse button. |
-| ![Baseline](../user_manual_images/Spectra_Maps/add_baseline.png) | **Baseline**: When toggled on, allows you to manually define `baseline` anchor points by clicking directly on the spectra. |
-| ![Peaks](../user_manual_images/Spectra_Maps/add_peaks.png) | **Peaks**: When toggled on, allows you to manually add initial peak guesses by clicking directly on the spectra. |
-| ![Normalization](../user_manual_images/Spectra_Maps/normalize.png) | **Normalization**: Displays the selected spectra normalized to their maximum peak intensity. Enter values into the "min" and "max" fields to normalize based on a specific spectral range.<br>![Normalization Example](../user_manual_images/Spectra_Maps/ex_normalization.png)<br>*Raw spectra (left) vs. normalized spectra (right) — highly useful for inspecting subtle peak shifts.* |
-| ![Bestfit](../user_manual_images/Spectra_Maps/show_bestfit.png) | **Show Bestfit**: Toggles the display of the best-fit curve(s). |
-| ![Legend](../user_manual_images/Spectra_Maps/show_legend.png) | **Legend**: Toggles the display of the legend box (or colorbar when *Show colorbar instead of legend* is enabled). When displayed inside the canvas, the legend box is pinned to the top right corner (`upper right`) to prevent obstructing lower-intensity spectra (or can be positioned outside adjacent to the canvas via *Move legend box outside* in More Options). Double-click anywhere inside the legend to edit the palette, maximum number of displayed entries, and spectrum colors and labels in one dialog. Changes are applied with **OK** or discarded with **Cancel**. For responsiveness, Spectra and Maps workspace selections are edited in batches of up to 100 spectra; narrow the selection to edit spectra outside the current batch. |
-| ![Heatmap](../user_manual_images/Spectra_Maps/heatmap_button.png) | **Plot Heatmap**: Positioned on the right side of the toolbar directly to the left of **More Options** and **Copy**, toggles the 2D intensity heatmap visualization mode for multiple selected spectra. Displays continuous spectral intensity evolution with dedicated Y-axis selection, custom labeling, and resolution controls directly on the toolbar. |
-| ![3D View](../user_manual_images/Spectra_Maps/view_3d_button.png) | **3D View**: Positioned between **Plot Heatmap** and **More Options** on the right side of the toolbar, toggles the interactive 3D visualization mode for selected spectra. Left-click and drag to rotate viewing angles, middle-drag to pan, right-drag or scroll to zoom, and click **Rescale** (`Ctrl + R`) to reset the camera angle and axis limits. |
-| ![More View Options](../user_manual_images/Spectra_Maps/view_options.png) | **More Options**: Positioned on the right side of the toolbar (preceding Copy), opens a compact 2-column configuration panel allowing you to adjust X/Y units, toggle log scales, change plot styles, choose discrete or gradient spectrum color palettes from visual color-strip previews, set the maximum number of legend items (15 by default), toggle **Move legend box outside** to place the legend box adjacent to the canvas instead of overlapping spectra, toggle **Show colorbar instead of legend** (dynamically revealing **Colorbar parameter** for spectrum `Index` or numerical filename tokens and **Colorbar label** when checked) to display a right-side colorbar for ordered spectrum series, toggle Raw/Residual visibility, toggle **Fill peak area** to fill the area under fitted peak curves with semi-transparent color (in both 1D and 3D views), enable grids, adjust line widths, and define precise figure dimensions.<br>![More Options Panel](../user_manual_images/Spectra_Maps/menu_view_options.png) |
-| ![Copy](../user_manual_images/Spectra_Maps/copy.png) | **Copy**: Positioned on the right side of the toolbar next to **Export**, copies the plot to your clipboard as a high-quality image. Use `Ctrl + Click` (or `Cmd + Click` on macOS) to copy the raw numerical plot data to your clipboard instead. |
+| ![Rescale](../assets/user_manual/Spectra_Maps/rescale.png) | **Rescale**: Automatically rescales the plot axes to fit the current data. Shortcut: `Ctrl + R`. |
+| ![Zoom](../assets/user_manual/Spectra_Maps/zoom.png) | **Zoom**: When toggled on, enables a click-and-drag box zoom feature using the left mouse button. |
+| ![Baseline](../assets/user_manual/Spectra_Maps/add_baseline.png) | **Baseline**: When toggled on, allows you to manually define `baseline` anchor points by clicking directly on the spectra. |
+| ![Peaks](../assets/user_manual/Spectra_Maps/add_peaks.png) | **Peaks**: When toggled on, allows you to manually add initial peak guesses by clicking directly on the spectra. |
+| ![Normalization](../assets/user_manual/Spectra_Maps/normalize.png) | **Normalization**: Displays the selected spectra normalized to their maximum peak intensity. Enter values into the "min" and "max" fields to normalize based on a specific spectral range.<br>![Normalization Example](../assets/user_manual/Spectra_Maps/ex_normalization.png)<br>*Raw spectra (left) vs. normalized spectra (right) — highly useful for inspecting subtle peak shifts.* |
+| ![Bestfit](../assets/user_manual/Spectra_Maps/show_bestfit.png) | **Show Bestfit**: Toggles the display of the best-fit curve(s). |
+| ![Legend](../assets/user_manual/Spectra_Maps/show_legend.png) | **Legend**: Toggles the display of the legend box (or colorbar when *Show colorbar instead of legend* is enabled). When displayed inside the canvas, the legend box is pinned to the top right corner (`upper right`) to prevent obstructing lower-intensity spectra (or can be positioned outside adjacent to the canvas via *Move legend box outside* in More Options). Double-click anywhere inside the legend to edit the palette, maximum number of displayed entries, and spectrum colors and labels in one dialog. Changes are applied with **OK** or discarded with **Cancel**. For responsiveness, Spectra and Maps workspace selections are edited in batches of up to 100 spectra; narrow the selection to edit spectra outside the current batch. |
+| ![Heatmap](../assets/user_manual/Spectra_Maps/heatmap_button.png) | **Plot Heatmap**: Positioned on the right side of the toolbar directly to the left of **More Options** and **Copy**, toggles the 2D intensity heatmap visualization mode for multiple selected spectra. Displays continuous spectral intensity evolution with dedicated Y-axis selection, custom labeling, and resolution controls directly on the toolbar. |
+| ![3D View](../assets/user_manual/Spectra_Maps/view_3d_button.png) | **3D View**: Positioned between **Plot Heatmap** and **More Options** on the right side of the toolbar, toggles the interactive 3D visualization mode for selected spectra. Left-click and drag to rotate viewing angles, middle-drag to pan, right-drag or scroll to zoom, and click **Rescale** (`Ctrl + R`) to reset the camera angle and axis limits. |
+| ![More View Options](../assets/user_manual/Spectra_Maps/view_options.png) | **More Options**: Positioned on the right side of the toolbar (preceding Copy), opens a compact 2-column configuration panel allowing you to adjust X/Y units, toggle log scales, change plot styles, choose discrete or gradient spectrum color palettes from visual color-strip previews, set the maximum number of legend items (15 by default), toggle **Move legend box outside** to place the legend box adjacent to the canvas instead of overlapping spectra, toggle **Show colorbar instead of legend** (dynamically revealing **Colorbar parameter** for spectrum `Index` or numerical filename tokens and **Colorbar label** when checked) to display a right-side colorbar for ordered spectrum series, toggle Raw/Residual visibility, toggle **Fill peak area** to fill the area under fitted peak curves with semi-transparent color (in both 1D and 3D views), enable grids, adjust line widths, and define precise figure dimensions.<br>![More Options Panel](../assets/user_manual/Spectra_Maps/menu_view_options.png) |
+| ![Copy](../assets/user_manual/Spectra_Maps/copy.png) | **Copy**: Positioned on the right side of the toolbar next to **Export**, copies the plot to your clipboard as a high-quality image. Use `Ctrl + Click` (or `Cmd + Click` on macOS) to copy the raw numerical plot data to your clipboard instead. |
 | **Export** | **Export Figure**: Positioned at the far right of the toolbar next to **Copy**, saves the current spectrum, heatmap, or 3D plot directly to **PNG**, **SVG**, **PDF**, **TIFF**, or **EPS** with configurable DPI, transparent background, and Light/Dark theme. |
-| ![Y-Scale](../user_manual_images/Spectra_Maps/log_scale.png) | **Y-Scale (Linear / Log)**: Located at the top of the right-side vertical toolbar directly above the **Cosmic Ray Eraser**, toggles the spectrum Y-axis between **Linear** (default, unchecked) and **Log** (checked). Stays synchronized with the **Y-scale** dropdown inside **More Options**. |
+| ![Y-Scale](../assets/user_manual/Spectra_Maps/log_scale.png) | **Y-Scale (Linear / Log)**: Located at the top of the right-side vertical toolbar directly above the **Cosmic Ray Eraser**, toggles the spectrum Y-axis between **Linear** (default, unchecked) and **Log** (checked). Stays synchronized with the **Y-scale** dropdown inside **More Options**. |
 
 #### **3.3. Batch Legend Editor**
 
@@ -134,12 +134,12 @@ Changing the palette updates every **Automatic** color preview while preserving 
 The **Heatmap Plot** tool transforms multiple plotted spectra into a continuous 2D intensity map. This mode is particularly powerful for analyzing series data, such as in-situ temperature profiles, time-resolved kinetics, spatial line-scans, or composition gradients.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/heatmap_plot_for_spectraviewer_0.png" alt="SpectraViewer Heatmap Mode" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/heatmap_plot_for_spectraviewer_0.png" alt="SpectraViewer Heatmap Mode" width="800"><br>
 
 </div>
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/heatmap_plot_for_spectraviewer.png" alt="SpectraViewer Heatmap Mode" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/heatmap_plot_for_spectraviewer.png" alt="SpectraViewer Heatmap Mode" width="800"><br>
   <i>The <code>SpectraViewer</code> in Heatmap visualization mode, displaying a continuous 2D intensity map across an in-situ temperature series.</i>
 </div>
 
@@ -147,7 +147,7 @@ The **Heatmap Plot** tool transforms multiple plotted spectra into a continuous 
 
 When Heatmap mode is activated, specialized configuration controls appear directly on the main toolbar, while incompatible 1D tools (such as peak markers, baseline anchors, cosmic-ray eraser, and normalization entries) are automatically hidden:
 
-- **Heatmap Toggle** (![Heatmap](../user_manual_images/Spectra_Maps/heatmap_button.png)): Enables or disables 2D heatmap rendering. Unchecking this button instantly restores standard 1D spectrum curves and returns all standard toolbar tools.
+- **Heatmap Toggle** (![Heatmap](../assets/user_manual/Spectra_Maps/heatmap_button.png)): Enables or disables 2D heatmap rendering. Unchecking this button instantly restores standard 1D spectrum curves and returns all standard toolbar tools.
 - **Y-Axis Parameter Dropdown**:
   - **`Index`**: Stacks spectra uniformly along the vertical axis according to selection order (`0, 1, 2, ...`).
   - **Filename Tokens**: Automatically extracts numerical parameters embedded in filenames separated by underscores (for instance, `sample_25°C.txt`, `sample_100°C.txt`, `sample_200°C.txt` automatically populate tokens such as `25°C`, extracting the corresponding numerical values `25, 100, 200` for physical Y coordinates).
@@ -157,7 +157,7 @@ When Heatmap mode is activated, specialized configuration controls appear direct
 
 #### **3.5. Interactive 3D Visualization Mode**
 
-The **3D View** button (![3D View](../user_manual_images/Spectra_Maps/view_3d_button.png)), located on the right side of the toolbar between **Plot Heatmap** and **More Options**, displays your selected spectra in an interactive 3D space (spectral axis on **X**, series index or filename parameter on **Y**, and intensity on **Z**):
+The **3D View** button (![3D View](../assets/user_manual/Spectra_Maps/view_3d_button.png)), located on the right side of the toolbar between **Plot Heatmap** and **More Options**, displays your selected spectra in an interactive 3D space (spectral axis on **X**, series index or filename parameter on **Y**, and intensity on **Z**):
 
 - **Interactive Camera Navigation**:
   - **Rotate**: Left-click and drag anywhere on the 3D plot to freely rotate elevation and azimuth angles.
@@ -171,14 +171,14 @@ The **3D View** button (![3D View](../user_manual_images/Spectra_Maps/view_3d_bu
 In both the **Spectra** and **Maps** workspaces, you can interactively bracket up to three spectral features in the `SpectraViewer` and inspect their variation in real time within the dedicated **Live Maps** tab:
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/rgb_spectra_bracketing.png" alt="RGB Spectral Range Selectors" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/rgb_spectra_bracketing.png" alt="RGB Spectral Range Selectors" width="800"><br>
 </div>
 
 
 - **Spectra Workspace**: Displays up to three color-coded (Red, Blue, Green) **1D parameter variation graphs** across the **currently selected spectra** in the `SpectraList`, allowing rapid review of how peak intensity, position, height, or area evolves across a series of selected spectra.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/rgb_live_spectra.png" alt="RGB Live spectra" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/rgb_live_spectra.png" alt="RGB Live spectra" width="800"><br>
 </div>
 
 - **Maps Workspace**: Automatically adapts to the spatial dimensionality of the selected map:
@@ -186,7 +186,7 @@ In both the **Spectra** and **Maps** workspaces, you can interactively bracket u
   - **1D maps (profiles / line scans)**: Automatically detects collinear measurement coordinates and displays the Red, Blue, and Green channels as **1D line plots** along the spatial axis (`X (mm)`, `Y (mm)`, or `Distance (mm)`), seamlessly switching between heatmaps and line plots when you select different maps.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/rgb_live_map.png" alt="RGB Live Maps" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/rgb_live_map.png" alt="RGB Live Maps" width="800"><br>
 </div>
 
 ##### **Range Selector Controls (Spectra Viewer)**
@@ -268,7 +268,7 @@ The `FitModelBuilder` tab is where you configure your spectral fit models. It is
 You can use global fitting parameters or adjust fitting parameters in the `Settings Panel` (see the "Settings" section for details).
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/fit_model_builder.png" alt="Fit Model Builder UI" width="850"><br>
+  <img src="../assets/user_manual/Spectra_Maps/fit_model_builder.png" alt="Fit Model Builder UI" width="850"><br>
   <i>The <code>FitModelBuilder</code> tab featuring: (1) The <code>Fitting</code> panel (left), (2) The <code>PeakTable</code> panel (top-right), and (3) The <code>FitModelControl</code> panel (bottom-right).</i>
 </div>
 
@@ -283,7 +283,7 @@ The `Fitting` panel guides you through the process of building a robust model in
 **Step 3: Baseline Definition**: **SPECTROview** offers two distinct modes for defining spectral baselines (`Manual` or `Auto`):
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/baseline_widget.png" alt="Baseline Widget" width="600"><br>
+  <img src="../assets/user_manual/Spectra_Maps/baseline_widget.png" alt="Baseline Widget" width="600"><br>
    <i>Baseline mode selection: Manual mode (left) vs. Auto mode (right).</i>
 </div>
 
@@ -323,7 +323,7 @@ The `PeakTable` displays all mathematical parameters for the peaks you have defi
 **Dynamic Peak Indexing**: Every peak is automatically indexed with a suffix (e.g., `_1`, `_2`) indicating its order of creation. When you add, delete, or reorder peaks, **SPECTROview** automatically re-indexes them to maintain consecutive numbering (e.g., if you delete peak 2, peak 3 becomes the new peak 2). This ensures your expressions and fit results remain organized.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/peak_table.png" alt="Peak Table Panel" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/peak_table.png" alt="Peak Table Panel" width="800"><br>
    <i>The <code>PeakTable</code> panel displaying peak parameters and constraints.</i>
 </div>
 
@@ -334,7 +334,7 @@ The `PeakTable` displays all mathematical parameters for the peaks you have defi
 
 **Limits**: Enter minimum and maximum boundary values to restrict how far the optimizer can move the parameter.
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/peak_table_max_min.png" alt="Peak Table Constraints" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/peak_table_max_min.png" alt="Peak Table Constraints" width="800"><br>
    <i>Example 1: Activate the "Limits" option under the peak table and set "min" and "max" values for each fit parameter.</i>
 </div>
 
@@ -344,7 +344,7 @@ The `PeakTable` displays all mathematical parameters for the peaks you have defi
 
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/peak_table_expression.png" alt="Peak Table Expressions" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/peak_table_expression.png" alt="Peak Table Expressions" width="800"><br>
    <i>Example 2: Using an expression to constrain that (1) the peak position of peak E (P2) is 17 smaller than peak A (P1) or (2) the amplitude of peak E (P2) is exactly half the amplitude of A (P1).</i>
 </div>
 
@@ -353,7 +353,7 @@ The `PeakTable` displays all mathematical parameters for the peaks you have defi
 Once your model is fully defined, click the **Fit** button to execute the optimization.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/fit_control_panel.png" alt="Fit Model Control Panel" width="650"><br>
+  <img src="../assets/user_manual/Spectra_Maps/fit_control_panel.png" alt="Fit Model Control Panel" width="650"><br>
    <i>The <code>FitModelControl</code> panel.</i>
 </div>
 
@@ -383,7 +383,7 @@ Once fitting is complete across your spectra or maps, you need to aggregate the 
 > **Adjusting decimal precision**: the number of decimal places shown for the numeric results (x0, ampli, fwhm, area, R2, …) is controlled by the **Fit results decimals** spinbox at the top of the **Fit Results** tab, just above the **Collect** button (default 3). Change it, then click **Collect** again to rebuild the table at the new precision. It also applies to computed columns (see below). The X/Y coordinate columns always keep full precision.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/collect_fit_results.gif" alt="Collect Fit Results" width="800"><br>
+  <img src="../assets/user_manual/Spectra_Maps/collect_fit_results.gif" alt="Collect Fit Results" width="800"><br>
    <i>The Collect Fit Results interface and aggregated data table.</i>
 </div>
 
@@ -401,21 +401,21 @@ Once your data table is finalized, you can:
 - **Save it with a descriptive name**, then **send it directly to the `Graphs` workspace** for immediate plotting.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/send_to_graph.png" alt="Send to Graphs Button" width="300"><br>
+  <img src="../assets/user_manual/Spectra_Maps/send_to_graph.png" alt="Send to Graphs Button" width="300"><br>
 </div>
 <br>
 
 - **Export it to an Excel/CSV spreadsheet** for external use.
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/export_to_csv.png" alt="Export to CSV Button" width="300"><br>
+  <img src="../assets/user_manual/Spectra_Maps/export_to_csv.png" alt="Export to CSV Button" width="300"><br>
 </div>
 
 ### **6. `More` Tab**
 
 The `More` tab provides access to auxiliary tools and metadata, divided into three sections:
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/moretab.png" alt="More Tab Overview" width="850"><br>
+  <img src="../assets/user_manual/Spectra_Maps/moretab.png" alt="More Tab Overview" width="850"><br>
 </div>
 
 - **Left**: Displays comprehensive metadata extracted directly from loaded `.wdf`, `.spc`, `.l6s`, `.l6m`, `.ngs`, or `.ngc` files, showing the exact instrument settings used during acquisition.

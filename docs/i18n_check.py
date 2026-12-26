@@ -2,7 +2,8 @@
 
 Provides heading-ID extraction matching MkDocs/Python-Markdown rendering
 (including ``docs_hooks.ensure_markdown_spacing``) and structural validation
-comparing translated ``.<lang>.md`` pages against their English defaults.
+comparing translated ``docs/<lang>/<page>.md`` pages against their English
+defaults at ``docs/<page>.md``.
 
 Usage:
     python docs/i18n_check.py slugs <en_file>
@@ -14,12 +15,14 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import posixpath
 import re
 import sys
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterable
+from urllib.parse import urlsplit
 
 import markdown
 import yaml
@@ -267,13 +270,29 @@ def extract_fenced_blocks(md_text: str) -> list[tuple[str, str]]:
     return blocks
 
 
-def _normalize_link_target(href: str) -> str:
-    """Normalize self-hosted SPECTROview locale prefixes for EN vs translated comparison."""
-    m = _SITE_LOCALE_URL_RE.match(href.strip())
+def _normalize_doc_path(raw: str, page_rel: str, lang: str | None = None) -> str:
+    """Resolve a local image/link path relative to ``docs/`` for EN vs locale comparison."""
+    target = raw.strip()
+    m = _SITE_LOCALE_URL_RE.match(target)
     if m:
         base, rest = m.groups()
         return f"{base.lower()}/{rest}"
-    return href.strip()
+
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc or not parts.path:
+        return target
+
+    trailing_slash = "/" if parts.path.endswith("/") else ""
+    page_dir = posixpath.dirname(page_rel)
+    resolved = posixpath.normpath(posixpath.join(page_dir, parts.path))
+    if lang and resolved.startswith(f"{lang}/"):
+        resolved = resolved[len(lang) + 1 :]
+    elif lang and resolved == lang:
+        resolved = ""
+    if resolved == ".":
+        resolved = ""
+    suffix = f"#{parts.fragment}" if parts.fragment else ""
+    return f"{resolved}{trailing_slash}{suffix}"
 
 
 def _extract_prose_lines(md_text: str) -> list[str]:
@@ -360,9 +379,8 @@ def _prose_text_for_script_check(md_text: str) -> str:
 
 
 def translated_path_for(rel_path: str, lang: str) -> Path:
-    """Return the localized Path in ``docs/`` for ``rel_path`` and ``lang``."""
-    en_path = DOCS_DIR / rel_path
-    return en_path.with_name(f"{en_path.stem}.{lang}.md")
+    """Return the localized Path in ``docs/<lang>/`` for ``rel_path`` and ``lang``."""
+    return DOCS_DIR / lang / rel_path
 
 
 def validate_page(rel_path: str, lang: str) -> list[str]:
@@ -408,9 +426,10 @@ def validate_page(rel_path: str, lang: str) -> list[str]:
             elif el != "mermaid" and eb != tb:
                 errors.append(f"Fenced code block #{idx} content modified")
 
-    # (d) Multiset of image paths must match
-    en_img_counts = Counter(en_imgs)
-    tr_img_counts = Counter(tr_imgs)
+    # (d) Multiset of image paths must match (normalized to docs/-root paths)
+    tr_rel = f"{lang}/{rel_path}"
+    en_img_counts = Counter(_normalize_doc_path(s, rel_path) for s in en_imgs)
+    tr_img_counts = Counter(_normalize_doc_path(s, tr_rel, lang) for s in tr_imgs)
     if en_img_counts != tr_img_counts:
         missing_imgs = list((en_img_counts - tr_img_counts).elements())
         extra_imgs = list((tr_img_counts - en_img_counts).elements())
@@ -418,9 +437,9 @@ def validate_page(rel_path: str, lang: str) -> list[str]:
             f"Image paths mismatch: missing={missing_imgs}, extra={extra_imgs}"
         )
 
-    # (e) Set of link targets must match (normalizing self-hosted locale prefix)
-    en_link_set = {_normalize_link_target(h) for h in en_links}
-    tr_link_set = {_normalize_link_target(h) for h in tr_links}
+    # (e) Set of link targets must match (normalizing docs/-root paths & self-hosted locale prefix)
+    en_link_set = {_normalize_doc_path(h, rel_path) for h in en_links}
+    tr_link_set = {_normalize_doc_path(h, tr_rel, lang) for h in tr_links}
     if en_link_set != tr_link_set:
         missing_links = sorted(en_link_set - tr_link_set)
         extra_links = sorted(tr_link_set - en_link_set)

@@ -76,7 +76,7 @@ Follow this procedure to restructure and optimize code in SPECTROview while stri
 
 If classes, functions, or internal module boundaries moved:
 
-- Update all five language versions (`*.md` and `*.{fr,de,ru,zh}.md`) of `docs/developer/index` and the affected subsystem guide per [.agents/rules/documentation.md](../../rules/documentation.md), and verify with `tests/unit/test_docs_i18n.py`, `docs/i18n_check.py`, and `mkdocs build --strict`.
+- Update all five language versions (`docs/developer/<page>.md` and `docs/{fr,de,ru,zh}/developer/<page>.md`) of `docs/developer/index` and the affected subsystem guide per [.agents/rules/documentation.md](../../rules/documentation.md), and verify with `tests/unit/test_docs_i18n.py`, `docs/i18n_check.py`, and `mkdocs build --strict`.
 
 ---
 

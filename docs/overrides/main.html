@@ -3,7 +3,7 @@
 {% block extrahead %}
   {{ super() }}
   {% set src_norm = page.file.src_path.replace('\\', '/') if page and page.file else '' %}
-  {% set is_home_meta = page and (page.is_homepage or page.url in ('', 'fr/', 'de/', 'ru/', 'zh/') or src_norm in ('index.md', 'index.fr.md', 'index.de.md', 'index.ru.md', 'index.zh.md')) %}
+  {% set is_home_meta = page and (page.is_homepage or page.url in ('', 'fr/', 'de/', 'ru/', 'zh/') or src_norm in ('index.md', 'fr/index.md', 'de/index.md', 'ru/index.md', 'zh/index.md')) %}
   {% if is_home_meta %}
     <meta property="og:type" content="website" />
     <meta property="og:title" content="{{ config.site_name }}" />
@@ -21,8 +21,8 @@
 
   {% set current_locale = i18n_page_locale | default(config.theme.language, true) | default('en', true) %}
   {% set src_norm = page.file.src_path.replace('\\', '/') if page and page.file else '' %}
-  {% set is_home = page and (page.is_homepage or page.url in ('', 'fr/', 'de/', 'ru/', 'zh/') or src_norm in ('index.md', 'index.fr.md', 'index.de.md', 'index.ru.md', 'index.zh.md')) %}
-  {% set is_user_manual = page and (src_norm.startswith('user_manual/') or page.url.startswith('user_manual') or page.url.startswith(('fr/user_manual', 'de/user_manual', 'ru/user_manual', 'zh/user_manual'))) %}
+  {% set is_home = page and (page.is_homepage or page.url in ('', 'fr/', 'de/', 'ru/', 'zh/') or src_norm in ('index.md', 'fr/index.md', 'de/index.md', 'ru/index.md', 'zh/index.md')) %}
+  {% set is_user_manual = page and (src_norm.startswith(('user_manual/', 'fr/user_manual/', 'de/user_manual/', 'ru/user_manual/', 'zh/user_manual/')) or page.url.startswith('user_manual') or page.url.startswith(('fr/user_manual', 'de/user_manual', 'ru/user_manual', 'zh/user_manual'))) %}
 
   {% if page and (is_home or is_user_manual) %}
     <style>

@@ -113,10 +113,14 @@ def test_mkdocs_i18n_config_valid():
     assert "i18n" in plugin_names
 
     i18n = _get_i18n_plugin_config(cfg)
-    assert i18n["docs_structure"] == "suffix"
+    assert i18n["docs_structure"] == "folder"
     assert i18n["fallback_to_default"] is True
     assert i18n["reconfigure_material"] is True
     assert i18n["reconfigure_search"] is True
+
+    exclude_docs = cfg.get("exclude_docs", "")
+    for excluded in ("log.md", "roadmaps/", "paper/", "developer/theme_design_system.md"):
+        assert excluded in exclude_docs, f"Expected '{excluded}' in mkdocs.yml exclude_docs"
 
     langs = {lang["locale"]: lang for lang in i18n["languages"]}
     assert langs["en"]["default"] is True
@@ -144,7 +148,7 @@ def test_all_nav_pages_have_localized_files(locale: str):
     empty: list[str] = []
     for rel_path in md_paths:
         en_file = DOCS_DIR / rel_path
-        loc_file = en_file.with_name(f"{en_file.stem}.{locale}.md")
+        loc_file = DOCS_DIR / locale / rel_path
         if not en_file.is_file():
             missing.append(str(en_file.relative_to(REPO_ROOT)))
         elif en_file.stat().st_size == 0:
@@ -156,6 +160,19 @@ def test_all_nav_pages_have_localized_files(locale: str):
 
     assert not missing, f"Missing nav documentation files for {locale}: {missing}"
     assert not empty, f"Empty nav documentation files for {locale}: {empty}"
+
+
+def test_no_legacy_suffix_files_or_split_manual_images():
+    legacy_suffix = [
+        p.relative_to(REPO_ROOT).as_posix()
+        for p in DOCS_DIR.rglob("*.md")
+        if re.search(r"\.(fr|de|ru|zh)\.md$", p.name)
+    ]
+    assert not legacy_suffix, f"Found legacy suffix-named docs: {legacy_suffix}"
+    assert not (DOCS_DIR / "user_manual_images").exists(), (
+        "Legacy docs/user_manual_images/ directory should be consolidated into docs/assets/user_manual/"
+    )
+    assert (DOCS_DIR / "assets" / "user_manual").is_dir()
 
 
 @pytest.mark.parametrize("locale", ["de", "ru", "zh"])
@@ -218,10 +235,10 @@ def test_docs_hooks_date_formatting_all_locales(monkeypatch, tmp_path):
 
     cases = [
         ("en", "user_manual/index.md", "(Last updated: 01 January 2020 at 00:00)", "(Last updated: 05 February 2026 at 14:07)"),
-        ("fr", "user_manual/index.fr.md", "(Dernière mise à jour : 01 janvier 2020 à 00:00)", "(Dernière mise à jour : 05 février 2026 à 14:07)"),
-        ("de", "user_manual/index.de.md", "(Zuletzt aktualisiert: 01. Januar 2020 um 00:00)", "(Zuletzt aktualisiert: 05. Februar 2026 um 14:07)"),
-        ("ru", "user_manual/index.ru.md", "(Последнее обновление: 01 января 2020 г. в 00:00)", "(Последнее обновление: 05 февраля 2026 г. в 14:07)"),
-        ("zh", "user_manual/index.zh.md", "(最后更新：2020年01月01日 00:00)", "(最后更新：2026年02月05日 14:07)"),
+        ("fr", "fr/user_manual/index.md", "(Dernière mise à jour : 01 janvier 2020 à 00:00)", "(Dernière mise à jour : 05 février 2026 à 14:07)"),
+        ("de", "de/user_manual/index.md", "(Zuletzt aktualisiert: 01. Januar 2020 um 00:00)", "(Zuletzt aktualisiert: 05. Februar 2026 um 14:07)"),
+        ("ru", "ru/user_manual/index.md", "(Последнее обновление: 01 января 2020 г. в 00:00)", "(Последнее обновление: 05 февраля 2026 г. в 14:07)"),
+        ("zh", "zh/user_manual/index.md", "(最后更新：2020年01月01日 00:00)", "(最后更新：2026年02月05日 14:07)"),
     ]
 
     for locale, src_path, initial, expected in cases:
@@ -231,68 +248,75 @@ def test_docs_hooks_date_formatting_all_locales(monkeypatch, tmp_path):
 
     # SPECTROVIEW_DOCS_NO_STAMP=1 must prevent mutating files on disk across all locales
     files_to_check = []
-    for locale, src_path, initial, _ in cases:
-        idx_file = tmp_path / Path(src_path).name
+    for locale, src_path, initial, expected in cases:
+        idx_file = tmp_path / src_path
+        idx_file.parent.mkdir(parents=True, exist_ok=True)
         idx_file.write_text(initial, encoding="utf-8")
-        files_to_check.append((idx_file, initial))
+        files_to_check.append((idx_file, initial, expected))
 
     monkeypatch.setenv("SPECTROVIEW_DOCS_NO_STAMP", "1")
     hooks._update_last_updated_date(str(tmp_path))
-    for idx_file, initial in files_to_check:
+    for idx_file, initial, _ in files_to_check:
         assert idx_file.read_text(encoding="utf-8") == initial
+
+    # Without SPECTROVIEW_DOCS_NO_STAMP, all 5 locale index files must be stamped on disk
+    monkeypatch.delenv("SPECTROVIEW_DOCS_NO_STAMP", raising=False)
+    monkeypatch.setattr(hooks, "_is_serve_mode", False)
+    hooks._update_last_updated_date(str(tmp_path))
+    for idx_file, _, expected in files_to_check:
+        assert idx_file.read_text(encoding="utf-8") == expected
 
 
 def test_docs_hooks_rewrites_html_links_and_images_all_locales():
     hooks = _load_docs_hooks_module()
     static_files = [
         SimpleNamespace(
-            src_path="user_manual_images/Home/logo.png",
-            dest_uri="user_manual_images/Home/logo.png",
+            src_path="assets/user_manual/Home/logo.png",
+            dest_uri="assets/user_manual/Home/logo.png",
         )
     ]
-    sample_html = (
-        '<a href="graphs.md#sec">G</a> '
-        '<a href="index.md">Home</a> '
-        '<img src="../user_manual_images/Home/logo.png">'
-    )
 
     cases = [
         (
             "user_manual/index.md",
             "user_manual/index.html",
+            '<a href="graphs.md#sec">G</a> <a href="index.md">Home</a> <img src="../assets/user_manual/Home/logo.png">',
             'href="graphs/#sec"',
             'href="./"',
-            'src="../user_manual_images/Home/logo.png"',
+            'src="../assets/user_manual/Home/logo.png"',
         ),
         (
             "user_manual/graphs.md",
             "user_manual/graphs/index.html",
+            '<a href="graphs.md#sec">G</a> <a href="index.md">Home</a> <img src="../assets/user_manual/Home/logo.png">',
             'href="../graphs/#sec"',
             'href="../"',
-            'src="../../user_manual_images/Home/logo.png"',
+            'src="../../assets/user_manual/Home/logo.png"',
         ),
     ]
     for loc in ("fr", "de", "ru", "zh"):
         cases.extend(
             [
                 (
-                    f"user_manual/index.{loc}.md",
+                    f"{loc}/user_manual/index.md",
                     f"{loc}/user_manual/index.html",
+                    '<a href="graphs.md#sec">G</a> <a href="index.md">Home</a> <img src="../../assets/user_manual/Home/logo.png">',
                     'href="graphs/#sec"',
                     'href="./"',
-                    'src="../../user_manual_images/Home/logo.png"',
+                    'src="../../assets/user_manual/Home/logo.png"',
                 ),
                 (
-                    f"user_manual/graphs.{loc}.md",
+                    f"{loc}/user_manual/graphs.md",
                     f"{loc}/user_manual/graphs/index.html",
+                    '<a href="graphs.md#sec">G</a> <a href="index.md">Home</a> <img src="../../assets/user_manual/Home/logo.png">',
                     'href="../graphs/#sec"',
                     'href="../"',
-                    'src="../../../user_manual_images/Home/logo.png"',
+                    'src="../../../assets/user_manual/Home/logo.png"',
                 ),
             ]
         )
 
-    for src_path, dest_uri, exp_graphs, exp_index, exp_img in cases:
+    for src_path, dest_uri, sample_html, exp_graphs, exp_index, exp_img in cases:
         page = SimpleNamespace(file=SimpleNamespace(src_path=src_path, dest_uri=dest_uri))
         out = hooks.on_page_content(sample_html, page, {}, static_files)
         assert exp_graphs in out
@@ -448,7 +472,17 @@ def test_mkdocs_strict_build_links_images_anchors_and_switcher(tmp_path):
     for prefix in ("fr/", "de/", "ru/", "zh/", "user_manual/"):
         assert any(loc.startswith(prefix) for loc in locations), f"No search docs under {prefix}"
 
-    # Verify all 32 nav pages are built for all 5 languages
+    # Verify excluded internal docs are NOT published and shared assets are NOT duplicated per locale
+    for excluded_rel in ("log", "roadmaps", "paper", "developer/theme_design_system"):
+        assert not (site_dir / excluded_rel).exists(), f"Excluded path leaked into site: {excluded_rel}"
+    for loc in ("fr", "de", "ru", "zh"):
+        assert not (site_dir / loc / "assets").exists(), f"Shared assets duplicated into {loc}/assets/"
+        for excluded_rel in ("log", "roadmaps", "paper", "developer/theme_design_system"):
+            assert not (site_dir / loc / excluded_rel).exists(), (
+                f"Excluded path leaked into {loc}/: {excluded_rel}"
+            )
+
+    # Verify all 34 nav pages are built for all 5 languages
     cfg = _load_mkdocs_config()
     for _, rel_md in _iter_nav_entries(cfg["nav"]):
         if rel_md is None:
@@ -555,6 +589,7 @@ def test_data_visualization_page_covers_all_plot_styles_and_lightbox():
     assert not missing_styles, f"Plot styles missing from showcase gallery: {missing_styles}"
     assert "viz-placeholder" not in content, "Showcase gallery still contains placeholder blocks"
     assert "user_manual_images/" not in content, "Showcase gallery should use dedicated native figures"
+    assert "assets/user_manual/" not in content, "Showcase gallery should use dedicated native figures"
     assert "paper/" not in content, "Showcase gallery should use dedicated native figures"
 
     viz_assets = sorted(

@@ -28,8 +28,8 @@ _RU_MONTHS = (
     "июля", "августа", "сентября", "октября", "ноября", "декабря",
 )
 
-_INDEX_FILE_RE = re.compile(r'(?:^|/)index(?:\.[a-z]{2}(?:-[A-Z]{2})?)?\.md$')
-_LOCALE_SUFFIX_RE = re.compile(r'\.(fr|de|ru|zh)\.md$')
+_INDEX_FILE_RE = re.compile(r'(?:^|/)index\.md$')
+_LOCALE_FOLDER_RE = re.compile(r'^(fr|de|ru|zh)/')
 _EN_STAMP_RE = re.compile(r"\(Last updated:\s*[^)]+\)", re.IGNORECASE)
 _FR_STAMP_RE = re.compile(r"\(Dernière mise à jour\s*:\s*[^)]+\)", re.IGNORECASE)
 _DE_STAMP_RE = re.compile(r"\(Zuletzt aktualisiert:\s*[^)]+\)", re.IGNORECASE)
@@ -37,11 +37,11 @@ _RU_STAMP_RE = re.compile(r"\(Последнее обновление:\s*[^)]+\)
 _ZH_STAMP_RE = re.compile(r"\(最后更新[：:]\s*[^)]+\)")
 
 _STAMP_SPECS = {
-    "en": (_EN_STAMP_RE, "(Last updated: {ts})", "index.md"),
-    "fr": (_FR_STAMP_RE, "(Dernière mise à jour : {ts})", "index.fr.md"),
-    "de": (_DE_STAMP_RE, "(Zuletzt aktualisiert: {ts})", "index.de.md"),
-    "ru": (_RU_STAMP_RE, "(Последнее обновление: {ts})", "index.ru.md"),
-    "zh": (_ZH_STAMP_RE, "(最后更新：{ts})", "index.zh.md"),
+    "en": (_EN_STAMP_RE, "(Last updated: {ts})", "user_manual/index.md"),
+    "fr": (_FR_STAMP_RE, "(Dernière mise à jour : {ts})", "fr/user_manual/index.md"),
+    "de": (_DE_STAMP_RE, "(Zuletzt aktualisiert: {ts})", "de/user_manual/index.md"),
+    "ru": (_RU_STAMP_RE, "(Последнее обновление: {ts})", "ru/user_manual/index.md"),
+    "zh": (_ZH_STAMP_RE, "(最后更新：{ts})", "zh/user_manual/index.md"),
 }
 
 
@@ -61,9 +61,9 @@ def _format_timestamp(locale: str, now: datetime.datetime | None = None) -> str:
 
 
 def _detect_locale(src_path: str) -> str:
-    """Infer locale from a suffix-named Markdown source path."""
+    """Infer locale from a folder-structured Markdown source path."""
     norm = src_path.replace("\\", "/")
-    match = _LOCALE_SUFFIX_RE.search(norm)
+    match = _LOCALE_FOLDER_RE.match(norm)
     return match.group(1) if match else "en"
 
 
@@ -201,21 +201,21 @@ def ensure_markdown_spacing(text: str) -> str:
     return ''.join(out)
 
 
-def _resolve_user_manual_images_prefix(page, files, is_index: bool) -> str:
-    """Compute the relative prefix to user_manual_images/ from the rendered HTML page."""
+def _resolve_user_manual_assets_prefix(page, files, is_index: bool) -> str:
+    """Compute the relative prefix to assets/user_manual/ from the rendered HTML page."""
     page_dir = posixpath.dirname((page.file.dest_uri or "").replace("\\", "/"))
     if files is not None:
         for f in files:
             src = (getattr(f, "src_path", "") or "").replace("\\", "/")
-            if src.startswith("user_manual_images/"):
+            if src.startswith("assets/user_manual/"):
                 dest_uri = (getattr(f, "dest_uri", "") or "").replace("\\", "/")
-                idx = dest_uri.find("user_manual_images/")
+                idx = dest_uri.find("assets/user_manual/")
                 if idx != -1:
-                    images_root = dest_uri[: idx + len("user_manual_images")]
+                    images_root = dest_uri[: idx + len("assets/user_manual")]
                     rel = posixpath.relpath(images_root, page_dir or ".")
                     return rel.rstrip("/") + "/"
                 break
-    return "../user_manual_images/" if is_index else "../../user_manual_images/"
+    return "../assets/user_manual/" if is_index else "../../assets/user_manual/"
 
 
 def on_page_content(html, page, config, files):
@@ -226,11 +226,11 @@ def on_page_content(html, page, config, files):
     This hook finds relative href="filename.md" links in the user manual
     and rewrites them to href="filename/" so they match MkDocs'
     directory-style URL structure, and ensures raw <img> tags pointing
-    to user_manual_images/ resolve accurately across locales.
+    to assets/user_manual/ resolve accurately across locales.
     """
     src_path = page.file.src_path.replace('\\', '/')
     if src_path.startswith("user_manual/") or "/user_manual/" in f"/{src_path}":
-        # Determine if we are at the user_manual/ root (index.md / index.fr.md)
+        # Determine if we are at the user_manual/ root (index.md)
         # or in a sub-directory (e.g. user_manual/graphs/)
         is_index = bool(_INDEX_FILE_RE.search(src_path))
         prefix = "" if is_index else "../"
@@ -255,9 +255,9 @@ def on_page_content(html, page, config, files):
         # Fix image src attributes inside HTML tags.
         # MkDocs automatically fixes relative paths for Markdown images ![alt](path),
         # but leaves raw HTML <img src="..."> untouched.
-        img_prefix = _resolve_user_manual_images_prefix(page, files, is_index)
+        img_prefix = _resolve_user_manual_assets_prefix(page, files, is_index)
         html = re.sub(
-            r'src="(?:\.\./)+user_manual_images/',
+            r'src="(?:\.\./)+assets/user_manual/',
             f'src="{img_prefix}',
             html
         )
@@ -282,23 +282,22 @@ def on_page_markdown(markdown, page, config, files):
 def on_pre_build(config, **kwargs):
     """
     Hook that runs before the MkDocs build process starts.
-    Updates timestamps in docs/user_manual/index[.<lang>].md
+    Updates timestamps in docs/[<lang>/]user_manual/index.md
     when building or deploying (skipped during 'mkdocs serve' or when
     SPECTROVIEW_DOCS_NO_STAMP=1 is set).
     """
     docs_dir = config['docs_dir']
-    manual_dir = os.path.join(docs_dir, "user_manual")
-    _update_last_updated_date(manual_dir)
+    _update_last_updated_date(docs_dir)
 
 
-def _update_last_updated_date(manual_dir: str) -> None:
-    """Automatically update the Last updated timestamp in user_manual/index[.<lang>].md."""
+def _update_last_updated_date(docs_dir: str) -> None:
+    """Automatically update the Last updated timestamp in [<lang>/]user_manual/index.md."""
     if _is_serve_mode or os.environ.get("SPECTROVIEW_DOCS_NO_STAMP") == "1":
         return
 
     now = datetime.datetime.now()
-    for locale, (pattern, template, filename) in _STAMP_SPECS.items():
-        index_path = os.path.join(manual_dir, filename)
+    for locale, (pattern, template, rel_path) in _STAMP_SPECS.items():
+        index_path = os.path.join(docs_dir, rel_path)
         if not os.path.isfile(index_path):
             continue
         ts_str = _format_timestamp(locale, now)
@@ -312,8 +311,8 @@ def _update_last_updated_date(manual_dir: str) -> None:
                 with open(index_path, "w", encoding="utf-8") as f:
                     f.write(new_content)
                 print(
-                    f"  [docs_hook] Automatically updated {filename} ({locale}) "
+                    f"  [docs_hook] Automatically updated {rel_path} ({locale}) "
                     f"date and time to: {ts_str}"
                 )
         except OSError as e:
-            print(f"  [docs_hook] Warning: Could not update {filename} last updated date: {e}")
+            print(f"  [docs_hook] Warning: Could not update {rel_path} last updated date: {e}")

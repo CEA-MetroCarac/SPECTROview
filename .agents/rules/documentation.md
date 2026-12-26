@@ -16,35 +16,43 @@ Never leave any language silently outdated when modifying another, never regress
 
 ## 2. The Three Documentation Surfaces
 
-`SPECTROview` maintains three multilingual documentation surfaces configured via `mkdocs-static-i18n` (`docs_structure: suffix`):
+`SPECTROview` maintains three multilingual documentation surfaces configured via `mkdocs-static-i18n` (`docs_structure: folder`), with English at the `docs/` root and each translated language isolated in its own subdirectory (`docs/fr/`, `docs/de/`, `docs/ru/`, `docs/zh/`):
 
 | Surface | Location | Audience | Rendered By |
 |---|---|---|---|
-| **Developer Guide** | `docs/developer/*.md` & `*.{fr,de,ru,zh}.md` | Maintainers and contributors | MkDocs (`mkdocs.yml`) |
-| **Public API** | `docs/api/*.md` & `*.{fr,de,ru,zh}.md` | External Python API users | MkDocs (`mkdocs.yml`) |
-| **User Manual** | `docs/user_manual/*.md` & `*.{fr,de,ru,zh}.md` | End users | Online MkDocs (`mkdocs.yml`, `docs_hooks.py`) |
+| **Developer Guide** | `docs/developer/*.md` & `docs/{fr,de,ru,zh}/developer/*.md` | Maintainers and contributors | MkDocs (`mkdocs.yml`) |
+| **Public API** | `docs/api/*.md` & `docs/{fr,de,ru,zh}/api/*.md` | External Python API users | MkDocs (`mkdocs.yml`) |
+| **User Manual** | `docs/user_manual/*.md` & `docs/{fr,de,ru,zh}/user_manual/*.md` | End users | Online MkDocs (`mkdocs.yml`, `docs_hooks.py`) |
 
 > [!NOTE]
-> `docs/user_manual/` (along with `docs/user_manual_images/`) is the single source of truth for user-facing documentation, opened directly via the User Manual toolbar button (`spectroview.docs_url("user_manual/", get_language())`, resolving to `/user_manual/` for English and `/<lang>/user_manual/` for `fr`, `de`, `ru`, and `zh`). All five languages share `docs/assets/` and `docs/user_manual_images/`.
+> `docs/user_manual/` (along with `docs/assets/user_manual/`) is the single source of truth for user-facing documentation, opened directly via the User Manual toolbar button (`spectroview.docs_url("user_manual/", get_language())`, resolving to `/user_manual/` for English and `/<lang>/user_manual/` for `fr`, `de`, `ru`, and `zh`). All five languages share centralized assets under `docs/assets/` (including `docs/assets/user_manual/`, `docs/assets/home/`, `docs/assets/visualization/`, and `docs/assets/datasets/`).
 
 ---
 
 ## 3. Multilingual Documentation Policy (EN / FR / DE / RU / ZH)
 
-- **Suffix File Convention**: Every navigation page has an English default file (`<page>.md`, served at `/`) and four side-by-side translations:
-  - French: `<page>.fr.md` (served at `/fr/`)
-  - German: `<page>.de.md` (served at `/de/`)
-  - Russian: `<page>.ru.md` (served at `/ru/`)
-  - Simplified Chinese: `<page>.zh.md` (served at `/zh/`)
-  Internal non-nav documents (`docs/log.md`, `docs/roadmaps/*.md`, `docs/developer/theme_design_system.md`) remain English-only and fall back automatically via `fallback_to_default: true`.
-- **Mandatory Five-Language Sync**: Updating or fixing any page requires updating `<page>.md`, `<page>.fr.md`, `<page>.de.md`, `<page>.ru.md`, and `<page>.zh.md` in the same task so all versions stay semantically aligned and technically accurate.
-- **Adding a New Documentation Page**: Create all five files (`<page>.md`, `<page>.fr.md`, `<page>.de.md`, `<page>.ru.md`, `<page>.zh.md`), register `<page>.md` under `nav:` in `mkdocs.yml`, and add its localized title to `nav_translations` under each non-default locale (`fr`, `de`, `ru`, `zh`) in `mkdocs.yml`.
+- **Folder-Based Locale Convention (`docs_structure: folder`)**: English remains the default language at the top level of `docs/` (`docs/<page>.md`, served at `/`), while each translated language lives in a dedicated mirror subdirectory:
+  - French: `docs/fr/<page>.md` (served at `/fr/`)
+  - German: `docs/de/<page>.md` (served at `/de/`)
+  - Russian: `docs/ru/<page>.md` (served at `/ru/`)
+  - Simplified Chinese: `docs/zh/<page>.md` (served at `/zh/`)
+  Internal non-nav documents (`docs/log.md`, `docs/roadmaps/`, `docs/paper/`, `docs/developer/theme_design_system.md`) remain English-only and are excluded from the public build via `exclude_docs` in `mkdocs.yml`.
+- **Two-Letter Top-Level Directory Constraint**: Under `mkdocs-static-i18n`'s `folder` structure, never create a non-locale top-level directory under `docs/` whose name is two lowercase letters (e.g., `docs/ai/`, `docs/ui/`), as the plugin's `RE_LOCALE` regex treats 2-letter root directories as locale folders.
+- **Filesystem-Accurate Relative Asset Paths**: Always write relative links to shared assets according to each file's true position on disk so images and datasets render in both MkDocs and IDE/GitHub Markdown previews:
+  - English root pages (`docs/*.md`): `assets/...`
+  - English subpages (`docs/user_manual/*.md`): `../assets/user_manual/...`
+  - Translated root pages (`docs/<lang>/*.md`): `../assets/...`
+  - Translated subpages (`docs/<lang>/user_manual/*.md`): `../../assets/user_manual/...`
+  - Internal Markdown page links within the same language (`user_manual/graphs.md`, `../developer/mcp_server.md`, `spectra.md`) stay identical across all locales because every `docs/<lang>/` tree mirrors the English hierarchy.
+- **Mandatory Five-Language Sync**: Updating or fixing any page requires updating `docs/<page>.md` and `docs/{fr,de,ru,zh}/<page>.md` in the same task so all versions stay semantically aligned and technically accurate.
+- **Adding a New Documentation Page**: Create all five files (`docs/<page>.md` and `docs/{fr,de,ru,zh}/<page>.md`), register `<page>.md` under `nav:` in `mkdocs.yml`, and add its localized title to `nav_translations` under each non-default locale (`fr`, `de`, `ru`, `zh`) in `mkdocs.yml`.
+- **Adding a New Language (`<lang>`)**: Create `docs/<lang>/` mirroring the English tree, add a `languages:` block (with `nav_translations`) in `mkdocs.yml`, add `<lang>` to `hero_i18n` in `docs/overrides/partials/home_hero.html`, register its locale stamp in `docs/docs_hooks.py` and `docs/overrides/main.html`, and update `DOCS_LANGUAGES` in `spectroview/__init__.py`.
 - **Stable Heading Anchors (`{ #english-slug }`)**:
-  - In `.de.md`, `.ru.md`, and `.zh.md` files, every Markdown heading (`#`–`######`) **must** carry an explicit `attr_list` anchor ID matching the English heading slug, e.g. `## **Arbeitsbereich Diagramme** { #workspace-graphs }`. (Inspect English slugs with `python docs/i18n_check.py slugs docs/<page>.md`.)
-  - Preserve existing heading IDs when editing `.de.md`, `.ru.md`, and `.zh.md` files, and keep `.fr.md` `#anchor` links aligned with French heading slugs so existing URLs and cross-page links never break.
+  - In `docs/de/`, `docs/ru/`, and `docs/zh/` files, every Markdown heading (`#`–`######`) **must** carry an explicit `attr_list` anchor ID matching the English heading slug, e.g. `## **Arbeitsbereich Diagramme** { #workspace-graphs }`. (Inspect English slugs with `python docs/i18n_check.py slugs docs/<page>.md`.)
+  - Preserve existing heading IDs when editing `docs/de/`, `docs/ru/`, and `docs/zh/` files, and keep `docs/fr/` `#anchor` links aligned with French heading slugs so existing URLs and cross-page links never break.
 - **GUI Terminology & Label Convention**:
   - Reuse terminology from the GUI localization catalogs (`spectroview/resources/i18n/{fr,de,ru,zh}.json`) so documentation matches the live interface.
-  - In `.de.md`, `.ru.md`, and `.zh.md`, when an English UI label exists as an exact key in the GUI catalog `strings`, write the catalog translation in bold followed by the English original in parentheses on its **first occurrence on the page** — e.g. `**Plot hinzufügen** (Add plot)`, `**Добавить график** (Add plot)`, `**添加图表** (Add plot)` — and use the translated term thereafter. UI labels not present in the catalog remain verbatim in English. (French `.fr.md` preserves its established English widget-label convention.)
+  - In `docs/de/`, `docs/ru/`, and `docs/zh/`, when an English UI label exists as an exact key in the GUI catalog `strings`, write the catalog translation in bold followed by the English original in parentheses on its **first occurrence on the page** — e.g. `**Plot hinzufügen** (Add plot)`, `**Добавить график** (Add plot)`, `**添加图表** (Add plot)` — and use the translated term thereafter. UI labels not present in the catalog remain verbatim in English. (`docs/fr/` preserves its established English widget-label convention.)
 - **Non-Translatable Exclusions**:
   - Write natural, idiomatic scientific and software prose for native readers — never literal machine translations.
   - Keep fenced code blocks (except human-facing quoted labels inside `mermaid` diagrams, which should be translated inside quotes), inline code, API identifiers, class/function/parameter names, CLI commands, configuration keys, file paths, file extensions, keyboard shortcuts, physical units, and LaTeX equations unchanged.
@@ -57,7 +65,7 @@ Never leave any language silently outdated when modifying another, never regress
   python docs/i18n_check.py check zh
   python -m mkdocs build --strict -d .tmp_site_check
   ```
-  (Remove `.tmp_site_check` after verifying; use `SPECTROVIEW_DOCS_NO_STAMP=1` during dry-run checks so tracked timestamps in `docs/user_manual/index*.md` are not dirtied.)
+  (Remove `.tmp_site_check` after verifying; use `SPECTROVIEW_DOCS_NO_STAMP=1` during dry-run checks so tracked timestamps in `docs/[<lang>/]user_manual/index.md` are not dirtied.)
 
 ---
 
@@ -76,16 +84,16 @@ Never leave any language silently outdated when modifying another, never regress
 | **Settings / Shortcuts / Menus** | — | `settings.md`, `shortcuts.md`, `menu_bar.md`, `save_load.md` | — |
 | **Public API Additions** | — | — | `extending.md` + matching API file |
 
-*(For every file listed above, update `<page>.md` and `<page>.{fr,de,ru,zh}.md` together.)*
+*(For every file listed above, update `docs/<section>/<page>.md` and `docs/{fr,de,ru,zh}/<section>/<page>.md` together.)*
 
 ---
 
 ## 5. What to Update
 
-- **New Feature or UI Control**: Describe it in the workspace's user-manual page and the developer guide across all five languages (`*.md` and `*.{fr,de,ru,zh}.md`); add any new keyboard shortcut to `shortcuts.md` and `shortcuts.{fr,de,ru,zh}.md`.
-- **Structural or Architecture Change**: Update `docs/developer/index.md` and `index.{fr,de,ru,zh}.md` project structure and relevant subsystem pages.
+- **New Feature or UI Control**: Describe it in the workspace's user-manual page and the developer guide across all five languages (`docs/<section>/<page>.md` and `docs/{fr,de,ru,zh}/<section>/<page>.md`); add any new keyboard shortcut to `user_manual/shortcuts.md` across all five languages.
+- **Structural or Architecture Change**: Update `docs/developer/index.md` and `docs/{fr,de,ru,zh}/developer/index.md` project structure and relevant subsystem pages.
 - **Changed Behavior or Bug Fix**: Fix existing prose across all five languages immediately — never leave stale descriptions, parameters, or out-of-sync translations.
-- **New Public API Function**: Add signature, docstring, and examples to `docs/api/*.md` and `*.{fr,de,ru,zh}.md`.
+- **New Public API Function**: Add signature, docstring, and examples to `docs/api/*.md` and `docs/{fr,de,ru,zh}/api/*.md`.
 
 ---
 
@@ -127,7 +135,7 @@ Never leave any language silently outdated when modifying another, never regress
 
 ## 8. Mandatory Screenshots & Visual Assets Synchronization
 
-Whenever code, styling, or UI changes affect buttons, icons, colors, layouts, dialogs, viewers, tables, or themes, agents **must** update and re-capture the corresponding screenshots and illustrations in `docs/user_manual_images/` alongside Markdown prose:
+Whenever code, styling, or UI changes affect buttons, icons, colors, layouts, dialogs, viewers, tables, or themes, agents **must** update and re-capture the corresponding screenshots and illustrations in `docs/assets/user_manual/` alongside Markdown prose:
 
 1. **Modern Dark Mode**:
    - All screenshots and illustrations must consistently represent the application in **Modern Dark mode**.
@@ -140,4 +148,4 @@ Whenever code, styling, or UI changes affect buttons, icons, colors, layouts, di
    - Always render widgets with the native platform font engine (`Segoe UI` via standard Windows QPA) so all typography remains crisp and legible.
 4. **Clean Presentation**:
    - Crop tightly to the relevant widget or panel; avoid desktop clutter, OS titlebars, or irrelevant windows.
-   - Maintain existing filenames and image paths in `docs/user_manual_images/` whenever possible to preserve Markdown link integrity.
+   - Maintain existing filenames and image paths in `docs/assets/user_manual/` whenever possible to preserve Markdown link integrity.

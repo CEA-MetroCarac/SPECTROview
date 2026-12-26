@@ -38,11 +38,11 @@ All applicable checks must pass with zero failures, and `.github/workflows/relea
 
 ## Phase 3: Confirm Multilingual Documentation Synchronization
 
-Confirm that all relevant documentation surfaces have been updated across **all five languages (`*.md` and `*.{fr,de,ru,zh}.md`)** (with passing `test_markdown_syntax.py`, `test_docs_i18n.py`, `docs/i18n_check.py`, and `mkdocs build --strict`) per [.agents/rules/documentation.md](../../rules/documentation.md):
+Confirm that all relevant documentation surfaces have been updated across **all five languages (`docs/<page>.md` and `docs/{fr,de,ru,zh}/<page>.md`)** (with passing `test_markdown_syntax.py`, `test_docs_i18n.py`, `docs/i18n_check.py`, and `mkdocs build --strict`) per [.agents/rules/documentation.md](../../rules/documentation.md):
 
-- Developer Guide: `docs/developer/*.md` & `*.{fr,de,ru,zh}.md`
-- User Manual: `docs/user_manual/*.md` & `*.{fr,de,ru,zh}.md`
-- Public API: `docs/api/*.md` & `*.{fr,de,ru,zh}.md`
+- Developer Guide: `docs/developer/*.md` & `docs/{fr,de,ru,zh}/developer/*.md`
+- User Manual: `docs/user_manual/*.md` & `docs/{fr,de,ru,zh}/user_manual/*.md`
+- Public API: `docs/api/*.md` & `docs/{fr,de,ru,zh}/api/*.md`
 
 ---
 

@@ -5,7 +5,7 @@
 If you are ever unsure what a specific button or parameter does, simply hover your mouse cursor over the GUI element for a moment to reveal a descriptive tooltip.
 
 <div align="center">
-  <img src="../user_manual_images/UI_Overview/Tooltips.gif" alt="Tooltips demonstration" width="600"><br>
+  <img src="../assets/user_manual/UI_Overview/Tooltips.gif" alt="Tooltips demonstration" width="600"><br>
 </div>
 
 <br>
@@ -16,7 +16,7 @@ ________
 In the `SpectraViewer`, you can **interact** with the spectra plot using your mouse:
 
 <div align="center">
-  <img src="../user_manual_images/Spectra_Maps/spectraviewer_interactive.gif" alt="SpectraViewer Interactive Controls" width="650">
+  <img src="../assets/user_manual/Spectra_Maps/spectraviewer_interactive.gif" alt="SpectraViewer Interactive Controls" width="650">
 </div>
 <br>
 
@@ -32,7 +32,7 @@ In the `SpectraViewer`, you can **interact** with the spectra plot using your mo
 
 
 <div align="center">
-  <img src="../user_manual_images/Tips_Shortcuts/tip_spectraviewer_2.gif" alt="SpectraViewer Interactive Controls" width="650">
+  <img src="../assets/user_manual/Tips_Shortcuts/tip_spectraviewer_2.gif" alt="SpectraViewer Interactive Controls" width="650">
 </div>
 <br>
 
@@ -49,12 +49,12 @@ ________
 **Extract Profile from 2D Map Plot**: Whenever two distinct points are selected on the 2D map, the intensity profile between these two coordinates is automatically calculated and plotted directly on the heatmap:
 
 <div align="center">
-  <img src="../user_manual_images/Tips_Shortcuts/profil.gif" alt="Map Profile Extraction" width="350"><br>
+  <img src="../assets/user_manual/Tips_Shortcuts/profil.gif" alt="Map Profile Extraction" width="350"><br>
   <i>The profile is displayed on the map when two points are selected, and it automatically disappears when more than two points are selected.</i>
 </div>
 
 <div align="center">
-  <img src="../user_manual_images/Tips_Shortcuts/extract_profil.gif" alt="Export Profile" width="350"><br>
+  <img src="../assets/user_manual/Tips_Shortcuts/extract_profil.gif" alt="Export Profile" width="350"><br>
   <i>You can define a profile name in the <code>View Options</code> menu, then click <b>Extract</b> to send it directly to the <code>Graphs</code> workspace for plotting.</i>
 </div>
 

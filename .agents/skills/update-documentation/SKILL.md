@@ -21,7 +21,7 @@ Follow this procedure to keep all three documentation surfaces synchronized with
 
 Determine which surfaces require updates:
 
-### 1. Developer Guide (`docs/developer/*.md` & `*.{fr,de,ru,zh}.md`)
+### 1. Developer Guide (`docs/developer/*.md` & `docs/{fr,de,ru,zh}/developer/*.md`)
 Touch whenever:
 
 - Architectural contracts, threading models, or data flows change.
@@ -29,13 +29,13 @@ Touch whenever:
 - File loading formats change (`file_loading`).
 - Project directory structure is modified (`index`).
 
-### 2. Public API Documentation (`docs/api/*.md` & `*.{fr,de,ru,zh}.md`)
+### 2. Public API Documentation (`docs/api/*.md` & `docs/{fr,de,ru,zh}/api/*.md`)
 Touch whenever:
 
 - Functions in `spectroview/api/` (`spectra.py`, `2dmap.py`, `graphs.py`, `fitting.py`, `preprocessing.py`, `io.py`, `settings.py`) are added or updated.
 - Document signatures, parameter types, default values, and return structures.
 
-### 3. User Manual (`docs/user_manual/*.md` & `*.{fr,de,ru,zh}.md`)
+### 3. User Manual (`docs/user_manual/*.md` & `docs/{fr,de,ru,zh}/user_manual/*.md`)
 Touch whenever:
 
 - User-facing features, plots, calculators, or options are added or modified.
@@ -48,10 +48,10 @@ Touch whenever:
 
 ## Phase 3: Author Multilingual Updates (EN / FR / DE / RU / ZH)
 
-1. **Mandatory Five-Language Sync**: Update `<page>.md` (English), `<page>.fr.md` (French), `<page>.de.md` (German), `<page>.ru.md` (Russian), and `<page>.zh.md` (Simplified Chinese) in the same task per [.agents/rules/documentation.md](../../rules/documentation.md) — never leave any language outdated. For any newly added page, create all five language files, add `<page>.md` to `nav:` in `mkdocs.yml`, and add its localized title to `nav_translations` for `fr`, `de`, `ru`, and `zh`.
+1. **Mandatory Five-Language Sync**: Update `docs/<page>.md` (English) and `docs/{fr,de,ru,zh}/<page>.md` (French, German, Russian, Simplified Chinese) in the same task per [.agents/rules/documentation.md](../../rules/documentation.md) — never leave any language outdated. For any newly added page, create all five language files, add `<page>.md` to `nav:` in `mkdocs.yml`, and add its localized title to `nav_translations` for `fr`, `de`, `ru`, and `zh`.
 2. **Accuracy**: Document the code as implemented, including exact parameter names, defaults, and UI button texts.
 3. **Style & Translation Quality**:
-   - Follow all heading-ID (`{ #english-slug }` on `.de.md`/`.ru.md`/`.zh.md`), GUI-catalog terminology, and non-translatable code/math rules in [.agents/rules/documentation.md](../../rules/documentation.md).
+   - Follow all heading-ID (`{ #english-slug }` on `docs/de/`, `docs/ru/`, and `docs/zh/`), filesystem-accurate relative asset path (`../assets/...`, `../../assets/user_manual/...`), GUI-catalog terminology, and non-translatable code/math rules in [.agents/rules/documentation.md](../../rules/documentation.md).
 4. **Avoid Duplication**: Link to authoritative source files or existing pages rather than duplicating large tables or code snippets.
 
 ---
@@ -61,7 +61,7 @@ Touch whenever:
 Whenever UI components, buttons, dialogs, layouts, or themes are altered:
 
 1. **Re-capture Outdated Visuals**:
-   - Inspect all static PNG images referenced in the affected manual pages (`docs/user_manual_images/`).
+   - Inspect all static PNG images referenced in the affected manual pages (`docs/assets/user_manual/`).
    - Re-capture screenshots using the live application in **Modern Dark mode** populated with realistic example data.
 2. **Button Icon Contrast**:
    - Save standalone button icons on a solid dark tile background (`#28282D`, border `#3E3E46`) so they stay crisp and visible in both Light and Dark MkDocs documentation themes.

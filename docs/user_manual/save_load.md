@@ -7,7 +7,7 @@
 To save your current progress, click the **Save** button located in the main application toolbar:
 
 <div align="center">
-  <img src="../user_manual_images/Save_Load/save_load_clear.png" alt="Save, Load, and Clear Buttons" width="120"><br>
+  <img src="../assets/user_manual/Save_Load/save_load_clear.png" alt="Save, Load, and Clear Buttons" width="120"><br>
 </div>
 
 The application will generate a specific file extension based on the currently active workspace:

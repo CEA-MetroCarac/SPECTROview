@@ -96,12 +96,12 @@ For every task, execute these steps proportionally:
    - Run static check on changed files (`python -m pyflakes spectroview/<file>.py`).
    - Review git diff to ensure no unintended edits, leftover debug prints, or unwanted files.
 5. **Document**:
-   - Update relevant documentation across the three surfaces in **all five languages (`*.md` and `*.{fr,de,ru,zh}.md`)** in the same task (and add `nav_translations` for `fr`, `de`, `ru`, `zh` in `mkdocs.yml` for any new pages) per [.agents/rules/documentation.md](file:///.agents/rules/documentation.md):
-     - Developer Guide (`docs/developer/*.md` & `*.{fr,de,ru,zh}.md`)
-     - Public API (`docs/api/*.md` & `*.{fr,de,ru,zh}.md`)
-     - User Manual (`docs/user_manual/*.md` & `*.{fr,de,ru,zh}.md`)
+   - Update relevant documentation across the three surfaces in **all five languages (`docs/<page>.md` and `docs/{fr,de,ru,zh}/<page>.md`)** in the same task (and add `nav_translations` for `fr`, `de`, `ru`, `zh` in `mkdocs.yml` for any new pages) per [.agents/rules/documentation.md](file:///.agents/rules/documentation.md):
+     - Developer Guide (`docs/developer/*.md` & `docs/{fr,de,ru,zh}/developer/*.md`)
+     - Public API (`docs/api/*.md` & `docs/{fr,de,ru,zh}/api/*.md`)
+     - User Manual (`docs/user_manual/*.md` & `docs/{fr,de,ru,zh}/user_manual/*.md`)
    - Verify documentation spacing, five-language parity, structural checks (`python docs/i18n_check.py check de|ru|zh`), links, and strict MkDocs build (`python -m pytest tests/unit/test_markdown_syntax.py tests/unit/test_docs_i18n.py -v` and `mkdocs build --strict`).
-   - Synchronize Visual Assets: Whenever UI components, buttons, dialogs, or themes change, re-capture related screenshots and illustrations in `docs/user_manual_images/` in **Modern Dark mode** using native font rendering (no headless tofu `□□□` boxes) and high-contrast dark button tiles.
+   - Synchronize Visual Assets: Whenever UI components, buttons, dialogs, or themes change, re-capture related screenshots and illustrations in `docs/assets/user_manual/` in **Modern Dark mode** using native font rendering (no headless tofu `□□□` boxes) and high-contrast dark button tiles.
 6. **Commit & Report**:
    - Stage only related files for the completed milestone.
    - Create a Conventional Commit (`feat(scope): ...`, `fix(scope): ...`).

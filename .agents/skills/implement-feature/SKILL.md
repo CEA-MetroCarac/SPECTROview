@@ -80,13 +80,13 @@ Outline:
 
 ## Phase 5: Synchronize Multilingual Documentation & Visual Assets
 
-Update all five language counterparts (`*.md` and `*.{fr,de,ru,zh}.md`, plus `nav_translations` in `mkdocs.yml` for new pages) mapped in [.agents/rules/documentation.md](../../rules/documentation.md), then verify `tests/unit/test_markdown_syntax.py`, `tests/unit/test_docs_i18n.py`, `docs/i18n_check.py`, and `mkdocs build --strict`:
+Update all five language counterparts (`docs/<page>.md` and `docs/{fr,de,ru,zh}/<page>.md`, plus `nav_translations` in `mkdocs.yml` for new pages) mapped in [.agents/rules/documentation.md](../../rules/documentation.md), then verify `tests/unit/test_markdown_syntax.py`, `tests/unit/test_docs_i18n.py`, `docs/i18n_check.py`, and `mkdocs build --strict`:
 
-- Developer Guide: `docs/developer/<area>.md` & `<area>.{fr,de,ru,zh}.md`
-- User Manual: `docs/user_manual/<area>.md` & `<area>.{fr,de,ru,zh}.md`
-- Visual Assets & Screenshots: If the feature alters buttons, icons, menus, dialogs, viewers, or layouts, re-capture and update the related static PNG images in `docs/user_manual_images/` in **Modern Dark mode** using native font rendering (no headless tofu `□□□` boxes) and high-contrast dark button tiles.
-- Public API: `docs/api/<area>.md` & `<area>.{fr,de,ru,zh}.md` (if API surface expanded)
-- Shortcuts: `docs/user_manual/shortcuts.md` & `shortcuts.{fr,de,ru,zh}.md` (if shortcut added)
+- Developer Guide: `docs/developer/<area>.md` & `docs/{fr,de,ru,zh}/developer/<area>.md`
+- User Manual: `docs/user_manual/<area>.md` & `docs/{fr,de,ru,zh}/user_manual/<area>.md`
+- Visual Assets & Screenshots: If the feature alters buttons, icons, menus, dialogs, viewers, or layouts, re-capture and update the related static PNG images in `docs/assets/user_manual/` in **Modern Dark mode** using native font rendering (no headless tofu `□□□` boxes) and high-contrast dark button tiles.
+- Public API: `docs/api/<area>.md` & `docs/{fr,de,ru,zh}/api/<area>.md` (if API surface expanded)
+- Shortcuts: `docs/user_manual/shortcuts.md` & `docs/{fr,de,ru,zh}/user_manual/shortcuts.md` (if shortcut added)
 
 ---
 

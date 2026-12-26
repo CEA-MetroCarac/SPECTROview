@@ -25,7 +25,7 @@ Select your installation method or operating system below:
     ```
 
     <div align="center">
-      <img src="../user_manual_images/Installation/installation.gif" alt="Installing SPECTROview with pip" width="500"><br>
+      <img src="../assets/user_manual/Installation/installation.gif" alt="Installing SPECTROview with pip" width="500"><br>
       <i>Installing SPECTROview via pip.</i>
     </div>
 
@@ -108,7 +108,7 @@ The **AI Chat Agent** is already included — no extra installation is needed in
 **SPECTROview** checks for new versions in the background shortly after opening (or anytime when you click **Check for updates** in the top toolbar). When an update is ready, a bar appears at the top of the window:
 
 <div align="center">
-  <img src="../user_manual_images/Installation/update_banner.png" alt="Automatic update notification banner" width="820"><br>
+  <img src="../assets/user_manual/Installation/update_banner.png" alt="Automatic update notification banner" width="820"><br>
   <i>Update banner shown when a newer version is available.</i>
 </div>
 

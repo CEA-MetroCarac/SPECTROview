@@ -3,7 +3,7 @@
 The `Graphs` workspace is exclusively dedicated to data visualization, engineered with a strong emphasis on simplicity, speed, and customization.
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/ui_graph.gif" alt="Graphs Workspace UI" width="900"><br>
+  <img src="../assets/user_manual/Graphs/ui_graph.gif" alt="Graphs Workspace UI" width="900"><br>
   <i>Overview of the Graphs Workspace interface.</i>
 </div>
 <br>
@@ -15,7 +15,7 @@ _______
 
 Datasets can be passed seamlessly from the `Spectra` and `Maps` workspaces, or imported directly from external Excel/CSV files. All available datasets are dynamically tracked and displayed in the dataset list widget.
 
-![Dataset List](../user_manual_images/Graphs/df_list.png)<br>
+![Dataset List](../assets/user_manual/Graphs/df_list.png)<br>
 The four available utility buttons allow you to:
 
 - **View**: Inspect the data table natively.
@@ -40,7 +40,7 @@ ________
 6. Click **Add Plot** to generate the visualization.
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/add_plot.gif" alt="Adding a Plot" width="800"><br>
+  <img src="../assets/user_manual/Graphs/add_plot.gif" alt="Adding a Plot" width="800"><br>
   <i>Demonstration of adding a new plot or updating an existing one.</i>
 </div>
 
@@ -82,7 +82,7 @@ ______
 You can quickly modify the **labels** of the axes and the **title** of the plot via the `Right Panel`. Click the **Update Plot** button to apply the changes instantly:
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/labels.png" alt="Label Customization" width="400"><br>
+  <img src="../assets/user_manual/Graphs/labels.png" alt="Label Customization" width="400"><br>
   <i>Customize the selected plot via the Right Panel. Click the Update Plot button to apply changes.</i>
 </div>
 
@@ -105,7 +105,7 @@ All changes across tabs are applied together via the unified **Apply** button at
 #### 4.1 Axes & Limits, Ticks & Spines, and Secondary & Inset Axes
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/Customize_Axis.png" alt="Axis Categories" width="600"><br>
+  <img src="../assets/user_manual/Graphs/Customize_Axis.png" alt="Axis Categories" width="600"><br>
   <i>Axis configuration in the Customize Graph Dialog.</i>
 </div>
 
@@ -134,7 +134,7 @@ Manually constrain the visible range of each axis (X, Y, Z) by specifying **min*
 | **Clear limits** | Resets all axis limits back to automatic (unconstrained). |
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/adjust_axis_limits.gif" alt="Adjusting Axis Limits" width="650"><br>
+  <img src="../assets/user_manual/Graphs/adjust_axis_limits.gif" alt="Adjusting Axis Limits" width="650"><br>
   <i>Adjusting the axis limits of the selected plot.</i>
 </div>
 
@@ -180,7 +180,7 @@ Plot additional Y-columns (or a second X-column) against independent scales, one
 #### 4.2 Legend & Series
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/Customize_LegendBox.png" alt="Legend & Series" width="650"><br>
+  <img src="../assets/user_manual/Graphs/Customize_LegendBox.png" alt="Legend & Series" width="650"><br>
   <i>The Legend & Series category of the Customize Graph Dialog.</i>
 </div>
 
@@ -200,7 +200,7 @@ The **Legend & Series** category lets you customize the appearance and placement
 > **Tip**: The legend box can be **dragged** to any position directly on the plot canvas using the mouse.
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/adjust_legends.gif" alt="Adjusting Legends" width="650"><br>
+  <img src="../assets/user_manual/Graphs/adjust_legends.gif" alt="Adjusting Legends" width="650"><br>
   <i>Adjusting legends and colors of the selected plot.</i>
 </div>
 
@@ -215,7 +215,7 @@ The **Legend & Series** category lets you customize the appearance and placement
 #### 4.3 Annotations
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/Customize_Annotation.png" alt="Annotations" width="650"><br>
+  <img src="../assets/user_manual/Graphs/Customize_Annotation.png" alt="Annotations" width="650"><br>
   <i>The Annotations category of the Customize Graph Dialog.</i>
 </div>
 
@@ -241,7 +241,7 @@ All current annotations are listed below the buttons. Select an annotation to **
 > **Tip**: Annotations can be **dragged** directly on the plot canvas. Their positions are persisted when saving the workspace. Double-clicking an annotation on the canvas also opens its edit dialog.
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/adjust_annotation.gif" alt="Adjusting Annotations" width="600"><br>
+  <img src="../assets/user_manual/Graphs/adjust_annotation.gif" alt="Adjusting Annotations" width="600"><br>
   <i>Adjusting the position and appearance of annotations on the selected plot.</i>
 </div>
 
@@ -250,7 +250,7 @@ All current annotations are listed below the buttons. Select an annotation to **
 #### 4.4 General & Typography and Plot Style & Fitting
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/Customize_MoreOptions.png" alt="General and Plot Style Options" width="450"><br>
+  <img src="../assets/user_manual/Graphs/Customize_MoreOptions.png" alt="General and Plot Style Options" width="450"><br>
   <i>Typography, sorting, and style-specific options in the Customize Graph Dialog.</i>
 </div>
 
@@ -324,7 +324,7 @@ You can dynamically filter the plotted data by applying boolean logic expression
 > **Note**: String values must be enclosed in double quotes (`"text"`). Column headers containing spaces must be enclosed in backticks (`` `column name` ``).
 
 <div align="center">
-  <img src="../user_manual_images/Graphs/data_filter.png" alt="Data Filter" width="350"><br>
+  <img src="../assets/user_manual/Graphs/data_filter.png" alt="Data Filter" width="350"><br>
   <i>An example demonstrating how to apply filters to a dataset dynamically.</i>
 </div>
 <br>

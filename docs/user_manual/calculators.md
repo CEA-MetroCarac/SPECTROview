@@ -2,7 +2,7 @@
 
 Click the **Calculator** icon in the `Menu Bar` to open a suite of utility calculators:
 
-![Quick Calculation Tool](../user_manual_images/menu_bar/ui_quick_calculation.png)
+![Quick Calculation Tool](../assets/user_manual/menu_bar/ui_quick_calculation.png)
 
 ### **1. Laser Spot Size, Depth of Field, and Laser Power Density**
 This tool estimates the theoretical, diffraction-limited spatial resolution of your optical setup, including the spot size, depth of focus, and laser power density.

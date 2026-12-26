@@ -232,12 +232,22 @@ class VMWorkspaceSpectra(
             if 0 <= idx < len(map_names):
                 fnames.append(map_names[idx])
 
-        self.selected_fnames = list(dict.fromkeys(fnames))
+        new_fnames = list(dict.fromkeys(fnames))
+        if new_fnames != self.selected_fnames and getattr(
+            self, "_pending_cosmic_ray_backup", None
+        ):
+            self.cancel_cosmic_ray_erase()
+        self.selected_fnames = new_fnames
         self._emit_selected_spectra()
 
     def set_selected_fnames(self, fnames: list[str]):
         """Set currently selected spectra by their fnames directly."""
-        self.selected_fnames = list(dict.fromkeys(fnames))
+        new_fnames = list(dict.fromkeys(fnames))
+        if new_fnames != self.selected_fnames and getattr(
+            self, "_pending_cosmic_ray_backup", None
+        ):
+            self.cancel_cosmic_ray_erase()
+        self.selected_fnames = new_fnames
         self._emit_selected_spectra()
 
     def set_spectrum_active(self, fname: str, is_active: bool):
@@ -440,6 +450,8 @@ class VMWorkspaceSpectra(
 
     def clear_workspace(self):
         """Clear all spectra and reset workspace to initial state."""
+        if getattr(self, "_pending_cosmic_ray_backup", None):
+            self._pending_cosmic_ray_backup.clear()
         self.store = SpectraStore()
         self.selected_fnames = []
         self.df_fit_results = None

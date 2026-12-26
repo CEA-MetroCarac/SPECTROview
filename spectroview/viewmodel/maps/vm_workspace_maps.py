@@ -190,6 +190,8 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
         self.selected_map_names = valid_names
 
         if resolved_primary is None:
+            if getattr(self, "_pending_cosmic_ray_backup", None):
+                self.cancel_cosmic_ray_erase()
             had_primary = self.current_map_name is not None or bool(
                 self.selected_fnames
             )
@@ -205,6 +207,8 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             return
 
         if resolved_primary != self.current_map_name:
+            if getattr(self, "_pending_cosmic_ray_backup", None):
+                self.cancel_cosmic_ray_erase()
             self.current_map_name = resolved_primary
             self.current_map_df = self.maps[resolved_primary]
             target_map_type = self._resolve_map_type_for_map(resolved_primary)
@@ -698,10 +702,13 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             self._emit_selected_spectra()
 
     def validate_cosmic_ray_erase(self):
-        """Override: commit erasures and refresh the map heatmap cache."""
+        """Override: commit erasures and refresh the map DataFrame and heatmap cache."""
         super().validate_cosmic_ray_erase()
 
         if self.current_map_name:
+            md = self.store.get_map_data(self.current_map_name)
+            if md is not None and self.current_map_name in self.maps:
+                self.maps[self.current_map_name] = self._build_map_df_from_md(md)
             self.clear_map_cache_requested.emit(self.current_map_name)
             self.map_data_updated.emit(self.get_current_map_dataframe())
 

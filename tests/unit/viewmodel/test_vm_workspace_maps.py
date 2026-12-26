@@ -874,3 +874,51 @@ class TestLineProfileAutoDetectionAndMemory:
             assert vm2.map_type == expected_type
 
 
+class TestMapsCosmicRayEraser:
+    def test_maps_erase_validate_updates_single_row_and_syncs_dataframe(self, vm):
+        """Validating an erasure on one map pixel updates only that row in Y0 and vm.maps[name]."""
+        _load_map(vm, "m1", n_rows_side=2, seed=21)
+        vm.select_map("m1")
+        md = vm.store.get_map_data("m1")
+        wavenumber_col = str(md.x0[50])
+
+        md.Y0[2, 50] = 9999.0
+        orig_other_rows = md.Y0[[0, 1, 3], :].copy()
+
+        # Crop map first to also verify cropped map row delta mapping
+        vm.apply_spectral_range(float(md.x0[30]), float(md.x0[70]), apply_all=False)
+        cropped_spike_idx = 50 - 30
+        assert md.Y[2, cropped_spike_idx] == pytest.approx(9999.0)
+
+        cleared_maps = []
+        vm.clear_map_cache_requested.connect(cleared_maps.append)
+
+        erased_row = md.Y[2].copy()
+        erased_row[cropped_spike_idx] = 42.0
+        vm.apply_cosmic_ray_erase(2, erased_row)
+        vm.validate_cosmic_ray_erase()
+
+        assert md.Y0[2, 50] == pytest.approx(42.0)
+        np.testing.assert_allclose(md.Y0[[0, 1, 3], :], orig_other_rows)
+        assert float(vm.maps["m1"].iloc[2][wavenumber_col]) == pytest.approx(42.0)
+        assert cleared_maps == ["m1"]
+
+    def test_maps_switch_without_validate_rolls_back_pending_erasure(self, vm):
+        """Switching primary map before validating rolls back unvalidated erasures on the prior map."""
+        _load_map(vm, "m1", n_rows_side=2, seed=31)
+        _load_map(vm, "m2", n_rows_side=2, seed=32)
+        vm.select_map("m1")
+        md1 = vm.store.get_map_data("m1")
+        md1.Y0[1, 40] = 5000.0
+
+        erased = md1.Y0[1].copy()
+        erased[40] = 15.0
+        vm.apply_cosmic_ray_erase(1, erased)
+        assert md1.y_matrix[1, 40] == pytest.approx(15.0)
+
+        # Switch to m2 without validating -> m1 rolls back cleanly
+        vm.select_map("m2")
+        assert md1.y_matrix[1, 40] == pytest.approx(5000.0)
+
+
+

@@ -19,6 +19,92 @@ def closest_index(array, value):
     return int(diff.argmin())
 
 
+def erase_cosmic_ray_region(
+    x_arr,
+    y_arr,
+    x0: float,
+    x1: float,
+    *,
+    log_positive: bool = False,
+    rng=None,
+) -> np.ndarray | None:
+    """Interpolate across a cosmic-ray spike in ``[x0, x1]`` with baseline noise matching.
+
+    Handles interior spikes (linear interpolation between the nearest unmasked
+    left/right neighbors), boundary spikes touching index ``0`` or ``N - 1``
+    (clamped to the nearest clean interior neighbor rather than the spike),
+    and sub-sample narrow clicks inside the spectral domain.
+
+    Returns a modified float64 copy of ``y_arr``, or ``None`` if ``[x0, x1]``
+    falls outside the spectral range or masks the entire spectrum.
+    """
+    x = np.asarray(x_arr, dtype=float)
+    y_src = np.asarray(y_arr, dtype=float)
+    if x.ndim != 1 or y_src.ndim != 1 or len(x) < 2 or len(x) != len(y_src):
+        return None
+
+    lo, hi = (float(x0), float(x1)) if x0 <= x1 else (float(x1), float(x0))
+    x_min, x_max = float(np.min(x)), float(np.max(x))
+    if hi < x_min or lo > x_max:
+        return None
+
+    mask = (x >= lo) & (x <= hi)
+    if not mask.any():
+        idx = closest_index(x, 0.5 * (lo + hi))
+        mask[idx] = True
+
+    if mask.all():
+        return None
+
+    valid_indices = np.where(~mask)[0]
+    erase_indices = np.where(mask)[0]
+    left_candidates = valid_indices[valid_indices < erase_indices[0]]
+    right_candidates = valid_indices[valid_indices > erase_indices[-1]]
+
+    if len(left_candidates) > 0 and len(right_candidates) > 0:
+        i_left = int(left_candidates[-1])
+        i_right = int(right_candidates[0])
+        x_left, y_left = x[i_left], y_src[i_left]
+        x_right, y_right = x[i_right], y_src[i_right]
+        if x_right != x_left:
+            slope = (y_right - y_left) / (x_right - x_left)
+            y_interp = y_left + slope * (x[mask] - x_left)
+        else:
+            y_interp = np.full(int(mask.sum()), 0.5 * (y_left + y_right), dtype=float)
+    elif len(right_candidates) > 0:
+        i_right = int(right_candidates[0])
+        y_interp = np.full(int(mask.sum()), y_src[i_right], dtype=float)
+    else:
+        i_left = int(left_candidates[-1])
+        y_interp = np.full(int(mask.sum()), y_src[i_left], dtype=float)
+
+    y_out = y_src.copy()
+    y_out[mask] = y_interp
+
+    # Estimate baseline shot noise from 2nd differences (cancels linear slopes & spikes)
+    if int(valid_indices.size) >= 10 and len(y_out) >= 3:
+        diffs2 = np.diff(y_out, n=2)
+        valid_d2 = (~mask[:-2]) & (~mask[1:-1]) & (~mask[2:])
+        sample_d2 = diffs2[valid_d2] if int(valid_d2.sum()) >= 6 else diffs2
+        med_diff = np.median(sample_d2)
+        mad = np.median(np.abs(sample_d2 - med_diff))
+        noise_sigma = float(mad / (0.6745 * np.sqrt(6.0)))
+    else:
+        noise_sigma = 0.0
+
+    if noise_sigma > 0.0:
+        gen = rng if rng is not None else np.random.default_rng()
+        y_noisy = y_interp + gen.normal(0.0, noise_sigma, size=y_interp.shape)
+        if log_positive:
+            pos_mask = y_interp > 0.0
+            if np.any(pos_mask):
+                floor = np.maximum(0.1 * y_interp[pos_mask], 1e-12)
+                y_noisy[pos_mask] = np.maximum(y_noisy[pos_mask], floor)
+        y_out[mask] = y_noisy
+
+    return y_out
+
+
 def parse_coords_from_fname(fname: str) -> tuple[float, float] | None:
     """Parse (x, y) spatial coordinates from a map spectrum fname.
 

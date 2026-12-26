@@ -253,6 +253,7 @@ class VWorkspaceSpectra(QWidget):
         # Cosmic-ray eraser
         self.v_spectra_viewer.cosmicRayErased.connect(vm.apply_cosmic_ray_erase)
         self.v_spectra_viewer.cosmicRayValidated.connect(vm.validate_cosmic_ray_erase)
+        self.v_spectra_viewer.cosmicRayCancelled.connect(vm.cancel_cosmic_ray_erase)
 
         self.v_fit_model_builder.btn_xcorrect.clicked.connect(lambda: vm.apply_x_correction(self.v_fit_model_builder.spin_xcorr.value()))
         self.v_fit_model_builder.btn_undo_corr.clicked.connect(vm.undo_x_correction)

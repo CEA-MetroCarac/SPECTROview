@@ -280,7 +280,7 @@ Matplotlib 画布负责绘制光谱图中的所有可见元素。它接收来自
 #### 热图与信号处理优化 { #heatmap-signal-processing-optimizations }
 
 - **向量化热图矩阵插值**：启用二维热图模式时，Y 轴三次/线性插值会同时对整个强度矩阵进行运算（`scipy.interpolate.interp1d(..., axis=0)`），而非逐列执行 Python 循环，在大批量光谱渲染场景下可将耗时缩短 4 倍以上。
-- **快速宇宙射线 / 橡皮擦噪声估计**：采用一阶差分的中位数绝对偏差（$MAD / (0.6745 \sqrt{2})$）取代传统的迭代滑动窗口多项式拟合，以 $O(N)$ 的向量化 NumPy 时间复杂度实现稳健的基线噪声估计。
+- **事务式宇宙射线橡皮擦与噪声估计**：`erase_cosmic_ray_region()`（`viewmodel/common/spectral_utils.py`）支持对内部、边界及亚采样尖峰进行线性插值，并基于未掩膜采样点的二阶差分中位数绝对偏差（$MAD / (0.6745 \sqrt{6})$）估计基线散粒噪声（在 $O(N)$ 向量化 NumPy 时间内同时消除线性斜率与尖峰离群值干扰）。`VSpectraViewer` 强制与 `Zoom`/`Baseline`/`Peak` 及 RGB 波段括号保持互斥，自动补偿瀑布图 X 轴偏移，在多光谱叠加时精准定位所拖拽曲线，在取消勾选、`Esc` 或切换选区时通过 `cosmicRayCancelled` 回滚未确认编辑，并将逐行强度增量原地写入 `MapData.Y0`（兼容已裁剪波段或已扣除基线的光谱）。
 - **悬停命中检测预筛选**：`_on_hover` 通过 X 轴范围包围盒预筛选，直接跳过位于作用域之外的无关峰标记的昂贵 `contains(event)` 线元计算。
 
 ### `VFitModelBuilder` — 控制面板 { #vfitmodelbuilder-the-controls-panel }

@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import numpy as np
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QCursor
+from PySide6.QtGui import QCursor, QKeySequence
 from PySide6.QtWidgets import QLabel
 
-from spectroview.i18n import tr
+from spectroview.i18n import combo_data_or_text, tr
 from spectroview.view.components.common.v_notification import show_notification
-from spectroview.viewmodel.common.spectral_utils import fano_display_amplitude
+from spectroview.viewmodel.common.spectral_utils import (
+    closest_index,
+    erase_cosmic_ray_region,
+    fano_display_amplitude,
+)
 
 
 class SpectraInteractionMixin:
@@ -17,6 +21,12 @@ class SpectraInteractionMixin:
 
     def _on_tool_btn_clicked(self, clicked_btn):
         """Handle mutual exclusivity across toolbar tools while allowing toggling off."""
+        if clicked_btn.isChecked() and getattr(self, "_erase_mode", False):
+            # Cleanly exit eraser mode without restoring a stale previous tool
+            self._pre_erase_tool_btn = None
+            self._had_pre_erase_tool = False
+            self.btn_eraser.setChecked(False)
+
         if clicked_btn.isChecked():
             for b in (self.btn_zoom, self.btn_baseline, self.btn_peak):
                 if b is not clicked_btn and b.isChecked():
@@ -73,6 +83,11 @@ class SpectraInteractionMixin:
         if getattr(self, "_3d_mode", False):
             return
 
+        # The cosmic-ray eraser owns press/motion/release while active; block
+        # concurrent range-bracket drags and peak/baseline picking.
+        if self._erase_mode:
+            return
+
         # ── Check if clicking on a visible range selector marker or span ──
         if self._handle_range_mouse_press(event):
             return
@@ -82,13 +97,6 @@ class SpectraInteractionMixin:
 
         # Heatmap mode: no peak/baseline clicking
         if self._heatmap_mode:
-            return
-
-        # The cosmic-ray eraser has its own press/motion/release handlers
-        # (see _erase_on_press etc.) — without this guard, peak/baseline
-        # picking could also fire for the same click if btn_peak/btn_baseline
-        # happened to still be checked from before erase mode was entered.
-        if self._erase_mode:
             return
 
         # Skip legend clicks
@@ -234,8 +242,8 @@ class SpectraInteractionMixin:
             self._reset_highlight()
             return
 
-        # ── Range selector hover feedback ──
-        if self._handle_range_hover(event):
+        # ── Range selector hover feedback (suppressed while eraser owns cursor) ──
+        if not getattr(self, "_erase_mode", False) and self._handle_range_hover(event):
             return
 
         if not self._fitted_lines:
@@ -428,6 +436,49 @@ class SpectraInteractionMixin:
     # Cosmic-Ray Eraser Tool
     # ═════════════════════════════════════════════════════════════════════
 
+    def _update_erase_buttons_state(self):
+        """Synchronize Undo button availability with the current erase history."""
+        if hasattr(self, "btn_erase_undo"):
+            self.btn_erase_undo.setEnabled(bool(self._erase_history))
+
+    def _reset_erase_session_on_data_change(self):
+        """Clear per-selection erase history and active drag state on new plot data."""
+        self._erase_drag_start_x = None
+        self._erase_drag_start_y = None
+        self._erase_drag_last_x = None
+        self._erase_clear_highlight()
+        self._erase_history.clear()
+        self._update_erase_buttons_state()
+
+    def _rollback_unvalidated_erasures(self):
+        """Restore local tensor buffers and notify ViewModel when exiting without validation."""
+        if not self._erase_history:
+            return
+
+        # Preserve earliest pre-erase snapshot for each edited (viewer_slot, md_row)
+        earliest = {}
+        for entry in self._erase_history:
+            viewer_slot, md_row, y_snapshot = entry
+            key = (viewer_slot, md_row)
+            if key not in earliest:
+                earliest[key] = y_snapshot
+
+        Y_data = self._tensor_data.get("y") if self._tensor_data else None
+        for (viewer_slot, md_row), y_snapshot in earliest.items():
+            if Y_data is not None:
+                if isinstance(Y_data, list):
+                    if viewer_slot < len(Y_data):
+                        Y_data[viewer_slot] = y_snapshot.copy()
+                elif viewer_slot < len(Y_data):
+                    Y_data[viewer_slot] = y_snapshot
+            self.cosmicRayErased.emit(md_row, y_snapshot)
+
+        self._erase_history.clear()
+        self._update_erase_buttons_state()
+        self.cosmicRayCancelled.emit()
+        if self._tensor_data:
+            self._plot()
+
     def _toggle_erase_mode(self, checked: bool):
         """Activate or deactivate the cosmic-ray erase mode."""
         self._erase_mode = checked
@@ -445,12 +496,16 @@ class SpectraInteractionMixin:
                 ),
                 None,
             )
-            if self.btn_zoom.isChecked():
-                self.btn_zoom.blockSignals(True)
-                self.btn_zoom.setChecked(False)
-                self.btn_zoom.blockSignals(False)
+            self._had_pre_erase_tool = True
+            for b in (self.btn_zoom, self.btn_baseline, self.btn_peak):
+                if b.isChecked():
+                    b.blockSignals(True)
+                    b.setChecked(False)
+                    b.blockSignals(False)
             self._set_zoom_tool_active(False)
 
+            if getattr(self, "_range_hover_active", False):
+                self._range_hover_active = False
             self.canvas.setCursor(Qt.CursorShape.SizeHorCursor)
 
             cid_press = self.canvas.mpl_connect(
@@ -462,25 +517,188 @@ class SpectraInteractionMixin:
             cid_release = self.canvas.mpl_connect(
                 "button_release_event", self._erase_on_release
             )
-            self._erase_cids = [cid_press, cid_motion, cid_release]
+            cid_key = self.canvas.mpl_connect(
+                "key_press_event", self._erase_on_key_press
+            )
+            self._erase_cids = [cid_press, cid_motion, cid_release, cid_key]
 
             self._erase_drag_start_x = None
+            self._erase_drag_start_y = None
+            self._erase_drag_last_x = None
             self._erase_highlight = None
             self._erase_history.clear()
+            self._update_erase_buttons_state()
         else:
             for cid in self._erase_cids:
                 self.canvas.mpl_disconnect(cid)
             self._erase_cids.clear()
 
+            self._erase_drag_start_x = None
+            self._erase_drag_start_y = None
+            self._erase_drag_last_x = None
             self._erase_clear_highlight()
             self.canvas.unsetCursor()
 
-            restore_btn = getattr(self, "_pre_erase_tool_btn", None) or self.btn_zoom
+            # Roll back any unvalidated erasures if user exited without clicking Validate
+            self._rollback_unvalidated_erasures()
+            self._update_erase_buttons_state()
+
+            had_pre = getattr(self, "_had_pre_erase_tool", False)
+            restore_btn = getattr(self, "_pre_erase_tool_btn", None) if had_pre else None
             self._pre_erase_tool_btn = None
-            restore_btn.blockSignals(True)
-            restore_btn.setChecked(True)
-            restore_btn.blockSignals(False)
-            self._set_zoom_tool_active(restore_btn is self.btn_zoom)
+            self._had_pre_erase_tool = False
+
+            if had_pre:
+                for b in (self.btn_zoom, self.btn_baseline, self.btn_peak):
+                    want_checked = b is restore_btn
+                    if b.isChecked() != want_checked:
+                        b.blockSignals(True)
+                        b.setChecked(want_checked)
+                        b.blockSignals(False)
+                self._set_zoom_tool_active(restore_btn is self.btn_zoom)
+
+    def _handle_erase_qt_key(self, event) -> bool:
+        """Handle Qt key events (Escape / Undo) while cosmic-ray eraser is active."""
+        if not getattr(self, "_erase_mode", False):
+            return False
+        if event.key() == Qt.Key.Key_Escape:
+            if self._erase_drag_start_x is not None:
+                self._erase_drag_start_x = None
+                self._erase_drag_start_y = None
+                self._erase_drag_last_x = None
+                self._erase_clear_highlight()
+            else:
+                self.btn_eraser.setChecked(False)
+            return True
+        if event.matches(QKeySequence.StandardKey.Undo):
+            if self._erase_history:
+                self._erase_undo()
+            return True
+        return False
+
+    def _erase_on_key_press(self, event):
+        """Handle Matplotlib canvas key presses while cosmic-ray eraser is active."""
+        if not getattr(self, "_erase_mode", False):
+            return
+        key = (event.key or "").lower()
+        if key == "escape":
+            if self._erase_drag_start_x is not None:
+                self._erase_drag_start_x = None
+                self._erase_drag_start_y = None
+                self._erase_drag_last_x = None
+                self._erase_clear_highlight()
+            else:
+                self.btn_eraser.setChecked(False)
+        elif key in ("ctrl+z", "cmd+z", "super+z"):
+            if self._erase_history:
+                self._erase_undo()
+
+    def _update_erase_highlight(self, xmin: float, xmax: float):
+        """Create or update the red erase selection span in place without artist churn."""
+        span = self._erase_highlight
+        if span is None or getattr(span, "axes", None) is not self.ax:
+            self._erase_highlight = self.ax.axvspan(
+                xmin, xmax, color="red", alpha=0.25, zorder=5
+            )
+            return
+        if hasattr(span, "set_x") and hasattr(span, "set_width"):
+            span.set_x(xmin)
+            span.set_width(xmax - xmin)
+        elif hasattr(span, "get_xy") and hasattr(span, "set_xy"):
+            xy = np.array(span.get_xy(), copy=True)
+            if xy.ndim == 2 and xy.shape[1] >= 1 and len(xy) >= 4:
+                old_min = float(np.min(xy[:, 0]))
+                old_max = float(np.max(xy[:, 0]))
+                if old_max > old_min:
+                    is_max = np.isclose(xy[:, 0], old_max)
+                    xy[~is_max, 0] = xmin
+                    xy[is_max, 0] = xmax
+                else:
+                    xy[:, 0] = xmin
+                span.set_xy(xy)
+
+    def _select_erase_target_slot(
+        self,
+        x0_axes: float,
+        x1_axes: float,
+        target_y_axes: float | None,
+    ) -> int:
+        """Pick which displayed spectrum slot to erase when multiple curves are plotted."""
+        x_data = self._tensor_data.get("x")
+        Y_data = self._tensor_data.get("y")
+        n_specs = len(Y_data) if Y_data is not None else 0
+        if n_specs <= 1 or x_data is None:
+            return 0
+
+        Y_norm = self._get_normalized_y_tensor(x_data, Y_data)
+        x_shift_step, y_shift_step = self._compute_shift_steps(Y_norm=Y_norm)
+        ylim = self.ax.get_ylim()
+        y_tol = 0.03 * abs(float(ylim[1]) - float(ylim[0]))
+
+        best_rank = None
+        best_slot = 0
+
+        for slot in range(n_specs):
+            x_offset = (slot + 1) * x_shift_step
+            y_offset = (slot + 1) * y_shift_step
+            x_i = np.asarray(
+                x_data[slot] if isinstance(x_data, list) else x_data, dtype=float
+            )
+            if len(x_i) < 2:
+                continue
+            y_i_plot = np.asarray(Y_norm[slot], dtype=float) + y_offset
+
+            lo_i = min(x0_axes, x1_axes) - x_offset
+            hi_i = max(x0_axes, x1_axes) - x_offset
+            if hi_i < float(np.min(x_i)) or lo_i > float(np.max(x_i)):
+                continue
+
+            m_i = (x_i >= lo_i) & (x_i <= hi_i)
+            if not m_i.any():
+                m_i[closest_index(x_i, 0.5 * (lo_i + hi_i))] = True
+            if m_i.all():
+                continue
+
+            seg_y = y_i_plot[m_i]
+            valid_idx = np.where(~m_i)[0]
+            erase_idx = np.where(m_i)[0]
+            left_c = valid_idx[valid_idx < erase_idx[0]]
+            right_c = valid_idx[valid_idx > erase_idx[-1]]
+            if len(left_c) > 0 and len(right_c) > 0:
+                il, ir = int(left_c[-1]), int(right_c[0])
+                xl, yl = x_i[il], y_i_plot[il]
+                xr, yr = x_i[ir], y_i_plot[ir]
+                if xr != xl:
+                    y_base = yl + ((yr - yl) / (xr - xl)) * (x_i[m_i] - xl)
+                else:
+                    y_base = np.full(seg_y.shape, 0.5 * (yl + yr))
+            elif len(right_c) > 0:
+                y_base = np.full(seg_y.shape, y_i_plot[int(right_c[0])])
+            else:
+                y_base = np.full(seg_y.shape, y_i_plot[int(left_c[-1])])
+
+            if target_y_axes is not None:
+                # Include baseline anchor heights so a 1-pixel spike spans base..tip
+                seg_ymin = min(float(np.min(seg_y)), float(np.min(y_base)))
+                seg_ymax = max(float(np.max(seg_y)), float(np.max(y_base)))
+                if seg_ymin <= target_y_axes <= seg_ymax:
+                    y_dist = 0.0
+                else:
+                    y_dist = min(
+                        abs(target_y_axes - seg_ymin),
+                        abs(target_y_axes - seg_ymax),
+                    )
+            else:
+                y_dist = 0.0
+
+            prominence = float(np.max(np.abs(seg_y - y_base)))
+            y_bucket = 0.0 if y_dist <= y_tol else y_dist
+            rank = (y_bucket, -prominence, slot)
+            if best_rank is None or rank < best_rank:
+                best_rank = rank
+                best_slot = slot
+
+        return best_slot
 
     def _erase_on_press(self, event):
         """Record the start position of an erase drag."""
@@ -488,10 +706,15 @@ class SpectraInteractionMixin:
             return
         if event.inaxes != self.ax or event.button != 1:
             return
-        if event.xdata is None:
+        xdata = self._event_to_clamped_xdata(event)
+        if xdata is None:
             return
 
-        self._erase_drag_start_x = event.xdata
+        self._erase_drag_start_x = xdata
+        self._erase_drag_last_x = xdata
+        self._erase_drag_start_y = (
+            float(event.ydata) if event.ydata is not None else None
+        )
         self._erase_clear_highlight()
 
     def _erase_on_motion(self, event):
@@ -500,20 +723,15 @@ class SpectraInteractionMixin:
             return
         if self._erase_drag_start_x is None:
             return
-        if event.inaxes != self.ax or event.xdata is None:
+        curr_x = self._event_to_clamped_xdata(event)
+        if curr_x is None:
             return
 
-        xmin = min(self._erase_drag_start_x, event.xdata)
-        xmax = max(self._erase_drag_start_x, event.xdata)
+        self._erase_drag_last_x = curr_x
+        xmin = min(self._erase_drag_start_x, curr_x)
+        xmax = max(self._erase_drag_start_x, curr_x)
 
-        if self._erase_highlight is not None:
-            try:
-                self._erase_highlight.remove()
-            except Exception:
-                pass
-        self._erase_highlight = self.ax.axvspan(
-            xmin, xmax, color="red", alpha=0.25, zorder=5
-        )
+        self._update_erase_highlight(xmin, xmax)
         self.canvas.draw_idle()
 
     def _erase_on_release(self, event):
@@ -522,80 +740,89 @@ class SpectraInteractionMixin:
             return
         if self._erase_drag_start_x is None:
             return
-        if event.button != 1 or event.xdata is None:
+        if event.button != 1:
             self._erase_drag_start_x = None
+            self._erase_drag_start_y = None
+            self._erase_drag_last_x = None
             self._erase_clear_highlight()
             return
 
-        x0 = min(self._erase_drag_start_x, event.xdata)
-        x1 = max(self._erase_drag_start_x, event.xdata)
+        end_x = self._event_to_clamped_xdata(event)
+        if end_x is None:
+            self._erase_drag_start_x = None
+            self._erase_drag_start_y = None
+            self._erase_drag_last_x = None
+            self._erase_clear_highlight()
+            return
+
+        x0_axes = min(self._erase_drag_start_x, end_x)
+        x1_axes = max(self._erase_drag_start_x, end_x)
+        start_y = self._erase_drag_start_y
+        end_y = (
+            float(event.ydata)
+            if event.inaxes == self.ax and event.ydata is not None
+            else start_y
+        )
+        if start_y is not None and end_y is not None:
+            target_y_axes = 0.5 * (start_y + end_y)
+        else:
+            target_y_axes = start_y if start_y is not None else end_y
+
         self._erase_drag_start_x = None
+        self._erase_drag_start_y = None
+        self._erase_drag_last_x = None
         self._erase_clear_highlight()
 
         if not self._tensor_data:
             return
 
-        viewer_slot = 0  # we always edit the first displayed spectrum
-        tensor_indices = self._tensor_data.get("indices")
-        md_row = int(tensor_indices[viewer_slot]) if tensor_indices is not None else viewer_slot
-
         x_data = self._tensor_data.get("x")
         Y_data = self._tensor_data.get("y")
-
-        if x_data is None or Y_data is None:
+        if x_data is None or Y_data is None or len(Y_data) == 0:
             return
+
+        viewer_slot = self._select_erase_target_slot(x0_axes, x1_axes, target_y_axes)
+        tensor_indices = self._tensor_data.get("indices")
+        md_row = (
+            int(tensor_indices[viewer_slot])
+            if tensor_indices is not None and viewer_slot < len(tensor_indices)
+            else viewer_slot
+        )
 
         if isinstance(x_data, list):
             if viewer_slot >= len(x_data):
                 return
             x_arr = np.asarray(x_data[viewer_slot], dtype=float)
-            y_arr = np.asarray(Y_data[viewer_slot], dtype=float).copy()
+            y_orig = np.asarray(Y_data[viewer_slot], dtype=float).copy()
         else:
             x_arr = np.asarray(x_data, dtype=float)
-            y_arr = np.asarray(Y_data[viewer_slot], dtype=float).copy()
+            y_orig = np.asarray(Y_data[viewer_slot], dtype=float).copy()
 
-        mask = (x_arr >= x0) & (x_arr <= x1)
-        if not mask.any():
+        # Undo horizontal waterfall offset so screen drag maps to true wavenumbers
+        x_shift_step, _ = self._compute_shift_steps()
+        x_offset = (viewer_slot + 1) * x_shift_step
+        x0 = x0_axes - x_offset
+        x1 = x1_axes - x_offset
+
+        is_log = (
+            hasattr(self, "cbb_yscale")
+            and combo_data_or_text(self.cbb_yscale) == "Log"
+        )
+        y_erased = erase_cosmic_ray_region(
+            x_arr, y_orig, x0, x1, log_positive=is_log
+        )
+        if y_erased is None:
             return
 
-        erase_indices = np.where(mask)[0]
-        i_left = max(erase_indices[0] - 1, 0)
-        i_right = min(erase_indices[-1] + 1, len(x_arr) - 1)
-
-        self._erase_history.append((viewer_slot, y_arr.copy()))
-
-        # Estimate noise sigma via first-difference MAD
-        _n = len(y_arr)
-        if _n >= 10:
-            diffs = np.diff(y_arr)
-            med_diff = np.median(diffs)
-            mad = np.median(np.abs(diffs - med_diff))
-            noise_sigma = float(mad / (0.6745 * np.sqrt(2)))
-        else:
-            noise_sigma = 0.0
-
-        # Linear interpolation across the erased region
-        x_left, y_left = x_arr[i_left], y_arr[i_left]
-        x_right, y_right = x_arr[i_right], y_arr[i_right]
-
-        if x_right != x_left:
-            slope = (y_right - y_left) / (x_right - x_left)
-            y_interp = y_left + slope * (x_arr[mask] - x_left)
-        else:
-            y_interp = np.full(mask.sum(), (y_left + y_right) / 2.0)
-
-        if noise_sigma > 0:
-            rng = np.random.default_rng()
-            y_interp = y_interp + rng.normal(0.0, noise_sigma, size=y_interp.shape)
-
-        y_arr[mask] = y_interp
+        self._erase_history.append((viewer_slot, md_row, y_orig))
+        self._update_erase_buttons_state()
 
         if isinstance(Y_data, list):
-            self._tensor_data["y"][viewer_slot] = y_arr
+            self._tensor_data["y"][viewer_slot] = y_erased
         else:
-            Y_data[viewer_slot] = y_arr
+            Y_data[viewer_slot] = y_erased
 
-        self.cosmicRayErased.emit(md_row, y_arr)
+        self.cosmicRayErased.emit(md_row, y_erased)
         self._plot()
 
     def _erase_clear_highlight(self):
@@ -609,11 +836,12 @@ class SpectraInteractionMixin:
             self.canvas.draw_idle()
 
     def _erase_undo(self):
-        """Undo the last erase operation."""
+        """Undo the last erase operation and synchronize with the ViewModel."""
         if not self._erase_history:
             return
 
-        spec_idx, y_snapshot = self._erase_history.pop()
+        viewer_slot, md_row, y_snapshot = self._erase_history.pop()
+        self._update_erase_buttons_state()
 
         if not self._tensor_data:
             return
@@ -623,16 +851,18 @@ class SpectraInteractionMixin:
             return
 
         if isinstance(Y_data, list):
-            if spec_idx < len(Y_data):
-                self._tensor_data["y"][spec_idx] = y_snapshot
-        else:
-            Y_data[spec_idx] = y_snapshot
+            if viewer_slot < len(Y_data):
+                self._tensor_data["y"][viewer_slot] = y_snapshot.copy()
+        elif viewer_slot < len(Y_data):
+            Y_data[viewer_slot] = y_snapshot
 
+        self.cosmicRayErased.emit(md_row, y_snapshot)
         self._plot()
 
     def _erase_validate(self):
         """Accept all erasures and persist them to the model."""
         self._erase_history.clear()
+        self._update_erase_buttons_state()
         self.cosmicRayValidated.emit()
 
         self.btn_eraser.blockSignals(True)

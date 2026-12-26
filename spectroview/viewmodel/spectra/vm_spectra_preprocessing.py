@@ -35,55 +35,191 @@ class SpectraPreprocessingMixin:
         md.Y_bestfit = None
         md.is_baseline_subtracted = False
 
+    def _get_pending_cosmic_ray_backup(self) -> dict:
+        """Return lazily initialized dict tracking unvalidated cosmic-ray edits."""
+        backup = getattr(self, "_pending_cosmic_ray_backup", None)
+        if backup is None:
+            backup = {}
+            self._pending_cosmic_ray_backup = backup
+        return backup
+
+    def _resolve_cosmic_ray_target(self, md_row: int):
+        """Resolve ``(MapData, local_row)`` for an interactive cosmic-ray edit.
+
+        In Maps workspace, ``md_row`` indexes directly into the active map's
+        ``MapData``. In Spectra workspace (where each selected spectrum is a
+        1-row ``MapData``), ``md_row`` is the slot index into selected spectra.
+        """
+        md = self._get_interactive_map_data()
+        if md is None:
+            return None, 0
+        if 0 <= md_row < md.n_spectra:
+            return md, md_row
+        selected = self._get_selected_spectra()
+        if 0 <= md_row < len(selected):
+            alt_md = self.store.get_map_data(selected[md_row])
+            if alt_md is not None and alt_md.n_spectra > 0:
+                return alt_md, 0
+        return None, 0
+
     def apply_cosmic_ray_erase(self, md_row: int, modified_y):
         """Update the processed spectrum array with the interactively erased data.
 
-        Called on every completed drag-erase so the model stays in sync with
-        the viewer's live preview (but Y0 is NOT touched yet — only Y).
-
-        Args:
-            md_row:     The actual row index in md.Y to overwrite.  In the
-                        Spectra workspace this is always 0; in the Maps
-                        workspace it is the spectrum's position in the map tensor.
-            modified_y: 1-D array of corrected intensity values.
+        Called on every completed drag-erase (and undo) so the model stays in
+        sync with the viewer's live preview while keeping raw ``Y0`` untouched
+        until ``validate_cosmic_ray_erase()`` commits the net delta.
         """
-        md = self._get_interactive_map_data()
+        md, local_row = self._resolve_cosmic_ray_target(md_row)
         if md is None:
             return
 
         y_arr = np.asarray(modified_y, dtype=np.float32)
-
-        # Ensure md.Y exists (initialise from Y0 if needed)
-        if md.Y is None:
-            if md.Y0 is not None:
-                md.Y = md.Y0.copy()
-            else:
-                return
-
-        if md_row < md.Y.shape[0] and y_arr.shape == md.Y[md_row].shape:
-            md.Y[md_row] = y_arr
-            md.touch()
-
-    def validate_cosmic_ray_erase(self):
-        """Permanently commit cosmic-ray erasures to both Y and Y0.
-
-        Called when the user clicks the validate (✓) button.  After this call
-        the erasure survives reinit because Y0 (the raw reference) is also
-        updated.
-        """
-        md = self._get_interactive_map_data()
-        if md is None:
+        base_matrix = md.Y if md.Y is not None else md.Y0
+        if (
+            base_matrix is None
+            or local_row >= base_matrix.shape[0]
+            or y_arr.shape != base_matrix[local_row].shape
+        ):
             return
 
-        # Persist processed data into raw reference so Reinit keeps the correction
-        if md.Y is not None and md.Y0 is not None:
-            if md.Y.shape == md.Y0.shape:
-                md.Y0 = md.Y.copy()
-            else:
-                # Shapes differ (e.g. spectral range was cropped) — only update
-                # the overlapping region to avoid dimension mismatches.
-                m = min(md.Y.shape[1], md.Y0.shape[1])
-                md.Y0[:, :m] = md.Y[:, :m]
+        backup = self._get_pending_cosmic_ray_backup()
+        key = (md.name, local_row)
+        if key not in backup:
+            orig_bl = (
+                md.Y_baseline[local_row].copy()
+                if md.Y_baseline is not None and local_row < md.Y_baseline.shape[0]
+                else None
+            )
+            backup[key] = {
+                "had_y": md.Y is not None,
+                "orig_y_row": base_matrix[local_row].copy(),
+                "orig_baseline_row": orig_bl,
+            }
+
+        if md.Y is None:
+            md.Y = md.Y0.copy()
+
+        md.Y[local_row] = y_arr
+        md.touch()
+
+        is_sub = getattr(md, "is_baseline_subtracted", False)
+        is_sub_any = is_sub.any() if isinstance(is_sub, np.ndarray) else bool(is_sub)
+        if md.baseline_config and not is_sub_any:
+            md.Y_baseline = eval_baseline_batch(
+                md.x_axis, md.y_matrix, md.baseline_config
+            )
+
+    def cancel_cosmic_ray_erase(self):
+        """Roll back all unvalidated cosmic-ray erasures to their pre-erase state."""
+        backup = getattr(self, "_pending_cosmic_ray_backup", None)
+        if not backup:
+            return
+
+        touched_mds = {}
+        for (md_name, local_row), info in list(backup.items()):
+            md = self.store.get_map_data(md_name)
+            if md is None or md.Y is None:
+                continue
+            if local_row < md.Y.shape[0] and info["orig_y_row"].shape == md.Y[local_row].shape:
+                md.Y[local_row] = info["orig_y_row"]
+                md.touch()
+            if (
+                info["orig_baseline_row"] is not None
+                and md.Y_baseline is not None
+                and local_row < md.Y_baseline.shape[0]
+                and info["orig_baseline_row"].shape == md.Y_baseline[local_row].shape
+            ):
+                md.Y_baseline[local_row] = info["orig_baseline_row"]
+            touched_mds.setdefault(md_name, []).append(info["had_y"])
+
+        for md_name, had_y_flags in touched_mds.items():
+            md = self.store.get_map_data(md_name)
+            if (
+                md is not None
+                and not any(had_y_flags)
+                and md.x is None
+                and md.Y is not None
+                and md.Y0 is not None
+                and np.array_equal(md.Y, md.Y0)
+            ):
+                md.Y = None
+
+        backup.clear()
+
+    def validate_cosmic_ray_erase(self):
+        """Permanently commit cosmic-ray erasures to both ``Y`` and ``Y0``.
+
+        Applies only the per-sample intensity delta ``Y[row] - orig_Y[row]`` at
+        the exact corresponding wavenumber indices in ``Y0[row]`` in-place, so
+        cropped ROIs, baseline-subtracted spectra, untouched map rows, and
+        buffer-sharing map DataFrames remain completely intact.
+        """
+        backup = getattr(self, "_pending_cosmic_ray_backup", None)
+        if backup:
+            for (md_name, local_row), info in list(backup.items()):
+                md = self.store.get_map_data(md_name)
+                if (
+                    md is None
+                    or md.Y is None
+                    or md.Y0 is None
+                    or local_row >= md.Y.shape[0]
+                ):
+                    continue
+                curr_row = md.Y[local_row]
+                orig_row = info["orig_y_row"]
+                if curr_row.shape != orig_row.shape:
+                    continue
+
+                delta = curr_row - orig_row
+                changed = delta != 0.0
+                if not np.any(changed):
+                    if (
+                        not info["had_y"]
+                        and md.x is None
+                        and np.array_equal(md.Y, md.Y0)
+                    ):
+                        md.Y = None
+                    continue
+
+                if md.Y.shape[1] == md.Y0.shape[1] and (
+                    md.x is None or np.array_equal(md.x, md.x0)
+                ):
+                    md.Y0[local_row, changed] += delta[changed]
+                elif md.x is not None and len(md.x) == curr_row.shape[0]:
+                    raw_idx = np.array(
+                        [closest_index(md.x0, xv) for xv in md.x[changed]], dtype=int
+                    )
+                    md.Y0[local_row, raw_idx] += delta[changed]
+                md.touch()
+
+                is_sub = getattr(md, "is_baseline_subtracted", False)
+                is_sub_any = (
+                    is_sub.any() if isinstance(is_sub, np.ndarray) else bool(is_sub)
+                )
+                if md.baseline_config and not is_sub_any:
+                    md.Y_baseline = eval_baseline_batch(
+                        md.x_axis, md.y_matrix, md.baseline_config
+                    )
+            backup.clear()
+        else:
+            md = self._get_interactive_map_data()
+            if md is None:
+                return
+            if md.Y is not None and md.Y0 is not None:
+                is_sub = getattr(md, "is_baseline_subtracted", False)
+                is_sub_any = (
+                    is_sub.any() if isinstance(is_sub, np.ndarray) else bool(is_sub)
+                )
+                if not is_sub_any:
+                    if md.Y.shape == md.Y0.shape:
+                        md.Y0[:] = md.Y
+                        md.touch()
+                    elif md.x is not None and md.Y.shape[1] == len(md.x):
+                        raw_idx = np.array(
+                            [closest_index(md.x0, xv) for xv in md.x], dtype=int
+                        )
+                        md.Y0[:, raw_idx] = md.Y
+                        md.touch()
 
         self.notify.emit(tr("Cosmic ray erasure validated and saved."))
         self._emit_selected_spectra()
@@ -260,6 +396,9 @@ class SpectraPreprocessingMixin:
                 self.notify.emit(tr("No spectrum selected."))
             return
 
+        if getattr(self, "_pending_cosmic_ray_backup", None):
+            self._pending_cosmic_ray_backup.clear()
+
         for md in mds:
             self._reset_mapdata_arrays(md)
             md.fit_model = None
@@ -279,6 +418,9 @@ class SpectraPreprocessingMixin:
             if not apply_all:
                 self.notify.emit(tr("No spectrum selected."))
             return
+
+        if getattr(self, "_pending_cosmic_ray_backup", None):
+            self.cancel_cosmic_ray_erase()
 
         if xmin > xmax:
             xmin, xmax = xmax, xmin

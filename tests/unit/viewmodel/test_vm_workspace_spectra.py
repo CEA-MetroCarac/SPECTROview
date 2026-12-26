@@ -836,3 +836,144 @@ class TestEmptyFitModelPeakAddition:
         vm2.add_peak_at(500.0)
         assert "0" in md2.fit_model["peak_models"]
         assert len(md2.fit_model["peak_labels"]) == 1
+
+
+class TestCosmicRayEraserViewModel:
+    def test_viewer_to_vm_erase_undo_and_validate_keeps_undone_spike_intact(self, vm, qapp):
+        """Regression: Undo in VSpectraViewer must sync md.Y so subsequent Validate keeps the spike."""
+        import matplotlib.backend_bases as mbb
+        import matplotlib.pyplot as plt
+        from spectroview.view.components.spectra_viewer.v_spectra_viewer import VSpectraViewer
+
+        x = np.linspace(100.0, 200.0, 21)
+        y = np.ones_like(x) * 10.0
+        y[10] = 500.0
+        md = _add_spectrum(vm, "s1", x, y)
+
+        viewer = VSpectraViewer()
+        try:
+            vm.spectra_selection_changed.connect(viewer.set_plot_data)
+            viewer.cosmicRayErased.connect(vm.apply_cosmic_ray_erase)
+            viewer.cosmicRayValidated.connect(vm.validate_cosmic_ray_erase)
+            viewer.cosmicRayCancelled.connect(vm.cancel_cosmic_ray_erase)
+
+            vm.set_selected_fnames(["s1"])
+            viewer.btn_eraser.setChecked(True)
+
+            press = mbb.MouseEvent("button_press_event", viewer.canvas, 100, 100, button=1)
+            press.inaxes, press.xdata, press.ydata = viewer.ax, 145.0, 10.0
+            release = mbb.MouseEvent("button_release_event", viewer.canvas, 120, 100, button=1)
+            release.inaxes, release.xdata, release.ydata = viewer.ax, 155.0, 10.0
+
+            viewer._erase_on_press(press)
+            viewer._erase_on_release(release)
+            assert md.Y[0, 10] == pytest.approx(10.0)
+            assert md.Y0[0, 10] == pytest.approx(500.0)
+
+            # Undo then Validate -> Y0 must retain the 500.0 spike
+            viewer._erase_undo()
+            viewer._erase_validate()
+            assert md.Y0[0, 10] == pytest.approx(500.0)
+            assert md.y_matrix[0, 10] == pytest.approx(500.0)
+        finally:
+            plt.close(viewer.figure)
+            viewer.close()
+            viewer.deleteLater()
+
+    def test_unvalidated_selection_switch_and_cancel_rollback_store(self, vm):
+        """Switching spectra or cancelling without validating rolls back pending md.Y mutations."""
+        x = np.linspace(100.0, 200.0, 21)
+        y1 = np.ones_like(x) * 10.0
+        y1[10] = 500.0
+        y2 = np.ones_like(x) * 30.0
+        md1 = _add_spectrum(vm, "s1", x, y1)
+        _add_spectrum(vm, "s2", x, y2)
+
+        vm.set_selected_fnames(["s1"])
+        erased = y1.copy()
+        erased[10] = 10.0
+        vm.apply_cosmic_ray_erase(0, erased)
+        assert md1.y_matrix[0, 10] == pytest.approx(10.0)
+
+        # Selection change without validate automatically rolls back s1
+        vm.set_selected_fnames(["s2"])
+        assert md1.Y is None
+        assert md1.y_matrix[0, 10] == pytest.approx(500.0)
+
+    def test_validate_on_cropped_roi_patches_exact_x0_indices(self, vm):
+        """Regression: Cropped validation must patch the cropped slice in Y0, not Y0[:, :m]."""
+        x = np.linspace(100.0, 500.0, 41)  # step = 10.0; x=350.0 is index 25
+        y = np.linspace(10.0, 50.0, 41)
+        y[25] = 800.0  # Spike at 350.0
+        orig_prefix = y[:20].copy()  # 100.0..290.0 (outside cropped window)
+
+        md = _add_spectrum(vm, "s_crop", x, y)
+        vm.set_selected_fnames(["s_crop"])
+        vm.apply_spectral_range(300.0, 400.0, apply_all=False)
+        assert len(md.x) == 11  # 300.0..400.0; spike is at cropped index 5
+
+        erased_crop = md.Y[0].copy()
+        erased_crop[5] = 35.0
+        vm.apply_cosmic_ray_erase(0, erased_crop)
+        vm.validate_cosmic_ray_erase()
+
+        # Prefix 100..290 in Y0 is completely preserved; spike at raw index 25 (350.0) is removed
+        np.testing.assert_allclose(md.Y0[0, :20], orig_prefix, rtol=1e-5)
+        assert md.Y0[0, 25] == pytest.approx(35.0)
+
+        # Reinit restores full range with spike still removed
+        vm.reinit_spectra(apply_all=False)
+        assert len(md.y_matrix[0]) == 41
+        np.testing.assert_allclose(md.y_matrix[0, :20], orig_prefix, rtol=1e-5)
+        assert md.y_matrix[0, 25] == pytest.approx(35.0)
+
+    def test_validate_on_baseline_subtracted_spectrum_preserves_raw_baseline_in_y0(self, vm):
+        """Regression: Validating on a baseline-subtracted spectrum must remove only the spike delta from Y0."""
+        x = np.linspace(100.0, 300.0, 21)  # step = 10.0
+        raw_baseline = 100.0 + 0.5 * x     # 150.0..250.0
+        y = raw_baseline.copy()
+        y[10] += 500.0                     # Raw Y0[10] = 200.0 + 500.0 = 700.0
+
+        md = _add_spectrum(vm, "s_bl", x, y)
+        vm.set_selected_fnames(["s_bl"])
+
+        # Add linear baseline anchored at endpoints (unattached to spike) and subtract
+        md.baseline_config = {
+            "mode": "Linear",
+            "attached": False,
+            "points": [[100.0, 300.0], [float(raw_baseline[0]), float(raw_baseline[-1])]],
+        }
+        vm.paste_baseline(apply_all=False)  # or evaluate directly
+        from spectroview.fit_engine.baseline import eval_baseline_batch
+        md.Y_baseline = eval_baseline_batch(md.x_axis, md.y_matrix, md.baseline_config)
+        vm.subtract_baseline(apply_all=False)
+        assert md.is_baseline_subtracted is True
+        assert md.Y[0, 0] == pytest.approx(0.0, abs=1e-4)
+        assert md.Y[0, 10] == pytest.approx(500.0, abs=1e-3)
+
+        # Erase the +500 spike on the baseline-subtracted curve to 0.0 and validate
+        erased_sub = md.Y[0].copy()
+        erased_sub[10] = 0.0
+        vm.apply_cosmic_ray_erase(0, erased_sub)
+        vm.validate_cosmic_ray_erase()
+
+        # Raw Y0 retains the full unsubtracted sloped baseline (150..250) with the +500 spike removed!
+        np.testing.assert_allclose(md.Y0[0], raw_baseline, rtol=1e-4, atol=1e-3)
+
+    def test_multi_spectrum_selection_erases_targeted_slot_in_spectra_workspace(self, vm):
+        """Passing md_row=1 in Spectra workspace edits the second selected spectrum without touching the first."""
+        x = np.linspace(100.0, 200.0, 21)
+        y1 = np.ones_like(x) * 10.0
+        y2 = np.ones_like(x) * 20.0
+        y2[10] = 600.0
+        md1 = _add_spectrum(vm, "s1", x, y1)
+        md2 = _add_spectrum(vm, "s2", x, y2)
+
+        vm.set_selected_fnames(["s1", "s2"])
+        erased_y2 = y2.copy()
+        erased_y2[10] = 20.0
+        vm.apply_cosmic_ray_erase(1, erased_y2)
+        vm.validate_cosmic_ray_erase()
+
+        np.testing.assert_allclose(md1.Y0[0], 10.0)
+        assert md2.Y0[0, 10] == pytest.approx(20.0)

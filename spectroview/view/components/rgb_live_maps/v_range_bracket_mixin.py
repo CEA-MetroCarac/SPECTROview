@@ -57,8 +57,19 @@ class SpectraRangeBracketMixin:
                     float(np.min(first_x)), float(np.max(first_x))
                 )
 
+    def _restore_default_canvas_cursor(self) -> None:
+        """Restore the active tool cursor (eraser SizeHorCursor, or default unsetCursor)."""
+        if self.canvas is None:
+            return
+        if getattr(self, "_erase_mode", False):
+            self.canvas.setCursor(Qt.CursorShape.SizeHorCursor)
+        else:
+            self.canvas.unsetCursor()
+
     def _handle_range_mouse_press(self, event) -> bool:
         """Start dragging a visible range bracket if clicked; return True when handled."""
+        if getattr(self, "_erase_mode", False):
+            return False
         if not hasattr(self, "range_manager") or not self.range_manager.has_visible_brackets():
             return False
         hit = self.range_manager.hit_test(self.ax, event, zoom_active=self.zoom_pan_active)
@@ -86,6 +97,8 @@ class SpectraRangeBracketMixin:
 
     def _handle_range_hover(self, event) -> bool:
         """Update cursor feedback when hovering over a visible range bracket."""
+        if getattr(self, "_erase_mode", False):
+            return False
         if not hasattr(self, "range_manager"):
             return False
         if self.range_manager.has_visible_brackets():
@@ -100,7 +113,7 @@ class SpectraRangeBracketMixin:
                     self._range_hover_active = True
                     return True
         if getattr(self, "_range_hover_active", False):
-            self.canvas.unsetCursor()
+            self._restore_default_canvas_cursor()
             self._range_hover_active = False
         return False
 
@@ -144,11 +157,11 @@ class SpectraRangeBracketMixin:
             if hasattr(self, "_range_drag_cids"):
                 self._range_drag_cids.clear()
             if self.canvas is not None:
-                self.canvas.unsetCursor()
+                self._restore_default_canvas_cursor()
             self._range_hover_active = False
         elif getattr(self, "_range_hover_active", False) and not self.range_manager.has_visible_brackets():
             if self.canvas is not None:
-                self.canvas.unsetCursor()
+                self._restore_default_canvas_cursor()
             self._range_hover_active = False
         if self.ax is not None:
             self.range_manager.render(self.ax)
@@ -184,6 +197,8 @@ class SpectraRangeBracketMixin:
         """Activate or deactivate one of the spectral range selectors."""
         if self._range_drag_bg is not None or self._suspended_range_layout is not None:
             self._end_range_drag_blit()
+        if checked and getattr(self, "_erase_mode", False):
+            self.btn_eraser.setChecked(False)
         if checked and self.btn_zoom.isChecked():
             self.btn_zoom.blockSignals(True)
             self.btn_zoom.setChecked(False)
@@ -326,7 +341,7 @@ class SpectraRangeBracketMixin:
             if self.ax is not None:
                 self.range_manager.render(self.ax)
                 self.canvas.draw_idle()
-            self.canvas.unsetCursor()
+            self._restore_default_canvas_cursor()
             self._range_hover_active = False
             if color_id:
                 self.range_drag_finished.emit(color_id)

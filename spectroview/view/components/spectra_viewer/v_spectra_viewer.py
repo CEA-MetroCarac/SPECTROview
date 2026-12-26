@@ -106,6 +106,7 @@ class VSpectraViewer(
     # ── Cosmic-ray eraser signals ──
     cosmicRayErased = Signal(int, object)  # (spec_idx, modified_y_array) — live preview
     cosmicRayValidated = Signal()          # User accepted all erasures → persist to model
+    cosmicRayCancelled = Signal()          # User exited/cancelled without validating → rollback
 
     # ── Spectral Range Selector signals ──
     range_toggled = Signal(str, bool)          # (color_id, is_active)
@@ -151,9 +152,13 @@ class VSpectraViewer(
         # ── Cosmic-ray eraser state ──
         self._erase_mode = False
         self._erase_drag_start_x = None
+        self._erase_drag_start_y = None
+        self._erase_drag_last_x = None
         self._erase_highlight = None
         self._erase_history = []
         self._erase_cids = []
+        self._pre_erase_tool_btn = None
+        self._had_pre_erase_tool = False
 
         # ── Spectral Range Selector state & manager ──
         self._init_range_brackets()
@@ -240,6 +245,7 @@ class VSpectraViewer(
 
         # ── Eraser button ──
         self.btn_eraser = QToolButton()
+        self.btn_eraser.setObjectName("btn_eraser")
         self.btn_eraser.setCheckable(True)
         self.btn_eraser.setIcon(Icons.eraser())
         self.btn_eraser.setIconSize(QSize(18, 18))
@@ -253,16 +259,19 @@ class VSpectraViewer(
 
         # ── Undo button (hidden until eraser is active) ──
         self.btn_erase_undo = QToolButton()
+        self.btn_erase_undo.setObjectName("btn_erase_undo")
         self.btn_erase_undo.setIcon(Icons.undo())
         self.btn_erase_undo.setIconSize(QSize(18, 18))
         self.btn_erase_undo.setFixedSize(22, 22)
         bind_tooltip(self.btn_erase_undo, "Undo last erasure")
         self.btn_erase_undo.clicked.connect(self._erase_undo)
+        self.btn_erase_undo.setEnabled(False)
         self.btn_erase_undo.setVisible(False)
         layout.addWidget(self.btn_erase_undo, 0, Qt.AlignHCenter)
 
         # ── Validate button (hidden until eraser is active) ──
         self.btn_erase_validate = QToolButton()
+        self.btn_erase_validate.setObjectName("btn_erase_validate")
         self.btn_erase_validate.setIcon(Icons.check())
         self.btn_erase_validate.setIconSize(QSize(18, 18))
         self.btn_erase_validate.setFixedSize(22, 22)
@@ -561,6 +570,7 @@ class VSpectraViewer(
     # Public API
     # ─────────────────────────────────────────
     def set_plot_data(self, data):
+        self._reset_erase_session_on_data_change()
         if isinstance(data, dict) and data.get("type") in ["tensor", "tensor_list"]:
             self._tensor_data = data
             self._current_spectra = data.get("proxies", [])
@@ -617,6 +627,7 @@ class VSpectraViewer(
         if not self._tensor_data:
             self._ensure_axes_projection(bool(getattr(self, "_3d_mode", False)))
             self.ax.clear()
+            self._erase_highlight = None
             self._remove_heatmap_colorbar()
             if getattr(self, "_3d_mode", False):
                 self._apply_3d_axes_style()
@@ -649,6 +660,7 @@ class VSpectraViewer(
         fg_color = plt.rcParams.get("axes.labelcolor", "black")
 
         self.ax.clear()
+        self._erase_highlight = None
         self._remove_heatmap_colorbar()
         self._fitted_lines.clear()
 
@@ -687,6 +699,13 @@ class VSpectraViewer(
         self._finalize_plot(
             segments, plot_style, lw, dot_size, fg_color, xlim, ylim, is_default
         )
+
+    def keyPressEvent(self, event):
+        """Support Escape (cancel drag / exit erase mode) and Ctrl+Z (undo erasure)."""
+        if getattr(self, "_erase_mode", False) and self._handle_erase_qt_key(event):
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def _sync_mode_toolbar_state(self):
         """Synchronize toolbar button visibility, eraser state, and zoom mode across 2D/Heatmap/3D."""

@@ -278,7 +278,7 @@ The View Option menu and bottom toolbar provide user-configurable display settin
 #### Heatmap & Signal Processing Optimizations
 
 - **Vectorized Heatmap Matrix Interpolation**: When 2D heatmap mode is active, cubic/linear Y-axis interpolation processes the entire intensity matrix simultaneously (`scipy.interpolate.interp1d(..., axis=0)`) rather than looping per spectral column, slashing heatmap render times by over 4× on large batches.
-- **Fast Cosmic Ray / Eraser Noise Estimation**: Replaced iterative sliding-window polynomial fitting with first-difference Median Absolute Deviation ($MAD / (0.6745 \sqrt{2})$), providing robust baseline noise estimation in $O(N)$ vectorized NumPy time.
+- **Transactional Cosmic Ray Eraser & Noise Estimation**: `erase_cosmic_ray_region()` (`viewmodel/common/spectral_utils.py`) interpolates across interior, boundary, and sub-sample spikes while estimating baseline shot noise via second-difference Median Absolute Deviation ($MAD / (0.6745 \sqrt{6})$) on unmasked samples (cancelling linear slopes and spike outliers in $O(N)$ vectorized NumPy time). `VSpectraViewer` enforces mutual exclusivity with `Zoom`/`Baseline`/`Peak` and RGB range brackets, compensates waterfall X-shifts, targets the hovered curve across multi-spectrum overlays, rolls back unvalidated edits via `cosmicRayCancelled` on uncheck/`Esc`/selection switches, and commits per-row intensity deltas in-place to `MapData.Y0` across cropped or baseline-subtracted spectra.
 - **Hover Hit-Testing Pre-filter**: `_on_hover` uses an x-range bounding pre-filter to skip expensive `contains(event)` line computations on irrelevant peak markers.
 
 ### `VFitModelBuilder` — The Controls Panel

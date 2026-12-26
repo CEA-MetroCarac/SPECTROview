@@ -1159,6 +1159,7 @@ def test_cosmic_ray_eraser_flow_erase_undo_and_validate(viewer):
     assert viewer._erase_mode is True
     assert viewer.zoom_pan_active is False
     assert viewer.btn_erase_undo.isVisible() is True
+    assert viewer.btn_erase_undo.isEnabled() is False
     assert viewer.btn_erase_validate.isVisible() is True
 
     press = mbb.MouseEvent("button_press_event", viewer.canvas, 100, 100, button=1)
@@ -1182,13 +1183,18 @@ def test_cosmic_ray_eraser_flow_erase_undo_and_validate(viewer):
     viewer._erase_on_release(release)
 
     assert viewer._erase_highlight is None
+    assert viewer.btn_erase_undo.isEnabled() is True
     assert len(erased_events) == 1
     assert erased_events[0][0] == 0
     assert viewer._tensor_data["y"][0][10] < 50.0
 
-    # Undo restores the spike
+    # Undo restores the spike locally AND emits cosmicRayErased to keep model in sync
     viewer._erase_undo()
+    assert viewer.btn_erase_undo.isEnabled() is False
     assert viewer._tensor_data["y"][0][10] == pytest.approx(500.0)
+    assert len(erased_events) == 2
+    assert erased_events[1][0] == 0
+    assert erased_events[1][1][10] == pytest.approx(500.0)
 
     # Validate clears history, emits cosmicRayValidated, and exits eraser mode
     viewer._erase_validate()
@@ -1989,6 +1995,249 @@ def test_spectra_viewer_export_button(viewer):
     assert not viewer.btn_export.icon().isNull()
     viewer.apply_global_theme("light")
     assert not viewer.btn_export.icon().isNull()
+
+
+def test_cosmic_ray_eraser_cancel_escape_and_tool_restoration(viewer):
+    """Unvalidated exit (uncheck or Escape) rolls back erasures and restores exact prior tool state."""
+    import matplotlib.backend_bases as mbb
+    from PySide6.QtGui import QKeyEvent
+
+    x = np.linspace(100.0, 200.0, 21)
+    y = np.ones_like(x) * 10.0
+    y[10] = 500.0
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": x,
+        "y": y[None, :].copy(),
+        "x0": x,
+        "y0": y[None, :].copy(),
+        "colors": [None],
+        "labels": ["spec_0"],
+        "fnames": ["spec_0.txt"],
+        "proxies": [],
+    })
+
+    erased_events = []
+    cancelled_events = []
+    viewer.cosmicRayErased.connect(lambda idx, arr: erased_events.append((idx, arr.copy())))
+    viewer.cosmicRayCancelled.connect(lambda: cancelled_events.append(True))
+
+    # Start with NO tool checked (user toggled Zoom off)
+    viewer.btn_zoom.click()
+    assert not viewer.btn_zoom.isChecked()
+    assert viewer.zoom_pan_active is False
+
+    viewer.btn_eraser.setChecked(True)
+    press = mbb.MouseEvent("button_press_event", viewer.canvas, 100, 100, button=1)
+    press.inaxes = viewer.ax
+    press.xdata = 145.0
+    press.ydata = 10.0
+    viewer._erase_on_press(press)
+
+    # Escape mid-drag cancels only the active drag, keeping erase mode active
+    esc_event = QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier)
+    viewer.keyPressEvent(esc_event)
+    assert viewer._erase_mode is True
+    assert viewer._erase_drag_start_x is None
+
+    # Perform an erasure, test Ctrl+Z undo, then perform another erasure and exit without validating
+    viewer._erase_on_press(press)
+    release = mbb.MouseEvent("button_release_event", viewer.canvas, 120, 100, button=1)
+    release.inaxes = viewer.ax
+    release.xdata = 155.0
+    release.ydata = 10.0
+    viewer._erase_on_release(release)
+    assert viewer._tensor_data["y"][0][10] == pytest.approx(10.0)
+
+    undo_key = mbb.KeyEvent("key_press_event", viewer.canvas, "ctrl+z")
+    viewer._erase_on_key_press(undo_key)
+    assert viewer._tensor_data["y"][0][10] == pytest.approx(500.0)
+
+    # Erase again and press Escape with no active drag -> rolls back and exits erase mode
+    viewer._erase_on_press(press)
+    viewer._erase_on_release(release)
+    assert viewer._tensor_data["y"][0][10] == pytest.approx(10.0)
+
+    viewer.keyPressEvent(esc_event)
+    assert viewer._erase_mode is False
+    assert viewer.btn_eraser.isChecked() is False
+    assert viewer._tensor_data["y"][0][10] == pytest.approx(500.0)
+    assert len(cancelled_events) == 1
+    assert erased_events[-1][1][10] == pytest.approx(500.0)
+    # Prior "no tool checked" state is preserved (Zoom is NOT forced back on)
+    assert not viewer.btn_zoom.isChecked()
+    assert viewer.zoom_pan_active is False
+
+
+def test_cosmic_ray_eraser_exclusivity_with_tools_and_range_brackets(viewer):
+    """Eraser is mutually exclusive with Peak/Baseline/Zoom buttons and blocks range-bracket drags."""
+    import matplotlib.backend_bases as mbb
+
+    x = np.linspace(100.0, 200.0, 21)
+    y = np.ones_like(x) * 10.0
+    y[10] = 500.0
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": x,
+        "y": y[None, :].copy(),
+        "x0": x,
+        "y0": y[None, :].copy(),
+        "colors": [None],
+        "labels": ["spec_0"],
+        "fnames": ["spec_0.txt"],
+        "proxies": [],
+    })
+
+    # 1) Peak active -> entering Eraser visually unchecks Peak; exiting restores Peak
+    viewer.btn_peak.click()
+    assert viewer.btn_peak.isChecked()
+    viewer.btn_eraser.setChecked(True)
+    assert not viewer.btn_peak.isChecked()
+    viewer.btn_eraser.setChecked(False)
+    assert viewer.btn_peak.isChecked()
+    assert viewer.zoom_pan_active is False
+
+    # 2) Clicking Zoom while Eraser is active cleanly exits Eraser and enables Zoom
+    viewer.btn_eraser.setChecked(True)
+    assert viewer._erase_mode is True
+    viewer.btn_zoom.click()
+    assert viewer._erase_mode is False
+    assert not viewer.btn_eraser.isChecked()
+    assert viewer.btn_zoom.isChecked()
+    assert viewer.zoom_pan_active is True
+
+    # 3) Active RGB range bracket cannot hijack clicks/cursor during Erase mode
+    viewer.btn_range_red.setChecked(True)
+    viewer.btn_eraser.setChecked(True)
+    assert viewer._erase_mode is True
+    press = mbb.MouseEvent("button_press_event", viewer.canvas, 100, 100, button=1)
+    press.inaxes = viewer.ax
+    press.xdata = float(viewer.range_manager.selectors["red"].x_min)
+    press.ydata = 10.0
+    assert viewer._handle_range_mouse_press(press) is False
+    assert viewer._handle_range_hover(press) is False
+
+    # Toggling another range selector on while erasing deactivates the eraser
+    viewer.btn_range_blue.setChecked(True)
+    assert viewer._erase_mode is False
+    assert not viewer.btn_eraser.isChecked()
+
+
+def test_cosmic_ray_eraser_colorbar_axes_edge_spikes_xshift_and_multispectrum(viewer):
+    """Verify secondary-axes release clamping, boundary/sub-sample spikes, X-shift, and multi-spectrum target."""
+    import matplotlib.backend_bases as mbb
+
+    # 1) Boundary spikes (index 0 and index N-1) + sub-sample narrow click + colorbar release clamping
+    x = np.linspace(100.0, 200.0, 21)  # step = 5.0
+    y = np.ones_like(x) * 10.0
+    y[0] = 400.0   # Left-edge spike at 100.0
+    y[10] = 450.0  # Interior spike at 150.0
+    y[-1] = 500.0  # Right-edge spike at 200.0
+
+    viewer.act_legend_colorbar.setChecked(True)
+    viewer.btn_legend.setChecked(True)
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": x,
+        "y": y[None, :].copy(),
+        "x0": x,
+        "y0": y[None, :].copy(),
+        "colors": [None],
+        "labels": ["spec_0"],
+        "fnames": ["spec_0.txt"],
+        "proxies": [],
+    })
+    viewer.canvas.draw()
+    assert viewer._heatmap_colorbar is not None
+    cbar_ax = viewer._heatmap_colorbar.ax
+
+    viewer.btn_eraser.setChecked(True)
+
+    # Left-edge spike at index 0 (100.0)
+    p0 = mbb.MouseEvent("button_press_event", viewer.canvas, 10, 10, button=1)
+    p0.inaxes, p0.xdata, p0.ydata = viewer.ax, 99.0, 10.0
+    r0 = mbb.MouseEvent("button_release_event", viewer.canvas, 12, 10, button=1)
+    r0.inaxes, r0.xdata, r0.ydata = viewer.ax, 101.0, 10.0
+    viewer._erase_on_press(p0)
+    viewer._erase_on_release(r0)
+    assert viewer._tensor_data["y"][0][0] == pytest.approx(10.0)
+
+    # Sub-sample narrow click near 150.0 (between 149.2 and 149.4, no sample inside [149.2, 149.4] -> snaps to 150.0)
+    ps = mbb.MouseEvent("button_press_event", viewer.canvas, 50, 50, button=1)
+    ps.inaxes, ps.xdata, ps.ydata = viewer.ax, 149.2, 10.0
+    rs = mbb.MouseEvent("button_release_event", viewer.canvas, 51, 50, button=1)
+    rs.inaxes, rs.xdata, rs.ydata = viewer.ax, 149.4, 10.0
+    viewer._erase_on_press(ps)
+    viewer._erase_on_release(rs)
+    assert viewer._tensor_data["y"][0][10] == pytest.approx(10.0)
+
+    # Drag starting at 198.0 inside main ax and releasing over the colorbar axes (xdata=0.3 on cbar_ax)
+    cbar_bbox = cbar_ax.get_window_extent(viewer.canvas.get_renderer())
+    cbar_px = float(0.5 * (cbar_bbox.x0 + cbar_bbox.x1))
+    cbar_py = float(0.5 * (cbar_bbox.y0 + cbar_bbox.y1))
+    pc = mbb.MouseEvent("button_press_event", viewer.canvas, 100, 100, button=1)
+    pc.inaxes, pc.xdata, pc.ydata = viewer.ax, 198.0, 10.0
+    rc = mbb.MouseEvent("button_release_event", viewer.canvas, cbar_px, cbar_py, button=1)
+    rc.inaxes, rc.xdata, rc.ydata = cbar_ax, 0.3, 0.5
+    viewer._erase_on_press(pc)
+    viewer._erase_on_release(rc)
+    # Right-edge spike at 200.0 is erased cleanly, and interior points (e.g. 120.0..190.0) were NOT wiped!
+    assert viewer._tensor_data["y"][0][-1] == pytest.approx(10.0)
+    np.testing.assert_allclose(viewer._tensor_data["y"][0], 10.0)
+    viewer._erase_validate()
+
+    # 2) Multi-spectrum + X-shift: spec_0 is flat (10.0), spec_1 has spike (600.0 at x=150.0)
+    y0 = np.ones_like(x) * 10.0
+    y1 = np.ones_like(x) * 20.0
+    y1[10] = 600.0
+    viewer.slider_x_shift.setValue(20)  # +20% of range (100.0) = +20.0 per slot -> slot 1 shifted by +40.0 (spike at 190.0)
+    viewer.set_plot_data({
+        "type": "tensor_list",
+        "x": [x.copy(), x.copy()],
+        "y": [y0.copy(), y1.copy()],
+        "x0": [x.copy(), x.copy()],
+        "y0": [y0.copy(), y1.copy()],
+        "colors": [None, None],
+        "labels": ["s0", "s1"],
+        "fnames": ["s0.txt", "s1.txt"],
+        "proxies": [],
+    })
+
+    erased_slots = []
+    viewer.cosmicRayErased.connect(lambda idx, arr: erased_slots.append((idx, arr.copy())))
+    viewer.btn_eraser.setChecked(True)
+
+    # Drag across visually shifted spike of slot 1 at x_axes = 190.0 (150.0 + 2 * 20.0)
+    pm = mbb.MouseEvent("button_press_event", viewer.canvas, 100, 100, button=1)
+    pm.inaxes, pm.xdata, pm.ydata = viewer.ax, 186.0, 300.0
+    rm = mbb.MouseEvent("button_release_event", viewer.canvas, 110, 100, button=1)
+    rm.inaxes, rm.xdata, rm.ydata = viewer.ax, 194.0, 300.0
+    viewer._erase_on_press(pm)
+    viewer._erase_on_release(rm)
+
+    assert len(erased_slots) == 1
+    assert erased_slots[0][0] == 1  # Slot 1 targeted, slot 0 untouched
+    np.testing.assert_allclose(viewer._tensor_data["y"][0], 10.0)
+    assert viewer._tensor_data["y"][1][10] == pytest.approx(20.0)
+
+    # Switching plot data clears history so Undo cannot apply s1's array onto a new spectrum
+    y_new = np.ones(15) * 5.0
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": np.linspace(50.0, 120.0, 15),
+        "y": y_new[None, :].copy(),
+        "x0": np.linspace(50.0, 120.0, 15),
+        "y0": y_new[None, :].copy(),
+        "colors": [None],
+        "labels": ["new"],
+        "fnames": ["new.txt"],
+        "proxies": [],
+    })
+    assert viewer._erase_history == []
+    assert viewer.btn_erase_undo.isEnabled() is False
+    viewer._erase_undo()
+    np.testing.assert_allclose(viewer._tensor_data["y"][0], 5.0)
+
 
 
 

@@ -33,7 +33,7 @@
 
         - **Установлено несколько версий Python?** Используйте `pip3 install spectroview` или `python -m pip install spectroview`.
         - **Обновить до последней версии:** `pip install --upgrade spectroview`
-        - **Установить конкретную версию:** `pip install spectroview==26.46.1`
+        - **Установить конкретную версию:** `pip install spectroview==27.1.1`
         - **Установить актуальную версию в разработке с GitHub:** `pip install git+https://github.com/CEA-MetroCarac/SPECTROview.git`
         - **Проверить установленную версию:** `pip show spectroview`
         - **Голосовой ввод (опционально, только для Python):** `pip install SpeechRecognition pyaudio`

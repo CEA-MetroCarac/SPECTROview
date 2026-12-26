@@ -197,7 +197,7 @@ hide:
 </div>
 
 <ul class="sv-feature-list">
-<li><strong>峰形与衰减模型</strong> — Lorentzian、Gaussian、Pseudo-Voigt、Voigt、Fano、BWF、线性及多指数 TRPL</li>
+<li><strong>峰形与衰减模型</strong> — Lorentzian、Gaussian、Pseudo-Voigt、非对称 Gaussian 与 Lorentzian、Fano 以及单/双指数 TRPL</li>
 <li><strong>可复用拟合模板</strong> — 锁定参数、关联表达式、设定边界并保存/加载 JSON 拟合配方</li>
 <li><strong>无损处理流程</strong> — 实时残差带、噪声估计，随时一键还原原始光谱</li>
 </ul>

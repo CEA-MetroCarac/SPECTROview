@@ -36,10 +36,10 @@ AI 不会生成一次性脚本或要求您手动导出 CSV，而是直接调用�
 
 | 分类 | 核心工具 | 用途 |
 |---|---|---|
-| **工作区、数据集与持久化** | `get_application_state`, `get_active_workspace`, `set_active_workspace`, `load_files`, `list_datasets`, `get_dataset_info`, `list_spectra`, `select_spectra`, `select_map`, `select_dataframe`, `set_spectra_active`, `extract_map_spectra`, `save_workspace`, `export_spectral_data`, `convert_renishaw_map`, `remove_dataset`, `clear_workspace` | 加载文件与归档、查看元数据与空间几何（`2Dmap`、`wafer`、`Line Profile`）、筛选 ROI、管理选择、保存与导出。 |
+| **工作区、数据集与持久化** | `get_application_state`, `get_active_workspace`, `set_active_workspace`, `load_files`, `list_datasets`, `get_dataset_info`, `get_active_map`, `list_spectra`, `select_spectra`, `select_map`, `select_dataframe`, `set_spectra_active`, `extract_map_spectra`, `save_workspace`, `export_spectral_data`, `convert_renishaw_map`, `remove_dataset`, `clear_workspace` | 加载文件与归档、查看元数据与空间几何（`2Dmap`、`wafer`、`Line Profile`）、筛选 ROI、管理选择、保存与导出。 |
 | **光谱预处理** | `configure_baseline`, `apply_x_correction`, `reset_preprocessing`, `crop_spectrum`, `normalize_spectrum` | 裁剪、归一化、按 Si `520.7 cm⁻¹` 校准 X 轴（`apply_all=True`）、应用全部 7 种基线模式（`Linear` 自动端点锚定）。 |
-| **寻峰与 VBF 拟合** | `detect_peaks`, `list_fitting_models`, `set_fit_configuration`, `run_batch_fit_workflow`, `fit_spectrum`, `get_fit_configuration`, `get_fit_status`, `get_fit_results`, `list_fit_model_templates`, `load_fit_model_template`, `save_fit_model_template` | 噪声自适应寻峰（含 `p95` 扫描与 `calibration_hint`）、8 种模型、JSON 模板、含 `fit_quality` 诊断的批拟合及内存直传 **图表**。 |
-| **数据分析、MVA 与空间** | `query_dataframe`, `transform_dataframe`, `analyze_dataframe`, `get_statistics`, `run_pca`, `run_nmf`, `get_map_heatmap`, `spectroscopy_calculator` | 筛选表格、计算衍生列、PCA/NMF、按晶圆隔离的热力图与 `Zone`/`Quadrant` 统计、4 种光谱计算器。 |
+| **寻峰与 VBF 拟合** | `detect_peaks`, `list_fitting_models`, `set_fit_configuration`, `run_batch_fit_workflow`, `fit_spectrum`, `delete_peaks`, `get_fit_configuration`, `get_fit_status`, `cancel_fit`, `get_fit_results`, `enrich_fit_results`, `send_results_to_graphs`, `list_fit_model_templates`, `load_fit_model_template`, `save_fit_model_template` | 噪声自适应寻峰（含 `p95` 扫描与 `calibration_hint`）、8 种模型、JSON 模板、含 `fit_quality` 诊断的批拟合及内存直传 **图表**。 |
+| **数据分析、MVA 与空间** | `query_dataframe`, `transform_dataframe`, `analyze_dataframe`, `get_statistics`, `run_pca`, `run_nmf`, `compute_spectral_parameters`, `get_map_heatmap`, `extract_map_profile`, `spectroscopy_calculator` | 筛选表格、计算衍生列、PCA/NMF、计算光谱指标、按晶圆隔离的热力图与 `Zone`/`Quadrant` 统计、提取线剖面与 4 种光谱计算器。 |
 | **原生图表与导出** | `describe_graph_capabilities`, `list_graphs`, `get_active_graph`, `plot_graph`, `plot_graphs`, `update_graph`, `duplicate_graph`, `delete_graph`, `show_graph`, `undo_graph_action`, `redo_graph_action`, `apply_graph_style`, `list_graph_styles_and_recipes`, `save_graph_style_template`, `save_plot_recipe`, `apply_plot_recipe`, `export_graph`, `compose_multipanel_figure` | 全部 20 种样式与 10 种预设、模板/配方、撤销/重做、导出（`PNG`/`TIFF`/`SVG`/`PDF`/`EPS`，72–1200 DPI，期刊预设）。 |
 | **AI 技能与资源查询** | `get_skill`, `query_skill_resource` | 按需读取内置/用户技能指南，并对 CSV/TSV/JSON/YAML 数据库执行筛选或峰位匹配（`target_values`、`tolerance`），避免整表加载。 |
 
@@ -121,7 +121,7 @@ AI 不会生成一次性脚本或要求您手动导出 CSV，而是直接调用�
 
 1. `load_files(workspace="spectra", file_paths=["/path/to/MoS2_Raman.spc"])`
 2. `detect_peaks(dataset_id="spectra:MoS2_Raman", xmin=330, xmax=490)`
-3. `set_fit_configuration(workspace="spectra", baseline={"mode": "Linear", "is_subtracted": true}, peaks=[{"model": "Lorentzian", "x0": 384.5}, {"model": "Lorentzian", "x0": 404.0}])`
+3. `set_fit_configuration(workspace="spectra", baseline={"mode": "Linear", "is_subtracted": True}, peaks=[{"model": "Lorentzian", "x0": 384.5}, {"model": "Lorentzian", "x0": 404.0}])`
 4. `fit_spectrum(workspace="spectra", wait=True)`
 5. `get_fit_results(workspace="spectra", collect=True)`
 
@@ -132,10 +132,10 @@ AI 不会生成一次性脚本或要求您手动导出 CSV，而是直接调用�
 
 #### **示例 C —— 批拟合、统计与多面板导出** { #example-c-batch-fit-analyze-multi-panel-export }
 
-1. `run_batch_fit_workflow(workspace="maps", peaks=[...], baseline={"mode": "arpls", "is_subtracted": true}, send_to_graphs_as="batch_fit")`
+1. `run_batch_fit_workflow(workspace="maps", peaks=[...], baseline={"mode": "arpls", "is_subtracted": True}, send_to_graphs_as="batch_fit")`
 2. `analyze_dataframe(df_name="batch_fit")`
-3. `plot_graphs(configs=[...])`
-4. `compose_multipanel_figure(graph_ids=[1, 2], output_path="/path/to/fig.pdf", shared_labels=true, show_panel_labels=true, overwrite=false)`
+3. `plot_graphs(plots=[...])`
+4. `compose_multipanel_figure(graph_ids=[1, 2], output_path="/path/to/fig.pdf", shared_labels=True, show_panel_labels=True, overwrite=False)`
 
 ---
 

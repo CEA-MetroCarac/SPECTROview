@@ -56,10 +56,10 @@ L'application ASGI FastMCP conserve les vérifications localhost Host/Origin du 
 
 ## Activer et se connecter
 
-1. Ouvrez **Settings → AI → Local MCP Server**.
+1. Ouvrez **Settings → AI Settings → Local MCP Server**.
 2. Cochez **Enable local MCP endpoint**.
 3. Conservez le port par défaut ou choisissez un port libre entre 1024 et 65535.
-4. Validez par **OK**. Le serveur démarre immédiatement sans redémarrage.
+4. Validez par **Save**. Le serveur démarre immédiatement sans redémarrage.
 5. Configurez un client MCP avec l'URL Streamable HTTP affichée, normalement :
 
    ```text
@@ -118,10 +118,11 @@ ou un code d'erreur stable et son message :
 | `list_spectra` | Liste paginée des spectres (état actif, coordonnées, convergence) | Lecture |
 | `get_spectrum` | X/Y bruts ou traités plus baseline, meilleur ajustement, pics, résidus, paramètres | Lecture |
 | `get_current_spectrum` | Spectre sélectionné dans Spectra/Maps | Lecture |
+| `get_active_map` | Configuration et métadonnées de sélection de la carte active | Lecture |
 | `load_files` | Charger spectres, cartes, DataFrames ou archives `.spectra`/`.maps`/`.graphs` | Écriture |
 | `load_dataframe` | Charger un CSV/TSV/Excel directement dans Graphs | Écriture |
 | `select_spectra` | Sélectionner par nom, indice, tout, ou région spatiale (`region`) | Écriture |
-| `select_map` | Choisir la carte active, `map_type` (`'2Dmap'`, `'Wafer_*mm'`, `'wafer'` ou `'auto'`) et les cartes de comparaison | Écriture |
+| `select_map` | Choisir la carte active, `map_type` (`'2Dmap'`, `'Line Profile'`, `'Wafer_100mm'`, `'Wafer_200mm'`, `'Wafer_300mm'`, `'wafer'` ou `'auto'`) et les cartes de comparaison | Écriture |
 | `select_dataframe` | Choisir le DataFrame actif dans Graphs | Écriture |
 | `set_spectra_active` | Inclure/exclure des spectres du traitement et de l'ajustement par lots | Écriture |
 | `extract_map_spectra` | Copier des spectres sélectionnés/ROI de la carte vers Spectra | Écriture |
@@ -208,6 +209,8 @@ ou appliqués à tous les graphiques ouverts via `apply_graph_style(graph_id="al
 | `apply_plot_recipe` | Appliquer une recette à un DataFrame | Écriture |
 | `export_graph` | Exporter PNG/TIFF/SVG/PDF/EPS (DPI 72–1200, transparence, thème, taille, préréglage revue) | Écriture disque |
 | `compose_multipanel_figure` | Composer plusieurs graphiques en grille avec étiquettes partagées/panneaux et exporter | Écriture disque |
+| `get_skill` | Charger à la demande une compétence métier SPECTROview (`mode="mcp"|"full"`) ou un guide `references/*.md` | Lecture |
+| `query_skill_resource` | Interroger, filtrer ou apparier par pics une ressource CSV/TSV/JSON/YAML/MD/TXT d'une compétence | Lecture |
 
 ## Ressources et invites
 

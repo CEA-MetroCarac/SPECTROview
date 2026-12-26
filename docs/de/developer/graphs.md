@@ -317,6 +317,7 @@ Die Kürzel sind auf `self.mdi_area` registriert (nicht auf dem gesamten Arbeits
 | `Ctrl+C` | Kopiert die *Abbildung* des aktiven Diagramms in die Zwischenablage (`VGraph.copy_to_clipboard()`, entsprechend der Schaltfläche **Kopieren** (Copy) in der Symbolleiste) |
 | `Ctrl+V` | Fügt den kopierten *Stil* in das aktive Diagramm ein |
 | `Ctrl+E` | Öffnet den Customize Graph Dialog für das aktive Diagramm (entsprechend der Schaltfläche Customize in der Symbolleiste) |
+| `Ctrl+R` | Skaliert die Achsen des aktiven Diagramms neu auf die Daten |
 
 Das Kopieren von Stilen besitzt kein eigenes `Ctrl+C`-Kürzel mehr (`_on_copy_style_shortcut()` wurde entfernt) — `Ctrl+C` kopiert stattdessen die Abbildung, da dies im Alltag deutlich häufiger benötigt wird. Das Kopieren des Stils bleibt weiterhin nur einen Klick entfernt über die Aktion **Stil kopieren** (Copy Style) im `Style`-Menü; `Ctrl+V` fügt nach wie vor den zuletzt auf diesem Weg kopierten Stil ein.
 
@@ -379,7 +380,7 @@ Zwei konzeptionell getrennte Funktionen, die früher vermischt wurden:
 
 Beide Stores werden bewusst **im Moment der Verwendung aus dem aktuellen Working Folder neu aufgebaut** (`VWorkspaceGraphs._refresh_recipe_and_style_stores()`, aufgerufen zu Beginn jedes Apply-/Save-Handlers, einschließlich des eigenen Rezept-Speicherpfads im KI-Chat über `VMChat.refresh_recipe_store()`), statt einmalig beim Programmstart erstellt zu werden — damit wurde ein Fehler behoben, bei dem ein nach dem Erstellen des Arbeitsbereich-Tabs konfigurierter Working Folder stillschweigend erst nach einem Neustart der Anwendung wirksam wurde.
 
-Das **`Style`-Menü** in der Symbolleiste jedes `VGraph` verbindet diese Konzepte miteinander: **Stil speichern…** (Save Style…) / **Stil anwenden…** (Apply Style…) (öffnen den jeweiligen Dialog), **Stil kopieren** / **Stil einfügen** (Paste Style) (im Arbeitsspeicher, `Ctrl+C`/`Ctrl+V`), **Auf Standard zurücksetzen** (Reset to Default) (immer der fest einprogrammierte Werksstandard `graph_style.default_style()`) sowie **Als Standardstil festlegen** (speichert den Stil des aktuellen Diagramms über `MSettings.set_default_graph_style()` als Basislinie für neu erstellte Diagramme — siehe [Datenfluss: Erstellen eines Plots](#data-flow-creating-a-plot)). Dies sind zwei unabhängige, sich nicht überschneidende Konzepte: **Auf Standard zurücksetzen** stellt stets den Werkstil wieder her, unabhängig davon, was als Standard festgelegt wurde; **Als Standardstil festlegen** ändert nur die Startvorgabe *neu erstellter* Plots, bleibt über Neustarts hinweg erhalten und beeinflusst weder bestehende Diagramme noch das Verhalten von **Auf Standard zurücksetzen**.
+Das **`Style`-Menü** in der Symbolleiste jedes `VGraph` verbindet diese Konzepte miteinander: **Stil speichern…** (Save Style…) / **Stil anwenden…** (Apply Style…) (öffnen den jeweiligen Dialog), **Stil kopieren** / **Stil einfügen** (Paste Style) (im Arbeitsspeicher; Einfügen über `Ctrl+V`, während `Ctrl+C` die Abbildung kopiert), **Auf Standard zurücksetzen** (Reset to Default) (immer der fest einprogrammierte Werksstandard `graph_style.default_style()`) sowie **Als Standardstil festlegen** (speichert den Stil des aktuellen Diagramms über `MSettings.set_default_graph_style()` als Basislinie für neu erstellte Diagramme — siehe [Datenfluss: Erstellen eines Plots](#data-flow-creating-a-plot)). Dies sind zwei unabhängige, sich nicht überschneidende Konzepte: **Auf Standard zurücksetzen** stellt stets den Werkstil wieder her, unabhängig davon, was als Standard festgelegt wurde; **Als Standardstil festlegen** ändert nur die Startvorgabe *neu erstellter* Plots, bleibt über Neustarts hinweg erhalten und beeinflusst weder bestehende Diagramme noch das Verhalten von **Auf Standard zurücksetzen**.
 
 ---
 
@@ -439,14 +440,16 @@ Wird ein Diagramm über das Auswahlfeld oder per Klick auf sein Unterfenster aus
 
 ### **SPECTROview-Arbeitsordner** (SPECTROview Working Folder) { #spectroview-working-folder }
 
-Ein einzelner, universeller und vom Benutzer konfigurierter Stammordner (Einstellungsbereich), unter dem bei der erstmaligen Konfiguration automatisch fünf Unterordner und eine portable Konfigurationsdatei angelegt werden (`os.makedirs(..., exist_ok=True)`):
+Ein einzelner, universeller und vom Benutzer konfigurierter Stammordner (Einstellungsbereich), unter dem bei der erstmaligen Konfiguration automatisch sieben Unterordner und eine portable Konfigurationsdatei angelegt werden (`os.makedirs(..., exist_ok=True)`):
 
 | Unterordner / Datei | Zweck | `MSettings`-Getter |
 |---|---|---|
 | `fit_model/` | Fit-Modell-JSON-Vorlagen (Arbeitsbereiche Spektren/Karten) | `get_fit_model_folder()` |
+| `peak_profile/` | Gespeicherte Peak-Profil-JSON-Standardwerte (Arbeitsbereiche Spektren/Karten) | `get_peak_profile_folder()` |
 | `plot_recipe/` | Plot-Rezepte | `get_plot_recipe_folder()` |
 | `plot_style/` | Stilvorlagen | `get_plot_style_folder()` |
 | `ai_chat_history/` | KI-Chat-Unterhaltungsverlauf | `get_history_folder()` / `get_ai_history_folder()` |
+| `skills/` | Benutzerdefinierte KI-Skills (`SKILL.md`-Pakete) | `get_skills_folder()` |
 | `template/` | Benutzervorlagen und eigene Voreinstellungen | `get_template_folder()` |
 | `config.json` | Portable Konfigurationssicherung | `export_config()` / `import_config()` |
 

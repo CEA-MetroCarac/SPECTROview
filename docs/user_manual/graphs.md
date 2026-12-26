@@ -268,8 +268,8 @@ These controls adapt to the active plot style:
 | **Show statistics summary** | `wafer` | Overlays statistical summary (mean, std, min, max, uniformity) on the wafer map. |
 | **Enable smoothing (2D map)** | `2Dmap` | Applies bilinear interpolation smoothing to 2D map heatmaps, matching the Maps workspace. |
 | **Show error bars** | `bar` | Displays error bars on top of each bar. |
-| **Error bar type** | `point`, `line`, `bar` | `Std. Dev.`, `Std. Error`, `95% CI`, or `None` (options depend on plot style). |
-| **Cap size** | `point`, `line`, `bar` | Width of the error bar end caps. |
+| **Error bar type** | `point`, `line`, `bar`, `errorbar` | `Std. Dev.`, `Std. Error`, `95% CI`, or `None` (options depend on plot style). |
+| **Cap size** | `point`, `line`, `bar`, `errorbar` | Width of the error bar end caps. |
 
 ##### Display, Grid & Font Sizes (`General & Typography`)
 
@@ -300,6 +300,8 @@ Visible only when the plot style is `trendline`:
 |---|---|
 | **Polynomial order** | Set the degree of the polynomial fit (1 = linear, 2 = quadratic, …, up to 10). |
 | **Anchor point** | Constrain the fit to pass through a specific point. Choose **Origin (0, 0)** or enter a **custom (X₀, Y₀)**. |
+| **Show 95% confidence band** | Toggle the shaded 95% analytical confidence band around unconstrained fits. |
+| **Show equation box on plot** | Display the fitted equation and R² directly inside the figure canvas. |
 | **Fit equation(s)** | Displays the computed equation and R² value for each hue group in a table. Click **Copy** to export as tab-separated text (paste directly into Excel). |
 
 ##### Histogram Settings (`Plot Style & Fitting`)
@@ -311,6 +313,24 @@ Visible only when the plot style is `histogram`:
 | **Bins** | Number of histogram bins (2–500, default: 20). |
 | **Overlay KDE curve** | Superimposes a smooth Kernel Density Estimate curve on the histogram. |
 | **Fill style** | Choose **Filled** bars (default) or **Step** (outline only). |
+| **Density / Stacked / Cumulative** | Toggle probability density normalization, stacked series bars, or cumulative histogram counts. |
+
+##### Additional Style-Specific Settings (`Plot Style & Fitting`)
+
+| Style | Available Controls |
+|---|---|
+| `bar` | Stacked, Horizontal, Bar width |
+| `box` | Notched median, Show outliers |
+| `violin` | Show inner quartiles |
+| `kde` | Fill under curve, Bandwidth scale |
+| `ecdf` | Complementary (`1 - F(x)`) |
+| `strip` | Jitter |
+| `step` | Alignment (`Pre` / `Mid` / `Post`), Fill under curve |
+| `errorbar` | Explicit `Y error` / `X error` columns, Connect points |
+| `waterfall` | Offset (`0 = auto`), Fill under curves |
+| `hist2d` | Bins, Mode (`Rectangular` / `Hexbin`) |
+| `contour` | Levels, Filled, Contour labels |
+| `corr_matrix` | Method (`Pearson` / `Spearman` / `Kendall`), Annotate values |
 
 > **Colormap scale (wafer / 2Dmap)**: the color-scale normalization (`Linear` / `Logarithmic` / `Centered`) lives in **Axes & Limits** as the **Z axis Scale**.
 
@@ -344,9 +364,7 @@ For statistical plot styles (`point`, `bar`, `box`, and `trendline`), SPECTROvie
 #### 6.1 **Point and Bar Plots**
 
 - **Central Value (Mean):** The primary data point (the circle marker in a `point` plot or the top of the bar in a `bar` plot) represents the **arithmetic mean** of all Y-values for a given X-category.
-- **Error Bars (95% CI):** The error bars extending from the mean represent the **95% Confidence Interval** of the mean. This is calculated using the Standard Error of the Mean (SEM):
-  `Error Bar = ± (1.96 × SEM)`
-  where `SEM = Standard Deviation / sqrt(N)`.
+- **Error Bars (default 95% CI for `point`/`line`, Std. Dev. for `bar`):** `point` and `line` plots display a **95% Confidence Interval** by default (`± 1.96 × SEM`, where `SEM = Standard Deviation / sqrt(N)`). `bar` plots keep error bars hidden until **Show error bars** is checked and default to **Std. Dev.** All error-bar styles (`point`, `line`, `bar`, `errorbar`) can switch among `95% CI`, `Std. Dev.`, `Std. Error`, and `None` in **Plot Style & Fitting**.
 
 #### 6.2 **Box Plot**
 

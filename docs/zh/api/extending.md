@@ -1,6 +1,6 @@
 # 扩展 SPECTROview { #extending-spectroview }
 
-SPECTROview 没有插件/入口点（entry-point）框架——应用中不存在用于挂载自定义代码的注册表。相反，扩展能力通过 API 直接提供的两种基于文件的机制实现。如果您想了解“如何向 SPECTROview 添加自定义的 X”，答案几乎总是这两种机制之一。
+SPECTROview 没有插件/入口点（entry-point）框架——应用中不存在用于挂载自定义代码的注册表。相反，扩展能力通过可直接经由 API 与工作文件夹访问的文件级机制实现（基于 `pybaselines` 的自定义基线、JSON 模板/配置档案以及 Markdown AI 技能）。如果您想了解“如何向 SPECTROview 添加自定义的 X”，答案几乎总是这些机制之一。
 
 ---
 
@@ -27,7 +27,7 @@ Y_corrected, Y_baseline = preprocessing.subtract_baseline(x, Y, {"mode": "asls",
 from spectroview.api import fitting, graphs, settings
 
 # Fit-model templates live under the SPECTROview Working Folder. Point it at a
-# shared location — set_working_folder() creates fit_model/plot_recipe/plot_style/ai_chat_history/template
+# shared location — set_working_folder() creates fit_model/peak_profile/plot_recipe/plot_style/ai_chat_history/skills/template
 # subfolders and config.json under it:
 settings.set_working_folder("./shared_spectroview")
 # ...then any *.json dropped into the fit_model folder (by this API, the GUI, or
@@ -39,6 +39,15 @@ graphs.save_plot_recipe("./shared_spectroview/plot_recipe", "QC Dashboard", conf
 ```
 
 拟合模型模板的 JSON 结构为 `{"0": {"peak_labels": [...], "peak_models": {...}, "baseline": {...}, "range_min": ..., "range_max": ..., "fit_params": {...}}}`——如果您从外部系统生成模板，可直接按此格式编写；也可以使用 `fitting.build_fit_model()` / `fitting.save_fit_model_template()` 构建模板并查看输出内容。
+
+---
+
+## AI 技能与峰限配置档案 { #ai-skills-peak-profiles }
+
+同一工作文件夹内还提供另外两个文件级扩展点：
+
+- **AI 技能（`<Working Folder>/skills/<skill-name>/SKILL.md`）**：模块化 Markdown 工作流指南，可附带 `references/` 文档与 `data/` 参考数据库（CSV/TSV/JSON/YAML），无需修改源码即可引导 AI 对话与已连接的 MCP 客户端。详见 [AI 技能](../user_manual/ai_skills.md)。
+- **峰限配置档案（`<Working Folder>/peak_profile/*.json`）**：保存不同技术（`Raman`、`PL`、`XRD` 等）下 `maxshift`、`minfwhm`、`maxfwhm` 与默认 FWHM 边界的可复用 JSON 预设，可在 **设置 → 拟合设置 → 全局峰限** 中管理（见 [设置](../user_manual/settings.md)）。
 
 ---
 

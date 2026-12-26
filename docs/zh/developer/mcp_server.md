@@ -40,10 +40,10 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 
 ## 启用与连接 { #enable-and-connect }
 
-1. 打开 **Settings → AI → Local MCP Server**。
+1. 打开 **Settings → AI Settings → Local MCP Server**。
 2. 勾选 **Enable local MCP endpoint**。
 3. 保留默认端口或选择 `1024`–`65535` 之间的空闲端口。
-4. 点击 **OK**，端点会立即启动而无需重启。
+4. 点击 **Save**，端点会立即启动而无需重启。
 5. 将 MCP 客户端配置为界面显示的 Streamable HTTP URL：
 
    ```text
@@ -93,10 +93,11 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `list_spectra` | 分页列出光谱（启用状态、坐标、拟合收敛状态） | 只读 |
 | `get_spectrum` | 原始/处理后 X/Y 以及可选基线、拟合曲线、分峰、残差与参数 | 只读 |
 | `get_current_spectrum` | 获取 Spectra/Maps 当前选中光谱 | 只读 |
+| `get_active_map` | 获取当前活动成像的配置与选择元数据 | 只读 |
 | `load_files` | 加载光谱、成像、DataFrame 或 `.spectra`/`.maps`/`.graphs` 工作区 | 写入 |
 | `load_dataframe` | 直接加载 CSV/TSV/Excel 到 Graphs | 写入 |
 | `select_spectra` | 按名称、索引、全选或空间 ROI (`region`) 选择光谱 | 写入 |
-| `select_map` | 选择当前成像、`map_type`（`'2Dmap'`、`'Wafer_*mm'`、`'wafer'` 或 `'auto'`）及对比成像 | 写入 |
+| `select_map` | 选择当前成像、`map_type`（`'2Dmap'`、`'Line Profile'`、`'Wafer_100mm'`、`'Wafer_200mm'`、`'Wafer_300mm'`、`'wafer'` 或 `'auto'`）及对比成像 | 写入 |
 | `select_dataframe` | 选择 Graphs 中的当前 DataFrame | 写入 |
 | `set_spectra_active` | 启用或排除参与批处理/拟合的光谱 | 写入 |
 | `extract_map_spectra` | 将选中/ROI 成像光谱提取到 Spectra 工作区 | 写入 |
@@ -176,6 +177,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `export_graph` | 导出 PNG/TIFF/SVG/PDF/EPS（DPI 72–1200、透明背景、主题覆写、尺寸、期刊预设） | 写入磁盘 |
 | `compose_multipanel_figure` | 将多张图表合成为带共享坐标轴与子图编号的网格图并导出 | 写入磁盘 |
 | `get_skill` | 按需加载模块化 SPECTROview 领域技能（`mode="mcp"|"full"`）或其 `references/*.md` 参考指南 | 只读 |
+| `query_skill_resource` | 查询、筛选或按峰匹配技能的 CSV/TSV/JSON/YAML/MD/TXT 参考资源 | 只读 |
 
 ## 资源与提示词 { #resources-and-prompts }
 

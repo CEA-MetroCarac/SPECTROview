@@ -70,17 +70,33 @@ ________
 
 **处理复杂列名**：如果在使用 `Data Filter` 或 `Computed Columns` 功能时，目标列名包含空格或特殊字符，必须用反引号（`` ` ``）将列名括起来（例如 `` `Laser Power` <= 5 ``）。
 
-<br>
-
-________
-
-**空间剖面提取**：在**二维图谱** (Maps) 工作区中，如果您在 `MapViewer` 热图上准确选中两个不同的空间点，**SPECTROview** 会自动提取并绘制这两处坐标之间的插值强度剖面。
-
 ________
 
 ### **4. 图表工作区中的键盘快捷键** { #4-keyboard-shortcuts-in-the-graphs-workspace }
 
-当**图表**工作区中有活动的图表窗口时，可使用以下键盘快捷键（在 macOS 上请用 `Cmd` 代替 `Ctrl`）：
+在 macOS 上请用 `Cmd` 代替 `Ctrl`。
+
+#### **全局应用快捷键** { #global-application-shortcuts }
+
+| 快捷键 | 操作 |
+|--------|------|
+| `Ctrl + Shift + A` | 打开或聚焦 **AI 对话** |
+| `Ctrl + Shift + S` | 打开**设置** |
+| `Ctrl + Shift + M` | 打开在线**用户手册** |
+| `Ctrl + Shift + C` | 打开**快捷计算器** |
+
+#### **光谱与二维图谱快捷键** { #spectra-maps-shortcuts }
+
+| 快捷键 / 操作 | 操作 |
+|---------------|------|
+| `Ctrl + R` | 重新缩放光谱图以适配可见数据 |
+| `Ctrl + Z` | 撤销上一次未确认的**宇宙射线擦除器** (Cosmic Ray Eraser) 操作 |
+| `Esc` | 取消未确认的**宇宙射线擦除器**修改 |
+| `Ctrl + Click`（批量按钮） | 对所有光谱/图谱应用操作（如基线、拟合、重置或应用模型） |
+| `Ctrl + Click`（**复制**） | 以 Excel 就绪的 TSV 文本复制绘图数据（而非图像） |
+| `Left` / `Right`（`Shift + Left` / `Shift + Right`） | 在 **Line Profile** 模式下步进或扩展所选光谱范围 |
+
+#### **图表工作区快捷键** { #graphs-workspace-shortcuts }
 
 | 快捷键 | 操作 |
 |--------|------|
@@ -90,3 +106,11 @@ ________
 | `Ctrl + V` | 将先前复制的样式粘贴到当前活动图表 |
 | `Ctrl + E` | 打开当前活动图表的 **Customize Graph** 对话框 |
 | `Ctrl + R` | 重新缩放当前活动图表以适配其数据 |
+| `Ctrl + Click`（**Export**） | 一次性批量导出所有已打开的图表 |
+
+#### **AI 对话快捷键** { #ai-chat-shortcuts }
+
+| 快捷键 | 操作 |
+|--------|------|
+| `Enter` | 发送消息 |
+| `Shift + Enter` | 插入换行符 |

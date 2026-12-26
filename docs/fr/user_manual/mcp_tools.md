@@ -36,10 +36,10 @@ ou en cas d'erreur de validation ou d'exécution :
 
 | Catégorie | Outils principaux | Rôle |
 |---|---|---|
-| **Espaces, jeux de données et persistance** | `get_application_state`, `get_active_workspace`, `set_active_workspace`, `load_files`, `list_datasets`, `get_dataset_info`, `list_spectra`, `select_spectra`, `select_map`, `select_dataframe`, `set_spectra_active`, `extract_map_spectra`, `save_workspace`, `export_spectral_data`, `convert_renishaw_map`, `remove_dataset`, `clear_workspace` | Charger fichiers/archives, inspecter métadonnées et géométrie spatiale (`2Dmap`, `wafer`, `Line Profile`), filtrer les ROI, gérer les sélections, sauvegarder et exporter. |
+| **Espaces, jeux de données et persistance** | `get_application_state`, `get_active_workspace`, `set_active_workspace`, `load_files`, `list_datasets`, `get_dataset_info`, `get_active_map`, `list_spectra`, `select_spectra`, `select_map`, `select_dataframe`, `set_spectra_active`, `extract_map_spectra`, `save_workspace`, `export_spectral_data`, `convert_renishaw_map`, `remove_dataset`, `clear_workspace` | Charger fichiers/archives, inspecter métadonnées et géométrie spatiale (`2Dmap`, `wafer`, `Line Profile`), filtrer les ROI, gérer les sélections, sauvegarder et exporter. |
 | **Prétraitement spectral** | `configure_baseline`, `apply_x_correction`, `reset_preprocessing`, `crop_spectrum`, `normalize_spectrum` | Recadrer, normaliser, calibrer l'axe X sur Si `520,7 cm⁻¹` (`apply_all=True` pour plusieurs wafers), appliquer les 7 modes de ligne de base (`Linear` auto-ancré sans points). |
-| **Détection de pics et ajustement VBF** | `detect_peaks`, `list_fitting_models`, `set_fit_configuration`, `run_batch_fit_workflow`, `fit_spectrum`, `get_fit_configuration`, `get_fit_status`, `get_fit_results`, `list_fit_model_templates`, `load_fit_model_template`, `save_fit_model_template` | Détection adaptative au bruit (avec scan `p95` et `calibration_hint`), 8 modèles de pics/décroissances, modèles JSON, fit vectorisé par lots avec diagnostics `fit_quality` et transfert en mémoire vers **Graphs**. |
-| **Analyse, MVA et outils spatiaux** | `query_dataframe`, `transform_dataframe`, `analyze_dataframe`, `get_statistics`, `run_pca`, `run_nmf`, `get_map_heatmap`, `spectroscopy_calculator` | Filtrer les tables, créer des colonnes dérivées, exécuter PCA/NMF, générer des cartes thermiques par wafer avec stats `Zone`/`Quadrant`, appeler les 4 calculateurs. |
+| **Détection de pics et ajustement VBF** | `detect_peaks`, `list_fitting_models`, `set_fit_configuration`, `run_batch_fit_workflow`, `fit_spectrum`, `delete_peaks`, `get_fit_configuration`, `get_fit_status`, `cancel_fit`, `get_fit_results`, `enrich_fit_results`, `send_results_to_graphs`, `list_fit_model_templates`, `load_fit_model_template`, `save_fit_model_template` | Détection adaptative au bruit (avec scan `p95` et `calibration_hint`), 8 modèles de pics/décroissances, modèles JSON, fit vectorisé par lots avec diagnostics `fit_quality` et transfert en mémoire vers **Graphs**. |
+| **Analyse, MVA et outils spatiaux** | `query_dataframe`, `transform_dataframe`, `analyze_dataframe`, `get_statistics`, `run_pca`, `run_nmf`, `compute_spectral_parameters`, `get_map_heatmap`, `extract_map_profile`, `spectroscopy_calculator` | Filtrer les tables, créer des colonnes dérivées, exécuter PCA/NMF, calculer des paramètres spectraux, générer des cartes thermiques avec stats `Zone`/`Quadrant`, extraire des profils et appeler les 4 calculateurs. |
 | **Espace Graphs natif et export** | `describe_graph_capabilities`, `list_graphs`, `get_active_graph`, `plot_graph`, `plot_graphs`, `update_graph`, `duplicate_graph`, `delete_graph`, `show_graph`, `undo_graph_action`, `redo_graph_action`, `apply_graph_style`, `list_graph_styles_and_recipes`, `save_graph_style_template`, `save_plot_recipe`, `apply_plot_recipe`, `export_graph`, `compose_multipanel_figure` | Créer et modifier des graphiques dans les 20 styles et 10 préréglages, appliquer modèles/recettes, annuler/rétablir, exporter (`PNG`/`TIFF`/`SVG`/`PDF`/`EPS`, 72–1200 DPI, préréglages de revues). |
 | **Compétences IA et requêtes de ressources** | `get_skill`, `query_skill_resource` | Charger à la demande les guides de compétences intégrées/utilisateur et filtrer ou apparier les pics (`target_values`, `tolerance`) dans des bases CSV/TSV/JSON/YAML sans saturer le contexte. |
 
@@ -121,7 +121,7 @@ Gardez SPECTROview ouvert pendant la connexion du client externe.
 
 1. `load_files(workspace="spectra", file_paths=["/path/to/MoS2_Raman.spc"])`
 2. `detect_peaks(dataset_id="spectra:MoS2_Raman", xmin=330, xmax=490)`
-3. `set_fit_configuration(workspace="spectra", baseline={"mode": "Linear", "is_subtracted": true}, peaks=[{"model": "Lorentzian", "x0": 384.5}, {"model": "Lorentzian", "x0": 404.0}])`
+3. `set_fit_configuration(workspace="spectra", baseline={"mode": "Linear", "is_subtracted": True}, peaks=[{"model": "Lorentzian", "x0": 384.5}, {"model": "Lorentzian", "x0": 404.0}])`
 4. `fit_spectrum(workspace="spectra", wait=True)`
 5. `get_fit_results(workspace="spectra", collect=True)`
 
@@ -132,10 +132,10 @@ Gardez SPECTROview ouvert pendant la connexion du client externe.
 
 #### **Exemple C — Ajustement par lots, analyse et export multi-panneaux**
 
-1. `run_batch_fit_workflow(workspace="maps", peaks=[...], baseline={"mode": "arpls", "is_subtracted": true}, send_to_graphs_as="batch_fit")`
+1. `run_batch_fit_workflow(workspace="maps", peaks=[...], baseline={"mode": "arpls", "is_subtracted": True}, send_to_graphs_as="batch_fit")`
 2. `analyze_dataframe(df_name="batch_fit")`
-3. `plot_graphs(configs=[...])`
-4. `compose_multipanel_figure(graph_ids=[1, 2], output_path="/path/to/fig.pdf", shared_labels=true, show_panel_labels=true, overwrite=false)`
+3. `plot_graphs(plots=[...])`
+4. `compose_multipanel_figure(graph_ids=[1, 2], output_path="/path/to/fig.pdf", shared_labels=True, show_panel_labels=True, overwrite=False)`
 
 ---
 

@@ -1,6 +1,6 @@
 # SPECTROview erweitern { #extending-spectroview }
 
-SPECTROview verfügt über kein Plugin- oder Entry-Point-Framework — es existiert keine Registrierung, über die sich eigener Code in die Anwendung einbinden lässt. Stattdessen basiert die Erweiterbarkeit auf zwei dateibasierten Mechanismen, die direkt von der API bereitgestellt werden. Wenn Sie sich fragen: „Wie füge ich SPECTROview ein benutzerdefiniertes X hinzu?“, ist fast immer einer dieser beiden Mechanismen die Antwort.
+SPECTROview verfügt über kein Plugin- oder Entry-Point-Framework — es existiert keine Registrierung, über die sich eigener Code in die Anwendung einbinden lässt. Stattdessen basiert die Erweiterbarkeit auf dateibasierten Mechanismen (eigene Basislinien über `pybaselines`, JSON-Vorlagen/-Profile sowie Markdown-KI-Fähigkeiten), die direkt über die API und den Arbeitsordner bereitgestellt werden. Wenn Sie sich fragen: „Wie füge ich SPECTROview ein benutzerdefiniertes X hinzu?“, ist fast immer einer dieser Mechanismen die Antwort.
 
 ---
 
@@ -27,7 +27,7 @@ Sowohl Fit-Modelle als auch Plot-Konfigurationen sind einfache JSON-Dateien in e
 from spectroview.api import fitting, graphs, settings
 
 # Fit-model templates live under the SPECTROview Working Folder. Point it at a
-# shared location — set_working_folder() creates fit_model/plot_recipe/plot_style/ai_chat_history/template
+# shared location — set_working_folder() creates fit_model/peak_profile/plot_recipe/plot_style/ai_chat_history/skills/template
 # subfolders and config.json under it:
 settings.set_working_folder("./shared_spectroview")
 # ...then any *.json dropped into the fit_model folder (by this API, the GUI, or
@@ -39,6 +39,15 @@ graphs.save_plot_recipe("./shared_spectroview/plot_recipe", "QC Dashboard", conf
 ```
 
 Die JSON-Struktur einer Fit-Modell-Vorlage hat die Form `{"0": {"peak_labels": [...], "peak_models": {...}, "baseline": {...}, "range_min": ..., "range_max": ..., "fit_params": {...}}}` — schreiben Sie eine solche Datei direkt, wenn Sie Vorlagen aus einem externen System generieren, oder erstellen Sie eine Vorlage mit `fitting.build_fit_model()` / `fitting.save_fit_model_template()` und inspizieren Sie die Ausgabe.
+
+---
+
+## KI-Fähigkeiten & Peak-Profile { #ai-skills-peak-profiles }
+
+Zwei weitere dateibasierte Erweiterungspunkte liegen direkt im selben Arbeitsordner:
+
+- **KI-Fähigkeiten (`<Working Folder>/skills/<skill-name>/SKILL.md`)**: Modulare Markdown-Leitfäden mit optionalen `references/`-Dokumenten und `data/`-Referenzdatenbanken (CSV/TSV/JSON/YAML), die KI-Chat und verbundene MCP-Clients ohne Codeänderungen anleiten. Siehe [KI-Fähigkeiten](../user_manual/ai_skills.md).
+- **Peak-Limit-Profile (`<Working Folder>/peak_profile/*.json`)**: Wiederverwendbare JSON-Voreinstellungen für `maxshift`, `minfwhm`, `maxfwhm` und Standard-FWHM je Technik (`Raman`, `PL`, `XRD` usw.), verwaltet unter **Einstellungen → Fit-Einstellungen → Globale Peak-Grenzen** (siehe [Einstellungen](../user_manual/settings.md)).
 
 ---
 

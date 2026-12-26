@@ -1,6 +1,6 @@
 # **AI Data Chat**
 
-The `AI Data Chat` is an optional, multi-provider AI chatbot that lets users query, filter, plot, and modify their data using natural language. It supports local inference via **Ollama**, cloud providers via the **OpenAI** SDK (OpenAI, DeepSeek, Gemini, and any OpenAI-compatible endpoint), and **Anthropic** Claude models. The agent communicates with the `Graphs` workspace to create, update, and delete plots in real time.
+The `AI Data Chat` is an optional, multi-provider AI chatbot that lets users query, filter, plot, and modify their data using natural language. It supports local inference via **Ollama**, cloud providers via the **OpenAI** SDK (OpenAI, DeepSeek, Mistral, Gemini, and any OpenAI-compatible endpoint), and **Anthropic** Claude models. The agent connects through the full desktop MCP profile to operate across the `Spectra`, `Maps`, VBF fitting, MVA, AI Skills, and `Graphs` workspaces in real time.
 
 > The AI module is **optional to use** — if Ollama isn't running and no cloud API key is configured, the chat panel shows a red "not connected" status and the rest of SPECTROview is completely unaffected. The Python packages it depends on (`ollama`, `openai`, `anthropic`, `mcp`) are, however, unconditional install-time dependencies of the project (see [Optional Dependency Management](#optional-dependency-management)).
 
@@ -105,12 +105,15 @@ before queuing through the shared `spectroview.model.graphs.graph_control` contr
 and the Graph workspace applies that same contract again at the mutation
 boundary.
 
-SPECTROview also has a full external desktop MCP profile. It uses the same
-FastMCP module but operates on `SpectroviewApplicationAPI`, a live-session
-facade protected by a queued Qt main-thread dispatcher. The internal chat keeps
-the five-tool profile documented here for small-model reliability. See
-[Local MCP Server](mcp_server.md) for the endpoint, complete tool catalog, and
-extension workflow.
+Both the integrated AI Chat and external MCP clients use the same
+`create_desktop_mcp_server` factory (**74 tools, 11 resources, 3 workflow prompts**)
+operating on `SpectroviewApplicationAPI`, a live-session facade protected by a
+queued Qt main-thread dispatcher. In DataFrame-only sessions,
+`select_tools_for_turn()` scopes each request to 29 Graphs/DataFrame tools and
+upgrades automatically to all 74 when needed. The compact 6-tool
+`create_mcp_server(..., include_application_tools=False)` profile is retained
+only for isolated unit tests. See [Local MCP Server](mcp_server.md) for the
+endpoint, complete tool catalog, and extension workflow.
 
 ### **Complete graph customization contract**
 
@@ -181,7 +184,7 @@ spectroview/ai_agent/
 ├── config/                  # YAML configuration (model.yaml, settings.yaml, servers.yaml)
 ├── examples/                # Few-shot conversation examples (Markdown)
 │   ├── plotting_examples.md #   Full-tier: 13 examples, tool-call style
-│   └── examples_small.md    #   Simplified-tier: ~8 tight examples covering all 5 tools
+│   └── examples_small.md    #   Simplified-tier: ~8 tight examples covering the compact plotting tools
 ├── knowledge/                # Static domain facts (Markdown; full tier only)
 ├── prompts/                  # Core identity + per-topic instructions (Markdown)
 │   ├── system.md, chat.md, plotting.md   # Full tier (default; also used by cloud providers)
@@ -203,10 +206,14 @@ spectroview/ai_agent/
 │                            #   - get_ollama_model_info() — `ollama show` wrapper for size detection
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
+├── m_skill_registry.py      # Built-in & user skill discovery, filtering, and resource queries
+├── m_skill_manager.py       # Safe CRUD, validation, import, and migration for user skills
 ├── mcp/
 │   ├── server.py            # SPECTROview's FastMCP server: 74 tools + 11 resources + 3 prompts (desktop profile)
+│   ├── desktop_tools.py     # Full desktop MCP tools, resources, and workflow prompts
 │   ├── hub.py               # MCP client: one loop thread, one session per server
-│   └── config.py            # servers.yaml -> validated ServerSpec list
+│   ├── config.py            # servers.yaml -> validated ServerSpec list
+│   └── runtime.py           # Opt-in loopback Streamable HTTP lifecycle
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
 ├── vm_chat.py               # ViewModel: prompt-tier selection, small-model detection, request tuning, agentic loop
 ├── v_chat_panel.py          # View: standalone AI chat window (Qt.Window QWidget)
@@ -232,7 +239,7 @@ spectroview/ai_agent/
 | `utils/safe_eval.py` | **Model** | Shared, sandboxed pandas-expression evaluator used by both `query_dataframe` and the filter-validation step in `plot_graph`/`update_graph`. |
 | `utils/df_summary.py` | **Model** | `compact_dataframe_schema()` builds the always-pushed names+dtypes block; `summarize_dataframe_columns()` builds the detailed listing served by the `dataframes/detail` resource, compacting by prefix past `column_detail_threshold` columns without ever hiding a column name. |
 | `utils/plot_utils.py` | **Model** | `normalize_plot_config()`/`expand_comma_styles()` — post-processes accumulated plot configs (type coercion, comma-separated multi-style expansion) before they reach the Graphs workspace. |
-| `vm_chat.py` | **ViewModel** | Detects small-vs-full model tier, builds the tier-appropriate system prompt, assembles Ollama/timeout/max-token request options, manages conversation history, and runs the tool-calling agentic loop (up to 5 turns). |
+| `vm_chat.py` | **ViewModel** | Detects small-vs-full model tier, builds the tier-appropriate system prompt, assembles Ollama/timeout/max-token request options, manages conversation history, and runs the tool-calling agentic loop (up to `MAX_APP_AGENT_TURNS`, default 200; standalone fallback `MAX_AGENT_TURNS` = 5). |
 | `v_chat_panel.py` | **View** | Standalone `Qt.Window` `QWidget` chat window with full-width message cards, provider/model selector, timestamp display, compact 36px header bar, and tightly padded multi-line composer card. Emits `plot_requested(dict)` when the AI creates/updates/deletes a graph. The model selector is an **editable** `QComboBox` (a model name can be typed directly); for the **Custom** provider its list is seeded from the comma-separated `custom_models` setting (Settings ▸ AI) via `_custom_model_names()`, so endpoints without a model-listing API are still usable. |
 | `v_history_dialog.py` | **View** | Browsable list of saved conversations sorted by most-recent-first. Supports open, rename, duplicate, and delete. |
 
@@ -284,13 +291,13 @@ All four of the following are computed in `vm_chat.py` and read from `config/mod
 
 `rules/general.md` is shared by both tiers (it's small and universally correct); `rules/plotting.md`, `rules/spectroview.md`, and `knowledge/features.md` are full-tier only — their essential content (filter quoting, spatial-plot axis mapping) is folded directly into `system_small.md` instead.
 
-`num_ctx` and `think` are Ollama-`options`-only: `LLMClient.chat()`'s `request_options` dict is translated per-provider, and these two keys are never forwarded to `APIWorker`/`AnthropicWorker` — structurally impossible to affect DeepSeek/OpenAI/Anthropic/Gemini regardless of which tier is active.
+`num_ctx` and `think` are Ollama-`options`-only: `LLMClient.chat()`'s `request_options` dict is translated per-provider, and these two keys are never forwarded to `APIWorker`/`AnthropicWorker` — structurally impossible to affect DeepSeek/OpenAI/Anthropic/Mistral/Gemini regardless of which tier is active.
 
 ### Schema-level accommodations (help every model, not just small ones)
 
 Two changes in `mcp/server.py` reduce ambiguity for *any* model, independent of prompt tier:
 
-- `plot_style` is a `Literal[...]` (produces a real JSON-Schema `enum` of the 9 valid styles) instead of a bare `str`.
+- `plot_style` is a `Literal[...]` (produces a real JSON-Schema `enum` of the 20 valid styles from `PLOT_STYLES`) instead of a bare `str`.
 - The most common `other_properties` keys (`grid`, `plot_title`, `xlabel`, `ylabel`, `zlabel`, axis limits, `color_palette`, log-scale flags, etc.) are explicit, typed, named parameters on `plot_graph`/`update_graph`, in addition to the `other_properties` catch-all dict. A model that puts `grid=true` at the top level of the call (rather than correctly nested inside `other_properties`) no longer loses that value — both forms are merged into the final config, with the named parameter winning on conflict.
 
 ### Case study: qwen3:8b
@@ -315,7 +322,7 @@ Three `QThread` subclasses, one per backend. Each executes a single streaming (o
 | Class | Backend | Package required | Extra constructor params |
 |-------|---------|------------------|---------------------------|
 | `LLMWorker` | Ollama (local) | `ollama` | `options` (dict: `num_ctx`, `num_predict`), `think` (`bool`\|`"low"`\|`"medium"`\|`"high"`\|`None`), `timeout` |
-| `APIWorker` | OpenAI, DeepSeek, Gemini, Custom | `openai` | `timeout`, `max_tokens` |
+| `APIWorker` | OpenAI, DeepSeek, Mistral, Gemini, Custom | `openai` | `timeout`, `max_tokens` |
 | `AnthropicWorker` | Anthropic Claude | `anthropic` | `timeout`, `max_tokens` |
 
 `LLMWorker` only constructs an `ollama.Client(timeout=...)` when a timeout is actually set; otherwise it uses the module-level `ollama.chat()` convenience function directly. Tool calls returned by Ollama arrive as pydantic model objects (`ollama._types.Message.ToolCall`), not plain dicts — `LLMWorker.run()` normalizes each one via `.model_dump()` before emitting, so `MConversation.save()` (plain `json.dump`) doesn't choke on a non-serializable object.
@@ -341,7 +348,7 @@ A lightweight, non-Qt facade that manages provider selection, API key storage, a
 **Known providers** (defined in `API_PROVIDERS` dict):
 
 - `Ollama` → `LLMWorker`
-- `OpenAI`, `DeepSeek`, `Gemini`, `Custom` → `APIWorker`
+- `OpenAI`, `DeepSeek`, `Mistral`, `Gemini`, `Custom` → `APIWorker`
 - `Anthropic` → `AnthropicWorker`
 
 | Method | Purpose |
@@ -408,7 +415,7 @@ Manages one chat session linked to the loaded DataFrames. Follows the MVVM contr
 
 `process_query()` → `LLMClient.chat()` → `_on_done(full_text, tool_calls)`:
 
-- If `tool_calls` is non-empty: each call's `arguments` (parsed if it arrived as a JSON string; a parse failure produces an actionable "please retry with valid JSON" tool-result message instead of silently substituting `{}`) is dispatched through `MCPHub.call_tool(name, args)`, which routes it to whichever server owns that tool. Every tool result — success, a validation error, or an unknown-tool message — is appended to conversation history as a `role="tool"` message, and `_on_done` calls `LLMClient.chat()` again with the updated history. Capped at `VMChat.MAX_AGENT_TURNS` (**5**).
+- If `tool_calls` is non-empty: each call's `arguments` (parsed if it arrived as a JSON string; a parse failure produces an actionable "please retry with valid JSON" tool-result message instead of silently substituting `{}`) is dispatched through `MCPHub.call_tool(name, args)`, which routes it to whichever server owns that tool. Every tool result — success, a validation error, or an unknown-tool message — is appended to conversation history as a `role="tool"` message, and `_on_done` calls `LLMClient.chat()` again with the updated history. Capped at `VMChat.MAX_APP_AGENT_TURNS` (default **200**, configurable `50–1000` via `MSettings.get_ai_max_agent_turns()`) for desktop sessions, or `VMChat.MAX_AGENT_TURNS` (**5**) for the standalone DataFrame-only fallback.
 - If `tool_calls` is empty: the turn ends via `_emit_final_result()`.
 
 `_emit_final_result()` drains the commands queued on the context during the turn, renders them to configs (normalising once, in `_commands_to_configs`), and emits `ChatResult(action="plot", plot_config=[...])` — or `ChatResult(action="answer", text_summary=...)` when nothing was queued.
@@ -500,14 +507,14 @@ The system prompt is modular and managed by `PromptManager`, assembled from two 
 4. **Knowledge** (`knowledge/features.md`): static facts about the software.
 5. **Examples** (`examples/plotting_examples.md`): 13 few-shot tool-call examples.
 
-**Simplified tier**: `prompts/system_small.md` (self-contained: identity, critical rules, dynamic context placeholders, tool list, common `plot_graph` options, spatial-plot mapping, multi-turn guidance — all in one file) + `rules/general.md` + `examples/examples_small.md` (~8 examples covering all 5 tools).
+**Simplified tier**: `prompts/system_small.md` (self-contained: identity, critical rules, dynamic context placeholders, tool list, common `plot_graph` options, spatial-plot mapping, multi-turn guidance — all in one file) + `rules/general.md` + `examples/examples_small.md` (~8 examples covering the compact plotting tools).
 
 The agent uses **native Tool/Function Calling** via the **Model Context Protocol (MCP)** — no JSON-text parsing. The LLM is given a strict, typed schema for each tool (`mcp/server.py`, built with `FastMCP`):
 
 ```python
 query_dataframe(query: str, df_name: str = "") -> str
 get_statistics(columns: list[str], df_name: str = "") -> str
-plot_graph(x: str, y: str | list[str], plot_style: Literal[9 styles], z=None,
+plot_graph(x: str, y: str | list[str], plot_style: Literal[20 styles], z=None,
            filters: list[str] | None = None, df_name: str = "",
            grid=None, plot_title=None, xlabel=None, ylabel=None, zlabel=None,
            xmin=None, xmax=None, ymin=None, ymax=None, zmin=None, zmax=None,
@@ -517,6 +524,8 @@ plot_graph(x: str, y: str | list[str], plot_style: Literal[9 styles], z=None,
 update_graph(graph_id: str, ...)   # same optional fields as plot_graph, all Optional
 delete_graph(delete_all: bool = False, graph_ids: list[int] | None = None) -> str
 ```
+
+*(This five-tool snippet illustrates the core DataFrame/Graphs contract; the live desktop profile exposes all 74 tools across every workspace — see [Local MCP Server](mcp_server.md).)*
 
 `plot_graph`/`update_graph`'s named optional parameters (`grid`, `plot_title`, axis limits, etc.) are additive to `other_properties` — either form works, and a value passed via the named parameter wins if the same key is also present in `other_properties`. This is the direct fix for the qwen3 case study above: a model no longer has to correctly infer an undocumented nesting rule to get common properties like `grid` applied.
 
@@ -707,7 +716,7 @@ With **MCP Tool Calling**, response parsing has no free-text JSON to parse at al
 
 | Feature | Description |
 |---------|-------------|
-| **Natural language plot creation** | Ask for any of the 9 supported plot styles (point, scatter, box, bar, line, trendline, histogram, wafer, 2Dmap) with column, filter, and style options |
+| **Natural language plot creation** | Ask for any of the 20 supported plot styles (`point`, `scatter`, `box`, `bar`, `line`, `trendline`, `histogram`, `wafer`, `2Dmap`, `line_scatter`, `step`, `errorbar`, `violin`, `kde`, `ecdf`, `strip`, `hist2d`, `waterfall`, `contour`, `corr_matrix`) with column, filter, and style options |
 | **Multi-plot generation** | A single query can create multiple plots simultaneously (parallel tool calls, or several turns of the agentic loop) |
 | **Data filtering** | Filter DataFrames using natural language (translated to a validated pandas expression, see [Safety & Validation](#safety-validation)) |
 | **Descriptive statistics** | Request `describe()` statistics on specific columns |
@@ -722,6 +731,8 @@ With **MCP Tool Calling**, response parsing has no free-text JSON to parse at al
 | **Streaming responses** | Token-by-token display with live typing animation, on every provider including Anthropic with tools |
 | **Model & provider selection** | Switch between locally downloaded Ollama models or cloud providers directly from the composer toolbar |
 | **Context-aware prompts** | System prompt carries DataFrame names, shapes, and every column with its dtype; sample values, row previews, and full graph configs are fetched on demand via `get_context` |
+| **Spectra, Maps, VBF & MVA workflows** | Run preprocessing, baseline subtraction, peak detection, vectorized batch fitting (VBF), PCA/NMF, spectral parameters, and optical calculators via the full 74-tool desktop MCP profile |
+| **AI Skills & clickable graph citations** | Inject built-in and user-editable domain skills (`Settings → AI Skills`) on demand via `get_skill` / `query_skill_resource`, and click `spectroview://graph/<id>` citations to jump straight to any plot |
 | **External MCP servers** | Any `stdio` or `http` MCP server listed in `config/servers.yaml` is connected at startup and its tools offered to the model, with an optional per-server allowlist |
 
 ---

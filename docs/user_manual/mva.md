@@ -10,7 +10,7 @@
 A statistical procedure that orthogonally transforms and reduces the dimensionality of complex spectral datasets, revealing the most significant patterns of variance. The implementation uses Singular Value Decomposition (SVD).
 
   - **Parameters**:
-    - *Components* (2–50): Number of principal components to retain.
+    - *Components* (2–50, default: `5`): Number of principal components to retain.
     - *Mean centering* (on/off): Whether to subtract the mean spectrum before analysis. Default: on.
   - **Available Visualizations**: Summary dashboard, Scree plots (variance explained), Principal Component Loadings, 2D spatial component Heatmap, Score plots, and Residual reconstruction error plots.
 
@@ -18,10 +18,10 @@ A statistical procedure that orthogonally transforms and reduces the dimensional
 A powerful decomposition algorithm that factors the spectral data into distinct, additive, non-negative components, often representing pure chemical endmembers.
 
   - **Parameters**:
-    - *Components* (2–50): Number of non-negative components to extract.
-    - *Max Iterations* (50–5000): Maximum number of update iterations.
-    - *Tolerance*: Convergence threshold for early stopping.
-    - *Random Seed*: For reproducible results.
+    - *Components* (2–50, default: `5`): Number of non-negative components to extract.
+    - *Max Iterations* (50–5000, default: `500`): Maximum number of update iterations.
+    - *Tolerance* (default: `1e-4`): Convergence threshold for early stopping.
+    - *Random Seed* (default: `42`): For reproducible results.
   - **Available Visualizations**: Summary dashboard, Component Loadings, 2D spatial component Heatmap, Score plots, and Residual reconstruction error plots.
 
 > **Why doesn't NMF have a Scree Plot?**  

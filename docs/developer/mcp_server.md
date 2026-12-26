@@ -55,10 +55,10 @@ The FastMCP ASGI application retains the SDK's localhost Host/Origin checks.
 
 ## Enable and connect
 
-1. Open **Settings → AI → Local MCP Server**.
+1. Open **Settings → AI Settings → Local MCP Server**.
 2. Check **Enable local MCP endpoint**.
 3. Keep the default port or choose an unused port from 1024 to 65535.
-4. Select **OK**. The endpoint starts immediately; no application restart is
+4. Select **Save**. The endpoint starts immediately; no application restart is
    required.
 5. Configure an MCP client with the displayed Streamable HTTP URL, normally:
 
@@ -119,10 +119,11 @@ or a stable error code and message:
 | `list_spectra` | Paginated listing of spectra with active state, coords, and fit convergence | Read |
 | `get_spectrum` | Raw or processed X/Y plus optional baseline, bestfit, peaks, residuals, fit params | Read |
 | `get_current_spectrum` | Selected Spectra/Maps spectrum | Read |
+| `get_active_map` | Configuration and selection metadata for the active map | Read |
 | `load_files` | Load spectral files, maps, DataFrames, or `.spectra`/`.maps`/`.graphs` archives | Write |
 | `load_dataframe` | Load CSV/TSV/Excel directly into Graphs workspace | Write |
 | `select_spectra` | Select spectra by name, index, all, or spatial ROI (`region`) | Write |
-| `select_map` | Select active map, optional `map_type` (`'2Dmap'`, `'Wafer_*mm'`, `'wafer'`, or `'auto'`), and comparison maps | Write |
+| `select_map` | Select active map, optional `map_type` (`'2Dmap'`, `'Line Profile'`, `'Wafer_100mm'`, `'Wafer_200mm'`, `'Wafer_300mm'`, `'wafer'`, or `'auto'`), and comparison maps | Write |
 | `select_dataframe` | Select active DataFrame in Graphs workspace | Write |
 | `set_spectra_active` | Include/exclude spectra from batch processing and fitting | Write |
 | `extract_map_spectra` | Copy selected/ROI map spectra into the Spectra workspace | Write |
@@ -210,6 +211,7 @@ customization field is exposed through the typed `GraphPatch` parameter
 | `export_graph` | Export PNG/TIFF/SVG/PDF/EPS with DPI (72–1200), transparency, theme override, size, journal preset | Filesystem write |
 | `compose_multipanel_figure` | Compose open/saved graphs into a grid with shared/panel labels and export | Filesystem write |
 | `get_skill` | Load a modular SPECTROview domain skill (`mode="mcp"|"full"`) or one of its `references/*.md` guides on demand | Read |
+| `query_skill_resource` | Query, filter, or peak-match a skill's CSV/TSV/JSON/YAML/MD/TXT reference resource | Read |
 
 ## Resources and prompts
 

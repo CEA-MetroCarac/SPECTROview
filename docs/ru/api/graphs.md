@@ -126,6 +126,7 @@ graphs.plot_corr_matrix(df, columns=["peak_1_x0", "peak_1_fwhm", "peak_1_ampli"]
 # Discovery & built-in style presets
 types = graphs.list_plot_types()
 presets = graphs.list_style_presets()
+graphs.apply_style_preset(graph, "publication")  # apply a named preset to an MGraph/dict
 ```
 
 ---

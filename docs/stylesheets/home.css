@@ -1162,18 +1162,23 @@ body:has(.sv-home) {
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-.sv-spotlight-panel .sv-switch__btn {
+.sv-spotlight-panel .sv-switch__btn,
+.sv-trace .sv-switch__btn {
   background: rgba(255, 255, 255, 0.045);
   border-color: rgba(255, 255, 255, 0.09);
   color: rgba(255, 255, 255, 0.66);
 }
 
-.sv-spotlight-panel .sv-switch__btn:hover {
+.sv-spotlight-panel .sv-switch__btn:hover,
+.sv-trace .sv-switch__btn:hover {
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.24);
 }
 
-.sv-spotlight-panel .sv-switch__btn.is-active {
+.sv-spotlight-panel .sv-switch__btn.is-active,
+.sv-trace .sv-switch__btn.is-active,
+[data-md-color-scheme="default"] .sv-spotlight-panel .sv-switch__btn.is-active,
+[data-md-color-scheme="default"] .sv-trace .sv-switch__btn.is-active {
   background: #ffffff;
   color: #0a0a0a;
   border-color: #ffffff;

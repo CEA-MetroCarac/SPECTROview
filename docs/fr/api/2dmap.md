@@ -11,7 +11,7 @@ Cette section montre comment traiter des données de cartographie hyperspectrale
 ```python
 from spectroview.api import workspace, fitting
 
-ws = workspace.MapsWorkspace()          # ou MapsWorkspace(map_type="wafer_300mm") pour les cartes wafer
+ws = workspace.MapsWorkspace()          # ou MapsWorkspace(map_type="Wafer_300mm") pour les cartes wafer
 [map_name] = ws.load_files(["2Dmap_Si.txt"])
 
 fit_model = fitting.load_fit_model_template("fit_model_Si.json")

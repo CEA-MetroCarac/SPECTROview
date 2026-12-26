@@ -152,11 +152,21 @@ Die Bind-Adresse ist fest auf Localhost (`127.0.0.1`) eingestellt; der Server wi
 
 ---
 
-### **5. Über & Umgebung** *(Tab Über)* { #5-about-environment-about-tab }
+### **5. KI-Fähigkeiten** *(Tab KI-Fähigkeiten)* { #5-ai-skills-ai-skills-tab }
+
+Im Tab **KI-Fähigkeiten** (AI Skills) verwalten Sie modulare wissenschaftliche Protokolle, Laborrichtlinien und Referenzdatenbanken für den **KI-Chat** und verbundene **MCP-Clients** (siehe [KI-Fähigkeiten](ai_skills.md) für Anleitungen und Beispiele):
+
+- **Verzeichnisleiste**: Zeigt `<Arbeitsordner>/skills/` mit **Ordner öffnen** (Open Folder) und **Neu laden** (Reload) (bzw. **Arbeitsordner festlegen…**, falls noch keiner konfiguriert ist).
+- **Aktionsleiste**: Neue Fähigkeit aus 4 Vorlagen erstellen (**New Skill**), lokale Pakete validiert installieren (**Import Folder…**, **Import ZIP…**), eigene Fähigkeiten bearbeiten (**Edit**), integrierte oder eigene Fähigkeiten als editierbare Kopie duplizieren (**Customize Copy**) oder eigene Fähigkeiten löschen (**Delete**).
+- **Tabelle & Inspektor**: Aktivieren/deaktivieren Sie Fähigkeiten live über **Aktiv** (Active, ohne Neustart), filtern Sie nach Stichwort oder Quelle (*All*, *Built-in*, *User*) und zeigen Sie `SKILL.md`, `references/*` und `data/*` direkt in den Einstellungen an.
+
+---
+
+### **6. Über & Umgebung** *(Tab Über)* { #6-about-environment-about-tab }
 
 Der Tab **Über** bietet umfassende Laufzeit- und Referenzinformationen:
 
-- **Anwendungsdetails**: Offizielles SPECTROview-Logo, Titel, Versionsnummer (`Version {VERSION}`) und Build-Nummer (`Build: {BUILD_NUMBER}`).
+- **Anwendungsdetails**: Offizielles SPECTROview-Logo, Titel, aktuelle Versionsnummer (z. B. `Version 27.1.1`) und Build-Nummer (z. B. `Dev` oder Release-Build-ID).
 - **Umgebung & Abhängigkeiten** (Environment & Dependencies): Erkennt automatisch den Ausführungs- und Paketierungsmodus (`Python Package (.whl / local)`, `Windows Installer (Velopack)`, `Windows Portable`, `macOS Application (.app)`, `Linux AppImage` oder `Linux Debian Package (.deb)`) und zeigt die Versionen der Abhängigkeiten an:
 
   - **Eigenständige Builds (Standalone)**: Zeigen den bei der Paketierung eingefrorenen Abhängigkeits-Snapshot sowie Details zum integrierten Python und zum Host-/Build-Betriebssystem an.

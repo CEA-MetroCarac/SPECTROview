@@ -197,7 +197,7 @@ hide:
 </div>
 
 <ul class="sv-feature-list">
-<li><strong>Modèles de pics et déclins</strong> — Lorentzienne, Gaussienne, Pseudo-Voigt, Voigt, Fano, BWF, Linéaire et TRPL multi-exponentiel</li>
+<li><strong>Modèles de pics et déclins</strong> — Lorentzienne, Gaussienne, Pseudo-Voigt, Gaussienne &amp; Lorentzienne asymétriques, Fano et TRPL mono/bi-exponentiel</li>
 <li><strong>Recettes réutilisables</strong> — figez des paramètres, liez des expressions, imposez des bornes et sauvegardez en JSON</li>
 <li><strong>Pipeline non destructif</strong> — résidus en direct, estimation du bruit et retour instantané aux spectres bruts</li>
 </ul>

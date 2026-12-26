@@ -197,7 +197,7 @@ hide:
 </div>
 
 <ul class="sv-feature-list">
-<li><strong>Peak- &amp; Zerfallsmodelle</strong> — Lorentz, Gauß, Pseudo-Voigt, Voigt, Fano, BWF, Linear und multi-exponentielles TRPL</li>
+<li><strong>Peak- &amp; Zerfallsmodelle</strong> — Lorentz, Gauß, Pseudo-Voigt, asymmetrische Gauß &amp; Lorentz, Fano sowie mono-/bi-exponentielles TRPL</li>
 <li><strong>Wiederverwendbare Rezepte</strong> — Parameter fixieren, Ausdrücke verknüpfen, Grenzen setzen und als JSON speichern</li>
 <li><strong>Nicht-destruktive Pipeline</strong> — Live-Residuenbänder, Rauschschätzung und sofortiges Zurücksetzen</li>
 </ul>

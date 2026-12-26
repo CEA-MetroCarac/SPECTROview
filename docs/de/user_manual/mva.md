@@ -11,7 +11,7 @@
 Ein statistisches Verfahren, das komplexe spektrale Datensätze orthogonal transformiert und deren Dimensionalität reduziert, um die wichtigsten Varianzmuster sichtbar zu machen. Die Implementierung basiert auf der Singulärwertzerlegung (SVD).
 
 - **Parameter**:
-    - **Komponenten** (Components, 2–50): Anzahl der beizubehaltenden Hauptkomponenten.
+    - **Komponenten** (Components, 2–50, Standard: `5`): Anzahl der beizubehaltenden Hauptkomponenten.
     - **Mittelwertzentrierung** (Mean centering, ein/aus): Legt fest, ob das mittlere Spektrum vor der Analyse subtrahiert wird. Standard: ein.
 - **Verfügbare Visualisierungen**: Übersichts-Dashboard, Scree-Plots (erklärte Varianz), Ladungsprofile der Hauptkomponenten, räumliche 2D-Komponenten-Heatmap, Score-Plots sowie Plots des Rekonstruktionsfehlers (Residuen).
 
@@ -20,10 +20,10 @@ Ein statistisches Verfahren, das komplexe spektrale Datensätze orthogonal trans
 Ein leistungsfähiger Zerlegungsalgorithmus, der die Spektraldaten in einzelne, additive, nicht-negative Komponenten zerlegt, die häufig reinen chemischen Komponenten (*Endmembers*) entsprechen.
 
 - **Parameter**:
-    - **Komponenten** (2–50): Anzahl der zu extrahierenden nicht-negativen Komponenten.
-    - **Max. Iterationen** (Max Iterations, 50–5000): Maximale Anzahl der Aktualisierungsiterationen.
-    - **Toleranz** (Tolerance): Konvergenzschwelle für den vorzeitigen Abbruch.
-    - **Zufalls-Seed** (Random Seed): Startwert für reproduzierbare Ergebnisse.
+    - **Komponenten** (2–50, Standard: `5`): Anzahl der zu extrahierenden nicht-negativen Komponenten.
+    - **Max. Iterationen** (Max Iterations, 50–5000, Standard: `500`): Maximale Anzahl der Aktualisierungsiterationen.
+    - **Toleranz** (Tolerance, Standard: `1e-4`): Konvergenzschwelle für den vorzeitigen Abbruch.
+    - **Zufalls-Seed** (Random Seed, Standard: `42`): Startwert für reproduzierbare Ergebnisse.
 - **Verfügbare Visualisierungen**: Übersichts-Dashboard, Komponenten-Ladungen, räumliche 2D-Komponenten-Heatmap, Score-Plots sowie Plots des Rekonstruktionsfehlers (Residuen).
 
 > **Warum gibt es bei der NMF keinen Scree-Plot?**  

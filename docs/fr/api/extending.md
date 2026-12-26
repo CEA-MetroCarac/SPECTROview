@@ -1,6 +1,6 @@
 # Étendre SPECTROview
 
-SPECTROview ne possède pas de système de plugins ou de points d'entrée dynamiques — il n'existe pas de registre pour injecter du code personnalisé dans l'application. À la place, l'extensibilité repose sur deux mécanismes fondés sur les fichiers et directement exposés par l'API. Si vous cherchez comment ajouter un élément personnalisé à SPECTROview, l'une de ces deux approches répond presque toujours au besoin.
+SPECTROview ne possède pas de système de plugins ou de points d'entrée dynamiques — il n'existe pas de registre pour injecter du code personnalisé dans l'application. À la place, l'extensibilité repose sur des mécanismes fondés sur les fichiers (méthodes de ligne de base `pybaselines`, modèles/profils JSON et compétences IA en Markdown) directement exposés par l'API et le dossier de travail. Si vous cherchez comment ajouter un élément personnalisé à SPECTROview, l'une de ces approches répond presque toujours au besoin.
 
 ---
 
@@ -28,7 +28,7 @@ from spectroview.api import fitting, graphs, settings
 
 # Les modèles d'ajustement résident dans le dossier de travail SPECTROview. Pointez-le vers un
 # emplacement partagé — set_working_folder() crée les sous-dossiers
-# fit_model/plot_recipe/plot_style/ai_chat_history/template et config.json :
+# fit_model/peak_profile/plot_recipe/plot_style/ai_chat_history/skills/template et config.json :
 settings.set_working_folder("./shared_spectroview")
 # ...tout fichier *.json déposé dans fit_model (via cette API, l'interface ou écrit à la main)
 # devient immédiatement visible :
@@ -39,6 +39,15 @@ graphs.save_plot_recipe("./shared_spectroview/plot_recipe", "QC Dashboard", conf
 ```
 
 La structure JSON d'un modèle d'ajustement est `{"0": {"peak_labels": [...], "peak_models": {...}, "baseline": {...}, "range_min": ..., "range_max": ..., "fit_params": {...}}}` — générez-en un directement si vous produisez des modèles depuis un système externe, ou créez-en un avec `fitting.build_fit_model()` / `fitting.save_fit_model_template()` pour inspecter le format produit.
+
+---
+
+## Compétences IA et profils de pics
+
+Deux points d'extension supplémentaires basés sur des fichiers résident dans le même dossier de travail :
+
+- **Compétences IA (`<Working Folder>/skills/<skill-name>/SKILL.md`)** : Guides modulaires en Markdown avec dossiers optionnels `references/` et bases scientifiques `data/` (CSV/TSV/JSON/YAML) permettant de guider le Chat IA et les clients MCP sans modifier le code source. Voir [Compétences IA](../user_manual/ai_skills.md).
+- **Profils de limites de pics (`<Working Folder>/peak_profile/*.json`)** : Préréglages JSON réutilisables stockant `maxshift`, `minfwhm`, `maxfwhm` et la FWHM par défaut pour chaque technique (`Raman`, `PL`, `XRD`, etc.), gérés dans **Settings → Fit Settings → Global Peak Limits** (voir [Paramètres](../user_manual/settings.md)).
 
 ---
 

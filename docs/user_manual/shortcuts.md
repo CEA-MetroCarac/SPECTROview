@@ -71,18 +71,33 @@ ________
 
 **Handling Complex Column Names**: If you are using the `Data Filter` or `Computed Columns` features and your target column name contains spaces or special characters, you must enclose the column name in backticks (`` ` ``) (e.g., `` `Laser Power` <= 5 ``).
 
-<br>
-
-________
-
-
-**Spatial Profile Extraction**: While inside the `Maps` workspace, if you select exactly two distinct spatial points on the `MapViewer` heatmap, **SPECTROview** will automatically extract and plot an interpolated intensity profile between those two coordinates.
-
 ________
 
 ### **4. Keyboard Shortcuts in the `Graphs` Workspace**
 
-When a graph window is active in the `Graphs` workspace, the following keyboard shortcuts are available (on macOS, use `Cmd` in place of `Ctrl`):
+On macOS, use `Cmd` in place of `Ctrl`.
+
+#### **Global Application Shortcuts**
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl + Shift + A` | Open or focus **AI Chat** |
+| `Ctrl + Shift + S` | Open **Settings** |
+| `Ctrl + Shift + M` | Open the online **User Manual** |
+| `Ctrl + Shift + C` | Open **Quick Calculators** |
+
+#### **Spectra & Maps Shortcuts**
+
+| Shortcut / Action | Action |
+|-------------------|--------|
+| `Ctrl + R` | Rescale the spectra plot to fit visible data |
+| `Ctrl + Z` | Undo the last unvalidated **Cosmic Ray Eraser** stroke |
+| `Esc` | Cancel unvalidated **Cosmic Ray Eraser** edits |
+| `Ctrl + Click` (bulk buttons) | Apply action (e.g., baseline, fit, reinit, apply model) to all spectra/maps |
+| `Ctrl + Click` (**Copy**) | Copy underlying plot data as Excel-ready TSV instead of an image |
+| `Left` / `Right` (`Shift + Left` / `Shift + Right`) | Step or extend selected spectrum range in **Line Profile** mode |
+
+#### **Graphs Workspace Shortcuts**
 
 | Shortcut | Action |
 |----------|--------|
@@ -92,3 +107,11 @@ When a graph window is active in the `Graphs` workspace, the following keyboard 
 | `Ctrl + V` | Paste a previously copied style onto the active graph |
 | `Ctrl + E` | Open the **Customize Graph** dialog for the active graph |
 | `Ctrl + R` | Rescale the active graph to fit its data |
+| `Ctrl + Click` (**Export**) | Batch-export all open graphs at once |
+
+#### **AI Chat Shortcuts**
+
+| Shortcut | Action |
+|----------|--------|
+| `Enter` | Send message |
+| `Shift + Enter` | Insert a newline |

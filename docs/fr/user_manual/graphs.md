@@ -268,8 +268,8 @@ Ces commandes s'adaptent au style de graphique actif :
 | **Show statistics summary** | `wafer` | Superpose un résumé statistique (moyenne, écart-type, min, max, uniformité) sur la carte *wafer*. |
 | **Enable smoothing (2D map)** | `2Dmap` | Applique un lissage par interpolation bilinéaire aux cartes thermiques 2D, comme dans l'espace Maps. |
 | **Show error bars** | `bar` | Affiche des barres d'erreur au sommet de chaque barre. |
-| **Error bar type** | `point`, `line`, `bar` | `Std. Dev.`, `Std. Error`, `95% CI` ou `None` (les options dépendent du style de tracé). |
-| **Cap size** | `point`, `line`, `bar` | Largeur des embouts horizontaux des barres d'erreur. |
+| **Error bar type** | `point`, `line`, `bar`, `errorbar` | `Std. Dev.`, `Std. Error`, `95% CI` ou `None` (les options dépendent du style de tracé). |
+| **Cap size** | `point`, `line`, `bar`, `errorbar` | Largeur des embouts horizontaux des barres d'erreur. |
 
 ##### Affichage, grille et tailles de police (`General & Typography`)
 
@@ -300,6 +300,8 @@ Visibles uniquement lorsque le style de tracé est `trendline` :
 |---|---|
 | **Polynomial order** | Degré de l'ajustement polynomial (1 = linéaire, 2 = quadratique, …, jusqu'à 10). |
 | **Anchor point** | Force la courbe à passer par un point donné. Choisissez **Origin (0, 0)** ou saisissez un point **personnalisé (X₀, Y₀)**. |
+| **Show 95% confidence band** | Affiche ou masque la bande d'intervalle de confiance analytique à 95 % autour des ajustements libres. |
+| **Show equation box on plot** | Affiche l'équation ajustée et le coefficient R² directement sur le canevas du graphique. |
 | **Fit equation(s)** | Affiche l'équation calculée et le coefficient R² pour chaque groupe dans un tableau. Cliquez sur **Copy** pour copier au format texte tabulé (collable directement dans Excel). |
 
 ##### Paramètres d'histogramme (`Plot Style & Fitting`)
@@ -311,6 +313,24 @@ Visibles uniquement lorsque le style de tracé est `histogram` :
 | **Bins** | Nombre de classes de l'histogramme (2–500, 20 par défaut). |
 | **Overlay KDE curve** | Superpose une courbe lissée d'estimation de densité par noyau (KDE) sur l'histogramme. |
 | **Fill style** | Choisissez des barres **Filled** (pleines, par défaut) ou **Step** (contour uniquement). |
+| **Density / Stacked / Cumulative** | Active la normalisation en densité de probabilité, l'empilement des séries ou les effectifs cumulés. |
+
+##### Paramètres supplémentaires par style (`Plot Style & Fitting`)
+
+| Style | Contrôles disponibles |
+|---|---|
+| `bar` | Stacked, Horizontal, Bar width |
+| `box` | Notched median, Show outliers |
+| `violin` | Show inner quartiles |
+| `kde` | Fill under curve, Bandwidth scale |
+| `ecdf` | Complementary (`1 - F(x)`) |
+| `strip` | Jitter |
+| `step` | Alignment (`Pre` / `Mid` / `Post`), Fill under curve |
+| `errorbar` | Colonnes explicites `Y error` / `X error`, Connect points |
+| `waterfall` | Offset (`0 = auto`), Fill under curves |
+| `hist2d` | Bins, Mode (`Rectangular` / `Hexbin`) |
+| `contour` | Levels, Filled, Contour labels |
+| `corr_matrix` | Method (`Pearson` / `Spearman` / `Kendall`), Annotate values |
 
 > **Échelle de couleur (wafer / 2Dmap)** : la normalisation de l'échelle de couleur (`Linear` / `Logarithmic` / `Centered`) se trouve dans **Axes & Limits** sous le nom **Z axis Scale**.
 
@@ -344,9 +364,7 @@ Pour les styles de tracé statistiques (`point`, `bar`, `box` et `trendline`), S
 #### 6.1 **Graphiques en points et en barres (`point` et `bar`)**
 
 - **Valeur centrale (Moyenne)** : Le point principal (marqueur circulaire d'un tracé `point` ou sommet de la barre d'un tracé `bar`) représente la **moyenne arithmétique** de toutes les valeurs Y pour une catégorie X donnée.
-- **Barres d'erreur (IC 95 %)** : Les barres d'erreur de part et d'autre de la moyenne représentent l'**intervalle de confiance à 95 %** de la moyenne, calculé à partir de l'erreur type sur la moyenne (SEM) :
-  `Error Bar = ± (1.96 × SEM)`
-  où `SEM = Standard Deviation / sqrt(N)`.
+- **Barres d'erreur (IC 95 % par défaut pour `point`/`line`, écart-type pour `bar`)** : Les tracés `point` et `line` affichent par défaut un **intervalle de confiance à 95 %** (`± 1.96 × SEM`, où `SEM = Standard Deviation / sqrt(N)`). Les tracés `bar` masquent les barres d'erreur tant que **Show error bars** n'est pas coché et utilisent par défaut **Std. Dev.** Tous ces styles (`point`, `line`, `bar`, `errorbar`) peuvent basculer entre `95% CI`, `Std. Dev.`, `Std. Error` et `None` dans **Plot Style & Fitting**.
 
 #### 6.2 **Boîte à moustaches (`box`)**
 

@@ -11,9 +11,9 @@ Tous les modules sont exposés via le paquet `spectroview.api`.
 - **[`spectroview.api.preprocessing`](spectra.md#pretraitement)** — Fonctions sans état opérant directement sur les tableaux : soustraction de ligne de base, recadrage et normalisation.
 - **[`spectroview.api.fitting`](spectra.md#ajustement-par-lots)** — Interface vers le moteur Vectorized Batch Fit (VBF) : construction de modèles, ajustement par lots et gestion CRUD des modèles d'ajustement.
 - **[`spectroview.api.analysis`](2dmap.md#analyse-multivariee-mva)** — Analyse multivariée : ACP (PCA) et NMF.
-- **[`spectroview.api.graphs`](graphs.md)** — Graphiques prêts pour la publication reproduisant au pixel près le rendu de l'interface graphique, pour les 9 styles de tracé pris en charge, ainsi que la gestion des modèles de tracé.
+- **[`spectroview.api.graphs`](graphs.md)** — Graphiques prêts pour la publication reproduisant au pixel près le rendu de l'interface graphique, pour les 20 styles de tracé pris en charge, 10 préréglages de style intégrés et la gestion CRUD des recettes de tracé.
 - **[`spectroview.api.calculators`](calculators.md)** — Calculateurs physiques pour l'optique et les conversions d'unités.
-- **`spectroview.api.settings`** — Accès en lecture/écriture sans interface graphique à la configuration persistante (paramètres d'ajustement par défaut, dossier des modèles, dernier répertoire utilisé, langue de l'interface via `get_language()` / `set_language()`).
+- **`spectroview.api.settings`** — Accès en lecture/écriture sans interface graphique à la configuration persistante (dossier de travail et sous-dossiers `fit_model`, `peak_profile`, `plot_recipe`, `plot_style`, `template`, `ai_chat_history`, `skills` ; paramètres d'ajustement par défaut ; sauvegarde portable `export_config()` / `import_config()` ; serveur MCP local via `get_mcp_settings()` / `set_mcp_settings()` ; langue de l'interface via `get_language()` / `set_language()`).
 - **`spectroview.api.exceptions`** — La hiérarchie `SpectroviewError` levée dans l'ensemble du paquet (`LoadError`, `FitModelError`, `FitError`, `WorkspaceError`, `TemplateError`).
 
 ## Explorer l'API

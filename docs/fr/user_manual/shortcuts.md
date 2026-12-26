@@ -73,18 +73,33 @@ ________
 
 **Gérer les noms de colonnes complexes** : Lorsque vous utilisez les fonctionnalités `Data Filter` ou `Computed Columns` et que le nom d'une colonne cible contient des espaces ou des caractères spéciaux, encadrez-le par des accents graves (`` ` ``) (par exemple `` `Laser Power` <= 5 ``).
 
-<br>
-
-________
-
-
-**Extraction de profil spatial** : Dans l'espace `Maps`, si vous sélectionnez exactement deux points spatiaux distincts sur la carte thermique `MapViewer`, **SPECTROview** extrait et trace automatiquement un profil d'intensité interpolé entre ces deux coordonnées.
-
 ________
 
 ### **4. Raccourcis clavier dans l'espace `Graphs`**
 
-Lorsqu'une fenêtre graphique est active dans l'espace `Graphs`, les raccourcis clavier suivants sont disponibles (sous macOS, utilisez `Cmd` à la place de `Ctrl`) :
+Sous macOS, utilisez `Cmd` à la place de `Ctrl`.
+
+#### **Raccourcis globaux de l'application**
+
+| Raccourci | Action |
+|-----------|--------|
+| `Ctrl + Shift + A` | Ouvrir ou mettre au premier plan le **Chat IA** |
+| `Ctrl + Shift + S` | Ouvrir les **Paramètres** |
+| `Ctrl + Shift + M` | Ouvrir le **Manuel utilisateur** en ligne |
+| `Ctrl + Shift + C` | Ouvrir les **Calculateurs rapides** |
+
+#### **Raccourcis Spectra et Maps**
+
+| Raccourci / Action | Action |
+|--------------------|--------|
+| `Ctrl + R` | Recadrer le graphique spectral sur les données visibles |
+| `Ctrl + Z` | Annuler le dernier coup non validé de la **gomme à rayons cosmiques** |
+| `Esc` | Annuler les retouches non validées de la **gomme à rayons cosmiques** |
+| `Ctrl + Click` (boutons de lot) | Appliquer l'action (ligne de base, ajustement, réinitialisation, modèle) à tous les spectres/cartes |
+| `Ctrl + Click` (**Copy**) | Copier les données brutes du graphique au format TSV (prêt pour Excel) au lieu d'une image |
+| `Left` / `Right` (`Shift + Left` / `Shift + Right`) | Naviguer ou étendre la plage sélectionnée en mode **Line Profile** |
+
+#### **Raccourcis de l'espace Graphs**
 
 | Raccourci | Action |
 |-----------|--------|
@@ -94,3 +109,11 @@ Lorsqu'une fenêtre graphique est active dans l'espace `Graphs`, les raccourcis 
 | `Ctrl + V` | Coller un style précédemment copié sur le graphique actif |
 | `Ctrl + E` | Ouvrir la fenêtre **Customize Graph** pour le graphique actif |
 | `Ctrl + R` | Recadrer le graphique actif sur l'étendue de ses données |
+| `Ctrl + Click` (**Export**) | Exporter par lots tous les graphiques ouverts en une fois |
+
+#### **Raccourcis du Chat IA**
+
+| Raccourci | Action |
+|-----------|--------|
+| `Enter` | Envoyer le message |
+| `Shift + Enter` | Insérer un saut de ligne |

@@ -617,3 +617,50 @@ def test_data_visualization_page_covers_all_plot_styles_and_lightbox():
 
     cfg = _load_mkdocs_config()
     assert "javascripts/lightbox.js" in cfg.get("extra_javascript", [])
+
+
+def test_mcp_server_docs_cover_all_registered_tools():
+    mcp_dir = REPO_ROOT / "spectroview" / "ai_agent" / "mcp"
+    tools: set[str] = set()
+    for py_file in sorted(mcp_dir.glob("*.py")):
+        tree = ast.parse(py_file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for dec in node.decorator_list:
+                    dec_src = ast.unparse(dec)
+                    if ".tool(" in dec_src or dec_src.endswith(".tool"):
+                        tools.add(node.name)
+
+    assert len(tools) >= 70, f"Expected at least 70 registered MCP tools, found {len(tools)}"
+
+    for loc in ("", "fr/", "de/", "ru/", "zh/"):
+        doc_path = DOCS_DIR / f"{loc}developer/mcp_server.md"
+        content = doc_path.read_text(encoding="utf-8")
+        missing = sorted(name for name in tools if f"`{name}`" not in content)
+        assert not missing, (
+            f"Missing MCP tools in {doc_path.relative_to(REPO_ROOT)}: {missing}"
+        )
+
+
+def test_docs_no_stale_model_or_plot_style_counts():
+    stale_model_re = re.compile(r"(?<!Pseudo-)(?<!Pseudo)\bVoigt\b|\bBWF\b")
+    for loc in ("", "fr/", "de/", "ru/", "zh/"):
+        index_path = DOCS_DIR / f"{loc}index.md"
+        text = index_path.read_text(encoding="utf-8")
+        matches = stale_model_re.findall(text)
+        assert not matches, (
+            f"Found stale peak model name(s) in {index_path.relative_to(REPO_ROOT)}: {matches}"
+        )
+
+        for rel in ("api/index.md", "developer/ai_agent.md"):
+            p = DOCS_DIR / f"{loc}{rel}"
+            doc = p.read_text(encoding="utf-8")
+            for needle in ("9 supported plot styles", "9 valid styles", "Literal[9 styles]"):
+                assert needle not in doc, (
+                    f"Found stale plot style phrase {needle!r} in {p.relative_to(REPO_ROOT)}"
+                )
+
+        mcp_tools_path = DOCS_DIR / f"{loc}user_manual/mcp_tools.md"
+        assert "plot_graphs(configs=" not in mcp_tools_path.read_text(encoding="utf-8"), (
+            f"Found stale plot_graphs(configs= in {mcp_tools_path.relative_to(REPO_ROOT)}"
+        )

@@ -157,11 +157,21 @@ for ready-to-use client configuration examples.
 
 ---
 
-### **5. About & Environment** *(About tab)*
+### **5. AI Skills** *(AI Skills tab)*
+
+The **AI Skills** tab manages modular scientific protocols, lab conventions, and reference databases used by **AI Chat** and connected **MCP clients** (see [AI Skills](ai_skills.md) for authoring guides and examples):
+
+- **Directory Bar**: Shows `<Working Folder>/skills/` with **Open Folder** and **Reload** actions (or **Configure Working Folder…** if no working folder is set yet).
+- **Action Toolbar**: Create a skill from 4 starter templates (**New Skill**), validate and install local packages (**Import Folder…**, **Import ZIP…**), **Edit** user skills, duplicate built-in or user skills into editable copies (**Customize Copy**), or **Delete** user skills.
+- **Skills Table & Inspector**: Toggle each skill's **Active** checkbox live (no restart required), filter by keyword or source (*All*, *Built-in*, *User*), and preview `SKILL.md`, `references/*`, and `data/*` directly inside Settings.
+
+---
+
+### **6. About & Environment** *(About tab)*
 
 The **About** tab provides comprehensive runtime and reference information:
 
-- **Application Details**: Official SPECTROview logo, title, version number (`Version {VERSION}`), and build number (`Build: {BUILD_NUMBER}`).
+- **Application Details**: Official SPECTROview logo, title, current application version (e.g., `Version 27.1.1`), and build number (e.g., `Dev` or the release build ID).
 - **Environment & Dependencies**: Automatically detects execution and packaging mode (`Python Package (.whl / local)`, `Windows Installer (Velopack)`, `Windows Portable`, `macOS Application (.app)`, `Linux AppImage`, or `Linux Debian Package (.deb)`) and displays dependency versions:
 
   - **Standalone Builds**: Serve the frozen dependency snapshot recorded at packaging time, along with bundled Python and host/build OS details.

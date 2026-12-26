@@ -11,9 +11,9 @@ Python API SPECTROview позволяет автоматизировать ра�
 - **[`spectroview.api.preprocessing`](spectra.md#preprocessing)** — функции без сохранения состояния на уровне массивов для вычитания базовой линии, обрезки и нормировки.
 - **[`spectroview.api.fitting`](spectra.md#batch-fitting)** — интерфейс к векторизованному движку пакетной аппроксимации (VBF): построение моделей, пакетная аппроксимация и CRUD-операции с шаблонами моделей аппроксимации.
 - **[`spectroview.api.analysis`](2dmap.md#multivariate-analysis-mva)** — многомерный анализ: PCA и NMF.
-- **[`spectroview.api.graphs`](graphs.md)** — графики публикационного качества, с точностью до пикселя воспроизводящие отрисовку в графическом интерфейсе для всех 9 поддерживаемых стилей графиков, а также CRUD-операции с шаблонами графиков.
+- **[`spectroview.api.graphs`](graphs.md)** — графики публикационного качества, с точностью до пикселя воспроизводящие отрисовку в графическом интерфейсе для всех 20 поддерживаемых стилей графиков, 10 встроенных пресетов стилей и CRUD-операций с рецептами графиков.
 - **[`spectroview.api.calculators`](calculators.md)** — физические калькуляторы для оптики и преобразования единиц измерения.
-- **`spectroview.api.settings`** — доступ на чтение и запись без графического интерфейса к постоянной конфигурации (параметры аппроксимации по умолчанию, папка моделей, последний использованный каталог, язык интерфейса через `get_language()` / `set_language()`).
+- **`spectroview.api.settings`** — доступ на чтение и запись без графического интерфейса к постоянной конфигурации (рабочая папка и подпапки `fit_model`, `peak_profile`, `plot_recipe`, `plot_style`, `template`, `ai_chat_history`, `skills`; параметры аппроксимации по умолчанию; переносимое резервное копирование `export_config()` / `import_config()`; локальный MCP через `get_mcp_settings()` / `set_mcp_settings()`; язык интерфейса через `get_language()` / `set_language()`).
 - **`spectroview.api.exceptions`** — иерархия исключений `SpectroviewError`, генерируемых во всём пакете (`LoadError`, `FitModelError`, `FitError`, `WorkspaceError`, `TemplateError`).
 
 ## Изучение API { #exploring-the-api }

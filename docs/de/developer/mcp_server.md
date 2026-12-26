@@ -56,10 +56,10 @@ Beenden. Die ASGI-Anwendung behält die localhost-Host/Origin-Prüfungen bei.
 
 ## Aktivieren und verbinden { #enable-and-connect }
 
-1. Öffnen Sie **Settings → AI → Local MCP Server**.
+1. Öffnen Sie **Settings → AI Settings → Local MCP Server**.
 2. Aktivieren Sie **Enable local MCP endpoint**.
 3. Behalten Sie den Standardport bei oder wählen Sie einen freien Port (1024–65535).
-4. Klicken Sie auf **OK**. Der Endpunkt startet sofort ohne Neustart.
+4. Klicken Sie auf **Save**. Der Endpunkt startet sofort ohne Neustart.
 5. Verbinden Sie Ihren MCP-Client mit der angezeigten Streamable-HTTP-URL:
 
    ```text
@@ -117,10 +117,11 @@ oder einen stabilen Fehlercode:
 | `list_spectra` | Paginierte Spektrenliste mit Aktivstatus, Koordinaten und Konvergenz | Lesen |
 | `get_spectrum` | Roh- oder verarbeitete X/Y-Werte sowie Baseline, Fit, Peaks, Residuen und Parameter | Lesen |
 | `get_current_spectrum` | Ausgewähltes Spektrum in Spectra/Maps | Lesen |
+| `get_active_map` | Konfiguration und Auswahl-Metadaten der aktiven Karte | Lesen |
 | `load_files` | Spektren, Karten, DataFrames oder `.spectra`/`.maps`/`.graphs`-Archive laden | Schreiben |
 | `load_dataframe` | CSV/TSV/Excel direkt in Graphs laden | Schreiben |
 | `select_spectra` | Auswahl per Name, Index, alle oder räumlicher ROI (`region`) | Schreiben |
-| `select_map` | Aktive Karte, optional `map_type` (`'2Dmap'`, `'Wafer_*mm'`, `'wafer'` oder `'auto'`) und Vergleichskarten wählen | Schreiben |
+| `select_map` | Aktive Karte, optional `map_type` (`'2Dmap'`, `'Line Profile'`, `'Wafer_100mm'`, `'Wafer_200mm'`, `'Wafer_300mm'`, `'wafer'` oder `'auto'`) und Vergleichskarten wählen | Schreiben |
 | `select_dataframe` | Aktiven DataFrame in Graphs wählen | Schreiben |
 | `set_spectra_active` | Spektren für Batch-Verarbeitung und Fitting ein-/ausschließen | Schreiben |
 | `extract_map_spectra` | Ausgewählte/ROI-Kartenspektren nach Spectra kopieren | Schreiben |
@@ -209,6 +210,7 @@ alle offenen Diagramme angewendet werden.
 | `export_graph` | Export nach PNG/TIFF/SVG/PDF/EPS (DPI 72–1200, Transparenz, Theme, Größe, Journal-Preset) | Dateisystem-Schreiben |
 | `compose_multipanel_figure` | Mehrere Diagramme in ein Raster mit gemeinsamen/Panel-Labels kombinieren und exportieren | Dateisystem-Schreiben |
 | `get_skill` | Modularen SPECTROview-Fach-Skill (`mode="mcp"|"full"`) oder Leitfaden aus `references/*.md` laden | Lesen |
+| `query_skill_resource` | CSV-/TSV-/JSON-/YAML-/MD-/TXT-Referenzressource eines Skills abfragen, filtern oder nach Peaks abgleichen | Lesen |
 
 ## Ressourcen und Prompts { #resources-and-prompts }
 

@@ -268,8 +268,8 @@ Diese Steuerelemente passen sich an den aktiven Plot-Typ an:
 | **Show statistics summary** | **Wafer** | Blendet eine statistische Zusammenfassung (Mittelwert, Standardabweichung, Min, Max, Homogenität) auf der Wafer-Karte ein. |
 | **Glättung aktivieren (2D-Karte)** (Enable smoothing (2D map)) | `2Dmap` | Wendet eine bilineare Interpolationsglättung auf 2D-Heatmap-Diagramme an (analog zum Arbeitsbereich Karten). |
 | **Show error bars** | **Balken** | Zeigt Fehlerbalken am oberen Ende jedes Balkens an. |
-| **Error bar type** | **Punkte**, **Linie**, **Balken** | **Std.-Abw.** (Std. Dev.), **Std.-Fehler** (Std. Error), **95-%-KI** (95% CI) oder **Keine** (None) (verfügbare Optionen hängen vom Plot-Typ ab). |
-| **Cap size** | **Punkte**, **Linie**, **Balken** | Breite der horizontalen Endkappen der Fehlerbalken. |
+| **Error bar type** | **Punkte**, **Linie**, **Balken**, `errorbar` | **Std.-Abw.** (Std. Dev.), **Std.-Fehler** (Std. Error), **95-%-KI** (95% CI) oder **Keine** (None) (verfügbare Optionen hängen vom Plot-Typ ab). |
+| **Cap size** | **Punkte**, **Linie**, **Balken**, `errorbar` | Breite der horizontalen Endkappen der Fehlerbalken. |
 
 ##### Anzeige, Gitter & Schriftgrößen (`Allgemein & Typografie`) { #display-grid-font-sizes-general-typography }
 
@@ -300,6 +300,8 @@ Nur sichtbar, wenn der Plot-Typ **Trendlinie** gewählt ist:
 |---|---|
 | **Polynomgrad** (Polynomial order) | Legt den Grad der Polynomanpassung fest (1 = linear, 2 = quadratisch, …, bis zu 10). |
 | **Ankerpunkt** (Anchor point) | Erzwingt, dass die Anpassungskurve durch einen bestimmten Punkt verläuft. Wählen Sie **Origin (0, 0)** oder geben Sie einen benutzerdefinierten Punkt **custom (X₀, Y₀)** ein. |
+| **95%-Konfidenzband anzeigen** (Show 95% confidence band) | Schaltet das analytische 95-%-Konfidenzband um freie Fits ein oder aus. |
+| **Gleichungsbox im Plot anzeigen** (Show equation box on plot) | Zeigt Fit-Gleichung und R² direkt in der Zeichenfläche an. |
 | **Fit equation(s)** | Zeigt die berechnete Gleichung und den R²-Wert für jede Farbgruppe in einer Tabelle an. Klicken Sie auf **Kopieren**, um sie als tabulatorgetrennten Text zu exportieren (direkt in Excel einfügbar). |
 
 ##### Histogramm-Einstellungen (`Plot-Stil & Fitting`) { #histogram-settings-plot-style-fitting }
@@ -311,6 +313,24 @@ Nur sichtbar, wenn der Plot-Typ **Histogramm** gewählt ist:
 | **Bins** | Anzahl der Histogramm-Klassen (2–500, Standard: 20). |
 | **Overlay KDE curve** | Überlagert das Histogramm mit einer geglätteten Kerndichteschätzung (KDE-Kurve). |
 | **Fill style** | Wählen Sie **Gefüllt** (Filled) für ausgefüllte Balken (Standard) oder **Step** (nur Umrisslinie). |
+| **Dichte / Gestapelt / Kumulativ** (Density / Stacked / Cumulative) | Schaltet Wahrscheinlichkeitsdichte, gestapelte Serien oder kumulative Häufigkeiten um. |
+
+##### Weitere stilspezifische Einstellungen (`Plot-Stil & Fitting`) { #additional-style-specific-settings-plot-style-fitting }
+
+| Stil | Verfügbare Optionen |
+|---|---|
+| `bar` | Stacked, Horizontal, Bar width |
+| `box` | Notched median, Show outliers |
+| `violin` | Show inner quartiles |
+| `kde` | Fill under curve, Bandwidth scale |
+| `ecdf` | Complementary (`1 - F(x)`) |
+| `strip` | Jitter |
+| `step` | Alignment (`Pre` / `Mid` / `Post`), Fill under curve |
+| `errorbar` | Explizite Spalten `Y error` / `X error`, Connect points |
+| `waterfall` | Offset (`0 = auto`), Fill under curves |
+| `hist2d` | Bins, Mode (`Rectangular` / `Hexbin`) |
+| `contour` | Levels, Filled, Contour labels |
+| `corr_matrix` | Method (`Pearson` / `Spearman` / `Kendall`), Annotate values |
 
 > **Farbskalierung (Wafer / 2D-Karte)**: Die Normalisierung der Farbskala (**Linear** / **Logarithmisch** / **Zentriert**) befindet sich unter **Achsen & Grenzen** als **Z axis Scale**.
 
@@ -345,9 +365,7 @@ Für statistische Plot-Typen (**Punkte**, **Balken**, **Boxplot** und **Trendlin
 #### 6.1 **Punkt- und Balkendiagramme** { #61-point-and-bar-plots }
 
 - **Zentralwert (Mittelwert):** Der primäre Datenpunkt (der Kreismarker in einem **Punkte**-Plot oder die Oberkante des Balkens in einem **Balken**-Plot) stellt das **arithmetische Mittel** aller Y-Werte für eine gegebene X-Kategorie dar.
-- **Fehlerbalken (95-%-KI):** Die vom Mittelwert ausgehenden Fehlerbalken repräsentieren das **95-%-Konfidenzintervall** des Mittelwerts. Dieses wird mithilfe des Standardfehlers des Mittelwerts (SEM) berechnet:
-  `Error Bar = ± (1.96 × SEM)`
-  wobei `SEM = Standard Deviation / sqrt(N)`.
+- **Fehlerbalken (standardmäßig 95-%-KI für `point`/`line`, Std. Dev. für `bar`):** `point`- und `line`-Diagramme zeigen standardmäßig das **95-%-Konfidenzintervall** (`± 1.96 × SEM`, wobei `SEM = Standard Deviation / sqrt(N)`). `bar`-Diagramme blenden Fehlerbalken aus, bis **Show error bars** aktiviert wird, und verwenden standardmäßig **Std. Dev.** Alle Fehlerbalken-Stile (`point`, `line`, `bar`, `errorbar`) können unter **Plot-Stil & Fitting** zwischen `95% CI`, `Std. Dev.`, `Std. Error` und `None` wechseln.
 
 #### 6.2 **Boxplot** { #62-box-plot }
 

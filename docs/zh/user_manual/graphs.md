@@ -268,8 +268,8 @@ ______
 | **Show statistics summary** | **晶圆图** | 在晶圆图上叠加显示统计摘要（均值、标准差、最小值、最大值、均匀性）。 |
 | **启用平滑（二维图）** (Enable smoothing (2D map)) | `2Dmap` | 对二维热图应用双线性插值平滑，与二维图谱工作区保持一致。 |
 | **Show error bars** | **柱状图** | 在每根柱子顶部显示误差棒。 |
-| **Error bar type** | **点图**、**折线图**、**柱状图** | **标准差** (Std. Dev.)、**标准误** (Std. Error)、**95% 置信区间** (95% CI) 或 **无** (None)（具体可用选项取决于图表类型）。 |
-| **Cap size** | **点图**、**折线图**、**柱状图** | 误差棒末端水平端帽的宽度。 |
+| **Error bar type** | **点图**、**折线图**、**柱状图**、`errorbar` | **标准差** (Std. Dev.)、**标准误** (Std. Error)、**95% 置信区间** (95% CI) 或 **无** (None)（具体可用选项取决于图表类型）。 |
+| **Cap size** | **点图**、**折线图**、**柱状图**、`errorbar` | 误差棒末端水平端帽的宽度。 |
 
 ##### 显示、网格与字号（常规与字体排版） { #display-grid-font-sizes-general-typography }
 
@@ -300,6 +300,8 @@ ______
 |---|---|
 | **多项式阶数** (Polynomial order) | 设置多项式拟合的阶数（1 = 线性，2 = 二次，…，最高 10 阶）。 |
 | **锚点** (Anchor point) | 约束拟合曲线强制通过指定定点。可选择 **Origin (0, 0)**，或输入 **custom (X₀, Y₀)**。 |
+| **显示 95% 置信带** (Show 95% confidence band) | 开关无约束拟合曲线周围的 95% 解析置信带。 |
+| **在图上显示方程框** (Show equation box on plot) | 在图表画布内直接显示拟合方程与 R²。 |
 | **Fit equation(s)** | 在表格中显示每个颜色分组的拟合方程及 R² 值。点击 **复制** 可导出为制表符分隔的文本（可直接粘贴至 Excel）。 |
 
 ##### 直方图设置（图表样式与拟合） { #histogram-settings-plot-style-fitting }
@@ -311,6 +313,24 @@ ______
 | **Bins** | 直方图分箱数量（2–500，默认：20）。 |
 | **Overlay KDE curve** | 在直方图上叠加一条平滑的核密度估计（KDE）曲线。 |
 | **Fill style** | 选择 **实心填充** (Filled) 柱状（默认）或 **Step**（仅轮廓阶梯线）。 |
+| **密度 / 堆叠 / 累积** (Density / Stacked / Cumulative) | 切换概率密度归一化、堆叠系列或累积频数直方图。 |
+
+##### 其他特定样式设置（图表样式与拟合） { #additional-style-specific-settings-plot-style-fitting }
+
+| 样式 | 可用选项 |
+|---|---|
+| `bar` | Stacked、Horizontal、Bar width |
+| `box` | Notched median、Show outliers |
+| `violin` | Show inner quartiles |
+| `kde` | Fill under curve、Bandwidth scale |
+| `ecdf` | Complementary（`1 - F(x)`） |
+| `strip` | Jitter |
+| `step` | Alignment（`Pre` / `Mid` / `Post`）、Fill under curve |
+| `errorbar` | 显式 `Y error` / `X error` 列、Connect points |
+| `waterfall` | Offset（`0 = auto`）、Fill under curves |
+| `hist2d` | Bins、Mode（`Rectangular` / `Hexbin`） |
+| `contour` | Levels、Filled、Contour labels |
+| `corr_matrix` | Method（`Pearson` / `Spearman` / `Kendall`）、Annotate values |
 
 > **色标刻度（晶圆图 / 二维图谱）**：色标归一化方式（**线性** / **对数** / **居中**）位于 **坐标轴与范围** 中，对应选项为 **Z axis Scale**。
 
@@ -345,9 +365,7 @@ _____
 #### 6.1 **点图与柱状图** { #61-point-and-bar-plots }
 
 - **中心值（均值）：**主数据点（**点图** 中的圆形标记或 **柱状图** 中的柱顶）表示给定 X 分类下所有 Y 值的**算术平均值**。
-- **误差棒（95% 置信区间）：**从均值延伸出的误差棒代表均值的 **95% 置信区间**，通过均值标准误（SEM）计算得出：
-  `Error Bar = ± (1.96 × SEM)`
-  其中 `SEM = Standard Deviation / sqrt(N)`。
+- **误差棒（`point`/`line` 默认 95% 置信区间，`bar` 默认标准差）：**`point` 与 `line` 图默认显示 **95% 置信区间**（`± 1.96 × SEM`，其中 `SEM = Standard Deviation / sqrt(N)`）；`bar` 图需勾选 **Show error bars** 后显示，默认采用 **Std. Dev.**。所有误差棒样式（`point`、`line`、`bar`、`errorbar`）均可在**图表样式与拟合**中切换为 `95% CI`、`Std. Dev.`、`Std. Error` 或 `None`。
 
 #### 6.2 **箱线图** { #62-box-plot }
 

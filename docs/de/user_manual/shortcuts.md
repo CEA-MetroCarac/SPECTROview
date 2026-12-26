@@ -73,18 +73,33 @@ ________
 
 **Umgang mit komplexen Spaltennamen**: Wenn Sie die Funktionen `Data Filter` oder `Computed Columns` verwenden und Ihr Zielspaltenname Leerzeichen oder Sonderzeichen enthält, müssen Sie den Spaltennamen in Backticks (`` ` ``) einschließen (z. B. `` `Laser Power` <= 5 ``).
 
-<br>
-
-________
-
-
-**Räumliche Profilextraktion**: Wenn Sie im Arbeitsbereich **Karten** (Maps) genau zwei unterschiedliche räumliche Punkte auf der Heatmap des `MapViewer` auswählen, extrahiert und zeichnet **SPECTROview** automatisch ein interpoliertes Intensitätsprofil zwischen diesen beiden Koordinaten.
-
 ________
 
 ### **4. Tastenkürzel im Arbeitsbereich Diagramme** { #4-keyboard-shortcuts-in-the-graphs-workspace }
 
-Wenn ein Diagrammfenster im Arbeitsbereich **Diagramme** aktiv ist, stehen folgende Tastenkürzel zur Verfügung (verwenden Sie unter macOS `Cmd` anstelle von `Ctrl`):
+Verwenden Sie unter macOS `Cmd` anstelle von `Ctrl`.
+
+#### **Globale Anwendungs-Tastenkürzel** { #global-application-shortcuts }
+
+| Tastenkürzel | Aktion |
+|--------------|--------|
+| `Ctrl + Shift + A` | **KI-Chat** öffnen oder in den Vordergrund holen |
+| `Ctrl + Shift + S` | **Einstellungen** öffnen |
+| `Ctrl + Shift + M` | Online-**Benutzerhandbuch** öffnen |
+| `Ctrl + Shift + C` | **Schnellrechner** öffnen |
+
+#### **Tastenkürzel für Spektren & Karten** { #spectra-maps-shortcuts }
+
+| Tastenkürzel / Aktion | Aktion |
+|-----------------------|--------|
+| `Ctrl + R` | Spektrendiagramm auf sichtbare Daten skalieren |
+| `Ctrl + Z` | Letzten unbestätigten **Cosmic Ray Eraser**-Schritt rückgängig machen |
+| `Esc` | Unbestätigte Änderungen des **Cosmic Ray Eraser** verwerfen |
+| `Ctrl + Click` (Sammelaktionen) | Aktion (Basislinie, Fit, Zurücksetzen, Modell anwenden) auf alle Spektren/Karten anwenden |
+| `Ctrl + Click` (**Kopieren**) | Zugrundeliegende Diagrammdaten als Excel-fertige TSV-Tabelle statt als Bild kopieren |
+| `Left` / `Right` (`Shift + Left` / `Shift + Right`) | Im **Line Profile**-Modus Schritt für Schritt wechseln oder Auswahlbereich erweitern |
+
+#### **Tastenkürzel im Arbeitsbereich Diagramme** { #graphs-workspace-shortcuts }
 
 | Tastenkürzel | Aktion |
 |--------------|--------|
@@ -94,3 +109,11 @@ Wenn ein Diagrammfenster im Arbeitsbereich **Diagramme** aktiv ist, stehen folge
 | `Ctrl + V` | Zuvor kopierten Stil in das aktive Diagramm einfügen |
 | `Ctrl + E` | Dialog **Customize Graph** für das aktive Diagramm öffnen |
 | `Ctrl + R` | Aktives Diagramm neu auf seine Daten skalieren |
+| `Ctrl + Click` (**Export**) | Alle geöffneten Diagramme auf einmal im Stapel exportieren |
+
+#### **KI-Chat-Tastenkürzel** { #ai-chat-shortcuts }
+
+| Tastenkürzel | Aktion |
+|--------------|--------|
+| `Enter` | Nachricht senden |
+| `Shift + Enter` | Zeilenumbruch einfügen |

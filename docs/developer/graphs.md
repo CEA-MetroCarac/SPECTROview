@@ -336,6 +336,7 @@ Registered on `self.mdi_area` (not the whole workspace widget, so they don't sha
 | `Ctrl+C` | Copy the active graph's *figure* to the clipboard (`VGraph.copy_to_clipboard()`, matching the toolbar's Copy button) |
 | `Ctrl+V` | Paste the copied *style* onto the active graph |
 | `Ctrl+E` | Open the Customize Graph Dialog for the active graph (matching the toolbar's Customize button) |
+| `Ctrl+R` | Rescale the active graph's axes to fit its data |
 
 Style copy/paste no longer has its own Ctrl+C shortcut (`_on_copy_style_shortcut()` was removed) — Ctrl+C copies the figure instead, since that's the far more common action. Style copy is still one click away via the Style menu's "Copy Style" action; Ctrl+V still pastes whatever style was last copied that way.
 
@@ -398,7 +399,7 @@ Two conceptually distinct, previously-conflated features:
 
 Both stores are deliberately **rebuilt from the current Working Folder setting at the point of use** (`VWorkspaceGraphs._refresh_recipe_and_style_stores()`, called at the top of every apply/save handler, including the AI Chat panel's own recipe-save flow via `VMChat.refresh_recipe_store()`) rather than built once at startup — fixing a bug where a Working Folder configured after the workspace tab already existed silently never took effect until an app restart.
 
-Each `VGraph`'s toolbar **Style menu** ties these together: **Save Style…** / **Apply Style…** (open the respective dialog), **Copy Style** / **Paste Style** (in-memory, `Ctrl+C`/`Ctrl+V`), **Reset to Default** (always the hardcoded factory `graph_style.default_style()`), and **Set as Default Style** (saves the current graph's style, via `MSettings.set_default_graph_style()`, as the baseline new graphs start from — see [Data Flow: Creating a Plot](#data-flow-creating-a-plot)). These are two independent, non-overlapping concepts: **Reset to Default** always restores the factory style regardless of what's been set as default; **Set as Default Style** only changes what *newly created* plots start with, is persisted across restarts, and never affects existing graphs or Reset-to-Default's behavior.
+Each `VGraph`'s toolbar **Style menu** ties these together: **Save Style…** / **Apply Style…** (open the respective dialog), **Copy Style** / **Paste Style** (in-memory; Paste via `Ctrl+V`, while `Ctrl+C` copies the figure), **Reset to Default** (always the hardcoded factory `graph_style.default_style()`), and **Set as Default Style** (saves the current graph's style, via `MSettings.set_default_graph_style()`, as the baseline new graphs start from — see [Data Flow: Creating a Plot](#data-flow-creating-a-plot)). These are two independent, non-overlapping concepts: **Reset to Default** always restores the factory style regardless of what's been set as default; **Set as Default Style** only changes what *newly created* plots start with, is persisted across restarts, and never affects existing graphs or Reset-to-Default's behavior.
 
 ---
 
@@ -462,14 +463,16 @@ When a graph is selected via the combobox or by clicking its subwindow:
 
 ### **SPECTROview Working Folder**
 
-A single universal user-configured root folder (Settings panel) with five subfolders and a portable configuration file auto-created under it (`os.makedirs(..., exist_ok=True)`) on first configuration:
+A single universal user-configured root folder (Settings panel) with seven subfolders and a portable configuration file auto-created under it (`os.makedirs(..., exist_ok=True)`) on first configuration:
 
 | Subfolder / File | Purpose | `MSettings` getter |
 |---|---|---|
 | `fit_model/` | Fit-model JSON templates (Spectra/Maps workspaces) | `get_fit_model_folder()` |
+| `peak_profile/` | Saved peak profile JSON defaults (Spectra/Maps workspaces) | `get_peak_profile_folder()` |
 | `plot_recipe/` | Plot Recipes | `get_plot_recipe_folder()` |
 | `plot_style/` | Style Templates | `get_plot_style_folder()` |
 | `ai_chat_history/` | AI chat conversation history | `get_history_folder()` / `get_ai_history_folder()` |
+| `skills/` | User AI skills (custom SKILL.md packages) | `get_skills_folder()` |
 | `template/` | User templates and custom presets | `get_template_folder()` |
 | `config.json` | Portable configuration backup | `export_config()` / `import_config()` |
 

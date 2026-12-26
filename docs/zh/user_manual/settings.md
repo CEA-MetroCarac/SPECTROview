@@ -150,11 +150,21 @@
 
 ---
 
-### **5. 关于与运行环境** *(关于标签页)* { #5-about-environment-about-tab }
+### **5. AI 技能** *(AI 技能标签页)* { #5-ai-skills-ai-skills-tab }
+
+**AI 技能** (AI Skills) 标签页用于管理供 **AI 对话**与已连接 **MCP 客户端**调用的模块化科研协议、实验室规范和参考数据库（详见 [AI 技能](ai_skills.md)）：
+
+- **目录栏**：显示 `<工作目录>/skills/`，提供 **打开文件夹** (Open Folder) 与 **重新加载** (Reload) 按钮（若尚未设置工作目录，则显示 **配置工作文件夹…**）。
+- **操作工具栏**：支持基于 4 套模板创建技能（**New Skill**）、验证并导入本地包（**Import Folder…**、**Import ZIP…**）、编辑用户技能（**Edit**）、将内置或用户技能复制为可编辑副本（**Customize Copy**）以及删除用户技能（**Delete**）。
+- **技能表格与预览器**：通过 **Active** 复选框实时启用/禁用技能（无需重启），支持按关键词或来源（*All*、*Built-in*、*User*）筛选，并在设置窗口内直接预览 `SKILL.md`、`references/*` 与 `data/*`。
+
+---
+
+### **6. 关于与运行环境** *(关于标签页)* { #6-about-environment-about-tab }
 
 **关于**标签页提供了全面的运行时信息与参考详情：
 
-- **应用程序详情**：显示 SPECTROview 官方徽标、标题、版本号（`Version {VERSION}`）以及构建号（`Build: {BUILD_NUMBER}`）。
+- **应用程序详情**：显示 SPECTROview 官方徽标、标题、当前版本号（例如 `Version 27.1.1`）以及构建号（例如 `Dev` 或发布构建编号）。
 - **运行环境与依赖项** (Environment & Dependencies)：自动检测当前运行与打包模式（`Python Package (.whl / local)`、`Windows Installer (Velopack)`、`Windows Portable`、`macOS Application (.app)`、`Linux AppImage` 或 `Linux Debian Package (.deb)`）并显示各依赖项的版本：
 
   - **独立打包版**：显示打包时记录的冻结依赖项快照，以及内置 Python 和宿主机/构建系统的详细信息。

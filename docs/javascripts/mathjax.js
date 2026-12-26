@@ -11,6 +11,10 @@ window.MathJax = {
   }
 };
 
-document$.subscribe(() => {
-  MathJax.typesetPromise()
-})
+if (typeof document$ !== "undefined" && document$.subscribe) {
+  document$.subscribe(() => {
+    if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+      window.MathJax.typesetPromise();
+    }
+  });
+}

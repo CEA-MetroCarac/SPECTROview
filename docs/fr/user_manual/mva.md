@@ -11,7 +11,7 @@
 Procédure statistique qui transforme orthogonalement et réduit la dimensionnalité de jeux de données spectraux complexes, révélant les principaux axes de variance. L'implémentation repose sur la décomposition en valeurs singulières (SVD).
 
   - **Paramètres** :
-    - *Components* (2–50) : Nombre de composantes principales à conserver.
+    - *Components* (2–50, par défaut : `5`) : Nombre de composantes principales à conserver.
     - *Mean centering* (activé/désactivé) : Indique s'il faut soustraire le spectre moyen avant l'analyse. Activé par défaut.
   - **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), diagramme d'éboulis (`Scree Plot` — variance expliquée), poids spectraux des composantes principales (`Loadings`), carte thermique spatiale 2D d'une composante (`Heatmap`), nuages de points des scores (`Scores`) et erreur de reconstruction résiduelle (`Residuals`).
 
@@ -20,10 +20,10 @@ Procédure statistique qui transforme orthogonalement et réduit la dimensionnal
 Algorithme de décomposition puissant qui factorise les données spectrales en composantes additives distinctes et strictement positives, correspondant souvent à des espèces chimiques pures (*endmembers*).
 
   - **Paramètres** :
-    - *Components* (2–50) : Nombre de composantes non négatives à extraire.
-    - *Max Iterations* (50–5000) : Nombre maximal d'itérations de mise à jour.
-    - *Tolerance* : Seuil de convergence pour l'arrêt anticipé.
-    - *Random Seed* : Graine aléatoire garantissant des résultats reproductibles.
+    - *Components* (2–50, par défaut : `5`) : Nombre de composantes non négatives à extraire.
+    - *Max Iterations* (50–5000, par défaut : `500`) : Nombre maximal d'itérations de mise à jour.
+    - *Tolerance* (par défaut : `1e-4`) : Seuil de convergence pour l'arrêt anticipé.
+    - *Random Seed* (par défaut : `42`) : Graine aléatoire garantissant des résultats reproductibles.
   - **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), poids spectraux des composantes (`Loadings`), carte thermique spatiale 2D (`Heatmap`), nuages de points des scores (`Scores`) et erreur de reconstruction résiduelle (`Residuals`).
 
 > **Pourquoi la NMF n'a-t-elle pas de Scree Plot ?**  

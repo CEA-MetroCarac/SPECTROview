@@ -151,11 +151,21 @@ L'adresse d'écoute est strictement fixée sur localhost (`127.0.0.1`) ; le serv
 
 ---
 
-### **5. À propos et environnement** *(onglet About)*
+### **5. Compétences IA** *(onglet AI Skills)*
+
+L'onglet **AI Skills** gère les protocoles scientifiques modulaires, les conventions de laboratoire et les bases de référence utilisés par le **Chat IA** et les clients **MCP** connectés (voir [Compétences IA](ai_skills.md) pour les guides et exemples) :
+
+- **Barre de dossier** : affiche `<Dossier de travail>/skills/` avec les boutons **Open Folder** et **Reload** (ou **Configure Working Folder…** si aucun dossier n'est encore défini).
+- **Barre d'actions** : créez une compétence à partir de 4 modèles (**New Skill**), installez des paquets locaux validés (**Import Folder…**, **Import ZIP…**), modifiez (**Edit**) vos compétences, dupliquez une compétence intégrée ou utilisateur en copie modifiable (**Customize Copy**) ou supprimez (**Delete**) une compétence utilisateur.
+- **Tableau et inspecteur** : activez ou désactivez chaque compétence via la case **Active** sans redémarrer, filtrez par mot-clé ou source (*All*, *Built-in*, *User*), et prévisualisez `SKILL.md`, `references/*` et `data/*` directement dans **Settings**.
+
+---
+
+### **6. À propos et environnement** *(onglet About)*
 
 L'onglet **About** fournit des informations complètes d'exécution et de référence :
 
-- **Détails de l'application** : Logo officiel SPECTROview, titre, numéro de version (`Version {VERSION}`) et numéro de build (`Build: {BUILD_NUMBER}`).
+- **Détails de l'application** : Logo officiel SPECTROview, titre, numéro de version actuel (ex. `Version 27.1.1`) et numéro de build (ex. `Dev` ou l'identifiant de build).
 - **Environnement et dépendances** : Détecte automatiquement le mode d'exécution et de packaging (`Python Package (.whl / local)`, `Windows Installer (Velopack)`, `Windows Portable`, `macOS Application (.app)`, `Linux AppImage` ou `Linux Debian Package (.deb)`) et affiche les versions des dépendances :
 
   - **Versions autonomes (*Standalone*)** : Affichent l'instantané figé des dépendances enregistré lors du packaging, ainsi que les informations sur Python intégré et le système hôte/de build.

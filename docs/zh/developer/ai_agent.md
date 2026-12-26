@@ -1,6 +1,6 @@
 # **AI 数据对话** { #ai-data-chat }
 
-`AI Data Chat` 是一个可选的多服务商 AI 对话助手，支持用户通过自然语言查询、筛选、绘制并修改数据。它支持通过 **Ollama** 进行本地推理、通过 **OpenAI** SDK 接入云端服务商（OpenAI、DeepSeek、Gemini 及任何兼容 OpenAI 的服务端点），以及 **Anthropic** Claude 模型。该智能体可与 `Graphs` 工作区通信，实现图表的实时创建、更新与删除。
+`AI Data Chat` 是一个可选的多服务商 AI 对话助手，支持用户通过自然语言查询、筛选、绘制并修改数据。它支持通过 **Ollama** 进行本地推理、通过 **OpenAI** SDK 接入云端服务商（OpenAI、DeepSeek、Mistral、Gemini 及任何兼容 OpenAI 的服务端点），以及 **Anthropic** Claude 模型。该智能体通过完整的桌面端 MCP 配置文件实时操作 `Spectra`、`Maps`、VBF 拟合、MVA、AI 技能与 `Graphs` 工作区。
 
 > AI 模块在**使用上是可选的**——如果 Ollama 未运行且未配置任何云端 API 密钥，对话面板会显示红色的 "not connected" 状态提示，而 SPECTROview 的其余功能完全不受影响。不过，它所依赖的 Python 包（`ollama`、`openai`、`anthropic`、`mcp`）属于本项目的无条件安装依赖（参见[可选依赖管理](#optional-dependency-management)）。
 
@@ -106,7 +106,7 @@ MCP 服务器**不会**导入 `VMChat`。它接收一个 `AppContext`（`agent/p
 
 正是这种设计使工具层可以独立测试（无需 Qt、无需 LLM、无需完整应用），同时也让同一个服务器能够以独立进程方式运行。工具从不直接修改 ViewModel；它们提交带类型的命令（`agent/commands.py`：`CreatePlot`、`UpdatePlot`、`DeletePlots`）。绘图与更新输入在入队前会通过共享契约 `spectroview.model.graphs.graph_control` 进行校验，而图表工作区在真正执行状态变更的边界处还会再次应用同一契约。
 
-SPECTROview 还提供了一套完整的外部桌面端 MCP 配置文件。它复用了同一个 FastMCP 模块，但作用于 `SpectroviewApplicationAPI`——一个由排队式 Qt 主线程调度器保护的实时会话门面。内置对话助手则保留本文档介绍的五工具精简配置文件，以确保小模型的可靠性。有关端点地址、完整工具目录及扩展流程，请参阅[本地 MCP 服务器](mcp_server.md)。
+内置 AI 对话与外部 MCP 客户端均共用同一个 `create_desktop_mcp_server` 工厂（**74 个工具、11 个资源、3 个工作流提示**），底层作用于 `SpectroviewApplicationAPI`——一个由排队式 Qt 主线程调度器保护的实时会话门面。在仅加载 DataFrame 的会话中，`select_tools_for_turn()` 会将每次请求限制为 29 个 Graphs/DataFrame 工具，并在需要时自动升级至全部 74 个。精简的 6 工具配置 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的单元测试使用。有关端点地址、完整工具目录及扩展流程，请参阅[本地 MCP 服务器](mcp_server.md)。
 
 ### **完整的图表自定义契约** { #complete-graph-customization-contract }
 
@@ -146,7 +146,7 @@ spectroview/ai_agent/
 ├── config/                  # YAML configuration (model.yaml, settings.yaml, servers.yaml)
 ├── examples/                # Few-shot conversation examples (Markdown)
 │   ├── plotting_examples.md #   Full-tier: 13 examples, tool-call style
-│   └── examples_small.md    #   Simplified-tier: ~8 tight examples covering all 5 tools
+│   └── examples_small.md    #   Simplified-tier: ~8 tight examples covering the compact plotting tools
 ├── knowledge/                # Static domain facts (Markdown; full tier only)
 ├── prompts/                  # Core identity + per-topic instructions (Markdown)
 │   ├── system.md, chat.md, plotting.md   # Full tier (default; also used by cloud providers)
@@ -168,10 +168,14 @@ spectroview/ai_agent/
 │                            #   - get_ollama_model_info() — `ollama show` wrapper for size detection
 ├── m_conversation.py        # Data model: single conversation (messages, save/load JSON)
 ├── m_conversation_store.py  # Conversation store: scan/list/load saved conversations
+├── m_skill_registry.py      # Built-in & user skill discovery, filtering, and resource queries
+├── m_skill_manager.py       # Safe CRUD, validation, import, and migration for user skills
 ├── mcp/
 │   ├── server.py            # SPECTROview's FastMCP server: 74 tools + 11 resources + 3 prompts (desktop profile)
+│   ├── desktop_tools.py     # Full desktop MCP tools, resources, and workflow prompts
 │   ├── hub.py               # MCP client: one loop thread, one session per server
-│   └── config.py            # servers.yaml -> validated ServerSpec list
+│   ├── config.py            # servers.yaml -> validated ServerSpec list
+│   └── runtime.py           # Opt-in loopback Streamable HTTP lifecycle
 ├── m_prompt_manager.py      # Prompt caching and assembly: loads and merges the Markdown fragments
 ├── vm_chat.py               # ViewModel: prompt-tier selection, small-model detection, request tuning, agentic loop
 ├── v_chat_panel.py          # View: standalone AI chat window (Qt.Window QWidget)
@@ -197,7 +201,7 @@ spectroview/ai_agent/
 | `utils/safe_eval.py` | **Model** | 共享的沙箱化 pandas 表达式求值器，同时供 `query_dataframe` 以及 `plot_graph`/`update_graph` 中的筛选条件校验步骤使用。 |
 | `utils/df_summary.py` | **Model** | `compact_dataframe_schema()` 构建始终推送的名称+数据类型块；`summarize_dataframe_columns()` 生成由 `dataframes/detail` 资源提供的详细列清单，在列数超过 `column_detail_threshold` 时按前缀折叠分组，同时绝不隐藏任何列名。 |
 | `utils/plot_utils.py` | **Model** | `normalize_plot_config()`/`expand_comma_styles()` —— 在累计的绘图配置送入**图表** (Graphs) 工作区之前执行后处理（类型强制转换、逗号分隔多样式展开）。 |
-| `vm_chat.py` | **ViewModel** | 检测小模型与完整模型层级、构建对应层级的系统提示词、组装 Ollama/超时/最大 Token 请求选项、管理对话历史，并运行工具调用智能体循环（最多 5 轮）。 |
+| `vm_chat.py` | **ViewModel** | 检测小模型与完整模型层级、构建对应层级的系统提示词、组装 Ollama/超时/最大 Token 请求选项、管理对话历史，并运行工具调用智能体循环（桌面会话上限为 `MAX_APP_AGENT_TURNS`，默认 200；独立回退模式 `MAX_AGENT_TURNS` = 5）。 |
 | `v_chat_panel.py` | **View** | 独立的 `Qt.Window` `QWidget` 聊天窗口，包含全宽消息卡片、服务商/模型选择器、时间戳显示、紧凑的 36px 标题栏以及精简边距的多行输入卡片。当 AI 创建/更新/删除图表时发射 `plot_requested(dict)`。模型选择器是一个**可编辑**的 `QComboBox`（可直接输入模型名称）；对于**自定义** (Custom) 服务商，其列表通过 `_custom_model_names()` 从逗号分隔的 `custom_models` 设置（**设置** (Settings) ▸ AI）填充，从而使不提供模型列表 API 的端点也能够正常使用。 |
 | `v_history_dialog.py` | **View** | 可浏览的已保存对话列表，按最近时间倒序排列。支持打开、重命名、复制副本及删除。 |
 
@@ -240,13 +244,13 @@ spectroview/ai_agent/
 
 `rules/general.md` 由两个层级共享（体积小且具有普适正确性）；`rules/plotting.md`、`rules/spectroview.md` 和 `knowledge/features.md` 仅用于完整层级——它们的核心要点（如筛选表达式加引号、空间图坐标轴映射）已直接整合进 `system_small.md`。
 
-`num_ctx` 和 `think` 仅属于 Ollama 的 `options` 参数：`LLMClient.chat()` 的 `request_options` 字典会按服务商转换，这两个键绝不会转发给 `APIWorker`/`AnthropicWorker` —— 无论当前处于哪个层级，从结构上都不可能影响 DeepSeek/OpenAI/Anthropic/Gemini。
+`num_ctx` 和 `think` 仅属于 Ollama 的 `options` 参数：`LLMClient.chat()` 的 `request_options` 字典会按服务商转换，这两个键绝不会转发给 `APIWorker`/`AnthropicWorker` —— 无论当前处于哪个层级，从结构上都不可能影响 DeepSeek/OpenAI/Anthropic/Mistral/Gemini。
 
 ### Schema 级适配（惠及所有模型，而非仅限小模型） { #schema-level-accommodations-help-every-model-not-just-small-ones }
 
 `mcp/server.py` 中的两项改动降低了*所有*模型的歧义性，且与提示词层级无关：
 
-- `plot_style` 使用 `Literal[...]`（为 9 种有效样式生成真正的 JSON-Schema `enum`），而非裸 `str`。
+- `plot_style` 使用 `Literal[...]`（为 `PLOT_STYLES` 中全部 20 种有效样式生成真正的 JSON-Schema `enum`），而非裸 `str`。
 - 最常用的 `other_properties` 键（`grid`、`plot_title`、`xlabel`、`ylabel`、`zlabel`、坐标轴范围、`color_palette`、对数刻度标志等）除了保留在 `other_properties` 兜底字典中之外，还作为显式的、强类型的命名参数直接暴露在 `plot_graph`/`update_graph` 上。即便模型将 `grid=true` 放在调用的顶层参数（而不是正确嵌套在 `other_properties` 内），该值也不会再丢失——两种形式会合并到最终配置中，且发生冲突时以命名参数优先。
 
 ### 案例研究：qwen3:8b { #case-study-qwen38b }
@@ -271,7 +275,7 @@ spectroview/ai_agent/
 | 类 | 后端 | 所需软件包 | 额外构造参数 |
 |-------|---------|------------------|---------------------------|
 | `LLMWorker` | Ollama（本地） | `ollama` | `options`（字典：`num_ctx`、`num_predict`）、`think`（`bool`\|`"low"`\|`"medium"`\|`"high"`\|`None`）、`timeout` |
-| `APIWorker` | OpenAI、DeepSeek、Gemini、Custom | `openai` | `timeout`、`max_tokens` |
+| `APIWorker` | OpenAI、DeepSeek、Mistral、Gemini、Custom | `openai` | `timeout`、`max_tokens` |
 | `AnthropicWorker` | Anthropic Claude | `anthropic` | `timeout`、`max_tokens` |
 
 `LLMWorker` 仅在确实设置了超时时间时才构造 `ollama.Client(timeout=...)`；否则直接调用模块级的便捷函数 `ollama.chat()`。Ollama 返回的工具调用是 Pydantic 模型对象（`ollama._types.Message.ToolCall`）而非普通字典——`LLMWorker.run()` 会在发射信号前通过 `.model_dump()` 对每个对象进行归一化，从而避免 `MConversation.save()`（普通的 `json.dump`）因遇到不可序列化对象而报错。
@@ -297,7 +301,7 @@ spectroview/ai_agent/
 **已知服务商**（定义在 `API_PROVIDERS` 字典中）：
 
 - `Ollama` → `LLMWorker`
-- `OpenAI`、`DeepSeek`、`Gemini`、`Custom` → `APIWorker`
+- `OpenAI`、`DeepSeek`、`Mistral`、`Gemini`、`Custom` → `APIWorker`
 - `Anthropic` → `AnthropicWorker`
 
 | 方法 | 用途 |
@@ -363,7 +367,7 @@ spectroview/ai_agent/
 
 `process_query()` → `LLMClient.chat()` → `_on_done(full_text, tool_calls)`：
 
-- 若 `tool_calls` 非空：每个调用的 `arguments`（若以 JSON 字符串形式到达则先解析；解析失败时会生成一条可操作的“please retry with valid JSON”工具结果消息，而不是静默替换为 `{}`）都会通过 `MCPHub.call_tool(name, args)` 分发，并路由到拥有该工具的服务器。每一条工具结果——无论是成功、校验错误还是未知工具提示——都会作为 `role="tool"` 消息追加到对话历史中，随后 `_on_done` 使用更新后的历史再次调用 `LLMClient.chat()`。循环次数上限为 `VMChat.MAX_AGENT_TURNS`（**5**）。
+- 若 `tool_calls` 非空：每个调用的 `arguments`（若以 JSON 字符串形式到达则先解析；解析失败时会生成一条可操作的“please retry with valid JSON”工具结果消息，而不是静默替换为 `{}`）都会通过 `MCPHub.call_tool(name, args)` 分发，并路由到拥有该工具的服务器。每一条工具结果——无论是成功、校验错误还是未知工具提示——都会作为 `role="tool"` 消息追加到对话历史中，随后 `_on_done` 使用更新后的历史再次调用 `LLMClient.chat()`。桌面会话的循环次数上限为 `VMChat.MAX_APP_AGENT_TURNS`（默认 **200**，可通过 `MSettings.get_ai_max_agent_turns()` 在 `50–1000` 间配置），独立 DataFrame 回退模式为 `VMChat.MAX_AGENT_TURNS`（**5**）。
 - 若 `tool_calls` 为空：本轮通过 `_emit_final_result()` 结束。
 
 `_emit_final_result()` 会排空本轮期间在上下文中入队的命令，将其渲染为配置（在 `_commands_to_configs` 中统一归一化一次），然后发射 `ChatResult(action="plot", plot_config=[...])`——或者在未入队任何命令时发射 `ChatResult(action="answer", text_summary=...)`。
@@ -455,14 +459,14 @@ class ChatResult:
 4. **领域知识**（`knowledge/features.md`）：关于软件特性的静态事实知识。
 5. **示例**（`examples/plotting_examples.md`）：13 个少样本（few-shot）工具调用示例。
 
-**简化层级**：`prompts/system_small.md`（自包含单文件：身份定位、关键规则、动态上下文占位符、工具列表、常用 `plot_graph` 选项、空间图轴映射、多轮引导——全部集成于一个文件中） + `rules/general.md` + `examples/examples_small.md`（约 8 个覆盖全部 5 个工具的示例）。
+**简化层级**：`prompts/system_small.md`（自包含单文件：身份定位、关键规则、动态上下文占位符、工具列表、常用 `plot_graph` 选项、空间图轴映射、多轮引导——全部集成于一个文件中） + `rules/general.md` + `examples/examples_small.md`（约 8 个覆盖精简绘图工具的示例）。
 
 智能体通过 **Model Context Protocol (MCP)** 使用**原生工具/函数调用（Tool/Function Calling）**——完全不需要解析自由文本 JSON。LLM 会获得每个工具严格且带类型的 Schema（位于 `mcp/server.py`，基于 `FastMCP` 构建）：
 
 ```python
 query_dataframe(query: str, df_name: str = "") -> str
 get_statistics(columns: list[str], df_name: str = "") -> str
-plot_graph(x: str, y: str | list[str], plot_style: Literal[9 styles], z=None,
+plot_graph(x: str, y: str | list[str], plot_style: Literal[20 styles], z=None,
            filters: list[str] | None = None, df_name: str = "",
            grid=None, plot_title=None, xlabel=None, ylabel=None, zlabel=None,
            xmin=None, xmax=None, ymin=None, ymax=None, zmin=None, zmax=None,
@@ -472,6 +476,8 @@ plot_graph(x: str, y: str | list[str], plot_style: Literal[9 styles], z=None,
 update_graph(graph_id: str, ...)   # same optional fields as plot_graph, all Optional
 delete_graph(delete_all: bool = False, graph_ids: list[int] | None = None) -> str
 ```
+
+*(以上五个工具示例展示了核心 DataFrame/Graphs 契约；实时桌面端配置会暴露覆盖全部工作区的完整 74 个工具——详见[本地 MCP 服务器](mcp_server.md)。)*
 
 `plot_graph`/`update_graph` 的命名可选参数（`grid`、`plot_title`、坐标轴范围等）与 `other_properties` 属于叠加互补关系——两种传参形式都有效，如果同一个键同时出现在 `other_properties` 中，则命名参数优先。这正是针对前文 qwen3 案例研究的直接解决方案：模型不再需要去猜测未明写的嵌套规则，也能让 `grid` 等常用属性生效。
 
@@ -517,7 +523,7 @@ sequenceDiagram
 
     Worker-->>VMC: response_ready(text, tool_calls)
 
-    alt tool_calls 非空（智能体循环，最多 5 轮）
+    alt tool_calls 非空（智能体循环）
         VMC-->>VCP: assistant_step_finalized(text, True)
         VMC-->>VCP: thinking_changed(True, "Running '<name>'…")
         VMC-->>VCP: tool_call_started(call_id, name, args)
@@ -526,7 +532,7 @@ sequenceDiagram
         VMC-->>VCP: tool_call_finished(call_id, name, args, result, is_error, duration_ms)
         VMC-->>VCP: tool_execution_received(name, result)
         VMC->>LLC: 使用更新后的历史再次调用 chat(...)
-        Note over VMC,LLC: 循环直到不再有 tool_calls 或达到 5 轮上限
+        Note over VMC,LLC: 循环直到不再有 tool_calls 或达到轮次上限
     else 无 tool_calls
         VMC->>VMC: _emit_final_result() — 排空队列中的 AgentCommands
         VMC-->>VCP: result_ready(ChatResult)
@@ -662,7 +668,7 @@ def _load_ollama():
 
 | 功能 | 说明 |
 |---------|-------------|
-| **自然语言创建图表** | 支持通过自然语言请求绘制全部 9 种受支持的图表样式（point、scatter、box、bar、line、trendline、histogram、wafer、2Dmap），并指定数据列、筛选条件与样式选项 |
+| **自然语言创建图表** | 支持通过自然语言请求绘制全部 20 种受支持的图表样式（`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`、`line_scatter`、`step`、`errorbar`、`violin`、`kde`、`ecdf`、`strip`、`hist2d`、`waterfall`、`contour`、`corr_matrix`），并指定数据列、筛选条件与样式选项 |
 | **多图表批量生成** | 单次请求可同时生成多个图表（通过并行工具调用或多轮智能体循环） |
 | **数据筛选** | 使用自然语言筛选 DataFrame（自动转换为经过校验的 pandas 表达式，参见[安全性与校验](#safety-validation)） |
 | **描述性统计** | 请求计算指定列的 `describe()` 统计指标 |
@@ -677,6 +683,8 @@ def _load_ollama():
 | **流式响应输出** | 所有服务商均支持逐 Token 实时打字动画显示（包括带工具调用的 Anthropic） |
 | **模型与服务商切换** | 直接在输入器工具栏中切换本地已下载的 Ollama 模型或云端服务商 |
 | **上下文感知提示词** | 系统提示词始终携带 DataFrame 名称、形状及全部列名与 dtype；样本值、行预览及完整图表配置则通过 `get_context` 按需拉取 |
+| **光谱、二维图谱、VBF 与 MVA 工作流** | 通过完整 74 工具桌面端 MCP 配置执行预处理、基线扣除、寻峰、向量化批量拟合（VBF）、PCA/NMF、光谱特征参数与光学计算器 |
+| **AI 技能与可点击图表引用** | 通过 `get_skill` / `query_skill_resource` 按需注入内置及用户自定义领域技能（`Settings → AI Skills`），并可点击 `spectroview://graph/<id>` 直接跳转到对应图表 |
 | **外部 MCP 服务器** | 在 `config/servers.yaml` 中列出的任何 `stdio` 或 `http` MCP 服务器均会在启动时自动连接，并将其工具提供给模型调用，同时支持按服务器配置工具白名单 |
 
 ---

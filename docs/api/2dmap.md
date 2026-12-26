@@ -11,7 +11,7 @@ This section demonstrates how to handle hyperspectral map data (like Raman wafer
 ```python
 from spectroview.api import workspace, fitting
 
-ws = workspace.MapsWorkspace()          # or MapsWorkspace(map_type="wafer_300mm") for wafer maps
+ws = workspace.MapsWorkspace()          # or MapsWorkspace(map_type="Wafer_300mm") for wafer maps
 [map_name] = ws.load_files(["2Dmap_Si.txt"])
 
 fit_model = fitting.load_fit_model_template("fit_model_Si.json")

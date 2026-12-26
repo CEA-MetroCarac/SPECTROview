@@ -317,6 +317,7 @@ def apply_filters(self, df_name, filters):
 | `Ctrl+C` | 将当前活动图表的*图像*复制到剪贴板（`VGraph.copy_to_clipboard()`，对应工具栏的 **复制** (Copy) 按钮） |
 | `Ctrl+V` | 将已复制的*样式*粘贴到当前活动图表 |
 | `Ctrl+E` | 为当前活动图表打开 Customize Graph Dialog（对应工具栏的 Customize 按钮） |
+| `Ctrl+R` | 按数据重新缩放当前活动图表的坐标轴 |
 
 样式复制/粘贴不再拥有独立的 `Ctrl+C` 快捷键（`_on_copy_style_shortcut()` 已被移除）——现在 `Ctrl+C` 用于复制图像，因为这是使用频率高得多的操作。样式复制仍可通过 Style 菜单中的 **复制样式** (Copy Style) 一键完成；`Ctrl+V` 依然会粘贴最近一次通过该方式复制的样式。
 
@@ -379,7 +380,7 @@ def apply_filters(self, df_name, filters):
 
 这两个存储管理器都会刻意在**每次使用时依据当前的 Working Folder 设置重新构建**（`VWorkspaceGraphs._refresh_recipe_and_style_stores()`，会在所有应用/保存处理器顶部调用，包括 AI 对话面板通过 `VMChat.refresh_recipe_store()` 触发的配方保存流程），而不再于启动时一次性构建——此举修复了一个原有缺陷：此前若在工作区标签页已创建后再配置 Working Folder，该更改会静默失效，直到重启应用才生效。
 
-每个 `VGraph` 工具栏上的 **Style 菜单**将上述机制串接起来：**保存样式...** (Save Style…) / **应用样式...** (Apply Style…)（分别打开对应的管理对话框）、**复制样式** / **粘贴样式** (Paste Style)（内存剪贴板操作，`Ctrl+C`/`Ctrl+V`）、**恢复默认** (Reset to Default)（始终恢复为硬编码的出厂 `graph_style.default_style()`），以及 **设为默认样式**（通过 `MSettings.set_default_graph_style()` 将当前图表样式保存为新建图表的起始基准——参见[数据流：创建图表](#data-flow-creating-a-plot)）。后两者是相互独立、互不重叠的概念：**恢复默认**无论当前默认样式是什么，始终还原为出厂样式；而**设为默认样式**仅影响*新创建*图表的初始外观，可跨重启持久化，既不会改变现有图表，也不会影响“恢复默认”的行为。
+每个 `VGraph` 工具栏上的 **Style 菜单**将上述机制串接起来：**保存样式...** (Save Style…) / **应用样式...** (Apply Style…)（分别打开对应的管理对话框）、**复制样式** / **粘贴样式** (Paste Style)（内存剪贴板操作；通过 `Ctrl+V` 粘贴，`Ctrl+C` 用于复制图像）、**恢复默认** (Reset to Default)（始终恢复为硬编码的出厂 `graph_style.default_style()`），以及 **设为默认样式**（通过 `MSettings.set_default_graph_style()` 将当前图表样式保存为新建图表的起始基准——参见[数据流：创建图表](#data-flow-creating-a-plot)）。后两者是相互独立、互不重叠的概念：**恢复默认**无论当前默认样式是什么，始终还原为出厂样式；而**设为默认样式**仅影响*新创建*图表的初始外观，可跨重启持久化，既不会改变现有图表，也不会影响“恢复默认”的行为。
 
 ---
 
@@ -439,14 +440,16 @@ self.graph_widgets = {
 
 ### **SPECTROview 工作目录** { #spectroview-working-folder }
 
-一个在 **设置** (Settings) 面板中配置的全局统一根目录（**SPECTROview 工作目录** (SPECTROview Working Folder)），首次配置时会在其下自动创建（`os.makedirs(..., exist_ok=True)`）五个子目录和一个便携式配置文件：
+一个在 **设置** (Settings) 面板中配置的全局统一根目录（**SPECTROview 工作目录** (SPECTROview Working Folder)），首次配置时会在其下自动创建（`os.makedirs(..., exist_ok=True)`）七个子目录和一个便携式配置文件：
 
 | 子目录 / 文件 | 用途 | `MSettings` 获取方法 |
 |---|---|---|
 | `fit_model/` | 拟合模型 JSON 模板（`Spectra`/`Maps` 工作区） | `get_fit_model_folder()` |
+| `peak_profile/` | 已保存的峰参数 JSON 默认配置（`Spectra`/`Maps` 工作区） | `get_peak_profile_folder()` |
 | `plot_recipe/` | **绘图配方** (Plot Recipes) | `get_plot_recipe_folder()` |
 | `plot_style/` | **样式模板** (Style Templates) | `get_plot_style_folder()` |
 | `ai_chat_history/` | AI 对话历史记录 | `get_history_folder()` / `get_ai_history_folder()` |
+| `skills/` | 用户自定义 AI 技能（`SKILL.md` 技能包） | `get_skills_folder()` |
 | `template/` | 用户模板与自定义预设 | `get_template_folder()` |
 | `config.json` | 便携式配置备份 | `export_config()` / `import_config()` |
 

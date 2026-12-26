@@ -317,6 +317,7 @@ Enregistrés sur `self.mdi_area` (et non sur tout le widget d'espace, afin de ne
 | `Ctrl+C` | Copier la *figure* du graphique actif dans le presse-papiers (`VGraph.copy_to_clipboard()`) |
 | `Ctrl+V` | Coller le *style* copié sur le graphique actif |
 | `Ctrl+E` | Ouvrir Customize Graph Dialog pour le graphique actif |
+| `Ctrl+R` | Recadrer les axes du graphique actif sur ses données |
 
 La copie de style n'a plus son propre raccourci `Ctrl+C` (`_on_copy_style_shortcut()` a été supprimé) — `Ctrl+C` copie désormais la figure, usage bien plus fréquent. « Copy Style » reste accessible en un clic dans le menu Style, et `Ctrl+V` colle toujours le dernier style copié.
 
@@ -379,7 +380,7 @@ Deux fonctionnalités distinctes :
 
 Les deux magasins sont **reconstruits depuis le Working Folder courant au moment de l'usage** (`VWorkspaceGraphs._refresh_recipe_and_style_stores()`, ainsi que dans `VMChat.refresh_recipe_store()`), de sorte qu'un changement de dossier de travail prend effet immédiatement sans redémarrer l'application.
 
-Le **menu Style** de chaque `VGraph` relie ces mécanismes : **Save Style…** / **Apply Style…**, **Copy Style** / **Paste Style** (`Ctrl+C`/`Ctrl+V`), **Reset to Default** (toujours le style d'usine `graph_style.default_style()`) et **Set as Default Style** (enregistre le style courant via `MSettings.set_default_graph_style()` comme base des *nouveaux* graphiques uniquement).
+Le **menu Style** de chaque `VGraph` relie ces mécanismes : **Save Style…** / **Apply Style…**, **Copy Style** / **Paste Style** (en mémoire ; collage via `Ctrl+V`, tandis que `Ctrl+C` copie la figure), **Reset to Default** (toujours le style d'usine `graph_style.default_style()`) et **Set as Default Style** (enregistre le style courant via `MSettings.set_default_graph_style()` comme base des *nouveaux* graphiques uniquement).
 
 ---
 
@@ -439,14 +440,16 @@ Lorsqu'un graphique est sélectionné :
 
 ### **Dossier de travail SPECTROview (`Working Folder`)**
 
-Dossier racine unique configuré dans les Paramètres, créant automatiquement cinq sous-dossiers et un fichier de configuration portable (`os.makedirs(..., exist_ok=True)`) :
+Dossier racine unique configuré dans les Paramètres, créant automatiquement sept sous-dossiers et un fichier de configuration portable (`os.makedirs(..., exist_ok=True)`) :
 
 | Sous-dossier / Fichier | Rôle | Accesseur `MSettings` |
 |---|---|---|
 | `fit_model/` | Modèles d'ajustement JSON (espaces Spectra/Maps) | `get_fit_model_folder()` |
+| `peak_profile/` | Profils de pics JSON par défaut (espaces Spectra/Maps) | `get_peak_profile_folder()` |
 | `plot_recipe/` | Recettes de tracé | `get_plot_recipe_folder()` |
 | `plot_style/` | Modèles de style | `get_plot_style_folder()` |
 | `ai_chat_history/` | Historique des conversations IA | `get_history_folder()` / `get_ai_history_folder()` |
+| `skills/` | Compétences IA utilisateur (paquets `SKILL.md` personnalisés) | `get_skills_folder()` |
 | `template/` | Modèles et préréglages utilisateur | `get_template_folder()` |
 | `config.json` | Sauvegarde portable de la configuration | `export_config()` / `import_config()` |
 

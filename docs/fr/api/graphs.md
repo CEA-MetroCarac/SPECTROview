@@ -123,9 +123,10 @@ graphs.plot_hist2d(df, x="peak_1_x0", y="peak_1_fwhm", bins=30, mode="hexbin")
 graphs.plot_contour(df, x="X", y="Y", z="peak_1_x0", levels=12, filled=True, labels=True)
 graphs.plot_corr_matrix(df, columns=["peak_1_x0", "peak_1_fwhm", "peak_1_ampli"], method="spearman")
 
-# Discovery & built-in style presets
+# Découverte et préréglages de style intégrés
 types = graphs.list_plot_types()
 presets = graphs.list_style_presets()
+graphs.apply_style_preset(graph, "publication")
 ```
 
 ---

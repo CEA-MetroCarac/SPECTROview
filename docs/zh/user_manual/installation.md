@@ -33,7 +33,7 @@
 
         - **系统安装了多个 Python 版本？** 请使用 `pip3 install spectroview` 或 `python -m pip install spectroview`。
         - **升级到最新版本：** `pip install --upgrade spectroview`
-        - **安装指定版本：** `pip install spectroview==26.46.1`
+        - **安装指定版本：** `pip install spectroview==27.1.1`
         - **从 GitHub 安装最新开发版代码：** `pip install git+https://github.com/CEA-MetroCarac/SPECTROview.git`
         - **查看已安装版本：** `pip show spectroview`
         - **可选语音输入（仅限 Python 版）：** `pip install SpeechRecognition pyaudio`

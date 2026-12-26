@@ -1,6 +1,6 @@
 # Расширение SPECTROview { #extending-spectroview }
 
-В SPECTROview нет системы плагинов или точек входа — в приложении отсутствует реестр для подключения пользовательского кода. Вместо этого расширяемость основана на двух файловых механизмах, которые API предоставляет напрямую. Если вы ищете ответ на вопрос «как добавить свой X в SPECTROview», почти всегда подойдёт один из них.
+В SPECTROview нет системы плагинов или точек входа — в приложении отсутствует реестр для подключения пользовательского кода. Вместо этого расширяемость основана на файловых механизмах (пользовательские базовые линии через `pybaselines`, JSON-шаблоны и профили, а также Markdown-навыки ИИ), доступных напрямую через API и рабочую папку. Если вы ищете ответ на вопрос «как добавить свой X в SPECTROview», почти всегда подойдёт один из них.
 
 ---
 
@@ -27,7 +27,7 @@ Y_corrected, Y_baseline = preprocessing.subtract_baseline(x, Y, {"mode": "asls",
 from spectroview.api import fitting, graphs, settings
 
 # Fit-model templates live under the SPECTROview Working Folder. Point it at a
-# shared location — set_working_folder() creates fit_model/plot_recipe/plot_style/ai_chat_history/template
+# shared location — set_working_folder() creates fit_model/peak_profile/plot_recipe/plot_style/ai_chat_history/skills/template
 # subfolders and config.json under it:
 settings.set_working_folder("./shared_spectroview")
 # ...then any *.json dropped into the fit_model folder (by this API, the GUI, or
@@ -39,6 +39,15 @@ graphs.save_plot_recipe("./shared_spectroview/plot_recipe", "QC Dashboard", conf
 ```
 
 JSON-структура шаблона модели аппроксимации имеет вид `{"0": {"peak_labels": [...], "peak_models": {...}, "baseline": {...}, "range_min": ..., "range_max": ..., "fit_params": {...}}}` — вы можете записывать такой JSON напрямую, если генерируете шаблоны во внешней системе, либо создать шаблон через `fitting.build_fit_model()` / `fitting.save_fit_model_template()` и изучить полученный результат.
+
+---
+
+## Навыки ИИ и профили пиков { #ai-skills-peak-profiles }
+
+В той же рабочей папке расположены ещё две файловые точки расширения:
+
+- **Навыки ИИ (`<Working Folder>/skills/<skill-name>/SKILL.md`)**: модульные инструкции в Markdown с необязательными руководствами `references/` и справочными базами `data/` (CSV/TSV/JSON/YAML), направляющие ИИ-чат и подключённые MCP-клиенты без изменения исходного кода. См. [Навыки ИИ](../user_manual/ai_skills.md).
+- **Профили ограничений пиков (`<Working Folder>/peak_profile/*.json`)**: переиспользуемые JSON-пресеты со значениями `maxshift`, `minfwhm`, `maxfwhm` и FWHM по умолчанию для разных методик (`Raman`, `PL`, `XRD` и др.), управляемые в разделе **Настройки → Параметры подгонки → Глобальные границы пиков** (см. [Настройки](../user_manual/settings.md)).
 
 ---
 

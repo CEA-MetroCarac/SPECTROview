@@ -197,7 +197,7 @@ hide:
 </div>
 
 <ul class="sv-feature-list">
-<li><strong>Peak &amp; decay models</strong> — Lorentzian, Gaussian, Pseudo-Voigt, Voigt, Fano, BWF, Linear, and multi-exponential TRPL</li>
+<li><strong>Peak &amp; decay models</strong> — Lorentzian, Gaussian, Pseudo-Voigt, asymmetric Gaussian &amp; Lorentzian, Fano, and single/bi-exponential TRPL</li>
 <li><strong>Reusable templates</strong> — lock parameters, link expressions, enforce bounds, and save/apply JSON fit recipes</li>
 <li><strong>Non-destructive pipeline</strong> — live residual bands, noise estimation, and instant undo back to raw spectra</li>
 </ul>

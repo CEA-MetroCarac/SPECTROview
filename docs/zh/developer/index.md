@@ -66,6 +66,10 @@ spectroview/
 ├── main.py                 # Entry point, QMainWindow, cross-workspace wiring
 ├── application/            # API facade for the currently running desktop state
 │   ├── service.py          # Dataset/spectra/fit/graph/map domain operations
+│   ├── service_datasets.py # Datasets/spectra/maps/persistence mixin
+│   ├── service_fitting.py  # Preprocessing/baseline/peak/VBF fitting mixin
+│   ├── service_analysis.py # DataFrame/MVA/spectral-parameter/calculator mixin
+│   ├── service_graphs.py   # Graphs/styles/recipes/export/multi-panel mixin
 │   ├── dispatch.py         # Queued Qt main-thread execution boundary
 │   └── errors.py           # Stable integration error codes
 │
@@ -85,6 +89,8 @@ spectroview/
 │       ├── tab_general.py     # General preferences & Working Folder
 │       ├── tab_fit.py         # Fitting solver convergence & peak bounds
 │       ├── tab_ai.py          # LLM credentials, connection tests, & local MCP
+│       ├── tab_ai_skills.py   # Built-in & user AI Skills manager tab
+│       ├── skill_editor_dialog.py # User SKILL.md editor dialog
 │       └── tab_about.py       # Application details, Python env, & runtime package dependencies
 │
 ├── model/                  # Data models organized by domain (no Qt widgets)
@@ -104,6 +110,8 @@ spectroview/
 │   │   └── m_fit_model_manager.py # Saved fit model file management
 │   ├── graphs/             # Graph schemas, recipes, & style templates
 │   │   ├── m_graph.py                 # Plot configuration model (MGraph dataclass)
+│   │   ├── plot_registry.py           # Canonical registry of all 20 plot styles (PlotTypeSpec)
+│   │   ├── style_presets.py           # 10 built-in style presets & palette resolution
 │   │   ├── graph_control.py           # Graph control & validation contract
 │   │   ├── graph_style.py             # Graph styling & restyle-without-replot predicate
 │   │   ├── m_plot_recipe.py           # Plot recipe dataclass (+ m_plot_recipe_store.py)
@@ -149,11 +157,17 @@ spectroview/
 │   ├── m_llm_client.py          # Multi-provider LLM clients (Ollama/OpenAI/Anthropic) + QThread workers
 │   ├── m_conversation.py        # Conversation model (+ m_conversation_store.py: history)
 │   ├── m_prompt_manager.py      # System-prompt / rules / knowledge assembly
+│   ├── m_skill_registry.py      # Built-in & user AI skill discovery and resource queries
+│   ├── m_skill_manager.py       # Safe CRUD, validation, import & migration for user skills
 │   ├── mcp/server.py            # Shared FastMCP chat + full desktop tool profiles
+│   ├── mcp/desktop_tools.py     # Full desktop MCP tools, resources & workflow prompts
+│   ├── mcp/hub.py               # Persistent asyncio MCP client hub & schema compaction
+│   ├── mcp/config.py            # Validated servers.yaml loader with env/path expansion
 │   ├── mcp/runtime.py           # Opt-in loopback Streamable HTTP lifecycle
 │   ├── config/, prompts/, rules/, knowledge/, examples/, utils/  # Prompt assets + helpers (see ai_agent.md)
 │   ├── vm_chat.py               # Chat ViewModel (prompt-tier selection, agentic loop)
-│   └── v_chat_panel.py          # Embedded chat panel (+ v_history_dialog.py)
+│   ├── v_chat_panel.py          # Standalone AI chat window (+ v_history_dialog.py)
+│   └── v_chat_widgets.py        # Collapsible tool timeline, detail drawers & Markdown view
 │
 ├── view/                   # Qt widgets and UI layout (PEP 562 lazy facade)
 │   ├── __init__.py               # Lazy exports for workspaces, components & theme
@@ -204,6 +218,7 @@ spectroview/
 │   │   │   ├── v_fit_results.py       # Fit results DataFrame table
 │   │   │   ├── v_mva.py               # PCA/NMF controls and tab coordinator
 │   │   │   ├── v_mva_plots.py         # MVA _PlotTab widget & Matplotlib plotting mixin
+│   │   │   ├── v_mva_options.py       # MVA bottom control bar & view-options gear menu
 │   │   │   └── v_moretab.py           # Metadata & normalization tab panel
 │   │   ├── map_viewer/                # Map viewer package (2D/wafer heatmap, interactions, dialog)
 │   │   │   ├── __init__.py            # Package exports (VMapViewer, VMapViewerDialog, selection helpers)
@@ -234,6 +249,8 @@ spectroview/
 │   │   │   ├── v_graph_annotations.py # GraphAnnotationMixin (8 annotation types & canvas drag)
 │   │   │   ├── v_plot_renderer.py     # Stateless Matplotlib plot rendering engine (PlotRenderer)
 │   │   │   ├── v_plot_spatial.py      # SpatialPlotMixin & WaferPlot (2Dmap / wafer rendering)
+│   │   │   ├── v_plot_statistical.py  # StatisticalPlotMixin (violin, kde, ecdf, strip, hist2d)
+│   │   │   ├── v_plot_scientific.py   # ScientificPlotMixin (line_scatter, step, errorbar, waterfall, contour, corr_matrix)
 │   │   │   ├── graph_commit.py        # Graph state snapshot & undo/redo diff engine
 │   │   │   ├── v_export_dialog.py     # Single- & batch-graph figure export dialogs
 │   │   │   ├── v_multipanel_dialog.py # Multi-panel publication figure composer
@@ -256,6 +273,8 @@ spectroview/
 │           ├── fonts.py               # Cross-platform application font configuration (macOS/Windows/Linux)
 │           ├── palettes.py            # QPalette builders for 5 canonical themes
 │           ├── qss_template.py        # Parameterized QSS template
+│           ├── icons.py               # Unified Icons facade & dynamic paint-time tinting
+│           ├── icons_svg.py           # Vector SVG icon definitions & _SvgIconEngine
 │           └── tokens.py              # ThemeTokens dataclass and presets
 │
 ├── fit_engine/             # High-performance batch fitting
@@ -402,7 +421,7 @@ classDiagram
 | `VPeakTable` | `lower_tabs/v_peak_table.py` | 可编辑的峰参数表（中心位置、半高全宽 FWHM、振幅、上下界） |
 | `VMapViewer` | `map_viewer/v_map_viewer.py` | 带 Z/X 范围滑块、掩膜及剖面提取功能的热图/晶圆画布 |
 | `VMapViewerDialog` | `map_viewer/v_map_viewer_dialog.py` | 封装 `VMapViewer` 的可分离置顶独立窗口 |
-| `VGraph` | `graphs/v_graph.py` | 支持 10 余种绘图样式的 Matplotlib 图表控件 |
+| `VGraph` | `graphs/v_graph.py` | 支持 20 种绘图样式的 Matplotlib 图表控件 |
 | `VDataFilter` | `graphs/v_data_filter.py` | 动态 `pandas` `.query()` 查询筛选构建器 |
 | `VFitResults` | `lower_tabs/v_fit_results.py` | 按收敛状态着色的拟合结果表格 |
 | `VMVA` | `lower_tabs/v_mva.py` | PCA/NMF 控制面板与嵌入式绘图视图 |
@@ -511,7 +530,7 @@ self.v_maps_workspace.vm.switch_to_graphs_tab.connect(
 |------|------|
 | `VERSION`、`BUILD_NUMBER` | 应用语义化版本号及不可变构建时间戳 |
 | `PEAK_MODELS` | 已注册的峰型函数（`Lorentzian`、`Gaussian`、`PseudoVoigt`、`GaussianAsym`、`LorentzianAsym`、`Fano`、`DecaySingleExp`、`DecayBiExp`） |
-| `PLOT_STYLES` | 可用图表类型（`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`） |
+| `PLOT_STYLES` | 可用图表类型（`point`、`scatter`、`box`、`bar`、`line`、`trendline`、`histogram`、`wafer`、`2Dmap`、`line_scatter`、`step`、`errorbar`、`violin`、`kde`、`ecdf`、`strip`、`hist2d`、`waterfall`、`contour`、`corr_matrix`） |
 | `PALETTE`、`DEFAULT_COLORS`、`MARKERS` | 颜色映射表、20 色出版级默认循环色板及 Matplotlib 标记样式 |
 | `X_AXIS_UNIT`、`Y_AXIS_UNIT` | 坐标轴标签单位注册表 |
 | `AXIS_LABELS` | 图表标签的自动补全建议 |
@@ -589,7 +608,9 @@ self.v_maps_workspace.vm.switch_to_graphs_tab.connect(
 | **图表工作区** | [graphs.md](graphs.md) | `VMWorkspaceGraphs`、DataFrame 管理、图表创建、`VGraph` 渲染 |
 | **向量化批量拟合引擎（`VBF Engine`）** | [vbf_engine.md](vbf_engine.md) | 批量 LM 优化器、解析雅可比矩阵、添加新峰型模型 |
 | **多元分析** | [mva.md](mva.md) | PCA/NMF 实现、数据处理流程、导出至 `Graphs` |
+| **文件加载流水线** | [file_loading.md](file_loading.md) | 多格式加载器（WDF、SPC、L6S/L6M、NGS/NGC、TXT/CSV）、分发机制与编码处理 |
 | **AI 数据对话** | [ai_agent.md](ai_agent.md) | 多服务商 LLM 对话（Ollama/OpenAI/Anthropic/…）、MCP 工具调用、系统提示词、图表工作区集成 |
+| **本地 MCP 服务器** | [mcp_server.md](mcp_server.md) | 回环 Streamable HTTP 端点、完整 74 工具/11 资源/3 提示目录、Qt 线程调度与安全模型 |
 
 
 ---
@@ -626,12 +647,13 @@ mkdocs serve
 
 | 依赖包 | 版本约束 | 用途 |
 |--------|----------|------|
-| `PySide6` | — | Qt 6 绑定（**非** PyQt） |
+| `PySide6` | `&ge; 6.10.2` | Qt 6 绑定（**非** PyQt） |
 | `matplotlib` | `&ge; 3.8.0, < 3.10.9` | 光谱与二维图谱绘图后端 |
 | `numpy` | `&ge; 2.0.2` | 数值数组运算（NumPy 2.x） |
-| `scipy` | — | 插值、KDTree、SVD |
-| `pandas` | — | DataFrame 管理 |
-| `superqt` | — | 增强型 Qt 控件（范围滑块） |
+| `scipy` | `&ge; 1.17.1` | 插值、KDTree、SVD |
+| `pandas` | `&ge; 3.0.1` | DataFrame 管理 |
+| `superqt` | `&ge; 0.7.8` | 增强型 Qt 控件（范围滑块） |
+| `pybaselines` / `openpyxl` / `pyarrow` / `pyyaml` | `pybaselines ≥ 1.2.1`, `openpyxl ≥ 3.1.5`, `pyarrow ≥ 15.0.0`, `pyyaml ≥ 6.0.1` | 基线扣除算法、Excel 读写、Parquet 工作区存储与 YAML 配置解析 |
 | `ollama` / `openai` / `anthropic` / `mcp` | `ollama ≥ 0.4`, `mcp ≥ 2.2` | 用于 AI 数据对话的 LLM 后端与 Model Context Protocol。属于**核心依赖**（无 `[ai]` 可选附加分组）——标准 `pip install` 即可自动安装；仅在运行时按需*选择使用*该功能。 |
 | `truststore` / `certifi` | `truststore ≥ 0.9.0`, `certifi ≥ 2026.10.23` | 加固的 TLS 证书校验，优先路由至宿主机操作系统信任库并回退至已打补丁的 `certifi`（`GHSA-6q48-6c7w-9gw2`）；采用保护性延迟导入 |
 | `velopack` / `pyinstaller` *（可选 `[standalone]`）* | `velopack ≥ 1.2.161`, `pyinstaller ≥ 6.10.0` | 独立桌面端打包与 Windows Velopack 安装器/更新器运行时钩子 |

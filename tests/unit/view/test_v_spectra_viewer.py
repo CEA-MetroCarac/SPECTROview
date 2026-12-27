@@ -2280,8 +2280,8 @@ def test_average_button_properties_visibility_and_theme(viewer):
 
 
 def test_average_spectrum_tensor_and_tensor_list_math(viewer):
-    """Verify exact point-by-point mean for tensor, tensor_list, N=1, reversed X, and NaNs."""
-    from spectroview.viewmodel.common.spectral_utils import compute_average_spectrum
+    """Verify exact mean, ±1σ contours/fill, norm scaling, log clamping, N=1, reversed X, and NaNs."""
+    from spectroview.viewmodel.common.spectral_utils import compute_average_spectrum_stats
 
     # Uniform 2D tensor with 2, 3, and 10 spectra
     x = np.linspace(100.0, 500.0, 21)
@@ -2301,19 +2301,70 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
         if not viewer.btn_average.isChecked():
             viewer.btn_average.setChecked(True)
 
-        assert len(viewer.ax.lines) == 1
-        assert len(viewer.ax.collections) == 0
-        line = viewer.ax.lines[0]
-        np.testing.assert_allclose(line.get_xdata(), x)
-        np.testing.assert_allclose(line.get_ydata(), np.mean(Y, axis=0))
-        assert line.get_color().upper() == "#0066CC"
-        assert line.get_linewidth() >= 1.5
+        mean_expected = np.mean(Y, axis=0, dtype=np.float64)
+        std_expected = np.std(Y, axis=0, dtype=np.float64)
+
+        assert len(viewer.ax.lines) == 3
+        assert len(viewer.ax.collections) == 1
+        assert viewer.ax.collections[0].get_alpha() == pytest.approx(0.20)
+        line_mean, line_upper, line_lower = viewer.ax.lines
+        np.testing.assert_allclose(line_mean.get_xdata(), x)
+        np.testing.assert_allclose(line_mean.get_ydata(), mean_expected)
+        np.testing.assert_allclose(line_upper.get_ydata(), mean_expected + std_expected)
+        np.testing.assert_allclose(line_lower.get_ydata(), mean_expected - std_expected)
+        assert line_upper.get_linestyle() == "--"
+        assert line_lower.get_linestyle() == "--"
+        assert line_mean.get_color().upper() == "#0066CC"
+        assert line_mean.get_linewidth() >= 1.5
         legend = viewer.ax.get_legend()
         assert legend is not None
-        assert legend.get_texts()[0].get_text() == f"Average Spectrum (n={count})"
+        assert [t.get_text() for t in legend.get_texts()] == [
+            f"Average Spectrum (n={count})",
+            "± 1σ envelope",
+        ]
         assert not viewer.btn_legend.isChecked()
 
-    # Single spectrum (N=1)
+    # Normalization scales mean, upper, and lower contours by the same divisor
+    Y_norm_test = np.vstack([np.linspace(10.0, 20.0, 21), np.linspace(30.0, 60.0, 21)])
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": x.copy(),
+        "y": Y_norm_test.copy(),
+        "x0": x.copy(),
+        "y0": Y_norm_test.copy(),
+        "colors": [None, None],
+        "labels": ["A", "B"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [],
+    })
+    viewer.btn_norm.setChecked(True)
+    mean_raw = np.mean(Y_norm_test, axis=0)
+    std_raw = np.std(Y_norm_test, axis=0)
+    scale = 1.0 / float(np.max(mean_raw))
+    np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), mean_raw * scale)
+    np.testing.assert_allclose(viewer.ax.lines[1].get_ydata(), (mean_raw + std_raw) * scale)
+    np.testing.assert_allclose(viewer.ax.lines[2].get_ydata(), (mean_raw - std_raw) * scale)
+    viewer.btn_norm.setChecked(False)
+
+    # Log Y-scale clamps non-positive lower contour safely
+    Y_log_test = np.vstack([np.full(21, 0.5), np.full(21, 10.0)])
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": x.copy(),
+        "y": Y_log_test.copy(),
+        "x0": x.copy(),
+        "y0": Y_log_test.copy(),
+        "colors": [None, None],
+        "labels": ["A", "B"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [],
+    })
+    viewer.btn_yscale_log.setChecked(True)
+    assert viewer.ax.get_yscale() == "log"
+    assert np.all(viewer.ax.lines[2].get_ydata() > 0.0)
+    viewer.btn_yscale_log.setChecked(False)
+
+    # Single spectrum (N=1) draws only the curve without contours or fill band
     y_single = np.linspace(2.0, 12.0, 21)
     viewer.set_plot_data({
         "type": "tensor_list",
@@ -2327,21 +2378,25 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
         "proxies": [],
     })
     assert len(viewer.ax.lines) == 1
+    assert len(viewer.ax.collections) == 0
     np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), y_single)
-    assert viewer.ax.get_legend().get_texts()[0].get_text() == "Average Spectrum (n=1)"
+    assert [t.get_text() for t in viewer.ax.get_legend().get_texts()] == [
+        "Average Spectrum (n=1)"
+    ]
 
-    # Reversed X-axis alignment & NaN handling in helper
+    # Reversed X-axis alignment & NaN handling in stats helper
     y_a = np.array([1.0, 2.0, np.nan, 4.0])
     y_b = np.array([3.0, 4.0, 6.0, 8.0])
     x_a = np.array([10.0, 20.0, 30.0, 40.0])
     x_b_rev = x_a[::-1].copy()
-    x_avg, y_avg, n_cnt, err = compute_average_spectrum(
+    x_avg, y_avg, y_std, n_cnt, err = compute_average_spectrum_stats(
         [x_a, x_b_rev], [y_a, y_b[::-1]]
     )
     assert err is None
     assert n_cnt == 2
     np.testing.assert_allclose(x_avg, x_a)
     np.testing.assert_allclose(y_avg, np.array([2.0, 3.0, 6.0, 6.0]))
+    np.testing.assert_allclose(y_std, np.array([1.0, 1.0, 0.0, 2.0]))
 
 
 def test_average_spectrum_edge_cases_empty_and_incompatible_axes(viewer, monkeypatch):
@@ -2441,8 +2496,11 @@ def test_average_spectrum_edge_cases_empty_and_incompatible_axes(viewer, monkeyp
         "proxies": [],
     })
     assert viewer.ax.get_title() == ""
-    assert len(viewer.ax.lines) == 1
+    assert len(viewer.ax.lines) == 3
+    assert len(viewer.ax.collections) == 1
     np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), np.full(5, 2.0))
+    np.testing.assert_allclose(viewer.ax.lines[1].get_ydata(), np.full(5, 3.0))
+    np.testing.assert_allclose(viewer.ax.lines[2].get_ydata(), np.full(5, 1.0))
 
 
 def test_average_spectrum_preserves_original_data_and_restores_state(viewer, monkeypatch):

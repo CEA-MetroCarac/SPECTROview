@@ -66,32 +66,43 @@ def test_average_selected_spectra_spectra_workspace(qapp):
         ws.vm.set_selected_fnames(["spec_1", "spec_2"])
         viewer.btn_average.setChecked(True)
 
-        assert len(viewer.ax.lines) == 1
+        stack_12 = np.vstack([y1, y2])
+        mean_12 = np.mean(stack_12, axis=0, dtype=np.float64)
+        std_12 = np.std(stack_12, axis=0, dtype=np.float64)
+        assert len(viewer.ax.lines) == 3
+        assert len(viewer.ax.collections) == 1
         np.testing.assert_allclose(viewer.ax.lines[0].get_xdata(), x)
-        np.testing.assert_allclose(
-            viewer.ax.lines[0].get_ydata(),
-            np.mean(np.vstack([y1, y2]), axis=0, dtype=np.float64),
-            rtol=1e-5,
-            atol=1e-5,
-        )
-        assert viewer.ax.get_legend().get_texts()[0].get_text() == "Average Spectrum (n=2)"
+        np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), mean_12, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(viewer.ax.lines[1].get_ydata(), mean_12 + std_12, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(viewer.ax.lines[2].get_ydata(), mean_12 - std_12, rtol=1e-5, atol=1e-5)
+        assert [t.get_text() for t in viewer.ax.get_legend().get_texts()] == [
+            "Average Spectrum (n=2)",
+            "± 1σ envelope",
+        ]
 
         # Dynamically update selection to 3 spectra
         ws.vm.set_selected_fnames(["spec_1", "spec_2", "spec_3"])
-        assert len(viewer.ax.lines) == 1
-        np.testing.assert_allclose(
-            viewer.ax.lines[0].get_ydata(),
-            np.mean(np.vstack([y1, y2, y3]), axis=0, dtype=np.float64),
-            rtol=1e-5,
-            atol=1e-5,
-        )
-        assert viewer.ax.get_legend().get_texts()[0].get_text() == "Average Spectrum (n=3)"
+        stack_123 = np.vstack([y1, y2, y3])
+        mean_123 = np.mean(stack_123, axis=0, dtype=np.float64)
+        std_123 = np.std(stack_123, axis=0, dtype=np.float64)
+        assert len(viewer.ax.lines) == 3
+        assert len(viewer.ax.collections) == 1
+        np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), mean_123, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(viewer.ax.lines[1].get_ydata(), mean_123 + std_123, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(viewer.ax.lines[2].get_ydata(), mean_123 - std_123, rtol=1e-5, atol=1e-5)
+        assert [t.get_text() for t in viewer.ax.get_legend().get_texts()] == [
+            "Average Spectrum (n=3)",
+            "± 1σ envelope",
+        ]
 
-        # Single spectrum selection
+        # Single spectrum selection draws no contours or fill band
         ws.vm.set_selected_fnames(["spec_2"])
         assert len(viewer.ax.lines) == 1
+        assert len(viewer.ax.collections) == 0
         np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), y2, rtol=1e-5, atol=1e-5)
-        assert viewer.ax.get_legend().get_texts()[0].get_text() == "Average Spectrum (n=1)"
+        assert [t.get_text() for t in viewer.ax.get_legend().get_texts()] == [
+            "Average Spectrum (n=1)"
+        ]
 
         # Incompatible axis selection handled gracefully
         ws.vm.set_selected_fnames(["spec_1", "spec_shifted"])
@@ -131,30 +142,33 @@ def test_average_selected_spectra_maps_workspace(qapp):
         ws._on_map_viewer_selection([(0.0, 0.0), (1.0, 0.0)])
         viewer.btn_average.setChecked(True)
 
-        assert len(viewer.ax.lines) == 1
+        stack_2 = np.vstack([expected[(0.0, 0.0)], expected[(1.0, 0.0)]])
+        mean_2 = np.mean(stack_2, axis=0, dtype=np.float64)
+        std_2 = np.std(stack_2, axis=0, dtype=np.float64)
+        assert len(viewer.ax.lines) == 3
+        assert len(viewer.ax.collections) == 1
         np.testing.assert_allclose(viewer.ax.lines[0].get_xdata(), x)
-        np.testing.assert_allclose(
-            viewer.ax.lines[0].get_ydata(),
-            np.mean(
-                np.vstack([expected[(0.0, 0.0)], expected[(1.0, 0.0)]]),
-                axis=0,
-                dtype=np.float64,
-            ),
-            rtol=1e-5,
-            atol=1e-5,
-        )
-        assert viewer.ax.get_legend().get_texts()[0].get_text() == "Average Spectrum (n=2)"
+        np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), mean_2, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(viewer.ax.lines[1].get_ydata(), mean_2 + std_2, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(viewer.ax.lines[2].get_ydata(), mean_2 - std_2, rtol=1e-5, atol=1e-5)
+        assert [t.get_text() for t in viewer.ax.get_legend().get_texts()] == [
+            "Average Spectrum (n=2)",
+            "± 1σ envelope",
+        ]
 
         # Select all spectra in the map while Average Mode is active
         ws._on_select_all_spectra()
-        assert len(viewer.ax.lines) == 1
-        np.testing.assert_allclose(
-            viewer.ax.lines[0].get_ydata(),
-            np.mean(y0_snapshot, axis=0, dtype=np.float64),
-            rtol=1e-5,
-            atol=1e-5,
-        )
-        assert viewer.ax.get_legend().get_texts()[0].get_text() == "Average Spectrum (n=4)"
+        mean_4 = np.mean(y0_snapshot, axis=0, dtype=np.float64)
+        std_4 = np.std(y0_snapshot, axis=0, dtype=np.float64)
+        assert len(viewer.ax.lines) == 3
+        assert len(viewer.ax.collections) == 1
+        np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), mean_4, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(viewer.ax.lines[1].get_ydata(), mean_4 + std_4, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(viewer.ax.lines[2].get_ydata(), mean_4 - std_4, rtol=1e-5, atol=1e-5)
+        assert [t.get_text() for t in viewer.ax.get_legend().get_texts()] == [
+            "Average Spectrum (n=4)",
+            "± 1σ envelope",
+        ]
 
         # Deactivate Average Mode -> restores individual curves and keeps selection intact
         selected_before = list(ws.vm.selected_fnames)

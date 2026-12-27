@@ -107,7 +107,7 @@ self.btn_reinit.clicked.connect(lambda: self._apply_with_ctrl(vm.reinit_spectra)
 - **数据对齐与非规则网格插值**：当所选光谱拥有不同的或非对齐的波数网格时，`_plot_heatmap()` 会通过 `scipy.interpolate.interp1d` 将所有光谱行对齐到公共的光谱范围内。
 - **Y 轴字段提取**：使用正则表达式自动解析文件名中嵌入的数值参数（例如 `_100C_`、`_250K_`），若未匹配到则默认回退为按索引顺序排列（`0..N-1`）。
 - **平滑垂直插值**：当 `spin_heatmap_interp > 0`（默认 300 点）时，支持沿垂直轴执行一维三次或线性插值。
-- **动态工具栏适配**：激活热图模式会切换工具栏控件的可见状态：标准一维工具（`btn_peak`、`btn_baseline`、`btn_yscale_log`、`btn_average`、`btn_eraser`、`btn_norm`、`btn_bestfit` 以及 `shift_panel`）通过 `setVisible(False)` 隐藏，同时显示热图专属控件（`cbb_heatmap_yaxis`、`le_heatmap_ylabel`、`spin_heatmap_interp`）。取消勾选该模式后，一维工具会立即恢复显示。（`btn_yscale_log` 位于 `shift_panel` 顶部、`btn_average` 与 `btn_eraser` 上方，并与选项菜单中的 `cbb_yscale` 保持双向同步；`btn_average` 控制基于 `viewmodel/common/spectral_utils.py` 中 `compute_average_spectrum()` 的无损 `_average_mode` / `_plot_average()` 平均显示模式。）
+- **动态工具栏适配**：激活热图模式会切换工具栏控件的可见状态：标准一维工具（`btn_peak`、`btn_baseline`、`btn_yscale_log`、`btn_average`、`btn_eraser`、`btn_norm`、`btn_bestfit` 以及 `shift_panel`）通过 `setVisible(False)` 隐藏，同时显示热图专属控件（`cbb_heatmap_yaxis`、`le_heatmap_ylabel`、`spin_heatmap_interp`）。取消勾选该模式后，一维工具会立即恢复显示。（`btn_yscale_log` 位于 `shift_panel` 顶部、`btn_average` 与 `btn_eraser` 上方，并与选项菜单中的 `cbb_yscale` 保持双向同步；`btn_average` 控制基于 `viewmodel/common/spectral_utils.py` 中 `compute_average_spectrum_stats()` 的无损 `_average_mode` / `_plot_average()` 平均显示模式，并在 `n >= 2` 时绘制虚线 `± 1σ` 轮廓线及半透明 `fill_between` 统计包络带。）
 
 ### `VSpectraViewer` — 交互式 3D 视图模式 { #vspectraviewer-interactive-3d-view-mode }
 

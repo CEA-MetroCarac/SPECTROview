@@ -506,6 +506,7 @@ class SpectraInteractionMixin:
                 self._average_mode = False
                 self._last_avg_error_sig = None
                 self._last_average_xy = None
+                self._last_average_stats = None
                 if self._tensor_data:
                     self._plot()
             self._pre_erase_tool_btn = next(

@@ -165,6 +165,7 @@ class VSpectraViewer(
         self._avg_show_legend = True
         self._last_avg_error_sig = None
         self._last_average_xy = None
+        self._last_average_stats = None
 
         # ── Spectral Range Selector state & manager ──
         self._init_range_brackets()
@@ -259,7 +260,7 @@ class VSpectraViewer(
         self.btn_average.setFixedSize(22, 22)
         bind_tooltip(
             self.btn_average,
-            "Average Selected Spectra — display the point-by-point mean of selected spectra",
+            "Average Selected Spectra — display the point-by-point mean and ±1σ spread of selected spectra",
         )
         self.btn_average.toggled.connect(self._toggle_average_mode)
         layout.addWidget(self.btn_average, 0, Qt.AlignHCenter)
@@ -625,6 +626,7 @@ class VSpectraViewer(
         self._average_mode = bool(checked)
         self._last_avg_error_sig = None
         self._last_average_xy = None
+        self._last_average_stats = None
         if checked:
             self._avg_show_legend = True
             if getattr(self, "_erase_mode", False):
@@ -675,6 +677,7 @@ class VSpectraViewer(
             self._end_range_drag_blit()
         if not self._tensor_data:
             self._last_average_xy = None
+            self._last_average_stats = None
             self._ensure_axes_projection(bool(getattr(self, "_3d_mode", False)))
             self.ax.clear()
             self._erase_highlight = None
@@ -781,6 +784,7 @@ class VSpectraViewer(
                 self._average_mode = False
                 self._last_avg_error_sig = None
                 self._last_average_xy = None
+                self._last_average_stats = None
 
         if is_3d:
             self.btn_zoom.blockSignals(True)
@@ -833,10 +837,23 @@ class VSpectraViewer(
             ):
                 import pandas as pd
 
-                x_avg, y_avg = self._last_average_xy
-                copy_df_to_clb(
-                    pd.DataFrame({"X values": x_avg, "Average Y values": y_avg})
-                )
+                stats = getattr(self, "_last_average_stats", None)
+                if stats is not None and stats[3] >= 2 and stats[2] is not None:
+                    x_avg, y_avg, y_std, _n_spectra = stats
+                    copy_df_to_clb(
+                        pd.DataFrame({
+                            "X values": x_avg,
+                            "Average Y values": y_avg,
+                            "Std Y values": y_std,
+                            "Upper Contour (Mean+1SD)": y_avg + y_std,
+                            "Lower Contour (Mean-1SD)": y_avg - y_std,
+                        })
+                    )
+                else:
+                    x_avg, y_avg = self._last_average_xy
+                    copy_df_to_clb(
+                        pd.DataFrame({"X values": x_avg, "Average Y values": y_avg})
+                    )
             else:
                 # Request ViewModel to copy spectrum data
                 self.copy_data_requested.emit()

@@ -22,7 +22,10 @@ from spectroview.view.components.spectra_viewer.common import (
     get_colors_for_palette,
     get_palette_color_choices,
 )
-from spectroview.viewmodel.common.spectral_utils import compute_average_spectrum
+from spectroview.viewmodel.common.spectral_utils import (
+    compute_average_spectrum,
+    compute_average_spectrum_stats,
+)
 
 
 class SpectraPlot1DMixin:
@@ -738,11 +741,12 @@ class SpectraPlot1DMixin:
         self._legend_obj = None
         self._legend_bbox = None
 
-        x_avg, y_avg, n_spectra, err = compute_average_spectrum(
+        x_avg, y_avg, y_std, n_spectra, err = compute_average_spectrum_stats(
             self._tensor_data.get("x"), self._tensor_data.get("y")
         )
         if err is not None or x_avg is None or y_avg is None:
             self._last_average_xy = None
+            self._last_average_stats = None
             self.lbl_r2.setText("R²=0")
             self.lbl_noise.setText(tr("Noise={value}", value="0"))
             if err in ("incompatible_axes", "incompatible_dimensions"):
@@ -763,6 +767,7 @@ class SpectraPlot1DMixin:
 
         self._last_avg_error_sig = None
         self._last_average_xy = (x_avg, y_avg)
+        self._last_average_stats = (x_avg, y_avg, y_std, n_spectra)
         self.lbl_r2.setText("R²=0")
         try:
             coef_noise = QSettings("CEA-Leti", "SPECTROview").value(
@@ -773,7 +778,48 @@ class SpectraPlot1DMixin:
         except Exception:
             self.lbl_noise.setText(tr("Noise={value}", value="0"))
 
-        y_plot = self._get_normalized_y(x_avg, y_avg)
+        if self.btn_norm.isChecked():
+            try:
+                xmin = float(self.norm_xmin.text()) if self.norm_xmin.text() else None
+                xmax = float(self.norm_xmax.text()) if self.norm_xmax.text() else None
+            except ValueError:
+                xmin = xmax = None
+            if xmin is not None and xmax is not None:
+                if xmin > xmax:
+                    xmin, xmax = xmax, xmin
+                imin = int(np.abs(x_avg - xmin).argmin())
+                imax = int(np.abs(x_avg - xmax).argmin())
+                idx_start, idx_end = min(imin, imax), max(imin, imax) + 1
+                norm_val = (
+                    float(np.max(y_avg[idx_start:idx_end]))
+                    if idx_end > idx_start
+                    else float(np.max(y_avg))
+                )
+            else:
+                norm_val = float(np.max(y_avg))
+            if norm_val != 0.0 and np.isfinite(norm_val):
+                scale = 1.0 / norm_val
+                y_plot = y_avg * scale
+                y_std_plot = y_std * abs(scale)
+            else:
+                y_plot = y_avg
+                y_std_plot = y_std
+        else:
+            y_plot = y_avg
+            y_std_plot = y_std
+
+        y_upper_plot = y_plot + y_std_plot
+        y_lower_plot = y_plot - y_std_plot
+        is_log = combo_data_or_text(self.cbb_yscale) == "Log"
+        if is_log:
+            pos = y_plot[np.isfinite(y_plot) & (y_plot > 0)]
+            log_floor = max(float(np.min(pos)) * 0.1, 1e-9) if pos.size > 0 else 1e-9
+            y_upper_draw = np.maximum(y_upper_plot, log_floor)
+            y_lower_draw = np.maximum(y_lower_plot, log_floor)
+        else:
+            y_upper_draw = y_upper_plot
+            y_lower_draw = y_lower_plot
+
         is_dark_plot = combo_data_or_text(self.cbb_theme) == "Dark Mode"
         avg_color = "#38BDF8" if is_dark_plot else "#0066CC"
         base_lw = self.spin_lw.value()
@@ -781,6 +827,54 @@ class SpectraPlot1DMixin:
         avg_dot_size = max(self.spin_dotsize.value() * 1.5, 4.5)
         avg_label = tr("Average Spectrum (n={count})", count=n_spectra)
         plot_style = combo_data_or_text(self.cbb_plotstyle)
+
+        if plot_style == "dot":
+            self.ax.scatter(
+                x_avg,
+                y_plot,
+                s=avg_dot_size,
+                c=avg_color,
+                marker="o",
+                edgecolors="none",
+                label=avg_label,
+                zorder=4,
+            )
+            self.ax.update_datalim(np.column_stack([x_avg, y_plot]))
+        else:
+            self.ax.plot(
+                x_avg, y_plot, color=avg_color, lw=avg_lw, label=avg_label, zorder=4
+            )
+
+        if n_spectra >= 2 and y_std is not None:
+            self.ax.fill_between(
+                x_avg,
+                y_lower_draw,
+                y_upper_draw,
+                color=avg_color,
+                alpha=0.20,
+                linewidth=0,
+                label=tr("± 1σ envelope"),
+                zorder=2,
+            )
+            contour_lw = max(base_lw * 0.9, 0.85)
+            self.ax.plot(
+                x_avg,
+                y_upper_draw,
+                color=avg_color,
+                lw=contour_lw,
+                ls="--",
+                alpha=0.75,
+                zorder=3,
+            )
+            self.ax.plot(
+                x_avg,
+                y_lower_draw,
+                color=avg_color,
+                lw=contour_lw,
+                ls="--",
+                alpha=0.75,
+                zorder=3,
+            )
 
         if self.act_raw.isChecked():
             x0_avg, y0_avg, _, err0 = compute_average_spectrum(
@@ -795,25 +889,8 @@ class SpectraPlot1DMixin:
                     lw=0.8,
                     alpha=0.8,
                     label=tr("Raw average"),
-                    zorder=2,
+                    zorder=1,
                 )
-
-        if plot_style == "dot":
-            self.ax.scatter(
-                x_avg,
-                y_plot,
-                s=avg_dot_size,
-                c=avg_color,
-                marker="o",
-                edgecolors="none",
-                label=avg_label,
-                zorder=3,
-            )
-            self.ax.update_datalim(np.column_stack([x_avg, y_plot]))
-        else:
-            self.ax.plot(
-                x_avg, y_plot, color=avg_color, lw=avg_lw, label=avg_label, zorder=3
-            )
 
         if self.act_noise_level.isChecked() and not self.btn_norm.isChecked():
             self._draw_noise_level(y_avg, 0, 0.0)
@@ -841,7 +918,6 @@ class SpectraPlot1DMixin:
 
         self.ax.set_xlabel(self.cbb_xaxis.currentText())
         self.ax.set_ylabel(self.cbb_yaxis.currentText())
-        is_log = combo_data_or_text(self.cbb_yscale) == "Log"
         with warnings.catch_warnings():
             warnings.filterwarnings(
                 "ignore",

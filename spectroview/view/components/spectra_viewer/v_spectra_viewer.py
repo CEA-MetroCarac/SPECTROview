@@ -64,7 +64,7 @@ from spectroview.view.components.spectra_viewer.v_spectra_options import (
     SpectraOptionsMenuMixin,
 )
 from spectroview.view.theme import Icons, current_tokens
-from spectroview.viewmodel.common.export_utils import copy_fig_to_clb
+from spectroview.viewmodel.common.export_utils import copy_df_to_clb, copy_fig_to_clb
 
 # Suppress harmless Matplotlib constrained_layout and log-limit transition warnings
 warnings.filterwarnings(
@@ -160,6 +160,12 @@ class VSpectraViewer(
         self._pre_erase_tool_btn = None
         self._had_pre_erase_tool = False
 
+        # ── Average Selected Spectra mode state ──
+        self._average_mode = False
+        self._avg_show_legend = True
+        self._last_avg_error_sig = None
+        self._last_average_xy = None
+
         # ── Spectral Range Selector state & manager ──
         self._init_range_brackets()
         on_language_changed(self, self._retranslate_viewer)
@@ -242,6 +248,21 @@ class VSpectraViewer(
         )
         self.btn_yscale_log.toggled.connect(self._on_yscale_btn_toggled)
         layout.addWidget(self.btn_yscale_log, 0, Qt.AlignHCenter)
+
+        # ── Average Selected Spectra toggle button ──
+        self.btn_average = QToolButton()
+        self.btn_average.setObjectName("btn_average")
+        self.btn_average.setCheckable(True)
+        self.btn_average.setChecked(False)
+        self.btn_average.setIcon(Icons.average())
+        self.btn_average.setIconSize(QSize(18, 18))
+        self.btn_average.setFixedSize(22, 22)
+        bind_tooltip(
+            self.btn_average,
+            "Average Selected Spectra — display the point-by-point mean of selected spectra",
+        )
+        self.btn_average.toggled.connect(self._toggle_average_mode)
+        layout.addWidget(self.btn_average, 0, Qt.AlignHCenter)
 
         # ── Eraser button ──
         self.btn_eraser = QToolButton()
@@ -424,7 +445,7 @@ class VSpectraViewer(
         )
         self.btn_legend.setIconSize(QSize(22, 22))
         self.btn_legend.setFixedSize(30, 30)
-        self.btn_legend.toggled.connect(self._emit_view_options)
+        self.btn_legend.toggled.connect(self._on_legend_btn_toggled)
         layout.addWidget(self.btn_legend)
 
         # Heatmap / 3D Y-axis controls (hidden until heatmap or 3D mode is active)
@@ -591,6 +612,34 @@ class VSpectraViewer(
         self._plot()
         self._rescale()
 
+    def _on_legend_btn_toggled(self, checked: bool):
+        """Track manual legend visibility during Average Mode without mutating persisted state."""
+        if getattr(self, "_average_mode", False) and not getattr(
+            self, "_is_setting_options", False
+        ):
+            self._avg_show_legend = bool(checked)
+        self._emit_view_options()
+
+    def _toggle_average_mode(self, checked: bool):
+        """Activate or deactivate point-by-point averaging of currently selected spectra."""
+        self._average_mode = bool(checked)
+        self._last_avg_error_sig = None
+        self._last_average_xy = None
+        if checked:
+            self._avg_show_legend = True
+            if getattr(self, "_erase_mode", False):
+                self.btn_eraser.setChecked(False)
+            if not self._tensor_data or len(self._tensor_data.get("y", [])) == 0:
+                show_notification(
+                    tr("No spectra selected to average."),
+                    notification_type="warning",
+                )
+        self._force_autoscale = True
+        try:
+            self._plot()
+        finally:
+            self._force_autoscale = False
+
     def _on_shift_slider_changed(self, _value: int = 0):
         """Redraw shifted spectra and auto-rescale axes to keep all shifted curves in view."""
         self._force_autoscale = True
@@ -625,6 +674,7 @@ class VSpectraViewer(
         if self._range_drag_bg is not None or self._suspended_range_layout is not None:
             self._end_range_drag_blit()
         if not self._tensor_data:
+            self._last_average_xy = None
             self._ensure_axes_projection(bool(getattr(self, "_3d_mode", False)))
             self.ax.clear()
             self._erase_highlight = None
@@ -633,6 +683,7 @@ class VSpectraViewer(
                 self._apply_3d_axes_style()
                 self.ax.set_navigate_mode(None)
             self.lbl_r2.setText("R²=0")
+            self.lbl_noise.setText(tr("Noise={value}", value="0"))
             self.canvas.draw_idle()
             return
 
@@ -646,6 +697,12 @@ class VSpectraViewer(
         if getattr(self, "_3d_mode", False):
             self._ensure_axes_projection(True)
             self._plot_3d()
+            return
+
+        # ── Average Selected Spectra branch ──
+        if getattr(self, "_average_mode", False):
+            self._ensure_axes_projection(False)
+            self._plot_average()
             return
 
         self._ensure_axes_projection(False)
@@ -717,6 +774,13 @@ class VSpectraViewer(
             self._refresh_heatmap_yaxis_choices()
             if getattr(self, "_erase_mode", False):
                 self.btn_eraser.setChecked(False)
+            if getattr(self, "_average_mode", False):
+                self.btn_average.blockSignals(True)
+                self.btn_average.setChecked(False)
+                self.btn_average.blockSignals(False)
+                self._average_mode = False
+                self._last_avg_error_sig = None
+                self._last_average_xy = None
 
         if is_3d:
             self.btn_zoom.blockSignals(True)
@@ -743,6 +807,7 @@ class VSpectraViewer(
         self.btn_peak.setVisible(is_standard)
         self.btn_baseline.setVisible(is_standard)
         self.btn_yscale_log.setVisible(is_standard)
+        self.btn_average.setVisible(is_standard)
         self.btn_eraser.setVisible(is_standard)
         self.shift_panel.setVisible(is_standard)
 
@@ -762,8 +827,19 @@ class VSpectraViewer(
         modifiers = QApplication.keyboardModifiers() & Qt.ControlModifier
 
         if modifiers:
-            # Request ViewModel to copy spectrum data
-            self.copy_data_requested.emit()
+            if (
+                getattr(self, "_average_mode", False)
+                and self._last_average_xy is not None
+            ):
+                import pandas as pd
+
+                x_avg, y_avg = self._last_average_xy
+                copy_df_to_clb(
+                    pd.DataFrame({"X values": x_avg, "Average Y values": y_avg})
+                )
+            else:
+                # Request ViewModel to copy spectrum data
+                self.copy_data_requested.emit()
         else:
             width = float(self.width_entry.text()) if self.width_entry.text() else 5.5
             height = float(self.height_entry.text()) if self.height_entry.text() else 4.0
@@ -839,6 +915,8 @@ class VSpectraViewer(
             stem = f"{stem}_heatmap"
         elif getattr(self, "_3d_mode", False):
             stem = f"{stem}_3d"
+        elif getattr(self, "_average_mode", False):
+            stem = f"{stem}_average"
 
         def _retheme(theme_key: str) -> None:
             theme_name = "Dark Mode" if theme_key == "dark" else "Light Mode"
@@ -914,6 +992,9 @@ class VSpectraViewer(
 
         if hasattr(self, "btn_yscale_log"):
             self.btn_yscale_log.setIcon(Icons.log_scale(color=icon_color))
+
+        if hasattr(self, "btn_average"):
+            self.btn_average.setIcon(Icons.average(color=icon_color))
 
         if hasattr(self, "btn_eraser"):
             self.btn_eraser.setIcon(Icons.eraser(color=icon_color))

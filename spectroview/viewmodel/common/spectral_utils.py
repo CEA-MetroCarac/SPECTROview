@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import warnings
+
 import numpy as np
 
 from spectroview.i18n import tr
@@ -17,6 +19,104 @@ def closest_index(array, value):
         except ValueError:
             return 0
     return int(diff.argmin())
+
+
+def compute_average_spectrum(
+    x, Y
+) -> tuple[np.ndarray | None, np.ndarray | None, int, str | None]:
+    """Compute the point-by-point arithmetic mean of selected spectra.
+
+    Supports both uniform 2D tensors (``Maps`` workspace) and lists of 1D
+    spectra (``Spectra`` workspace), including reversed X-axis storage order.
+    Always returns fresh float64 copies so source arrays are never mutated.
+
+    Returns ``(x_avg, y_avg, count, error_code)`` where ``error_code`` is
+    ``None`` on success or one of ``"empty"``, ``"incompatible_dimensions"``,
+    or ``"incompatible_axes"``.
+    """
+    if x is None or Y is None:
+        return None, None, 0, "empty"
+
+    if not isinstance(x, (list, tuple)) and not isinstance(Y, (list, tuple)):
+        x_arr = np.asarray(x, dtype=np.float64)
+        Y_arr = np.asarray(Y)
+        if (Y_arr.ndim == 1 and Y_arr.size == 0) or (
+            Y_arr.ndim == 2 and Y_arr.shape[0] == 0
+        ):
+            return None, None, 0, "empty"
+        if (
+            x_arr.ndim != 1
+            or x_arr.size == 0
+            or Y_arr.ndim != 2
+            or Y_arr.shape[1] != x_arr.size
+        ):
+            n = int(Y_arr.shape[0]) if Y_arr.ndim >= 1 else 0
+            return None, None, n, "incompatible_dimensions"
+        if not np.all(np.isfinite(x_arr)):
+            return None, None, int(Y_arr.shape[0]), "incompatible_axes"
+
+        y_avg = np.mean(Y_arr, axis=0, dtype=np.float64)
+        if np.isnan(y_avg).any():
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", category=RuntimeWarning)
+                y_avg = np.nanmean(Y_arr, axis=0, dtype=np.float64)
+        y_avg = np.asarray(y_avg, dtype=np.float64)
+        if not np.any(np.isfinite(y_avg)):
+            return None, None, int(Y_arr.shape[0]), "incompatible_dimensions"
+        return x_arr.copy(), y_avg, int(Y_arr.shape[0]), None
+
+    y_seq = list(Y) if isinstance(Y, (list, tuple)) else list(np.asarray(Y))
+    n_specs = len(y_seq)
+    if n_specs == 0:
+        return None, None, 0, "empty"
+    if isinstance(x, (list, tuple)) and len(x) != n_specs:
+        return None, None, n_specs, "incompatible_dimensions"
+
+    x_ref = np.asarray(x[0] if isinstance(x, (list, tuple)) else x, dtype=np.float64)
+    y0 = np.asarray(y_seq[0], dtype=np.float64)
+    if x_ref.ndim != 1 or y0.ndim != 1 or x_ref.size == 0 or x_ref.size != y0.size:
+        return None, None, n_specs, "incompatible_dimensions"
+    if not np.all(np.isfinite(x_ref)):
+        return None, None, n_specs, "incompatible_axes"
+    if n_specs == 1:
+        if not np.any(np.isfinite(y0)):
+            return None, None, 1, "incompatible_dimensions"
+        return x_ref.copy(), y0.copy(), 1, None
+
+    if x_ref.size >= 2:
+        diffs = np.abs(np.diff(x_ref))
+        pos_diffs = diffs[diffs > 0]
+        med_step = float(np.median(pos_diffs)) if pos_diffs.size > 0 else 1.0
+        atol = max(1e-7, 0.05 * med_step)
+    else:
+        atol = 1e-5
+    rtol = 1e-5
+
+    aligned_ys = [y0]
+    for i in range(1, n_specs):
+        xi = np.asarray(x[i] if isinstance(x, (list, tuple)) else x, dtype=np.float64)
+        yi = np.asarray(y_seq[i], dtype=np.float64)
+        if xi.ndim != 1 or yi.ndim != 1 or xi.size != yi.size or xi.size != x_ref.size:
+            return None, None, n_specs, "incompatible_dimensions"
+        if not np.all(np.isfinite(xi)):
+            return None, None, n_specs, "incompatible_axes"
+        if np.allclose(xi, x_ref, rtol=rtol, atol=atol):
+            aligned_ys.append(yi)
+        elif x_ref.size >= 2 and np.allclose(xi[::-1], x_ref, rtol=rtol, atol=atol):
+            aligned_ys.append(yi[::-1])
+        else:
+            return None, None, n_specs, "incompatible_axes"
+
+    Y_mat = np.vstack(aligned_ys)
+    y_avg = np.mean(Y_mat, axis=0, dtype=np.float64)
+    if np.isnan(y_avg).any():
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            y_avg = np.nanmean(Y_mat, axis=0, dtype=np.float64)
+    y_avg = np.asarray(y_avg, dtype=np.float64)
+    if not np.any(np.isfinite(y_avg)):
+        return None, None, n_specs, "incompatible_dimensions"
+    return x_ref.copy(), y_avg, n_specs, None
 
 
 def erase_cosmic_ray_region(

@@ -1338,7 +1338,7 @@ def test_line_width_default_and_step(viewer):
 
 
 def test_yscale_button_default_and_layout_position(viewer):
-    """Verify btn_yscale_log defaults to unchecked (Linear) and sits directly above btn_eraser."""
+    """Verify btn_yscale_log defaults to unchecked (Linear) above btn_average and btn_eraser."""
     from spectroview.i18n import combo_data_or_text
 
     assert viewer.btn_yscale_log.isCheckable()
@@ -1348,7 +1348,8 @@ def test_yscale_button_default_and_layout_position(viewer):
 
     shift_layout = viewer.shift_panel.layout()
     assert shift_layout.itemAt(0).widget() is viewer.btn_yscale_log
-    assert shift_layout.itemAt(1).widget() is viewer.btn_eraser
+    assert shift_layout.itemAt(1).widget() is viewer.btn_average
+    assert shift_layout.itemAt(2).widget() is viewer.btn_eraser
 
 
 def test_yscale_button_and_combobox_bidirectional_sync(viewer):
@@ -1705,8 +1706,9 @@ def test_shift_panel_elements_fit_without_clipping_or_overlap(qapp):
             assert 24 <= sy_geo.height() <= 120
             assert 24 <= sx_geo.height() <= 120
             if top_height == 530:
-                assert sy_geo.height() == 120
-                assert sx_geo.height() == 120
+                min_expected = 100 if eraser_active else 120
+                assert sy_geo.height() >= min_expected
+                assert sx_geo.height() >= min_expected
     finally:
         splitter.close()
 
@@ -2237,6 +2239,309 @@ def test_cosmic_ray_eraser_colorbar_axes_edge_spikes_xshift_and_multispectrum(vi
     assert viewer.btn_erase_undo.isEnabled() is False
     viewer._erase_undo()
     np.testing.assert_allclose(viewer._tensor_data["y"][0], 5.0)
+
+
+def test_average_button_properties_visibility_and_theme(viewer):
+    """Verify btn_average defaults, placement, mode visibility, auto-reset, and theme refresh."""
+    viewer.show()
+    viewer.set_plot_data(_tensor_data(3))
+
+    assert viewer.btn_average.isCheckable()
+    assert not viewer.btn_average.isChecked()
+    assert "mean" in viewer.btn_average.toolTip().lower()
+    assert viewer.btn_average.isVisible()
+
+    # Entering Heatmap auto-unchecks and hides btn_average
+    viewer.btn_average.setChecked(True)
+    assert viewer._average_mode is True
+    viewer.btn_heatmap.setChecked(True)
+    assert not viewer.btn_average.isVisible()
+    assert not viewer.btn_average.isChecked()
+    assert viewer._average_mode is False
+
+    viewer.btn_heatmap.setChecked(False)
+    assert viewer.btn_average.isVisible()
+
+    # Entering 3D view auto-unchecks and hides btn_average
+    viewer.btn_average.setChecked(True)
+    assert viewer._average_mode is True
+    viewer.btn_3d.setChecked(True)
+    assert not viewer.btn_average.isVisible()
+    assert not viewer.btn_average.isChecked()
+    assert viewer._average_mode is False
+
+    viewer.btn_3d.setChecked(False)
+    assert viewer.btn_average.isVisible()
+
+    viewer.apply_global_theme("light")
+    assert not viewer.btn_average.icon().isNull()
+    viewer.apply_global_theme("dark")
+    assert not viewer.btn_average.icon().isNull()
+
+
+def test_average_spectrum_tensor_and_tensor_list_math(viewer):
+    """Verify exact point-by-point mean for tensor, tensor_list, N=1, reversed X, and NaNs."""
+    from spectroview.viewmodel.common.spectral_utils import compute_average_spectrum
+
+    # Uniform 2D tensor with 2, 3, and 10 spectra
+    x = np.linspace(100.0, 500.0, 21)
+    for count in (2, 3, 10):
+        Y = np.vstack([(i + 1) * np.sin(x / 100.0) + 0.5 * i for i in range(count)])
+        viewer.set_plot_data({
+            "type": "tensor",
+            "x": x.copy(),
+            "y": Y.copy(),
+            "x0": x.copy(),
+            "y0": Y.copy(),
+            "colors": [None] * count,
+            "labels": [f"S{i}" for i in range(count)],
+            "fnames": [f"s{i}.txt" for i in range(count)],
+            "proxies": [],
+        })
+        if not viewer.btn_average.isChecked():
+            viewer.btn_average.setChecked(True)
+
+        assert len(viewer.ax.lines) == 1
+        assert len(viewer.ax.collections) == 0
+        line = viewer.ax.lines[0]
+        np.testing.assert_allclose(line.get_xdata(), x)
+        np.testing.assert_allclose(line.get_ydata(), np.mean(Y, axis=0))
+        assert line.get_color().upper() == "#0066CC"
+        assert line.get_linewidth() >= 1.5
+        legend = viewer.ax.get_legend()
+        assert legend is not None
+        assert legend.get_texts()[0].get_text() == f"Average Spectrum (n={count})"
+        assert not viewer.btn_legend.isChecked()
+
+    # Single spectrum (N=1)
+    y_single = np.linspace(2.0, 12.0, 21)
+    viewer.set_plot_data({
+        "type": "tensor_list",
+        "x": [x.copy()],
+        "y": [y_single.copy()],
+        "x0": [x.copy()],
+        "y0": [y_single.copy()],
+        "colors": [None],
+        "labels": ["Only"],
+        "fnames": ["only.txt"],
+        "proxies": [],
+    })
+    assert len(viewer.ax.lines) == 1
+    np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), y_single)
+    assert viewer.ax.get_legend().get_texts()[0].get_text() == "Average Spectrum (n=1)"
+
+    # Reversed X-axis alignment & NaN handling in helper
+    y_a = np.array([1.0, 2.0, np.nan, 4.0])
+    y_b = np.array([3.0, 4.0, 6.0, 8.0])
+    x_a = np.array([10.0, 20.0, 30.0, 40.0])
+    x_b_rev = x_a[::-1].copy()
+    x_avg, y_avg, n_cnt, err = compute_average_spectrum(
+        [x_a, x_b_rev], [y_a, y_b[::-1]]
+    )
+    assert err is None
+    assert n_cnt == 2
+    np.testing.assert_allclose(x_avg, x_a)
+    np.testing.assert_allclose(y_avg, np.array([2.0, 3.0, 6.0, 6.0]))
+
+
+def test_average_spectrum_edge_cases_empty_and_incompatible_axes(viewer, monkeypatch):
+    """Verify graceful handling of empty, mismatched-length, and shifted spectral axes."""
+    import spectroview.view.components.spectra_viewer.v_plot_1d as plot_1d_mod
+    import spectroview.view.components.spectra_viewer.v_spectra_viewer as viewer_mod
+
+    notices = []
+    monkeypatch.setattr(
+        viewer_mod, "show_notification", lambda msg, **kw: notices.append(msg)
+    )
+    monkeypatch.setattr(
+        plot_1d_mod, "show_notification", lambda msg, **kw: notices.append(msg)
+    )
+
+    # Empty selection (None)
+    viewer.set_plot_data(None)
+    viewer.btn_average.setChecked(True)
+    assert len(viewer.ax.lines) == 0
+    assert any("No spectra selected" in m for m in notices)
+
+    # Empty list payload
+    viewer.set_plot_data([])
+    assert len(viewer.ax.lines) == 0
+
+    # Mismatched point counts
+    viewer.set_plot_data({
+        "type": "tensor_list",
+        "x": [np.linspace(100, 500, 5), np.linspace(100, 500, 8)],
+        "y": [np.ones(5), np.ones(8)],
+        "x0": [np.linspace(100, 500, 5), np.linspace(100, 500, 8)],
+        "y0": [np.ones(5), np.ones(8)],
+        "colors": [None, None],
+        "labels": ["a", "b"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [],
+    })
+    assert len(viewer.ax.lines) == 0
+    assert "incompatible" in viewer.ax.get_title().lower()
+
+    # Mismatched len(x) != len(y)
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": np.linspace(100, 500, 5),
+        "y": np.ones((2, 6)),
+        "x0": np.linspace(100, 500, 5),
+        "y0": np.ones((2, 6)),
+        "colors": [None, None],
+        "labels": ["a", "b"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [],
+    })
+    assert len(viewer.ax.lines) == 0
+    assert "incompatible" in viewer.ax.get_title().lower()
+
+    # Disjoint spectral axes
+    viewer.set_plot_data({
+        "type": "tensor_list",
+        "x": [np.linspace(100, 500, 5), np.linspace(600, 1000, 5)],
+        "y": [np.ones(5), np.ones(5) * 2.0],
+        "x0": [np.linspace(100, 500, 5), np.linspace(600, 1000, 5)],
+        "y0": [np.ones(5), np.ones(5) * 2.0],
+        "colors": [None, None],
+        "labels": ["a", "b"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [],
+    })
+    assert len(viewer.ax.lines) == 0
+    assert "incompatible" in viewer.ax.get_title().lower()
+
+    # Same-length shifted spectral axes
+    viewer.set_plot_data({
+        "type": "tensor_list",
+        "x": [np.linspace(100, 500, 5), np.linspace(200, 600, 5)],
+        "y": [np.ones(5), np.ones(5) * 2.0],
+        "x0": [np.linspace(100, 500, 5), np.linspace(200, 600, 5)],
+        "y0": [np.ones(5), np.ones(5) * 2.0],
+        "colors": [None, None],
+        "labels": ["a", "b"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [],
+    })
+    assert len(viewer.ax.lines) == 0
+    assert "incompatible" in viewer.ax.get_title().lower()
+
+    # Recovery when compatible spectra are selected again
+    x_ok = np.linspace(100, 500, 5)
+    viewer.set_plot_data({
+        "type": "tensor_list",
+        "x": [x_ok, x_ok.copy()],
+        "y": [np.ones(5), np.ones(5) * 3.0],
+        "x0": [x_ok, x_ok.copy()],
+        "y0": [np.ones(5), np.ones(5) * 3.0],
+        "colors": [None, None],
+        "labels": ["a", "b"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [],
+    })
+    assert viewer.ax.get_title() == ""
+    assert len(viewer.ax.lines) == 1
+    np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), np.full(5, 2.0))
+
+
+def test_average_spectrum_preserves_original_data_and_restores_state(viewer, monkeypatch):
+    """Verify Average Mode is non-destructive, guards conflicting tools, and restores state."""
+    import matplotlib.backend_bases as mbb
+    import spectroview.view.components.spectra_viewer.v_interactions as inter_mod
+
+    notices = []
+    monkeypatch.setattr(
+        inter_mod, "show_notification", lambda msg, **kw: notices.append(msg)
+    )
+
+    x = np.linspace(100.0, 200.0, 10)
+    y_mat = np.vstack([np.full(10, 10.0), np.full(10, 30.0)])
+    data = {
+        "type": "tensor",
+        "x": x.copy(),
+        "y": y_mat.copy(),
+        "x0": x.copy(),
+        "y0": y_mat.copy(),
+        "colors": ["#112233", "#445566"],
+        "labels": ["Custom A", "Custom B"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [
+            SimpleNamespace(
+                label="Custom A",
+                color="#112233",
+                baseline=SimpleNamespace(is_subtracted=False),
+            ),
+            SimpleNamespace(
+                label="Custom B",
+                color="#445566",
+                baseline=SimpleNamespace(is_subtracted=False),
+            ),
+        ],
+    }
+    viewer.slider_y_shift.setValue(25)
+    viewer.slider_x_shift.setValue(10)
+    viewer.set_plot_data(data)
+
+    # Activate Average Mode
+    viewer.btn_average.setChecked(True)
+    assert viewer._average_mode is True
+    assert viewer.slider_y_shift.value() == 25
+    assert viewer.slider_x_shift.value() == 10
+    np.testing.assert_allclose(viewer.ax.lines[0].get_xdata(), x)
+    np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), np.full(10, 20.0))
+
+    # Source buffers and custom metadata remain strictly untouched
+    np.testing.assert_array_equal(data["x"], x)
+    np.testing.assert_array_equal(data["y"], y_mat)
+    np.testing.assert_array_equal(data["x0"], x)
+    np.testing.assert_array_equal(data["y0"], y_mat)
+    assert data["colors"] == ["#112233", "#445566"]
+    assert data["labels"] == ["Custom A", "Custom B"]
+
+    # Peak/Baseline clicks are blocked while Average Mode is active
+    peak_reqs, base_reqs = [], []
+    viewer.peak_add_requested.connect(peak_reqs.append)
+    viewer.baseline_add_requested.connect(lambda px, py: base_reqs.append((px, py)))
+    viewer.btn_zoom.setChecked(False)
+    viewer.zoom_pan_active = False
+    viewer.btn_peak.setChecked(True)
+    ev = mbb.MouseEvent("button_press_event", viewer.canvas, 100, 100, button=1)
+    ev.inaxes, ev.xdata, ev.ydata = viewer.ax, 150.0, 20.0
+    viewer._on_mouse_click(ev)
+    assert peak_reqs == []
+    assert any("Average" in m for m in notices)
+
+    viewer.btn_peak.setChecked(False)
+    viewer.btn_baseline.setChecked(True)
+    viewer._on_mouse_click(ev)
+    assert base_reqs == []
+
+    # Legend double-click editor is ignored in Average Mode
+    opened = []
+    monkeypatch.setattr(viewer, "_create_legend_editor_dialog", lambda: opened.append(True))
+    viewer._open_legend_editor()
+    assert opened == []
+
+    # Mutual exclusivity with Cosmic Ray Eraser
+    viewer.btn_eraser.setChecked(True)
+    assert viewer._erase_mode is True
+    assert viewer._average_mode is False
+    assert viewer.btn_average.isChecked() is False
+
+    # Switching Average ON exits Cosmic Ray Eraser cleanly
+    viewer.btn_average.setChecked(True)
+    assert viewer._average_mode is True
+    assert viewer._erase_mode is False
+    assert viewer.btn_eraser.isChecked() is False
+
+    # Deactivating Average Mode restores multi-spectrum LineCollection and colors
+    viewer.btn_average.setChecked(False)
+    assert viewer._average_mode is False
+    assert len(viewer.ax.collections) == 1
+    assert viewer.slider_y_shift.value() == 25
+    assert viewer.slider_x_shift.value() == 10
+    np.testing.assert_array_equal(data["y"], y_mat)
 
 
 

@@ -367,6 +367,11 @@ _SVG_TEMPLATES: dict[str, str] = {
         '<ellipse cx="18.3" cy="13.8" rx="2.7" ry="3.1"/>'
         '<path d="M21 10.7v8.2a2.6 2.6 0 0 1-2.6 2.6h-2.1"/>'
     ),
+    "average": (
+        '<path d="M2 14.5 C6 14.5 8 3 12 3 C16 3 18 14.5 22 14.5" stroke-dasharray="2.2 1.8" stroke-width="1.35" opacity="0.55"/>'
+        '<path d="M2 21 C6 21 8 14 12 14 C16 14 18 21 22 21" stroke-dasharray="2.2 1.8" stroke-width="1.35" opacity="0.55"/>'
+        '<path d="M2 17.75 C6 17.75 8 8.5 12 8.5 C16 8.5 18 17.75 22 17.75" stroke-width="2.1"/>'
+    ),
 
     # ── Graphing & Publication Plotting ──
     "graph_line": (

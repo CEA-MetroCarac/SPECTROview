@@ -7,12 +7,14 @@ import warnings
 import matplotlib as mpl
 import matplotlib.collections as mcoll
 import matplotlib.lines as mlines
+import matplotlib.pyplot as plt
 import numpy as np
 from PySide6.QtCore import QSettings
 
 from spectroview.fit_engine.evaluator import eval_peak_initial
 from spectroview.fit_engine.noise import detect_noise_level
 from spectroview.i18n import combo_data_or_text, tr
+from spectroview.view.components.common.v_notification import show_notification
 from spectroview.view.components.spectra_viewer.common import (
     _MockPeakModelObj,
     compute_normalized_y,
@@ -20,6 +22,7 @@ from spectroview.view.components.spectra_viewer.common import (
     get_colors_for_palette,
     get_palette_color_choices,
 )
+from spectroview.viewmodel.common.spectral_utils import compute_average_spectrum
 
 
 class SpectraPlot1DMixin:
@@ -714,6 +717,152 @@ class SpectraPlot1DMixin:
                     self.ax.set_ylim(ylim)
 
         # ── Render active spectral range selectors ──
+        if hasattr(self, "range_manager") and self.ax is not None:
+            self.range_manager.render(self.ax)
+
+        self.canvas.draw_idle()
+
+    def _plot_average(self):
+        """Render the point-by-point arithmetic mean of currently selected spectra."""
+        xlim = self.ax.get_xlim()
+        ylim = self.ax.get_ylim()
+        is_default = getattr(self, "_force_autoscale", False) or (
+            xlim == (0.0, 1.0) and ylim == (0.0, 1.0)
+        )
+        fg_color = plt.rcParams.get("axes.labelcolor", "black")
+
+        self.ax.clear()
+        self._erase_highlight = None
+        self._remove_heatmap_colorbar()
+        self._fitted_lines.clear()
+        self._legend_obj = None
+        self._legend_bbox = None
+
+        x_avg, y_avg, n_spectra, err = compute_average_spectrum(
+            self._tensor_data.get("x"), self._tensor_data.get("y")
+        )
+        if err is not None or x_avg is None or y_avg is None:
+            self._last_average_xy = None
+            self.lbl_r2.setText("R²=0")
+            self.lbl_noise.setText(tr("Noise={value}", value="0"))
+            if err in ("incompatible_axes", "incompatible_dimensions"):
+                msg = tr(
+                    "Cannot average spectra: incompatible spectral axes or dimensions"
+                )
+                self.ax.set_title(msg, color=fg_color)
+                err_sig = (err, tuple(self._tensor_data.get("fnames", []) or ()))
+                if getattr(self, "_last_avg_error_sig", None) != err_sig:
+                    self._last_avg_error_sig = err_sig
+                    show_notification(msg, notification_type="warning")
+            self.ax.set_xlabel(self.cbb_xaxis.currentText())
+            self.ax.set_ylabel(self.cbb_yaxis.currentText())
+            if self.act_grid.isChecked():
+                self.ax.grid(True, linestyle="--", linewidth=0.5, color="gray")
+            self.canvas.draw_idle()
+            return
+
+        self._last_avg_error_sig = None
+        self._last_average_xy = (x_avg, y_avg)
+        self.lbl_r2.setText("R²=0")
+        try:
+            coef_noise = QSettings("CEA-Leti", "SPECTROview").value(
+                "fit_settings/coef_noise", 1.0, float
+            )
+            noise_val = coef_noise * detect_noise_level(y_avg)
+            self.lbl_noise.setText(tr("Noise={value}", value=f"{noise_val:.1f}"))
+        except Exception:
+            self.lbl_noise.setText(tr("Noise={value}", value="0"))
+
+        y_plot = self._get_normalized_y(x_avg, y_avg)
+        is_dark_plot = combo_data_or_text(self.cbb_theme) == "Dark Mode"
+        avg_color = "#38BDF8" if is_dark_plot else "#0066CC"
+        base_lw = self.spin_lw.value()
+        avg_lw = max(base_lw * 1.8, 1.5)
+        avg_dot_size = max(self.spin_dotsize.value() * 1.5, 4.5)
+        avg_label = tr("Average Spectrum (n={count})", count=n_spectra)
+        plot_style = combo_data_or_text(self.cbb_plotstyle)
+
+        if self.act_raw.isChecked():
+            x0_avg, y0_avg, _, err0 = compute_average_spectrum(
+                self._tensor_data.get("x0"), self._tensor_data.get("y0")
+            )
+            if err0 is None and x0_avg is not None and y0_avg is not None:
+                y0_plot = self._get_normalized_y(x0_avg, y0_avg)
+                self.ax.plot(
+                    x0_avg,
+                    y0_plot,
+                    color=fg_color,
+                    lw=0.8,
+                    alpha=0.8,
+                    label=tr("Raw average"),
+                    zorder=2,
+                )
+
+        if plot_style == "dot":
+            self.ax.scatter(
+                x_avg,
+                y_plot,
+                s=avg_dot_size,
+                c=avg_color,
+                marker="o",
+                edgecolors="none",
+                label=avg_label,
+                zorder=3,
+            )
+            self.ax.update_datalim(np.column_stack([x_avg, y_plot]))
+        else:
+            self.ax.plot(
+                x_avg, y_plot, color=avg_color, lw=avg_lw, label=avg_label, zorder=3
+            )
+
+        if self.act_noise_level.isChecked() and not self.btn_norm.isChecked():
+            self._draw_noise_level(y_avg, 0, 0.0)
+
+        self.ax.autoscale_view()
+
+        if getattr(self, "_avg_show_legend", True):
+            handles, labels = self.ax.get_legend_handles_labels()
+            if handles:
+                if (
+                    getattr(self, "act_legend_outside", None)
+                    and self.act_legend_outside.isChecked()
+                ):
+                    self.ax.legend(
+                        handles,
+                        labels,
+                        loc="center left",
+                        bbox_to_anchor=(1.02, 0.5),
+                    )
+                else:
+                    self.ax.legend(handles, labels, loc="upper right")
+
+        if self.act_grid.isChecked():
+            self.ax.grid(True, linestyle="--", linewidth=0.5, color="gray")
+
+        self.ax.set_xlabel(self.cbb_xaxis.currentText())
+        self.ax.set_ylabel(self.cbb_yaxis.currentText())
+        is_log = combo_data_or_text(self.cbb_yscale) == "Log"
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message=".*Attempt to set non-positive .*lim on a log-scaled axis.*",
+                category=UserWarning,
+            )
+            if is_log:
+                cur_lo, cur_hi = self.ax.get_ylim()
+                if cur_hi > 0 and cur_lo <= 0:
+                    self.ax.set_ylim(max(cur_lo, min(cur_hi * 1e-4, 1e-9)), cur_hi)
+            self.ax.set_yscale("log" if is_log else "linear")
+
+            if not is_default:
+                self.ax.set_xlim(xlim)
+                if is_log:
+                    if ylim[1] > 0:
+                        lo = ylim[0] if ylim[0] > 0 else min(ylim[1] * 1e-4, 1e-9)
+                        self.ax.set_ylim(lo, ylim[1])
+                else:
+                    self.ax.set_ylim(ylim)
+
         if hasattr(self, "range_manager") and self.ax is not None:
             self.range_manager.render(self.ax)
 

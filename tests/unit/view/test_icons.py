@@ -166,3 +166,22 @@ def test_fit_curve_icon_axes_and_unstroked_dots(qapp):
         img = pix.toImage()
         mv = memoryview(img.bits())
         assert any(a > 0 for a in mv[3::4])
+
+
+def test_average_icon_rendering_and_lookup(qapp):
+    """Verify average icon renders non-transparent pixels distinct from stats and bestfit."""
+    avg_icon = Icons.average()
+    stats_icon = Icons.stats()
+    bestfit_icon = Icons.bestfit()
+    assert not avg_icon.isNull()
+    assert avg_icon.name() == "average"
+    assert Icons.get("average").name() == "average"
+    assert Icons.get("average.png").name() == "average"
+
+    avg_img = avg_icon.pixmap(QSize(24, 24)).toImage()
+    stats_img = stats_icon.pixmap(QSize(24, 24)).toImage()
+    bestfit_img = bestfit_icon.pixmap(QSize(24, 24)).toImage()
+    mv = memoryview(avg_img.bits())
+    assert any(a > 0 for a in mv[3::4])
+    assert bytes(avg_img.bits()) != bytes(stats_img.bits())
+    assert bytes(avg_img.bits()) != bytes(bestfit_img.bits())

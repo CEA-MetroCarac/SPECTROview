@@ -117,6 +117,16 @@ class SpectraInteractionMixin:
         x = event.xdata
         y = event.ydata
 
+        if getattr(self, "_average_mode", False) and (
+            self.btn_peak.isChecked() or self.btn_baseline.isChecked()
+        ):
+            show_notification(
+                tr("Deactivate Average Selected Spectra before editing peaks or baseline."),
+                notification_type="warning",
+                title=tr("Average Mode Active"),
+            )
+            return
+
         # ─── Peak tool ─────────────────────────
         if self.btn_peak.isChecked():
             if event.button == 1:  # left click
@@ -488,6 +498,16 @@ class SpectraInteractionMixin:
         self.btn_erase_validate.setVisible(checked)
 
         if checked:
+            if getattr(self, "_average_mode", False):
+                if hasattr(self, "btn_average") and self.btn_average.isChecked():
+                    self.btn_average.blockSignals(True)
+                    self.btn_average.setChecked(False)
+                    self.btn_average.blockSignals(False)
+                self._average_mode = False
+                self._last_avg_error_sig = None
+                self._last_average_xy = None
+                if self._tensor_data:
+                    self._plot()
             self._pre_erase_tool_btn = next(
                 (
                     b

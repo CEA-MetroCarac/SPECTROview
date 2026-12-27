@@ -161,6 +161,8 @@ LEGACY_ICON_MAP: dict[str, str] = {
     "stats": "stats",
     "stats.png": "stats",
     "log_scale": "log_scale",
+    "average": "average",
+    "average.png": "average",
 
     # Graphing
     "line": "graph_line",
@@ -507,6 +509,10 @@ class Icons:
     @classmethod
     def log_scale(cls, color: str | None = None, size: int = 16) -> QIcon:
         return svg_icon("log_scale", size=size, color=color)
+
+    @classmethod
+    def average(cls, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon("average", size=size, color=color)
 
     # ── Graphing ──
     @classmethod

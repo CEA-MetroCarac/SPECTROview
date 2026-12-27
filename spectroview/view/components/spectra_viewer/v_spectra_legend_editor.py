@@ -427,6 +427,8 @@ class SpectraLegendMixin:
 
     def _on_legend_double_click(self, event):
         """Open the batch editor when any part of the legend is double-clicked."""
+        if getattr(self, "_average_mode", False):
+            return
         if not getattr(event, "dblclick", False):
             return
 
@@ -511,6 +513,8 @@ class SpectraLegendMixin:
 
     def _open_legend_editor(self):
         """Open the transactional editor and apply its values only on OK."""
+        if getattr(self, "_average_mode", False):
+            return
         if not self._legend_editor_entries():
             return
 

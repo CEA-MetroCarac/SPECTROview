@@ -168,6 +168,35 @@ def test_fit_curve_icon_axes_and_unstroked_dots(qapp):
         assert any(a > 0 for a in mv[3::4])
 
 
+def test_check_update_icon_distinct_from_bell_and_busy_frames(qapp):
+    """Verify check_update uses cloud-download, keeps bell for notifications, and exposes busy frames."""
+    update_icon = Icons.check_update()
+    bell_icon = Icons.notification()
+    assert not update_icon.isNull()
+    assert update_icon.name() == "check_update"
+    assert Icons.get("check_update").name() == "check_update"
+    assert Icons.get("check_update.png").name() == "check_update"
+    assert not bell_icon.isNull()
+    assert bell_icon.name() == "bell"
+
+    update_img = update_icon.pixmap(QSize(24, 24)).toImage()
+    bell_img = bell_icon.pixmap(QSize(24, 24)).toImage()
+    assert bytes(update_img.bits()) != bytes(bell_img.bits())
+
+    busy_buffers = []
+    for frame in range(4):
+        busy = Icons.check_update_busy(frame=frame)
+        assert not busy.isNull()
+        assert busy.name() == f"check_update_busy_{frame}"
+        img = busy.pixmap(QSize(24, 24)).toImage()
+        assert not img.isNull()
+        mv = memoryview(img.bits())
+        assert any(a > 0 for a in mv[3::4])
+        busy_buffers.append(bytes(img.bits()))
+
+    assert busy_buffers[0] != busy_buffers[3]
+
+
 def test_average_icon_rendering_and_lookup(qapp):
     """Verify average icon renders non-transparent pixels distinct from stats and bestfit."""
     avg_icon = Icons.average()

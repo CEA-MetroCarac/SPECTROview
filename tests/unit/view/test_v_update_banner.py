@@ -55,3 +55,33 @@ def test_update_banner_supports_custom_action_label_and_version_transition(qapp)
     assert any("26.46.1 → 26.47.0" in t for t in labels)
     assert banner.btn_update.text() == "Download Update"
     assert banner.btn_update.isEnabled() is True
+
+
+def test_update_banner_uses_check_update_icon_not_bell(qapp, monkeypatch):
+    from PySide6.QtWidgets import QLabel
+    from spectroview.view.theme import Icons
+
+    calls = []
+    orig_pixmap = Icons.pixmap
+
+    def spy_pixmap(name, size=16, color=None, dpr=2.0):
+        calls.append((name, size, color))
+        return orig_pixmap(name, size=size, color=color, dpr=dpr)
+
+    monkeypatch.setattr(Icons, "pixmap", staticmethod(spy_pixmap))
+
+    banner = _banner(lambda *args: None)
+    icon_label = banner.findChild(QLabel, "banner_icon")
+    assert icon_label is not None
+    assert not icon_label.pixmap().isNull()
+
+    calls.clear()
+    banner.apply_theme("dark")
+    assert calls == [("check_update", 18, "#64B5F6")]
+    dark_img = icon_label.pixmap().toImage()
+    bell_dark = orig_pixmap("bell", size=18, color="#64B5F6", dpr=icon_label.pixmap().devicePixelRatio()).toImage()
+    assert bytes(dark_img.bits()) != bytes(bell_dark.bits())
+
+    calls.clear()
+    banner.apply_theme("light")
+    assert calls == [("check_update", 18, "#1565C0")]

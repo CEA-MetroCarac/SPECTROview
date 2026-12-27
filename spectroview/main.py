@@ -966,6 +966,11 @@ class Main(QMainWindow):
             self.centralWidget().layout().removeWidget(banner)
             banner.deleteLater()
 
+    def _set_menubar_update_checking(self, checking: bool) -> None:
+        menu_bar = getattr(self, "menu_bar", None)
+        if menu_bar is not None and hasattr(menu_bar, "set_update_checking"):
+            menu_bar.set_update_checking(checking)
+
     def _manual_update_check(self):
         """User clicked 'Check for updates' — forces an uncached check with clear feedback."""
         if self._is_worker_running(self._manual_check_worker):
@@ -980,6 +985,7 @@ class Main(QMainWindow):
         worker.check_finished.connect(worker.deleteLater)
         worker.destroyed.connect(lambda *_: setattr(self, "_manual_check_worker", None))
         self._manual_check_worker = worker
+        self._set_menubar_update_checking(True)
         worker.start()
 
     def _on_manual_check_succeeded(self, result: UpdateCheckResult) -> None:
@@ -1143,6 +1149,7 @@ class Main(QMainWindow):
     def _on_manual_check_done(self):
         """Show result after a user-initiated check finishes."""
         self._manual_check_worker = None
+        self._set_menubar_update_checking(False)
         from spectroview import VERSION
         if self._manual_check_error:
             QMessageBox.warning(

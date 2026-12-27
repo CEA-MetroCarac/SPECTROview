@@ -11,7 +11,7 @@ A horizontal toolbar located at the top of the application provides quick access
 | ![Calculation](../assets/user_manual/menu_bar/quick_calculation.png) | **Calculators**: Opens the `Quick Calculators` tool (`Ctrl + Shift + C`, see [Quick Calculators](calculators.md)). |
 | ![Settings](../assets/user_manual/menu_bar/settings.png) | **Settings**: Opens the `Settings Panel` (`Ctrl + Shift + S`, see [Settings](settings.md)). |
 | ![AI Agent](../assets/user_manual/menu_bar/ai_agent.png) | **SPECTROview AI Agent**: Opens the Integrated AI Chat window (`Ctrl + Shift + A`) to inspect, fit, analyze, and plot data across **Spectra**, **Maps**, and **Graphs** in natural language. See the [AI Chat](ai_chat.md) guide (plus [MCP Tools](mcp_tools.md) and [AI Skills](ai_skills.md)). |
-| ![Check for updates](../assets/user_manual/menu_bar/check_update.png) | **Check for updates**: Manually checks the GitHub Releases page for a newer version. |
+| ![Check for updates](../assets/user_manual/menu_bar/check_update.png) | **Check for updates**: Manually checks the GitHub Releases page for a newer version (the icon highlights and animates while checking). |
 | ![Theme](../assets/user_manual/menu_bar/theme.png) | **Theme**: Opens a dropdown to choose the interface theme — **Modern Dark**, **Modern Gray**, **Modern Light**, **Classic Dark**, or **Classic Light**. |
 | ![User Manual](../assets/user_manual/menu_bar/manual.png) | **User Manual**: Opens the online User Manual documentation in your browser (`Ctrl + Shift + M`). |
 | ![GitHub](../assets/user_manual/menu_bar/github.png) | **GitHub**: Opens the SPECTROview GitHub repository in your browser. |

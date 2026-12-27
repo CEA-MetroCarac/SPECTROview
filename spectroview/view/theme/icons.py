@@ -49,8 +49,8 @@ LEGACY_ICON_MAP: dict[str, str] = {
     "settings.png": "settings",
     "options": "settings",
     "options.png": "settings",
-    "check_update": "bell",
-    "check_update.png": "bell",
+    "check_update": "check_update",
+    "check_update.png": "check_update",
     "update": "refresh",
     "update.png": "refresh",
     "dark-light": "sun",
@@ -311,7 +311,11 @@ class Icons:
 
     @classmethod
     def check_update(cls, color: str | None = None, size: int = 16) -> QIcon:
-        return svg_icon("bell", size=size, color=color)
+        return svg_icon("check_update", size=size, color=color)
+
+    @classmethod
+    def check_update_busy(cls, frame: int = 0, color: str | None = None, size: int = 16) -> QIcon:
+        return svg_icon(f"check_update_busy_{int(frame) % 4}", size=size, color=color)
 
     @classmethod
     def sun(cls, color: str | None = None, size: int = 16) -> QIcon:

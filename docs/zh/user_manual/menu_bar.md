@@ -12,7 +12,7 @@
 | ![计算](../../assets/user_manual/menu_bar/quick_calculation.png) | **Calculators**：打开 `Quick Calculators` 工具（`Ctrl + Shift + C`，详见[快捷计算器](calculators.md)）。 |
 | ![设置](../../assets/user_manual/menu_bar/settings.png) | **设置** (Settings)：打开 `Settings Panel`（`Ctrl + Shift + S`，详见[设置](settings.md)）。 |
 | ![AI 助手](../../assets/user_manual/menu_bar/ai_agent.png) | **SPECTROview AI 助手** (SPECTROview AI Agent)：打开独立的内置 AI 对话窗口（`Ctrl + Shift + A`），通过自然语言在 **光谱**、**二维图谱** 与 **图表** 工作区中检查、拟合、分析与绘图。详见 [AI 对话](ai_chat.md)（以及 [MCP 工具](mcp_tools.md) 与 [AI 技能](ai_skills.md)）。 |
-| ![检查更新](../../assets/user_manual/menu_bar/check_update.png) | **检查更新** (Check for updates)：手动在 GitHub Releases 页面检查是否有新版本发布。 |
+| ![检查更新](../../assets/user_manual/menu_bar/check_update.png) | **检查更新** (Check for updates)：手动在 GitHub Releases 页面检查是否有新版本发布（检查期间图标会高亮并显示动画）。 |
 | ![主题](../../assets/user_manual/menu_bar/theme.png) | **Theme**：打开下拉菜单以选择界面主题 —— **现代深色** (Modern Dark)、**现代中性灰** (Modern Gray)、**现代浅色** (Modern Light)、**经典深色** (Classic Dark) 或 **经典浅色** (Classic Light)。 |
 | ![用户手册](../../assets/user_manual/menu_bar/manual.png) | **User Manual**：在浏览器中打开在线用户手册文档（`Ctrl + Shift + M`）。 |
 | ![GitHub](../../assets/user_manual/menu_bar/github.png) | **GitHub**：在浏览器中打开 SPECTROview 的 GitHub 仓库。 |

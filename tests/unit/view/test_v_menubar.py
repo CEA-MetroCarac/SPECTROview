@@ -110,3 +110,49 @@ def test_v_menubar_manual_action_opens_online_docs(qtbot, monkeypatch):
     assert opened_urls == [QUrl("https://cea-metrocarac.github.io/SPECTROview/user_manual/")]
 
 
+def test_v_menubar_check_update_icon_and_checking_state(qtbot):
+    """Verify idle cloud-download icon, animated checking state, duplicate click guard, and theme switch."""
+    menubar = VMenuBar()
+    qtbot.addWidget(menubar)
+
+    assert menubar.actionCheckUpdate.icon().name() == "check_update"
+    assert menubar.actionCheckUpdate.text() == "Check for updates"
+    assert menubar.actionCheckUpdate.toolTip() == "Check for updates"
+    assert menubar.is_update_checking is False
+    assert menubar._update_check_timer.parent() is menubar
+
+    emitted = []
+    menubar.check_update_requested.connect(lambda: emitted.append(True))
+
+    menubar.actionCheckUpdate.trigger()
+    assert emitted == [True]
+
+    menubar.set_update_checking(True)
+    assert menubar.is_update_checking is True
+    assert menubar._update_check_timer.isActive() is True
+    assert menubar.actionCheckUpdate.text() == "Checking for updates..."
+    assert menubar.actionCheckUpdate.toolTip() == "Checking for updates..."
+    assert menubar.actionCheckUpdate.icon().name() == "check_update_busy_0"
+
+    # Triggering while already checking must not emit duplicate requests
+    menubar.actionCheckUpdate.trigger()
+    assert emitted == [True]
+
+    menubar._advance_update_check_frame()
+    assert menubar.actionCheckUpdate.icon().name() == "check_update_busy_1"
+
+    menubar.apply_theme("light")
+    assert menubar.is_update_checking is True
+    assert menubar.actionCheckUpdate.icon().name().startswith("check_update_busy_")
+
+    menubar.set_update_checking(False)
+    assert menubar.is_update_checking is False
+    assert menubar._update_check_timer.isActive() is False
+    assert menubar.actionCheckUpdate.text() == "Check for updates"
+    assert menubar.actionCheckUpdate.toolTip() == "Check for updates"
+    assert menubar.actionCheckUpdate.icon().name() == "check_update"
+
+    menubar.actionCheckUpdate.trigger()
+    assert emitted == [True, True]
+
+

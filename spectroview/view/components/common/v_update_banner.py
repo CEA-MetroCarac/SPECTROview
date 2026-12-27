@@ -159,10 +159,10 @@ class VUpdateBanner(QWidget):
         layout.setContentsMargins(10, 0, 6, 0)
         layout.setSpacing(8)
 
-        icon_label = QLabel()
-        icon_label.setObjectName("banner_icon")
-        icon_label.setPixmap(Icons.pixmap("bell", size=18, color="#64B5F6"))
-        layout.addWidget(icon_label)
+        self._icon_label = QLabel()
+        self._icon_label.setObjectName("banner_icon")
+        self._icon_label.setPixmap(Icons.pixmap("check_update", size=18, color="#64B5F6"))
+        layout.addWidget(self._icon_label)
 
         text_label = QLabel()
         bind_text(text_label, "A new version of SPECTROview is available:")
@@ -228,13 +228,19 @@ class VUpdateBanner(QWidget):
         low = str(theme_key or "").strip().lower()
         if low in ("modern_warm", "warm"):
             style = _MODERN_WARM_STYLE
+            icon_color = "#18181A"
         elif low in ("gray", "modern_gray", "grey", "modern_grey"):
             style = _MODERN_GRAY_STYLE
+            icon_color = "#7DB4FA"
         elif low in ("dark", "classic_dark"):
             style = _DARK_STYLE
+            icon_color = "#64B5F6"
         else:
             style = _LIGHT_STYLE
+            icon_color = "#1565C0"
         self.setStyleSheet(style)
+        if hasattr(self, "_icon_label"):
+            self._icon_label.setPixmap(Icons.pixmap("check_update", size=18, color=icon_color))
 
     def set_download_progress(self, percent: int) -> None:
         """Show automatic-update download progress and prevent duplicate requests."""

@@ -1,5 +1,5 @@
 # view/toolbar.py
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import QLabel, QMenu, QSizePolicy, QToolBar
 
 from spectroview import VERSION
@@ -16,6 +16,9 @@ THEME_OPTIONS = [
     ("classic_dark", "Classic Dark"),
     ("classic_light", "Classic Light"),
 ]
+
+_UPDATE_CHECK_ANIM_FRAMES = (0, 1, 2, 3, 2, 1)
+_UPDATE_CHECK_ANIM_INTERVAL_MS = 130
 
 
 class VMenuBar(QToolBar):
@@ -37,6 +40,11 @@ class VMenuBar(QToolBar):
         super().__init__()
         self._current_theme = "gray"
         self._default_icons = {}
+        self._update_checking = False
+        self._update_check_frame_idx = 0
+        self._update_check_timer = QTimer(self)
+        self._update_check_timer.setInterval(_UPDATE_CHECK_ANIM_INTERVAL_MS)
+        self._update_check_timer.timeout.connect(self._advance_update_check_frame)
         self.init_ui()
 
     def init_ui(self):
@@ -87,7 +95,8 @@ class VMenuBar(QToolBar):
         # ----- Check for updates -----
         self.actionCheckUpdate = self.addAction(Icons.check_update(size=22), "")
         bind_text(self.actionCheckUpdate, "Check for updates")
-        self.actionCheckUpdate.triggered.connect(self.check_update_requested.emit)
+        bind_tooltip(self.actionCheckUpdate, "Check for updates")
+        self.actionCheckUpdate.triggered.connect(self._on_check_update_triggered)
 
         # ----- Theme dropdown button -----
         self.actionTheme = self.addAction(Icons.theme(self._current_theme, size=22), "")
@@ -138,6 +147,55 @@ class VMenuBar(QToolBar):
         }
         self._update_theme_icon()
 
+    # ── Update checking indicator ────────────────────────────
+    @property
+    def is_update_checking(self) -> bool:
+        return self._update_checking
+
+    def _on_check_update_triggered(self) -> None:
+        if self._update_checking:
+            return
+        self.check_update_requested.emit()
+
+    def _apply_update_check_icon(self) -> None:
+        frame_num = _UPDATE_CHECK_ANIM_FRAMES[self._update_check_frame_idx]
+        icon = Icons.check_update_busy(
+            frame=frame_num,
+            color=current_tokens().accent,
+            size=22,
+        )
+        self.actionCheckUpdate.setIcon(icon)
+
+    def _advance_update_check_frame(self) -> None:
+        try:
+            if not self._update_checking:
+                self._update_check_timer.stop()
+                return
+            self._update_check_frame_idx = (
+                self._update_check_frame_idx + 1
+            ) % len(_UPDATE_CHECK_ANIM_FRAMES)
+            self._apply_update_check_icon()
+        except (RuntimeError, AttributeError):
+            return
+
+    def set_update_checking(self, checking: bool) -> None:
+        """Toggle the active animated checking state on the Check for updates button."""
+        checking = bool(checking)
+        if checking:
+            self._update_checking = True
+            self._update_check_frame_idx = 0
+            bind_text(self.actionCheckUpdate, "Checking for updates...")
+            bind_tooltip(self.actionCheckUpdate, "Checking for updates...")
+            self._apply_update_check_icon()
+            if not self._update_check_timer.isActive():
+                self._update_check_timer.start()
+        else:
+            self._update_checking = False
+            self._update_check_timer.stop()
+            bind_text(self.actionCheckUpdate, "Check for updates")
+            bind_tooltip(self.actionCheckUpdate, "Check for updates")
+            self.actionCheckUpdate.setIcon(self._default_icons[self.actionCheckUpdate])
+
     # ── Theme dropdown ────────────────────────────────────────
     def _update_theme_icon(self) -> None:
         """Update theme action icon based on active theme (moon for dark, sun for light)."""
@@ -158,8 +216,13 @@ class VMenuBar(QToolBar):
         """Update top menubar icons across theme switches."""
         self.set_current_theme(theme_key)
         for action, icon in self._default_icons.items():
-            if action is not self.actionTheme:
-                action.setIcon(icon)
+            if action is self.actionTheme:
+                continue
+            if action is self.actionCheckUpdate and self._update_checking:
+                continue
+            action.setIcon(icon)
+        if self._update_checking:
+            self._apply_update_check_icon()
         if hasattr(self, "version_label") and self.version_label is not None:
             self.version_label.setStyleSheet(
                 f"color: {current_tokens().text_muted}; font-size: 11px; padding-right: 5px;"

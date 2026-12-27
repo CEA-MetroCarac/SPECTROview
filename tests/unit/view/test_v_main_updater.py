@@ -323,3 +323,47 @@ def test_manual_update_check_with_deleted_cpp_worker_does_not_crash(qapp, monkey
         win.deleteLater()
 
 
+def test_manual_update_check_toggles_menubar_checking_state(qapp, monkeypatch):
+    """Manual check activates menubar checking state on start and clears it before result dialog."""
+    from spectroview.model.system.m_update_manager import UpdateManager
+
+    monkeypatch.setattr(
+        UpdateManager,
+        "check_for_updates",
+        lambda self, force=False, include_prereleases=None: _sample_result(available=False),
+    )
+
+    states = []
+    states_at_dialog = []
+
+    class SpyMenuBar:
+        def set_update_checking(self, checking: bool) -> None:
+            states.append(bool(checking))
+
+    win = _make_stub_main()
+    win.menu_bar = SpyMenuBar()
+    try:
+        monkeypatch.setattr(win, "_get_update_manager", lambda: UpdateManager("26.46.1"))
+        monkeypatch.setattr(
+            QMessageBox,
+            "warning",
+            lambda p, title, msg: (_ for _ in ()).throw(AssertionError(f"Unexpected warning: {title}: {msg}")),
+        )
+        monkeypatch.setattr(
+            QMessageBox,
+            "information",
+            lambda p, title, msg: states_at_dialog.append(list(states)),
+        )
+
+        win._manual_update_check()
+        assert states == [True]
+        win._manual_check_worker.wait(2000)
+        qapp.processEvents()
+
+        assert states == [True, False]
+        assert states_at_dialog == [[True, False]]
+    finally:
+        win.close()
+        win.deleteLater()
+
+

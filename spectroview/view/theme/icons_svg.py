@@ -89,6 +89,31 @@ _SVG_TEMPLATES: dict[str, str] = {
         '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>'
         '<path d="M13.73 21a2 2 0 0 1-3.46 0"/>'
     ),
+    "check_update": (
+        '<path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284"/>'
+        '<path d="M12 13v8"/>'
+        '<path d="m8.5 17.5 3.5 3.5 3.5-3.5"/>'
+    ),
+    "check_update_busy_0": (
+        '<path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284"/>'
+        '<path d="M12 12.2v8"/>'
+        '<path d="m8.5 16.7 3.5 3.5 3.5-3.5"/>'
+    ),
+    "check_update_busy_1": (
+        '<path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284"/>'
+        '<path d="M12 13v8"/>'
+        '<path d="m8.5 17.5 3.5 3.5 3.5-3.5"/>'
+    ),
+    "check_update_busy_2": (
+        '<path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284"/>'
+        '<path d="M12 13.9v8"/>'
+        '<path d="m8.5 18.4 3.5 3.5 3.5-3.5"/>'
+    ),
+    "check_update_busy_3": (
+        '<path d="M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284"/>'
+        '<path d="M12 14.5v8"/>'
+        '<path d="m8.5 19 3.5 3.5 3.5-3.5"/>'
+    ),
     "info": (
         '<circle cx="12" cy="12" r="10"/>'
         '<line x1="12" x2="12" y1="16" y2="12"/>'
@@ -610,6 +635,7 @@ _SVG_TEMPLATES: dict[str, str] = {
 
 # Aliases
 _SVG_TEMPLATES["clock"] = _SVG_TEMPLATES["history"]
+_SVG_TEMPLATES["cloud_download"] = _SVG_TEMPLATES["check_update"]
 _SVG_TEMPLATES["refresh_cw"] = _SVG_TEMPLATES["refresh"]
 _SVG_TEMPLATES["palette_color"] = _SVG_TEMPLATES["styling"]
 _SVG_TEMPLATES["line"] = _SVG_TEMPLATES["graph_line"]

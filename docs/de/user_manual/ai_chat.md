@@ -67,7 +67,7 @@ Der KI-Chat ruft die nativen SPECTROview-Engines direkt über MCP-Tools auf — 
 | **Custom** | Jeder OpenAI-kompatible Endpunkt (Labor/intern) | Base URL + optionaler API-Key |
 
 !!! note "Datenschutz & Schlüsselablage"
-    Cloud-Anbieter wie DeepSeek, Gemini und Mistral nutzen das Paket `openai` ausschließlich als HTTP-Client — Daten gehen nur an den gewählten Anbieter. Für vertrauliche Daten konfigurieren Sie **Custom** mit einem selbst gehosteten OpenAI-kompatiblen Server (z. B. **CEA Maïa** oder einem internen vLLM-Server; **Base URL** ist Pflicht, API-Key optional) oder aktivieren den **Vertraulichkeitsmodus** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`), der KI-Chat strikt auf **Ollama** und **Custom** beschränkt und die Cloud-Spracheingabe deaktiviert. API-Keys liegen im benutzerbezogenen OS-Speicher (niemals in Projektordnern oder `config.json`).
+    Cloud-Anbieter wie DeepSeek, Gemini und Mistral nutzen das Paket `openai` ausschließlich als HTTP-Client — Daten gehen nur an den gewählten Anbieter. Für vertrauliche Daten konfigurieren Sie **Custom** mit einem selbst gehosteten OpenAI-kompatiblen Server (z. B. **vLLM** oder **llama.cpp**; **Base URL** ist Pflicht, API-Key optional) oder aktivieren den **Vertraulichkeitsmodus** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`), der KI-Chat strikt auf **Ollama** und **Custom** beschränkt und die Cloud-Spracheingabe deaktiviert. API-Keys liegen im benutzerbezogenen OS-Speicher (niemals in Projektordnern oder `config.json`).
 
 #### **Anbieter einrichten** { #configuring-a-provider }
 

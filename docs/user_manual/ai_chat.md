@@ -67,7 +67,7 @@ AI Chat calls SPECTROview's native engines directly through MCP tools — no dup
 | **Custom** | Any OpenAI-compatible lab or internal server | Base URL + optional API key |
 
 !!! note "Privacy & Credential Storage"
-    Cloud providers such as DeepSeek, Gemini, and Mistral reuse the `openai` package strictly as an HTTP client — your data is sent only to the provider you select. For confidential data, configure **Custom** with a self-hosted OpenAI-compatible server (such as **CEA Maïa** or an internal vLLM server; **Base URL** is mandatory and API key is optional) or enable **Confidential-Data Mode** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`) to restrict AI Chat strictly to **Ollama** and **Custom** while disabling cloud voice dictation. API keys are stored in your OS per-user settings store (never in project folders or `config.json`).
+    Cloud providers such as DeepSeek, Gemini, and Mistral reuse the `openai` package strictly as an HTTP client — your data is sent only to the provider you select. For confidential data, configure **Custom** with a self-hosted OpenAI-compatible server (such as **vLLM** or **llama.cpp**; **Base URL** is mandatory and API key is optional) or enable **Confidential-Data Mode** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`) to restrict AI Chat strictly to **Ollama** and **Custom** while disabling cloud voice dictation. API keys are stored in your OS per-user settings store (never in project folders or `config.json`).
 
 #### **Configuring a Provider**
 

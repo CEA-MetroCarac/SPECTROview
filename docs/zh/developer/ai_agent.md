@@ -232,7 +232,7 @@ spectroview/ai_agent/
 
 过去曾使用过独立的 `QSettings("SPECTROview", "AIChat")` 存储对。这不仅使智能体配置对应用其余部分不可见，更糟糕的是会绕过测试夹具 `_isolate_qsettings` —— 导致任何构造 `VMChat` 的测试都会读取开发者本机的真实配置，并将测试对话历史写入真实历史目录。`MSettings._migrate_legacy_ai_settings()` 会在标记键的保护下一次性迁移旧值（绝不覆盖较新值），并保留旧存储以兼容旧版本运行。
 
-> **密钥管理（`spectroview/settings/secrets.py`）**：API 密钥（`OpenAI`、`Anthropic`、`Mistral`、`Gemini`、`DeepSeek`、`Custom`）通过 `SecretStore` 存储在操作系统用户级存储中（`QSettings("CEA-Leti", "SPECTROview")` 的 `_credentials/` 命名空间），并严格排除在导出的 `config.json` 之外。错误消息与历史记录中的 `error` 条目均通过 `redact_sensitive_text()` 脱敏，导出的 `custom_base_url` 通过 `sanitize_url_for_storage()` 清理。`Custom` 端点强制要求显式 `http(s)` `base_url`（绝不静默回退到 OpenAI），自托管服务器（如 CEA Maïa 或 vLLM）的 API 密钥可选。设置 `SPECTROVIEW_CONFIDENTIAL_MODE=1`（或 `MSettings.set_ai_confidential_mode(True)`）可将 AI 严格限制为 `Ollama` 与 `Custom` 并禁用云端语音听写。`config/servers.yaml` **会**提交到版本库：请改用 `${VAR}`（由 `mcp/config.py` 展开）。
+> **密钥管理（`spectroview/settings/secrets.py`）**：API 密钥（`OpenAI`、`Anthropic`、`Mistral`、`Gemini`、`DeepSeek`、`Custom`）通过 `SecretStore` 存储在操作系统用户级存储中（`QSettings("CEA-Leti", "SPECTROview")` 的 `_credentials/` 命名空间），并严格排除在导出的 `config.json` 之外。错误消息与历史记录中的 `error` 条目均通过 `redact_sensitive_text()` 脱敏，导出的 `custom_base_url` 通过 `sanitize_url_for_storage()` 清理。`Custom` 端点强制要求显式 `http(s)` `base_url`（绝不静默回退到 OpenAI），自托管服务器（如 vLLM 或 llama.cpp）的 API 密钥可选。设置 `SPECTROVIEW_CONFIDENTIAL_MODE=1`（或 `MSettings.set_ai_confidential_mode(True)`）可将 AI 严格限制为 `Ollama` 与 `Custom` 并禁用云端语音听写。`config/servers.yaml` **会**提交到版本库：请改用 `${VAR}`（由 `mcp/config.py` 展开）。
 
 ### 简化模式下的变更内容 { #what-changes-in-simplified-mode }
 

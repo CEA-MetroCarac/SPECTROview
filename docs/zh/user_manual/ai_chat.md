@@ -67,7 +67,7 @@ AI 对话直接通过 MCP 工具调用 SPECTROview 原生引擎，无需重复�
 | **Custom** | 任意兼容 OpenAI 的内部/实验室服务 | Base URL + 可选 API 密钥 |
 
 !!! note "隐私与密钥存储"
-    DeepSeek、Gemini 与 Mistral 仅复用 `openai` 包作为 HTTP 客户端，数据只发送至您选定的服务商。对于机密数据，可将 **Custom** 配置为自托管兼容 OpenAI 的服务（例如 **CEA Maïa** 或内部 vLLM 服务；**Base URL** 必填，API 密钥可选），或启用**机密数据模式**（`SPECTROVIEW_CONFIDENTIAL_MODE=1`），将 AI 对话严格限制为 **Ollama** 与 **Custom** 并禁用云端语音听写。API 密钥存储在操作系统用户级私有配置中，绝不写入项目目录或 `config.json`。
+    DeepSeek、Gemini 与 Mistral 仅复用 `openai` 包作为 HTTP 客户端，数据只发送至您选定的服务商。对于机密数据，可将 **Custom** 配置为自托管兼容 OpenAI 的服务（例如 **vLLM** 或 **llama.cpp**；**Base URL** 必填，API 密钥可选），或启用**机密数据模式**（`SPECTROVIEW_CONFIDENTIAL_MODE=1`），将 AI 对话严格限制为 **Ollama** 与 **Custom** 并禁用云端语音听写。API 密钥存储在操作系统用户级私有配置中，绝不写入项目目录或 `config.json`。
 
 #### **配置服务商** { #configuring-a-provider }
 

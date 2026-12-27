@@ -87,7 +87,7 @@ def normalize_provider_base_url(provider: str, base_url: str) -> str:
     if not raw:
         if provider == "Custom":
             raise ValueError(
-                tr("Custom provider requires a base URL (e.g. your CEA Maïa or vLLM endpoint).")
+                tr("Custom provider requires a base URL (e.g. your self-hosted or vLLM endpoint).")
             )
         return ""
     parsed = urlsplit(raw)
@@ -130,7 +130,7 @@ def _check_confidential_provider_allowed(provider: str) -> Optional[str]:
         return None
     return tr(
         "Confidential-data mode blocks cloud provider '{provider}'. "
-        "Switch to Ollama or your self-hosted Custom endpoint (e.g. CEA Maïa).",
+        "Switch to Ollama or your self-hosted Custom endpoint.",
         provider=provider,
     )
 
@@ -1281,7 +1281,7 @@ class LLMClient:
         elif self._provider == "Anthropic":
             return ANTHROPIC_AVAILABLE and bool(self._api_key)
         elif self._provider == "Custom":
-            # Self-hosted Custom endpoints (e.g. CEA Maïa, vLLM) require base_url; api_key is optional.
+            # Self-hosted Custom endpoints (e.g. vLLM, llama.cpp) require base_url; api_key is optional.
             return OPENAI_AVAILABLE and bool(self._base_url)
         else:
             # Cloud API: available if openai package present and key provided

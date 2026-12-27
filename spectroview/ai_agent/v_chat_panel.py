@@ -1497,7 +1497,7 @@ class VChatPanel(QWidget):
             self._on_error(
                 tr(
                     "Confidential-data mode blocks cloud provider '{provider}'. "
-                    "Switch to Ollama or your self-hosted Custom endpoint (e.g. CEA Maïa).",
+                    "Switch to Ollama or your self-hosted Custom endpoint.",
                     provider=provider_key,
                 )
             )
@@ -1534,7 +1534,7 @@ class VChatPanel(QWidget):
             has_url = bool(self._settings.get_ai_value("custom_base_url", "", str).strip())
             if not has_url:
                 self._on_error(
-                    tr("Custom provider requires a base URL (e.g. your CEA Maïa or vLLM endpoint).")
+                    tr("Custom provider requires a base URL (e.g. your self-hosted or vLLM endpoint).")
                 )
                 return
         elif not is_ollama:

@@ -39,7 +39,7 @@ from spectroview.settings.vm_settings import VMSettings
 
 
 class _SecretHolder:
-    secret_token = "TOP_SECRET_CEA_KEY"
+    secret_token = "TOP_SECRET_TOKEN"
 
 
 class TestSafeEvalSandbox:
@@ -49,7 +49,7 @@ class TestSafeEvalSandbox:
             "Slot": [1, 2, 3],
             "Zone": ["Center", "Edge", "Center"],
             "FWHM (cm-1)": [2.0, 5.5, 3.2],
-            "s": ["TOP_SECRET_CEA_KEY", "ok", "TOP_SECRET_CEA_KEY"],
+            "s": ["TOP_SECRET_TOKEN", "ok", "TOP_SECRET_TOKEN"],
         })
 
     @pytest.mark.parametrize("expr", [
@@ -71,14 +71,14 @@ class TestSafeEvalSandbox:
     ])
     def test_malicious_and_dos_expressions_rejected(self, df, expr):
         self = _SecretHolder()
-        assert self.secret_token == "TOP_SECRET_CEA_KEY"
+        assert self.secret_token == "TOP_SECRET_TOKEN"
         res, err = evaluate_pandas_expression(df, expr)
         assert res is None
         assert err is not None
 
     def test_query_and_eval_block_caller_locals(self, df):
         self = _SecretHolder()
-        assert self.secret_token == "TOP_SECRET_CEA_KEY"
+        assert self.secret_token == "TOP_SECRET_TOKEN"
         with pytest.raises(ValueError):
             safe_dataframe_query(df, "s == @self.secret_token")
         with pytest.raises(ValueError):
@@ -107,7 +107,7 @@ class TestSafeEvalSandbox:
 class TestCredentialRedactionAndCustomProvider:
     def test_redact_sensitive_text_masks_keys_headers_and_urls(self):
         raw = (
-            "Failed request to https://user:pass123@maia.internal/v1?api_key=abc999xyz "
+            "Failed request to https://user:pass123@llm.example.com/v1?api_key=abc999xyz "
             "Authorization: Bearer sk-proj-1234567890abcdef1234 "
             "token=AIzaSyA1234567890123456789012345 "
             "x-api-key: secret-header-val"
@@ -121,27 +121,27 @@ class TestCredentialRedactionAndCustomProvider:
         assert "[REDACTED]" in redacted
 
     def test_sanitize_url_for_storage_and_config_export(self, qapp):
-        url = "https://alice:s3cr3t@maia.cea.local:8443/v1/chat?token=xyz#frag"
-        assert sanitize_url_for_storage(url) == "https://maia.cea.local:8443/v1/chat"
+        url = "https://alice:s3cr3t@llm.example.com:8443/v1/chat?token=xyz#frag"
+        assert sanitize_url_for_storage(url) == "https://llm.example.com:8443/v1/chat"
 
         s = MSettings()
         s.set_ai_value("custom_base_url", url)
         cfg = s.get_config_dict()
-        assert cfg["ai_settings"]["custom_base_url"] == "https://maia.cea.local:8443/v1/chat"
+        assert cfg["ai_settings"]["custom_base_url"] == "https://llm.example.com:8443/v1/chat"
         assert "s3cr3t" not in json.dumps(cfg)
         assert "xyz" not in json.dumps(cfg)
 
     def test_normalize_provider_base_url_rules(self):
         assert (
-            llm_mod.normalize_provider_base_url("Custom", "https://maia.cea.local/v1/chat/completions")
-            == "https://maia.cea.local/v1"
+            llm_mod.normalize_provider_base_url("Custom", "https://llm.example.com/v1/chat/completions")
+            == "https://llm.example.com/v1"
         )
         with pytest.raises(ValueError):
             llm_mod.normalize_provider_base_url("Custom", "")
         with pytest.raises(ValueError):
-            llm_mod.normalize_provider_base_url("Custom", "ftp://maia.cea.local/v1")
+            llm_mod.normalize_provider_base_url("Custom", "ftp://llm.example.com/v1")
         with pytest.raises(ValueError):
-            llm_mod.normalize_provider_base_url("Custom", "https://user:pw@maia.cea.local/v1")
+            llm_mod.normalize_provider_base_url("Custom", "https://user:pw@llm.example.com/v1")
 
     def test_custom_provider_requires_base_url_not_api_key(self, qapp, monkeypatch):
         monkeypatch.setattr(llm_mod, "OPENAI_AVAILABLE", True)
@@ -149,9 +149,9 @@ class TestCredentialRedactionAndCustomProvider:
         client.set_provider("Custom", api_key="", base_url="")
         assert client.is_available() is False
 
-        client.set_provider("Custom", api_key="", base_url="https://maia.cea.local/v1")
+        client.set_provider("Custom", api_key="", base_url="https://llm.example.com/v1")
         assert client.is_available() is True
-        assert client.get_base_url() == "https://maia.cea.local/v1"
+        assert client.get_base_url() == "https://llm.example.com/v1"
 
         # APIWorker accepts blank key for Custom when base_url is set
         captured = {}
@@ -166,13 +166,13 @@ class TestCredentialRedactionAndCustomProvider:
 
         res = []
         errs = []
-        w = llm_mod.APIWorker("", "https://maia.cea.local/v1/chat/completions", "maia-model", [{"role": "user", "content": "hi"}], provider="Custom")
+        w = llm_mod.APIWorker("", "https://llm.example.com/v1/chat/completions", "custom-model", [{"role": "user", "content": "hi"}], provider="Custom")
         w.response_ready.connect(lambda txt, _t: res.append(txt))
         w.error_occurred.connect(errs.append)
         w.run()
         assert errs == []
         assert res == ["OK"]
-        assert captured["base_url"] == "https://maia.cea.local/v1"
+        assert captured["base_url"] == "https://llm.example.com/v1"
         assert captured["api_key"] == "none"
 
         # VMSettings.test_connection blocks Custom without base_url and allows blank api_key with base_url
@@ -195,7 +195,7 @@ class TestCredentialRedactionAndCustomProvider:
             ok, msg = llm_mod.test_provider_connection(cloud, api_key="sk-test")
             assert ok is False and "confidential" in msg.lower()
 
-        client.set_provider("Custom", api_key="", base_url="https://maia.cea.local/v1")
+        client.set_provider("Custom", api_key="", base_url="https://llm.example.com/v1")
         assert client.is_available() is True
 
         # Voice dictation blocked in confidential mode

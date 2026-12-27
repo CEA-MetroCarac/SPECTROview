@@ -84,6 +84,7 @@ closing SPECTROview stops the endpoint.
   path, never create parent directories implicitly, and refuse to overwrite an
   existing file unless `overwrite=true` is supplied.
 - Dataset or graph deletion is never inferred from a read request.
+- All AI/MCP file-access entry points validate paths and extensions via `spectroview/ai_agent/utils/security.py` (blocking UNC/device paths, null bytes, sensitive OS or credential locations, and writes inside the installed `spectroview/` package). `WorkspaceIO.load_workspace` enforces archive safety limits (5,000 members max, 2 GB uncompressed cap, path-traversal rejection, and compression-ratio guard >200× above 10 MB), and `LocalMCPRuntime` caps Uvicorn connections (`timeout_keep_alive=15`, `limit_concurrency=32`).
 
 ## Tools
 

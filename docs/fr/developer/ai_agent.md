@@ -147,7 +147,9 @@ spectroview/ai_agent/
 │   └── ports.py             #   Protocole AppContext + RecordingContext (doublure de test)
 ├── utils/
 │   ├── plot_utils.py        # normalize_plot_config / expand_comma_styles — coercition de types
-│   ├── safe_eval.py         # evaluate_pandas_expression() — df.query() d'abord, eval() restreint en repli
+│   ├── safe_eval.py         # evaluate_pandas_expression() — validé par AST, query/eval/repli restreint
+│   ├── security.py          # validation chemins/UNC/extensions, assainissement prompt/métadonnées & HTML
+│   ├── cache.py             # BoundedLRUCache + empreintes DataFrame/MapData
 │   └── df_summary.py        # compact_dataframe_schema() pour prompt ; summarize_dataframe_columns() pour ressource
 ├── m_llm_client.py          # Couche Model : connexions LLM + workers QThread
 │                            #   - LLMWorker (Ollama)
@@ -188,7 +190,9 @@ spectroview/ai_agent/
 | `mcp/server.py` | **Model** | Serveur FastMCP exposant les outils partagés et, via `create_desktop_mcp_server` (utilisé par `config/servers.yaml`), les **74 outils**, **11 ressources** et **3 invites** appuyés sur `SpectroviewApplicationAPI` (le profil compact à 6 outils reste disponible pour les tests unitaires). |
 | `mcp/hub.py` | **Model** | Client MCP : boucle asynchrone dédiée, sessions persistantes, qualification des noms d'outils, listes blanches et outil synthétique `get_context`. |
 | `mcp/config.py` | **Model** | Analyse et valide `config/servers.yaml` ; ignore avec avertissement les entrées invalides, désactivées ou dupliquées. |
-| `utils/safe_eval.py` | **Model** | Évaluateur d'expressions pandas isolé partagé par `query_dataframe` et la validation de filtres de `plot_graph`/`update_graph`. |
+| `utils/safe_eval.py` | **Model** | Évaluateur pandas isolé et validé par AST (`safe_dataframe_query`, `safe_dataframe_eval`, `evaluate_pandas_expression`) avec proxys `_SAFE_NP`/`_SAFE_PD`, liste blanche `_ALLOWED_ATTRS` et `local_dict`/`global_dict` vides sur tous les appels `.query()`/`.eval()`. |
+| `utils/security.py` | **Model** | Contrôles centralisés chemins/UNC/extensions (`validate_safe_file_path`, `validate_safe_directory_path`), assainissement des libellés/métadonnées de prompt et filtrage HTML du chat (`sanitize_chat_html`). |
+| `utils/cache.py` | **Model** | `BoundedLRUCache` thread-safe et empreintes de contenu déterministes (`dataframe_fingerprint`, `mapdata_fingerprint`, `coords_fingerprint`) pour `df_summary`, classification spatiale, `analyze_dataframe` et `detect_peaks`. |
 | `utils/df_summary.py` | **Model** | `compact_dataframe_schema()` construit le bloc noms+dtypes toujours envoyé ; `summarize_dataframe_columns()` alimente la ressource `dataframes/detail` en regroupant par préfixe au-delà de `column_detail_threshold` sans jamais masquer un nom de colonne. |
 | `utils/plot_utils.py` | **Model** | `normalize_plot_config()`/`expand_comma_styles()` — normalise les configurations accumulées avant leur envoi à l'espace Graphs. |
 | `vm_chat.py` | **ViewModel** | Détecte le profil petit vs grand modèle, assemble le prompt adapté, construit les options de requête Ollama/timeout/max-tokens, gère l'historique et pilote la boucle agentique (jusqu'à `MAX_APP_AGENT_TURNS`, défaut 200 ; repli autonome `MAX_AGENT_TURNS` = 5). |
@@ -218,7 +222,7 @@ Tout ce que stocke l'agent (fournisseur, modèle sélectionné par fournisseur, 
 
 Un ancien magasin séparé `QSettings("SPECTROview", "AIChat")` contournait autrefois la fixture de test `_isolate_qsettings`. `MSettings._migrate_legacy_ai_settings()` migre ces anciennes valeurs une seule fois (protégé par une clé marqueur).
 
-> **Secrets (`spectroview/settings/secrets.py`)** : Les clés API (`OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, `Custom`) sont stockées dans le magasin OS par utilisateur via `SecretStore` (`QSettings("CEA-Leti", "SPECTROview")` sous l'espace obfusqué `_credentials/`) et strictement exclues des fichiers `config.json` exportés. `config/servers.yaml` *est* versionné : n'y placez jamais de jeton en dur, utilisez `${VAR}` (développé par `mcp/config.py`).
+> **Secrets (`spectroview/settings/secrets.py`)** : Les clés API (`OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, `Custom`) sont stockées dans le magasin OS par utilisateur via `SecretStore` (`QSettings("CEA-Leti", "SPECTROview")` sous l'espace obfusqué `_credentials/`) et strictement exclues des fichiers `config.json` exportés. Les erreurs et entrées `error` persistées passent par `redact_sensitive_text()`, et `custom_base_url` exporté est nettoyé par `sanitize_url_for_storage()`. Les points d'accès `Custom` exigent une URL `http(s)` explicite (sans repli silencieux vers OpenAI) et acceptent une clé API optionnelle pour les serveurs auto-hébergés (ex. CEA Maïa ou vLLM). `SPECTROVIEW_CONFIDENTIAL_MODE=1` (ou `MSettings.set_ai_confidential_mode(True)`) restreint l'IA à `Ollama` et `Custom` et désactive la dictée vocale cloud. `config/servers.yaml` *est* versionné : n'y placez jamais de jeton en dur, utilisez `${VAR}` (développé par `mcp/config.py`).
 
 ### Ce qui change en mode simplifié
 
@@ -445,7 +449,9 @@ delete_graph(delete_all: bool = False, graph_ids: list[int] | None = None) -> st
 
 ### **Sécurité et validation**
 
-- **Expressions de filtres/requêtes** : évaluées par `utils/safe_eval.py::evaluate_pandas_expression()`, tentant `DataFrame.query()` puis un `eval()` à espace de noms restreint (`{"__builtins__": {}}`, lié uniquement à `df`/`pd`/`np` et colonnes).
+- **Expressions de filtres/requêtes** : évaluées par `utils/safe_eval.py` (`safe_dataframe_query`, `safe_dataframe_eval`, `evaluate_pandas_expression`) sur tous les appels `.query()`/`.eval()` avec validation AST (`MAX_EXPR_LENGTH=1024`, `MAX_AST_NODES=250`, `MAX_POW_EXPONENT=1000`, `MAX_RANGE_LEN=100_000`), blocage de `@var`, des attributs privés/dunder et des imports/méthodes non autorisés, `local_dict={}`/`global_dict={}` vides et repli limité aux proxys `_SAFE_NP`/`_SAFE_PD` et à `_ALLOWED_ATTRS`.
+- **Données non fiables et hygiène HTML** : les réponses des serveurs MCP externes sont bornées (`MAX_MCP_RESPONSE_CHARS=120_000`) et encapsulées dans `<external_mcp_result>` ; les compétences utilisateur restent isolées dans `<user_skill>` ; les libellés et métadonnées de prompt sont nettoyés via `utils/security.py` ; `_MarkdownView` supprime scripts, iframes, gestionnaires d'événements, schémas URL dangereux et pixels externes via `sanitize_chat_html()`.
+- **Fiabilité multi-fournisseurs et mise en cache** : `m_llm_client.py` normalise l'historique par moteur (`openai_messages` avec identifiants Mistral à 9 caractères alphanumériques, `ollama_messages` avec arguments dict, `is_error` pour Anthropic), ferme flux/clients dans `finally`, supprime `response_ready` après annulation, retente les erreurs transitoires `429`/`502`/`503`/`504` avant le premier fragment et met en cache les listes de modèles 30 s. `VMChat` détecte `isError`/`"Error ..."`/enveloppes hybrides `Details:`, applique un coupe-circuit après 3 échecs identiques, parallélise les lectures indépendantes via `MCPHub.call_tools_parallel()` et borne l'historique via `max_context_chars` (`config/model.yaml`).
 - **`plot_graph`/`update_graph` testent à blanc chaque filtre** sur le DataFrame cible avant d'accepter le tracé — un filtre invalide renvoie une erreur exploitable et le graphique n'est **pas** créé.
 - **`plot_style` est validé par schéma** (`enum`) et revérifié en Python.
 - **Arguments JSON mal formés** : renvoient un message d'erreur invitant à réessayer au lieu de substituer silencieusement `{}`.

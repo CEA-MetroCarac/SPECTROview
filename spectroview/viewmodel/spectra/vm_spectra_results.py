@@ -233,7 +233,9 @@ class SpectraResultsMixin:
             return
 
         try:
-            result = self.df_fit_results.eval(expression)
+            from spectroview.ai_agent.utils.safe_eval import safe_dataframe_eval
+
+            result = safe_dataframe_eval(self.df_fit_results, expression)
 
             warnings = []
             nan_count = int(pd.isna(result).sum())

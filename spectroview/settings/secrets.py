@@ -14,10 +14,61 @@ avoiding OS Keychain / KWallet permission prompts.
 from __future__ import annotations
 
 import base64
+import re
 from typing import Optional
+from urllib.parse import urlsplit, urlunsplit
 from PySide6.QtCore import QSettings
 
 SERVICE_NAME = "SPECTROview"
+
+_SENSITIVE_KEY_PATTERNS = (
+    # Bearer / authorization headers
+    re.compile(r"(?i)(authorization\s*[:=]\s*(?:bearer|basic|token)\s+)[^\s\"',;]+"),
+    re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-+/=]{8,}"),
+    # Common provider key prefixes
+    re.compile(r"\bsk-(?:proj-|ant-)?[A-Za-z0-9_\-]{12,}\b"),
+    re.compile(r"\bAIza[A-Za-z0-9_\-]{20,}\b"),
+    re.compile(r"\bx-api-key\s*[:=]\s*[^\s\"',;]+", re.IGNORECASE),
+    # Query-string / key-value secret params
+    re.compile(
+        r"(?i)([?&](?:api[_-]?key|token|access[_-]?token|key|secret|password)=)[^&\s\"']+"
+    ),
+    # Embedded URL credentials scheme://user:pass@host
+    re.compile(r"(https?://)([^:@/\s]+):([^@/\s]+)@"),
+)
+
+
+def redact_sensitive_text(text: str) -> str:
+    """Redact API keys, tokens, headers, and URL credentials from text."""
+    if not text:
+        return ""
+    out = str(text)
+    for idx, pat in enumerate(_SENSITIVE_KEY_PATTERNS):
+        if idx in (0, 1, 5):
+            out = pat.sub(r"\1[REDACTED]", out)
+        elif idx == 6:
+            out = pat.sub(r"\1[REDACTED]:[REDACTED]@", out)
+        else:
+            out = pat.sub("[REDACTED]", out)
+    return out
+
+
+def sanitize_url_for_storage(url: str) -> str:
+    """Strip embedded userinfo and query/fragment credentials from a URL."""
+    raw = str(url or "").strip()
+    if not raw:
+        return ""
+    try:
+        parts = urlsplit(raw)
+        if not parts.scheme or not parts.netloc:
+            return redact_sensitive_text(raw)
+        host = parts.hostname or ""
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        netloc = f"{host}:{parts.port}" if parts.port is not None else host
+        return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+    except Exception:
+        return redact_sensitive_text(raw)
 
 
 def _obfuscate(text: str) -> str:

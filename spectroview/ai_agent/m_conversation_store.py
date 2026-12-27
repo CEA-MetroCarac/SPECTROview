@@ -3,7 +3,11 @@ import glob
 import json
 from typing import List, Dict, Optional
 
-from spectroview.ai_agent.m_conversation import MConversation
+from spectroview.ai_agent.m_conversation import (
+    MConversation,
+    _SAFE_CONV_ID_RE,
+    _chmod_private,
+)
 
 class ConversationSummary:
     """Lightweight representation of a conversation for lists."""
@@ -22,14 +26,29 @@ class MConversationStore:
     def __init__(self, folder_path: str):
         self.folder_path = folder_path
         self._index: Dict[str, ConversationSummary] = {}
+        self._file_cache: Dict[str, tuple[int, int, Optional[ConversationSummary]]] = {}
         
         if self.folder_path and not os.path.exists(self.folder_path):
             try:
-                os.makedirs(self.folder_path)
+                os.makedirs(self.folder_path, mode=0o700, exist_ok=True)
+                _chmod_private(self.folder_path, 0o700)
             except Exception as e:
                 print(f"Error creating history folder {self.folder_path}: {e}")
                 
         self.scan_folder()
+
+    def _is_valid_conv_id(self, conv_id: str) -> bool:
+        return bool(isinstance(conv_id, str) and _SAFE_CONV_ID_RE.match(conv_id))
+
+    def _is_contained_path(self, path: str) -> bool:
+        if not self.folder_path or not path:
+            return False
+        try:
+            root = os.path.realpath(self.folder_path)
+            target = os.path.realpath(path)
+            return os.path.commonpath([root, target]) == root
+        except ValueError:
+            return False
 
     def scan_folder(self) -> None:
         """Refresh index from disk, preferring the newest file per conversation ID."""
@@ -40,46 +59,58 @@ class MConversationStore:
             return
 
         json_files = glob.glob(os.path.join(self.folder_path, "*.json"))
+        active_paths = set(json_files)
+        for stale in list(self._file_cache):
+            if stale not in active_paths:
+                self._file_cache.pop(stale, None)
 
         for filepath in json_files:
             try:
-                # We only need to read the header, but since JSON is small enough,
-                # we'll read the whole thing for simplicity. For massive files,
-                # we could stream or use ijson, but conversations are usually < 1MB.
-                with open(filepath, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
+                st = os.stat(filepath)
+                stamp_sig = (st.st_mtime_ns, st.st_size)
+                cached = self._file_cache.get(filepath)
+                if cached is not None and cached[0] == stamp_sig[0] and cached[1] == stamp_sig[1]:
+                    summary = cached[2]
+                    if summary is None:
+                        continue
+                    conv_id = summary.id
+                    created_at = summary.created_at
+                    modified_at = summary.modified_at
+                    mtime = st.st_mtime
+                else:
+                    with open(filepath, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
 
-                conv_id = data.get("id")
-                if not conv_id:
-                    continue
+                    conv_id = data.get("id")
+                    if not conv_id:
+                        self._file_cache[filepath] = (stamp_sig[0], stamp_sig[1], None)
+                        continue
 
-                created_at = data.get("created_at", "")
-                modified_at = data.get("modified_at", "")
-                try:
-                    mtime = os.path.getmtime(filepath)
-                except OSError:
-                    mtime = 0.0
+                    created_at = data.get("created_at", "")
+                    modified_at = data.get("modified_at", "")
+                    mtime = st.st_mtime
+                    summary = ConversationSummary(
+                        id=conv_id,
+                        title=data.get("title", "Unknown Conversation"),
+                        created_at=created_at,
+                        modified_at=modified_at,
+                        message_count=len(data.get("messages", [])),
+                        filepath=filepath,
+                        pinned=bool(data.get("pinned", False)),
+                    )
+                    self._file_cache[filepath] = (stamp_sig[0], stamp_sig[1], summary)
+
                 stamp = (modified_at or created_at, mtime)
                 if conv_id in freshness and stamp < freshness[conv_id]:
                     continue
                 freshness[conv_id] = stamp
-
-                summary = ConversationSummary(
-                    id=conv_id,
-                    title=data.get("title", "Unknown Conversation"),
-                    created_at=created_at,
-                    modified_at=modified_at,
-                    message_count=len(data.get("messages", [])),
-                    filepath=filepath,
-                    pinned=bool(data.get("pinned", False)),
-                )
                 self._index[conv_id] = summary
             except Exception as e:
                 print(f"Error scanning {filepath}: {e}")
 
     def _cleanup_duplicate_files(self, conv_id: str, keep_filepath: str) -> None:
         """Remove any stale duplicate JSON files for *conv_id* besides *keep_filepath*."""
-        if not self.folder_path or not keep_filepath:
+        if not self.folder_path or not keep_filepath or not self._is_valid_conv_id(conv_id):
             return
         keep_norm = os.path.normcase(os.path.abspath(keep_filepath))
         candidates = set(glob.glob(os.path.join(self.folder_path, f"*_{conv_id}.json")))
@@ -87,6 +118,8 @@ class MConversationStore:
         if os.path.exists(exact):
             candidates.add(exact)
         for path in candidates:
+            if not self._is_contained_path(path):
+                continue
             if os.path.normcase(os.path.abspath(path)) == keep_norm:
                 continue
             try:
@@ -128,8 +161,10 @@ class MConversationStore:
 
     def load_conversation(self, conv_id: str) -> Optional[MConversation]:
         """Load full conversation from disk."""
+        if not self._is_valid_conv_id(conv_id):
+            return None
         summary = self._index.get(conv_id)
-        if summary and summary.filepath and os.path.exists(summary.filepath):
+        if summary and summary.filepath and self._is_contained_path(summary.filepath) and os.path.exists(summary.filepath):
             return MConversation(summary.filepath)
             
         filepath = os.path.join(self.folder_path, f"{conv_id}.json")
@@ -139,14 +174,18 @@ class MConversationStore:
                 filepath = matches[0]
             else:
                 return None
+        if not self._is_contained_path(filepath):
+            return None
             
         conv = MConversation(filepath)
         return conv
 
     def delete_conversation(self, conv_id: str) -> bool:
         """Delete conversation JSON file and remove from index."""
+        if not self._is_valid_conv_id(conv_id):
+            return False
         summary = self._index.get(conv_id)
-        if summary and summary.filepath and os.path.exists(summary.filepath):
+        if summary and summary.filepath and self._is_contained_path(summary.filepath) and os.path.exists(summary.filepath):
             filepath = summary.filepath
         else:
             filepath = os.path.join(self.folder_path, f"{conv_id}.json")
@@ -154,6 +193,8 @@ class MConversationStore:
                 matches = glob.glob(os.path.join(self.folder_path, f"*_{conv_id}.json"))
                 if matches:
                     filepath = matches[0]
+        if not self._is_contained_path(filepath):
+            return False
                     
         try:
             if os.path.exists(filepath):

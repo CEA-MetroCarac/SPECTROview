@@ -46,6 +46,10 @@ max_context_messages: null
 # enough for a local model's context window and generation speed.
 max_context_messages_small: 6
 
+# Hard character budget for serialized conversation history sent per request
+# (oldest complete message/tool-call groups are dropped first; disk log stays lossless).
+max_context_chars: 240000
+
 # Timeout in seconds for a single LLM API call.
 # Set to null for no timeout (not recommended for production use).
 request_timeout_seconds: 120

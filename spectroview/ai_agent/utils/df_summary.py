@@ -17,6 +17,11 @@ from typing import Any, List
 
 import pandas as pd
 
+from spectroview.ai_agent.utils.cache import BoundedLRUCache, dataframe_fingerprint
+
+_SCHEMA_CACHE = BoundedLRUCache(maxsize=64)
+_SUMMARY_CACHE = BoundedLRUCache(maxsize=64)
+
 
 def compact_dataframe_schema(df: pd.DataFrame) -> str:
     """Return every column name with its dtype, and nothing else.
@@ -27,7 +32,13 @@ def compact_dataframe_schema(df: pd.DataFrame) -> str:
     so they live behind the ``spectroview://dataframes/detail`` resource
     instead. See :func:`summarize_dataframe_columns` for that fuller view.
     """
-    return ", ".join(f"{col} ({df[col].dtype})" for col in df.columns)
+    cache_key = ("schema", tuple((str(c), str(dt)) for c, dt in zip(df.columns, df.dtypes)))
+    cached = _SCHEMA_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    out = ", ".join(f"{col} ({df[col].dtype})" for col in df.columns)
+    _SCHEMA_CACHE.set(cache_key, out)
+    return out
 
 
 def _column_line(df: pd.DataFrame, col: Any, samples_per_column: int) -> str:
@@ -43,25 +54,22 @@ def summarize_dataframe_columns(
     min_group_size: int = 3,
     samples_per_column: int = 3,
 ) -> str:
-    """Return a Markdown-friendly column listing for *df*.
+    """Return a Markdown-friendly column listing for *df*."""
+    cache_key = (
+        dataframe_fingerprint(df),
+        int(max_ungrouped_columns),
+        int(min_group_size),
+        int(samples_per_column),
+    )
+    cached = _SUMMARY_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
 
-    Parameters
-    ----------
-    df:
-        The DataFrame to summarize.
-    max_ungrouped_columns:
-        Below this column count, every column gets its own detailed line
-        (identical to the original unconditional per-column loop). At or
-        above it, columns are grouped by shared name prefix.
-    min_group_size:
-        Minimum number of same-prefix columns required to collapse them
-        into one grouped line; smaller groups stay ungrouped.
-    samples_per_column:
-        Number of sample values shown per (ungrouped) column.
-    """
     columns = list(df.columns)
     if len(columns) < max_ungrouped_columns:
-        return "\n".join(_column_line(df, col, samples_per_column) for col in columns)
+        out = "\n".join(_column_line(df, col, samples_per_column) for col in columns)
+        _SUMMARY_CACHE.set(cache_key, out)
+        return out
 
     groups: "OrderedDict[str, List[Any]]" = OrderedDict()
     for col in columns:
@@ -82,4 +90,6 @@ def summarize_dataframe_columns(
             for col in cols:
                 lines.append(_column_line(df, col, samples_per_column))
 
-    return "\n".join(lines)
+    out = "\n".join(lines)
+    _SUMMARY_CACHE.set(cache_key, out)
+    return out

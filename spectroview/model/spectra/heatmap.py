@@ -401,7 +401,9 @@ def infer_wafer_diameter_from_dataframe(
                 if not expr or _expression_references_columns(expr, spatial_cols):
                     continue
                 try:
-                    filtered = sub.query(expr)
+                    from spectroview.ai_agent.utils.safe_eval import safe_dataframe_query
+
+                    filtered = safe_dataframe_query(sub, expr)
                 except Exception:
                     continue
                 if filtered is not None and len(filtered) > 0:

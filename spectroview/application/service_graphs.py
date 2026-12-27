@@ -332,8 +332,17 @@ class ApplicationGraphsMixin:
                 export_with_theme_override,
             )
 
+            from spectroview.ai_agent.utils.security import validate_safe_file_path
+
             gid = int(graph_id)
-            path = Path(output_path).expanduser().resolve()
+            try:
+                path = validate_safe_file_path(
+                    output_path,
+                    purpose="write",
+                    allowed_extensions=tuple(f".{e}" for e in VALID_EXPORT_FORMATS) + (".tif",),
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_EXPORT_PATH", str(exc)) from exc
             resolved_fmt = (fmt or path.suffix.lstrip(".") or "png").strip().lower()
             if resolved_fmt == "tif":
                 resolved_fmt = "tiff"
@@ -427,9 +436,18 @@ class ApplicationGraphsMixin:
             )
             from spectroview.viewmodel.common.export_utils import export_figure_to_file
 
+            from spectroview.ai_agent.utils.security import validate_safe_file_path
+
             if not graph_ids:
                 raise ApplicationAPIError("INVALID_GRAPH_IDS", "At least one graph_id is required.")
-            path = Path(output_path).expanduser().resolve()
+            try:
+                path = validate_safe_file_path(
+                    output_path,
+                    purpose="write",
+                    allowed_extensions=tuple(f".{e}" for e in VALID_EXPORT_FORMATS) + (".tif",),
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_EXPORT_PATH", str(exc)) from exc
             resolved_fmt = (path.suffix.lstrip(".") or "png").strip().lower()
             if resolved_fmt == "tif":
                 resolved_fmt = "tiff"

@@ -7,6 +7,41 @@ from pathlib import Path
 
 class WorkspaceIO:
     """Core persistence utility for high-performance ZIP-based workspace storage."""
+
+    MAX_ARCHIVE_MEMBERS = 5000
+    MAX_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024  # 2 GB
+    MAX_COMPRESSION_RATIO = 200
+    RATIO_CHECK_MIN_BYTES = 10 * 1024 * 1024  # 10 MB
+
+    @classmethod
+    def _validate_archive_safety(cls, zf: zipfile.ZipFile) -> None:
+        infos = zf.infolist()
+        if len(infos) > cls.MAX_ARCHIVE_MEMBERS:
+            raise ValueError(
+                f"Workspace archive contains too many entries ({len(infos)} > {cls.MAX_ARCHIVE_MEMBERS})."
+            )
+        total_uncompressed = 0
+        for info in infos:
+            name = info.filename
+            if (
+                "\x00" in name
+                or name.startswith("/")
+                or name.startswith("\\")
+                or (len(name) >= 2 and name[1] == ":" and name[0].isalpha())
+                or ".." in name.replace("\\", "/").split("/")
+            ):
+                raise ValueError(f"Unsafe archive member path rejected: {name!r}")
+            total_uncompressed += max(0, info.file_size)
+            if total_uncompressed > cls.MAX_UNCOMPRESSED_BYTES:
+                raise ValueError(
+                    "Workspace archive exceeds maximum allowed uncompressed size (2 GB)."
+                )
+            if info.file_size > cls.RATIO_CHECK_MIN_BYTES:
+                comp_size = max(1, info.compress_size)
+                if (info.file_size / comp_size) > cls.MAX_COMPRESSION_RATIO:
+                    raise ValueError(
+                        f"Suspicious compression ratio detected in archive member {name!r}."
+                    )
     
     @staticmethod
     def save_workspace(file_path: str, metadata: dict, arrays: dict = None, dataframes: dict = None):
@@ -69,6 +104,7 @@ class WorkspaceIO:
         dataframes = {}
         
         with zipfile.ZipFile(path, 'r') as zf:
+            WorkspaceIO._validate_archive_safety(zf)
             names = zf.namelist()
             
             # 1. Load metadata JSON

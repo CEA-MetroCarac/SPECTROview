@@ -474,6 +474,24 @@ class ApplicationFittingMixin:
                     return np.nanmean(mat, axis=0)
                 return np.nanpercentile(mat, 95, axis=0)
 
+            from spectroview.ai_agent.utils.cache import mapdata_fingerprint
+
+            peak_cache = getattr(self, "_peak_cache", None)
+            peak_cache_key = (
+                mapdata_fingerprint(md),
+                spec_mode if spec_mode is not None else row,
+                float(prominence) if prominence is not None else None,
+                int(min_distance_points),
+                int(max_peaks),
+                float(xmin) if xmin is not None else None,
+                float(xmax) if xmax is not None else None,
+                bool(spectrum is None and md.n_spectra > 1),
+            )
+            if peak_cache is not None:
+                cached = peak_cache.get(peak_cache_key)
+                if cached is not None:
+                    return cached
+
             x = np.asarray(md.x_axis, dtype=float)
             y = _aggregate_active(spec_mode) if spec_mode is not None else np.asarray(md.y_matrix[row], dtype=float)
             if len(x) < 3:
@@ -666,6 +684,8 @@ class ApplicationFittingMixin:
             }
             if calibration_hint is not None:
                 result["calibration_hint"] = calibration_hint
+            if peak_cache is not None:
+                peak_cache.set(peak_cache_key, result)
             return result
 
         return self._call(read)
@@ -902,9 +922,16 @@ class ApplicationFittingMixin:
 
     def list_fit_model_templates(self, folder: Optional[str] = None) -> Dict[str, Any]:
         def read():
+            from spectroview.ai_agent.utils.security import validate_safe_directory_path
             from spectroview.model.spectra.m_fit_model_manager import MFitModelManager
 
-            target_dir = Path(folder).expanduser().resolve() if folder else self._fit_model_folder(self._spectra_vm)
+            if folder:
+                try:
+                    target_dir = validate_safe_directory_path(folder)
+                except ValueError as exc:
+                    raise ApplicationAPIError("INVALID_FILE_PATH", str(exc)) from exc
+            else:
+                target_dir = self._fit_model_folder(self._spectra_vm)
             if target_dir is None or not target_dir.is_dir():
                 return {"folder": str(target_dir) if target_dir else None, "templates": []}
             mgr = MFitModelManager()
@@ -925,7 +952,16 @@ class ApplicationFittingMixin:
             target_workspace, vm = self._require_spectral_vm(workspace)
             if vm._is_fitting:
                 raise ApplicationAPIError("FIT_IN_PROGRESS", "Cannot load fit model while fitting is active.")
-            tpl_path = Path(path).expanduser().resolve()
+            from spectroview.ai_agent.utils.security import validate_safe_file_path
+
+            try:
+                tpl_path = validate_safe_file_path(
+                    path,
+                    purpose="read",
+                    allowed_extensions=(".json",),
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_FILE_PATH", str(exc)) from exc
             if not tpl_path.is_file():
                 raise ApplicationAPIError("FILE_NOT_FOUND", f"Fit model file not found: {path}")
             try:
@@ -971,7 +1007,16 @@ class ApplicationFittingMixin:
             mds = self._target_mds(target_workspace, vm, apply_all=False)
             if not mds or not mds[0].fit_model:
                 raise ApplicationAPIError("FIT_NOT_CONFIGURED", "No fit model is configured on the active target.")
-            out_p = Path(output_path).expanduser().resolve()
+            from spectroview.ai_agent.utils.security import validate_safe_file_path
+
+            try:
+                out_p = validate_safe_file_path(
+                    output_path,
+                    purpose="write",
+                    allowed_extensions=(".json",),
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_EXPORT_PATH", str(exc)) from exc
             if out_p.suffix.lower() != ".json":
                 raise ApplicationAPIError("INVALID_EXPORT_PATH", "Fit model template must end in .json.")
             if not out_p.parent.exists():
@@ -1645,10 +1690,13 @@ class ApplicationFittingMixin:
             name = str(df_name).strip()
             if not name:
                 raise ApplicationAPIError("INVALID_NAME", "df_name cannot be empty.")
+            before_df = self._graphs_vm.get_dataframe(name)
             vm.send_results_to_graphs(name, force_replace=bool(force_replace))
             df = self._graphs_vm.get_dataframe(name)
-            if df is None or force_replace:
-                self._graphs_vm.add_dataframe(name, vm.df_fit_results.copy(), force_replace=bool(force_replace))
+            if df is None or (force_replace and df is before_df):
+                self._graphs_vm.add_dataframe(
+                    name, vm.df_fit_results.copy(), force_replace=bool(force_replace)
+                )
                 df = self._graphs_vm.get_dataframe(name)
             try:
                 self._graphs_vm.select_dataframe(name)
@@ -1689,7 +1737,16 @@ class ApplicationFittingMixin:
                     raise ApplicationAPIError(
                         "FIT_RESULTS_NOT_AVAILABLE", "Collect fit results before exporting them."
                     )
-            path = Path(output_path).expanduser().resolve()
+            from spectroview.ai_agent.utils.security import validate_safe_file_path
+
+            try:
+                path = validate_safe_file_path(
+                    output_path,
+                    purpose="write",
+                    allowed_extensions=(".csv", ".xlsx", ".xls"),
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_EXPORT_PATH", str(exc)) from exc
             if path.suffix.lower() not in (".csv", ".xlsx", ".xls"):
                 raise ApplicationAPIError(
                     "INVALID_EXPORT_PATH", "Export path must end in .csv, .xlsx, or .xls."

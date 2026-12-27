@@ -473,15 +473,22 @@ class _StatusWorker(QThread):
     without blocking the Qt main thread."""
     status_ready = Signal(str, bool, list)  # provider_key, is_available, models
 
-    def __init__(self, vm: VMChat, provider_key: str, parent: Optional[QObject] = None) -> None:
+    def __init__(
+        self,
+        vm: VMChat,
+        provider_key: str,
+        parent: Optional[QObject] = None,
+        force_refresh: bool = False,
+    ) -> None:
         super().__init__(parent)
         self.vm = vm
         self.provider_key = provider_key
+        self.force_refresh = force_refresh
 
     def run(self) -> None:
         try:
             available = self.vm.is_available()
-            models = list(self.vm.get_models()) if available else []
+            models = list(self.vm.get_models(force_refresh=self.force_refresh)) if available else []
         except Exception:
             available = False
             models = []
@@ -806,7 +813,7 @@ class VChatPanel(QWidget):
         self.btn_clear.clicked.connect(self._on_clear)
         self.btn_history.clicked.connect(self._on_history_clicked)
         self.btn_new_chat.clicked.connect(self._on_new_chat_clicked)
-        self.btn_refresh_models.clicked.connect(self._refresh_status)
+        self.btn_refresh_models.clicked.connect(lambda: self._refresh_status(force_refresh=True))
         self.cbb_model.currentTextChanged.connect(self.vm.set_model)
         self.cbb_provider.currentTextChanged.connect(self._on_provider_changed)
         self.cbb_model.currentTextChanged.connect(lambda _: self._save_settings())
@@ -1219,6 +1226,23 @@ class VChatPanel(QWidget):
             self.lbl_status.setText(tr("●  openai package missing — run: pip install openai"))
             self.lbl_status.setStyleSheet("color: #EF5350; font-size: 11px;")
             self.btn_send.setToolTip(tr("openai package missing — run: pip install openai"))
+        elif kind == "missing_anthropic":
+            self.lbl_status.setText(tr("●  anthropic package missing — run: pip install anthropic"))
+            self.lbl_status.setStyleSheet("color: #EF5350; font-size: 11px;")
+            self.btn_send.setToolTip(tr("anthropic package missing — run: pip install anthropic"))
+        elif kind == "missing_base_url":
+            self.lbl_status.setText(tr("○  Custom — configure Base URL in Settings (AI Tab)"))
+            self.lbl_status.setStyleSheet("color: #FFA726; font-size: 11px;")
+            self.btn_send.setToolTip(tr("Custom — configure Base URL in Settings (AI Tab)"))
+        elif kind == "confidential_blocked":
+            provider_key = state[1]
+            self.lbl_status.setText(
+                tr("○  {provider} blocked by confidential-data mode", provider=provider_key)
+            )
+            self.lbl_status.setStyleSheet("color: #FFA726; font-size: 11px;")
+            self.btn_send.setToolTip(
+                tr("Switch to Ollama or your self-hosted Custom endpoint.")
+            )
         elif kind == "missing_key":
             provider_key = state[1]
             self.lbl_status.setText(
@@ -1265,7 +1289,7 @@ class VChatPanel(QWidget):
             self.lbl_status.setStyleSheet("color: #EF5350; font-size: 11px;")
             self.btn_send.setToolTip(tr("Could not connect to {provider}", provider=provider_key))
 
-    def _refresh_status(self) -> None:
+    def _refresh_status(self, force_refresh: bool = False) -> None:
         """Check availability, update status bar and model list asynchronously."""
         current_data = self.cbb_provider.currentData()
         provider_key = (
@@ -1274,6 +1298,15 @@ class VChatPanel(QWidget):
             else self._display_to_provider(self.cbb_provider.currentText())
         )
         is_ollama = (provider_key == "Ollama")
+        is_anthropic = (provider_key == "Anthropic")
+        is_custom = (provider_key == "Custom")
+
+        # ── Confidential-data mode guard ────────────────────────────────
+        if self._settings.get_ai_confidential_mode() and provider_key not in ("Ollama", "Custom"):
+            self._status_state = ("confidential_blocked", provider_key)
+            self._apply_send_button_style()
+            self._apply_status_state()
+            return
 
         # ── Package availability guard ──────────────────────────────────
         if is_ollama and not OLLAMA_AVAILABLE:
@@ -1282,19 +1315,33 @@ class VChatPanel(QWidget):
             self._apply_status_state()
             return
 
-        if not is_ollama and not OPENAI_AVAILABLE:
+        if is_anthropic and not ANTHROPIC_AVAILABLE:
+            self._status_state = ("missing_anthropic",)
+            self._apply_send_button_style()
+            self._apply_status_state()
+            return
+
+        if not is_ollama and not is_anthropic and not OPENAI_AVAILABLE:
             self._status_state = ("missing_openai",)
             self._apply_send_button_style()
             self._apply_status_state()
             return
 
-        # ── API key missing ─────────────────────────────────────
-        has_key = bool(self._settings.get_ai_value(f"api_key_{provider_key}", "", str))
-        if not is_ollama and not has_key:
-            self._status_state = ("missing_key", provider_key)
-            self._apply_send_button_style()
-            self._apply_status_state()
-            return
+        # ── Endpoint / API key missing ──────────────────────────────────
+        if is_custom:
+            has_url = bool(self._settings.get_ai_value("custom_base_url", "", str).strip())
+            if not has_url:
+                self._status_state = ("missing_base_url",)
+                self._apply_send_button_style()
+                self._apply_status_state()
+                return
+        elif not is_ollama:
+            has_key = bool(self._settings.get_ai_value(f"api_key_{provider_key}", "", str))
+            if not has_key:
+                self._status_state = ("missing_key", provider_key)
+                self._apply_send_button_style()
+                self._apply_status_state()
+                return
 
         # Cancel any pending worker safely
         worker = self._status_worker
@@ -1332,7 +1379,7 @@ class VChatPanel(QWidget):
                 self.cbb_model.blockSignals(False)
 
         # Launch background worker
-        new_worker = _StatusWorker(self.vm, provider_key, self)
+        new_worker = _StatusWorker(self.vm, provider_key, self, force_refresh=force_refresh)
         self._status_worker = new_worker
 
         def _cleanup():
@@ -1444,6 +1491,17 @@ class VChatPanel(QWidget):
             else self._display_to_provider(self.cbb_provider.currentText())
         )
         is_ollama = (provider_key == "Ollama")
+        is_custom = (provider_key == "Custom")
+
+        if self._settings.get_ai_confidential_mode() and provider_key not in ("Ollama", "Custom"):
+            self._on_error(
+                tr(
+                    "Confidential-data mode blocks cloud provider '{provider}'. "
+                    "Switch to Ollama or your self-hosted Custom endpoint (e.g. CEA Maïa).",
+                    provider=provider_key,
+                )
+            )
+            return
 
         if is_ollama and not OLLAMA_AVAILABLE:
             self._on_error(
@@ -1472,16 +1530,24 @@ class VChatPanel(QWidget):
             )
             return
 
-        has_key = bool(self._settings.get_ai_value(f"api_key_{provider_key}", "", str))
-        if not is_ollama and not has_key:
-            self._on_error(
-                tr(
-                    "⚠️ **API key missing for {provider}**\n\n"
-                    "Please open **Settings ▸ AI** to configure your API key for {provider}.",
-                    provider=provider_key,
+        if is_custom:
+            has_url = bool(self._settings.get_ai_value("custom_base_url", "", str).strip())
+            if not has_url:
+                self._on_error(
+                    tr("Custom provider requires a base URL (e.g. your CEA Maïa or vLLM endpoint).")
                 )
-            )
-            return
+                return
+        elif not is_ollama:
+            has_key = bool(self._settings.get_ai_value(f"api_key_{provider_key}", "", str))
+            if not has_key:
+                self._on_error(
+                    tr(
+                        "⚠️ **API key missing for {provider}**\n\n"
+                        "Please open **Settings ▸ AI** to configure your API key for {provider}.",
+                        provider=provider_key,
+                    )
+                )
+                return
 
         if not self.vm.is_available():
             if is_ollama:
@@ -1531,6 +1597,12 @@ class VChatPanel(QWidget):
 
     def _start_voice_recording(self) -> None:
         """Launch the VoiceWorker background thread."""
+        if self._settings.get_ai_confidential_mode():
+            self.btn_mic.setChecked(False)
+            self._on_voice_error(
+                tr("Voice dictation is disabled in confidential-data mode (uses Google Speech).")
+            )
+            return
         if not VOICE_AVAILABLE:
             self.btn_mic.setChecked(False)
             self._on_voice_error(

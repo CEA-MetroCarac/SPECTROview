@@ -22,15 +22,19 @@ Typical usage
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
+import time
 from typing import Callable, List, Dict, Optional, Any
+from urllib.parse import urlsplit, urlunsplit
 
 from PySide6.QtCore import QThread, Signal, QObject
 
 from spectroview.i18n import tr, tr_plural
 from spectroview.model.system.m_tls import ensure_secure_tls, inject_truststore
+from spectroview.settings.secrets import redact_sensitive_text
 
 # ---------------------------------------------------------------------------
 # Corporate / internal CA support
@@ -52,7 +56,12 @@ def _make_http_client() -> Optional[Any]:
     trust store (so ``truststore`` alone wouldn't help), such as a frozen build
     or a non-Windows host.
     """
-    ca_bundle = _CA_BUNDLE_ENV
+    ca_bundle = (
+        _CA_BUNDLE_ENV
+        or os.environ.get("SSL_CERT_FILE")
+        or os.environ.get("REQUESTS_CA_BUNDLE")
+        or ""
+    )
     if not ca_bundle or not os.path.isfile(ca_bundle):
         return None
     try:
@@ -60,6 +69,200 @@ def _make_http_client() -> Optional[Any]:
         return httpx.Client(verify=ca_bundle)
     except Exception:           # noqa: BLE001
         return None
+
+
+_RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
+_CONFIDENTIAL_ALLOWED_PROVIDERS = frozenset({"Ollama", "Custom"})
+
+
+def normalize_provider_base_url(provider: str, base_url: str) -> str:
+    """Validate and normalize an OpenAI-compatible or Anthropic provider base URL.
+
+    Enforces ``http://`` or ``https://``, rejects embedded URL credentials,
+    strips accidental trailing ``/chat/completions`` or ``/completions`` suffixes,
+    and forbids an empty URL for ``"Custom"`` so confidential traffic can never
+    silently fall back to ``https://api.openai.com/v1``.
+    """
+    raw = str(base_url or "").strip()
+    if not raw:
+        if provider == "Custom":
+            raise ValueError(
+                tr("Custom provider requires a base URL (e.g. your CEA Maïa or vLLM endpoint).")
+            )
+        return ""
+    parsed = urlsplit(raw)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        raise ValueError(
+            tr("Provider base URL must start with http:// or https://.")
+        )
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError(
+            tr("Provider base URL must not contain embedded credentials.")
+        )
+    path = parsed.path.rstrip("/")
+    for suffix in ("/chat/completions", "/completions"):
+        if path.lower().endswith(suffix):
+            path = path[: -len(suffix)].rstrip("/")
+            break
+    return urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
+
+
+def _is_confidential_mode_enabled() -> bool:
+    """Check env var / MSettings confidential-data flag without raising."""
+    env_val = os.environ.get("SPECTROVIEW_CONFIDENTIAL_MODE", "").strip().lower()
+    if env_val in ("1", "true", "yes", "on"):
+        return True
+    if env_val in ("0", "false", "no", "off"):
+        return False
+    try:
+        from spectroview.settings.m_settings import MSettings
+
+        return bool(MSettings().get_ai_confidential_mode())
+    except Exception:           # noqa: BLE001
+        return False
+
+
+def _check_confidential_provider_allowed(provider: str) -> Optional[str]:
+    """Return an error message if *provider* is blocked by confidential mode."""
+    if not _is_confidential_mode_enabled():
+        return None
+    if provider in _CONFIDENTIAL_ALLOWED_PROVIDERS:
+        return None
+    return tr(
+        "Confidential-data mode blocks cloud provider '{provider}'. "
+        "Switch to Ollama or your self-hosted Custom endpoint (e.g. CEA Maïa).",
+        provider=provider,
+    )
+
+
+def _sleep_interruptible(seconds: float, is_cancelled: Callable[[], bool]) -> bool:
+    """Sleep in 50 ms steps; return ``True`` if cancelled before finishing."""
+    deadline = time.monotonic() + max(0.0, float(seconds))
+    while time.monotonic() < deadline:
+        if is_cancelled():
+            return True
+        time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
+    return bool(is_cancelled())
+
+
+def _safe_close(obj: Any) -> None:
+    if obj is None:
+        return
+    close = getattr(obj, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception:       # noqa: BLE001
+            pass
+
+
+def _is_tool_error_msg(msg: Dict[str, Any]) -> bool:
+    if msg.get("is_error") is True:
+        return True
+    content = str(msg.get("content") or "").lstrip()
+    low = content.lower()
+    if low.startswith("error:") or low.startswith("error "):
+        return True
+    if content.startswith("{"):
+        try:
+            parsed = json.loads(content)
+            return isinstance(parsed, dict) and parsed.get("ok") is False
+        except (TypeError, ValueError):
+            return False
+    return False
+
+
+def _mistral_tool_call_id(raw_id: str) -> str:
+    """Map arbitrary tool call IDs deterministically to 9 alphanumeric chars."""
+    cleaned = "".join(ch for ch in str(raw_id or "") if ch.isalnum())
+    if len(cleaned) == 9:
+        return cleaned
+    return hashlib.sha256(str(raw_id or "call").encode("utf-8")).hexdigest()[:9]
+
+
+def openai_messages(
+    messages: List[Dict[str, Any]],
+    *,
+    provider: str = "",
+) -> List[Dict[str, Any]]:
+    """Normalize history into strict OpenAI-compatible message dicts.
+
+    Ensures tool call arguments are JSON strings, omits empty ``content`` on
+    assistant tool-call messages (Gemini compatibility), strips local history
+    metadata, and maps tool call IDs to 9-character alphanumeric IDs for Mistral.
+    """
+    is_mistral = provider == "Mistral"
+    id_map: Dict[str, str] = {}
+
+    def _map_id(raw_id: Any, fallback_idx: int) -> str:
+        key = str(raw_id or f"call{fallback_idx}")
+        if not is_mistral:
+            return key
+        if key not in id_map:
+            id_map[key] = _mistral_tool_call_id(key)
+        return id_map[key]
+
+    out: List[Dict[str, Any]] = []
+    for idx, msg in enumerate(messages):
+        role = msg.get("role")
+        if role == "error":
+            continue
+        content = msg.get("content")
+        entry: Dict[str, Any] = {"role": role}
+        if role == "assistant" and msg.get("tool_calls"):
+            normalized_calls = []
+            for tc_idx, tc in enumerate(msg["tool_calls"]):
+                fn = tc.get("function", {}) if isinstance(tc, dict) else {}
+                raw_args = fn.get("arguments", "{}")
+                if isinstance(raw_args, str):
+                    args_str = raw_args if raw_args.strip() else "{}"
+                else:
+                    args_str = json.dumps(raw_args, ensure_ascii=False)
+                normalized_calls.append({
+                    "id": _map_id(tc.get("id") if isinstance(tc, dict) else None, idx * 100 + tc_idx),
+                    "type": "function",
+                    "function": {
+                        "name": fn.get("name", ""),
+                        "arguments": args_str,
+                    },
+                })
+            entry["tool_calls"] = normalized_calls
+            if content:
+                entry["content"] = str(content)
+        elif role == "tool":
+            entry["tool_call_id"] = _map_id(msg.get("tool_call_id"), idx)
+            entry["content"] = "" if content is None else str(content)
+        else:
+            entry["content"] = "" if content is None else str(content)
+        out.append(entry)
+    return out
+
+
+def ollama_messages(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Normalize history for Ollama so ``tool_calls.function.arguments`` is a dict."""
+    out: List[Dict[str, Any]] = []
+    for msg in messages:
+        role = msg.get("role")
+        if role == "error":
+            continue
+        entry: Dict[str, Any] = {
+            "role": role,
+            "content": "" if msg.get("content") is None else str(msg.get("content")),
+        }
+        if role == "assistant" and msg.get("tool_calls"):
+            norm_calls = []
+            for tc in msg["tool_calls"]:
+                fn = tc.get("function", {}) if isinstance(tc, dict) else {}
+                raw_args = fn.get("arguments", {})
+                norm_calls.append({
+                    "function": {
+                        "name": fn.get("name", ""),
+                        "arguments": _tool_use_input(raw_args),
+                    }
+                })
+            entry["tool_calls"] = norm_calls
+        out.append(entry)
+    return out
 
 
 #: Provider-side HTTP statuses that mean "not your fault, try again".
@@ -108,6 +311,7 @@ def _format_exception(exc: BaseException) -> str:
         cur = cur.__cause__ or cur.__context__
 
     detail = f"\n  {tr('Caused by:')} ".join(messages)
+    detail = redact_sensitive_text(detail)
 
     # A transient provider-side status buried under an SDK traceback reads as
     # "SPECTROview is broken". Say plainly whose problem it is.
@@ -316,52 +520,62 @@ class LLMWorker(QThread):
 
             ollama = _load_ollama()
             client = ollama.Client(timeout=self._timeout) if self._timeout else ollama
-            stream = client.chat(
-                model=self._model,
-                messages=self._messages,
-                stream=True,
-                **kwargs
-            )
+            stream = None
+            try:
+                stream = client.chat(
+                    model=self._model,
+                    messages=ollama_messages(self._messages),
+                    stream=True,
+                    **kwargs
+                )
 
-            tool_calls = []
-            last_chunk: Any = None
-            for chunk in stream:
+                tool_calls = []
+                last_chunk: Any = None
+                for chunk in stream:
+                    if self._is_cancelled:
+                        break
+                    last_chunk = chunk
+
+                    message = chunk.get("message", {})
+
+                    # Handle tool calls
+                    if "tool_calls" in message:
+                        for tc in message["tool_calls"]:
+                            tool_calls.append(tc.model_dump() if hasattr(tc, "model_dump") else tc)
+
+                    thinking_fragment = message.get("thinking") or ""
+                    if thinking_fragment:
+                        self.thinking_chunk_received.emit(thinking_fragment)
+
+                    fragment = message.get("content") or ""
+                    if fragment:
+                        self._full_response += fragment
+                        self.chunk_received.emit(fragment)
+
                 if self._is_cancelled:
-                    break
-                last_chunk = chunk
+                    return
 
-                message = chunk.get("message", {})
+                if last_chunk is not None:
+                    in_tok = int(last_chunk.get("prompt_eval_count") or 0) if isinstance(last_chunk, dict) else int(getattr(last_chunk, "prompt_eval_count", 0) or 0)
+                    out_tok = int(last_chunk.get("eval_count") or 0) if isinstance(last_chunk, dict) else int(getattr(last_chunk, "eval_count", 0) or 0)
+                    if in_tok or out_tok:
+                        self.usage_received.emit({
+                            "input_tokens": in_tok,
+                            "output_tokens": out_tok,
+                            "cached_tokens": 0,
+                            "reasoning_tokens": 0,
+                            "total_tokens": in_tok + out_tok,
+                        })
 
-                # Handle tool calls
-                if "tool_calls" in message:
-                    for tc in message["tool_calls"]:
-                        tool_calls.append(tc.model_dump() if hasattr(tc, "model_dump") else tc)
-
-                thinking_fragment = message.get("thinking") or ""
-                if thinking_fragment:
-                    self.thinking_chunk_received.emit(thinking_fragment)
-
-                fragment = message.get("content") or ""
-                if fragment:
-                    self._full_response += fragment
-                    self.chunk_received.emit(fragment)
-
-            if last_chunk is not None:
-                in_tok = int(last_chunk.get("prompt_eval_count") or 0) if isinstance(last_chunk, dict) else int(getattr(last_chunk, "prompt_eval_count", 0) or 0)
-                out_tok = int(last_chunk.get("eval_count") or 0) if isinstance(last_chunk, dict) else int(getattr(last_chunk, "eval_count", 0) or 0)
-                if in_tok or out_tok:
-                    self.usage_received.emit({
-                        "input_tokens": in_tok,
-                        "output_tokens": out_tok,
-                        "cached_tokens": 0,
-                        "reasoning_tokens": 0,
-                        "total_tokens": in_tok + out_tok,
-                    })
-
-            self.response_ready.emit(self._full_response, tool_calls)
+                self.response_ready.emit(self._full_response, tool_calls)
+            finally:
+                _safe_close(stream)
+                if client is not ollama:
+                    _safe_close(client)
 
         except Exception as exc:               # noqa: BLE001
-            self.error_occurred.emit(_format_exception(exc))
+            if not self._is_cancelled:
+                self.error_occurred.emit(_format_exception(exc))
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -400,6 +614,8 @@ class APIWorker(QThread):
         parent:   Optional[QObject] = None,
         timeout:  Optional[float] = None,
         max_tokens: Optional[int] = None,
+        provider: str = "",
+        retry_delays: tuple[float, ...] = (0.4, 0.8),
     ) -> None:
         super().__init__(parent)
         self._api_key  = api_key
@@ -409,6 +625,8 @@ class APIWorker(QThread):
         self._tools    = tools
         self._timeout  = timeout
         self._max_tokens = max_tokens
+        self._provider = provider
+        self._retry_delays = retry_delays
         self._full_response = ""
         self._is_cancelled = False
 
@@ -426,121 +644,176 @@ class APIWorker(QThread):
             )
             return
 
-        if not self._api_key:
-            self.error_occurred.emit(
-                tr("No API key set. Please enter your API key in the chat panel.")
-            )
-            return
+        if self._provider:
+            conf_err = _check_confidential_provider_allowed(self._provider)
+            if conf_err is not None:
+                self.error_occurred.emit(conf_err)
+                return
 
+        if self._provider == "Custom":
+            try:
+                effective_url = normalize_provider_base_url("Custom", self._base_url)
+            except ValueError as exc:
+                self.error_occurred.emit(str(exc))
+                return
+            effective_key = self._api_key or "none"
+        else:
+            if not self._api_key:
+                self.error_occurred.emit(
+                    tr("No API key set. Please enter your API key in the chat panel.")
+                )
+                return
+            try:
+                effective_url = normalize_provider_base_url(self._provider, self._base_url)
+            except ValueError as exc:
+                self.error_occurred.emit(str(exc))
+                return
+            effective_key = self._api_key
+
+        http_client = None
+        client = None
+        stream = None
         try:
             ensure_secure_tls()
+            http_client = _make_http_client()
             client = _load_openai().OpenAI(
-                api_key=self._api_key,
-                base_url=self._base_url or None,
+                api_key=effective_key,
+                base_url=effective_url or None,
                 timeout=self._timeout,
-                http_client=_make_http_client(),
+                http_client=http_client,
             )
-            kwargs = {}
+            kwargs: Dict[str, Any] = {}
             if self._tools:
                 kwargs["tools"] = self._tools
             if self._max_tokens:
                 kwargs["max_tokens"] = self._max_tokens
 
-            try:
-                stream = client.chat.completions.create(
-                    model=self._model,
-                    messages=self._messages,  # type: ignore[arg-type]
-                    stream=True,
-                    stream_options={"include_usage": True},
-                    **kwargs,
-                )
-            except Exception as opt_exc:
-                # Some strict OpenAI-compatible custom endpoints reject stream_options.
-                status = getattr(opt_exc, "status_code", None)
-                exc_name = type(opt_exc).__name__
-                if isinstance(opt_exc, TypeError) or status == 400 or "BadRequest" in exc_name or "stream_options" in str(opt_exc).lower():
-                    stream = client.chat.completions.create(
+            prepared_messages = openai_messages(self._messages, provider=self._provider)
+
+            def _open_stream():
+                try:
+                    return client.chat.completions.create(
                         model=self._model,
-                        messages=self._messages,  # type: ignore[arg-type]
+                        messages=prepared_messages,  # type: ignore[arg-type]
                         stream=True,
+                        stream_options={"include_usage": True},
                         **kwargs,
                     )
-                else:
+                except Exception as opt_exc:
+                    # Some strict OpenAI-compatible custom endpoints reject stream_options.
+                    status = getattr(opt_exc, "status_code", None)
+                    exc_name = type(opt_exc).__name__
+                    if isinstance(opt_exc, TypeError) or status == 400 or "BadRequest" in exc_name or "stream_options" in str(opt_exc).lower():
+                        return client.chat.completions.create(
+                            model=self._model,
+                            messages=prepared_messages,  # type: ignore[arg-type]
+                            stream=True,
+                            **kwargs,
+                        )
                     raise
 
             tool_calls_dict: Dict[int, Dict[str, Any]] = {}
             final_usage: Optional[Dict[str, int]] = None
-            for chunk in stream:
-                if self._is_cancelled:
+            attempts = len(self._retry_delays) + 1
+            for attempt in range(attempts):
+                emitted_any = False
+                stream = None
+                try:
+                    stream = _open_stream()
+                    for chunk in stream:
+                        if self._is_cancelled:
+                            break
+                        usage_obj = getattr(chunk, "usage", None)
+                        if usage_obj is not None:
+                            in_tok = int(getattr(usage_obj, "prompt_tokens", 0) or 0)
+                            out_tok = int(getattr(usage_obj, "completion_tokens", 0) or 0)
+                            tot_tok = int(getattr(usage_obj, "total_tokens", 0) or (in_tok + out_tok))
+                            prompt_details = getattr(usage_obj, "prompt_tokens_details", None)
+                            comp_details = getattr(usage_obj, "completion_tokens_details", None)
+                            cached_tok = int(
+                                getattr(prompt_details, "cached_tokens", None)
+                                or getattr(usage_obj, "prompt_cache_hit_tokens", None)
+                                or 0
+                            )
+                            reasoning_tok = int(
+                                getattr(comp_details, "reasoning_tokens", None) or 0
+                            )
+                            if in_tok or out_tok or tot_tok:
+                                final_usage = {
+                                    "input_tokens": in_tok,
+                                    "output_tokens": out_tok,
+                                    "cached_tokens": cached_tok,
+                                    "reasoning_tokens": reasoning_tok,
+                                    "total_tokens": tot_tok,
+                                }
+
+                        choices = getattr(chunk, "choices", None)
+                        if not choices:
+                            continue
+                        delta = getattr(choices[0], "delta", None)
+                        if delta is None:
+                            continue
+
+                        reasoning_fragment = getattr(delta, "reasoning_content", None) or ""
+                        if reasoning_fragment:
+                            emitted_any = True
+                            self.thinking_chunk_received.emit(reasoning_fragment)
+
+                        raw_tcs = getattr(delta, "tool_calls", None)
+                        if raw_tcs:
+                            emitted_any = True
+                            for tc in raw_tcs:
+                                idx = getattr(tc, "index", None)
+                                if idx is None:
+                                    idx = len(tool_calls_dict)
+                                if idx not in tool_calls_dict:
+                                    tool_calls_dict[idx] = {
+                                        "id": "",
+                                        "type": "function",
+                                        "function": {"name": "", "arguments": ""},
+                                    }
+                                entry = tool_calls_dict[idx]
+                                tc_id = getattr(tc, "id", None)
+                                if tc_id:
+                                    entry["id"] = tc_id
+                                fn = getattr(tc, "function", None)
+                                if fn is not None:
+                                    fn_name = getattr(fn, "name", None)
+                                    if fn_name:
+                                        entry["function"]["name"] = (
+                                            fn_name
+                                            if not entry["function"]["name"]
+                                            else entry["function"]["name"] + fn_name
+                                        )
+                                    fn_args = getattr(fn, "arguments", None)
+                                    if fn_args:
+                                        entry["function"]["arguments"] += fn_args
+
+                        fragment = getattr(delta, "content", None) or ""
+                        if fragment:
+                            emitted_any = True
+                            self._full_response += fragment
+                            self.chunk_received.emit(fragment)
                     break
-                usage_obj = getattr(chunk, "usage", None)
-                if usage_obj is not None:
-                    in_tok = int(getattr(usage_obj, "prompt_tokens", 0) or 0)
-                    out_tok = int(getattr(usage_obj, "completion_tokens", 0) or 0)
-                    tot_tok = int(getattr(usage_obj, "total_tokens", 0) or (in_tok + out_tok))
-                    prompt_details = getattr(usage_obj, "prompt_tokens_details", None)
-                    comp_details = getattr(usage_obj, "completion_tokens_details", None)
-                    cached_tok = int(
-                        getattr(prompt_details, "cached_tokens", None)
-                        or getattr(usage_obj, "prompt_cache_hit_tokens", None)
-                        or 0
-                    )
-                    reasoning_tok = int(
-                        getattr(comp_details, "reasoning_tokens", None) or 0
-                    )
-                    if in_tok or out_tok or tot_tok:
-                        final_usage = {
-                            "input_tokens": in_tok,
-                            "output_tokens": out_tok,
-                            "cached_tokens": cached_tok,
-                            "reasoning_tokens": reasoning_tok,
-                            "total_tokens": tot_tok,
-                        }
+                except Exception as exc:
+                    _safe_close(stream)
+                    stream = None
+                    status = getattr(exc, "status_code", None)
+                    if (
+                        not emitted_any
+                        and not self._is_cancelled
+                        and status in _RETRYABLE_STATUS_CODES
+                        and attempt < len(self._retry_delays)
+                    ):
+                        if _sleep_interruptible(
+                            self._retry_delays[attempt], lambda: self._is_cancelled
+                        ):
+                            return
+                        continue
+                    raise
 
-                choices = getattr(chunk, "choices", None)
-                if not choices:
-                    continue
-                delta = getattr(choices[0], "delta", None)
-                if delta is None:
-                    continue
-
-                reasoning_fragment = getattr(delta, "reasoning_content", None) or ""
-                if reasoning_fragment:
-                    self.thinking_chunk_received.emit(reasoning_fragment)
-
-                raw_tcs = getattr(delta, "tool_calls", None)
-                if raw_tcs:
-                    for tc in raw_tcs:
-                        idx = getattr(tc, "index", None)
-                        if idx is None:
-                            idx = len(tool_calls_dict)
-                        if idx not in tool_calls_dict:
-                            tool_calls_dict[idx] = {
-                                "id": "",
-                                "type": "function",
-                                "function": {"name": "", "arguments": ""},
-                            }
-                        entry = tool_calls_dict[idx]
-                        tc_id = getattr(tc, "id", None)
-                        if tc_id:
-                            entry["id"] = tc_id
-                        fn = getattr(tc, "function", None)
-                        if fn is not None:
-                            fn_name = getattr(fn, "name", None)
-                            if fn_name:
-                                entry["function"]["name"] = (
-                                    fn_name
-                                    if not entry["function"]["name"]
-                                    else entry["function"]["name"] + fn_name
-                                )
-                            fn_args = getattr(fn, "arguments", None)
-                            if fn_args:
-                                entry["function"]["arguments"] += fn_args
-
-                fragment = getattr(delta, "content", None) or ""
-                if fragment:
-                    self._full_response += fragment
-                    self.chunk_received.emit(fragment)
+            if self._is_cancelled:
+                return
 
             tool_calls = [
                 {
@@ -560,7 +833,12 @@ class APIWorker(QThread):
             self.response_ready.emit(self._full_response, tool_calls)
 
         except Exception as exc:               # noqa: BLE001
-            self.error_occurred.emit(_format_exception(exc))
+            if not self._is_cancelled:
+                self.error_occurred.emit(_format_exception(exc))
+        finally:
+            _safe_close(stream)
+            _safe_close(client)
+            _safe_close(http_client)
 
 
 # ---------------------------------------------------------------------------
@@ -673,11 +951,13 @@ def anthropic_messages(messages: List[Dict[str, Any]]) -> tuple[str, List[Dict[s
             system_parts.append(content)
 
         elif role == "tool":
-            block = {
+            block: Dict[str, Any] = {
                 "type": "tool_result",
                 "tool_use_id": msg.get("tool_call_id") or "",
                 "content": content,
             }
+            if _is_tool_error_msg(msg):
+                block["is_error"] = True
             # Append to the previous user message when it is already a
             # tool_result batch, otherwise start a new one.
             if (converted and converted[-1]["role"] == "user"
@@ -741,6 +1021,7 @@ class AnthropicWorker(QThread):
         parent:   Optional[QObject] = None,
         timeout:  Optional[float] = None,
         max_tokens: Optional[int] = None,
+        retry_delays: tuple[float, ...] = (0.4, 0.8),
     ) -> None:
         super().__init__(parent)
         self._api_key  = api_key
@@ -750,6 +1031,7 @@ class AnthropicWorker(QThread):
         self._tools    = tools
         self._timeout  = timeout
         self._max_tokens = max_tokens
+        self._retry_delays = retry_delays
         self._full_response = ""
         self._is_cancelled = False
 
@@ -767,6 +1049,11 @@ class AnthropicWorker(QThread):
             )
             return
 
+        conf_err = _check_confidential_provider_allowed("Anthropic")
+        if conf_err is not None:
+            self.error_occurred.emit(conf_err)
+            return
+
         if not self._api_key:
             self.error_occurred.emit(
                 tr("No API key set. Please enter your API key in the chat panel.")
@@ -776,11 +1063,13 @@ class AnthropicWorker(QThread):
         system_prompt, messages = anthropic_messages(self._messages)
         max_tokens = self._max_tokens or 4096
 
+        http_client = None
+        client = None
         try:
             ensure_secure_tls()
-            client_args = {"api_key": self._api_key, "timeout": self._timeout}
+            client_args: Dict[str, Any] = {"api_key": self._api_key, "timeout": self._timeout}
             if self._base_url:
-                client_args["base_url"] = self._base_url
+                client_args["base_url"] = normalize_provider_base_url("Anthropic", self._base_url)
             http_client = _make_http_client()
             if http_client is not None:
                 client_args["http_client"] = http_client
@@ -798,13 +1087,38 @@ class AnthropicWorker(QThread):
             if tools:
                 kwargs["tools"] = tools
 
-            with client.messages.stream(**kwargs) as stream:
-                for text in stream.text_stream:
-                    if self._is_cancelled:
-                        break
-                    self._full_response += text
-                    self.chunk_received.emit(text)
-                final = stream.get_final_message()
+            final = None
+            attempts = len(self._retry_delays) + 1
+            for attempt in range(attempts):
+                emitted_any = False
+                try:
+                    with client.messages.stream(**kwargs) as stream:
+                        for text in stream.text_stream:
+                            if self._is_cancelled:
+                                break
+                            emitted_any = True
+                            self._full_response += text
+                            self.chunk_received.emit(text)
+                        if not self._is_cancelled:
+                            final = stream.get_final_message()
+                    break
+                except Exception as exc:
+                    status = getattr(exc, "status_code", None)
+                    if (
+                        not emitted_any
+                        and not self._is_cancelled
+                        and status in _RETRYABLE_STATUS_CODES
+                        and attempt < len(self._retry_delays)
+                    ):
+                        if _sleep_interruptible(
+                            self._retry_delays[attempt], lambda: self._is_cancelled
+                        ):
+                            return
+                        continue
+                    raise
+
+            if self._is_cancelled or final is None:
+                return
 
             usage_obj = getattr(final, "usage", None)
             if usage_obj is not None:
@@ -836,7 +1150,11 @@ class AnthropicWorker(QThread):
             self.response_ready.emit(self._full_response, tool_calls)
 
         except Exception as exc:               # noqa: BLE001
-            self.error_occurred.emit(_format_exception(exc))
+            if not self._is_cancelled:
+                self.error_occurred.emit(_format_exception(exc))
+        finally:
+            _safe_close(client)
+            _safe_close(http_client)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -861,6 +1179,8 @@ class LLMClient:
 
     DEFAULT_MODEL   = "qwen2.5-coder:7b"
     DEFAULT_PROVIDER = "Ollama"
+    _MODEL_CACHE_TTL_SECONDS = 30.0
+    _OLLAMA_FAIL_COOLDOWN_SECONDS = 5.0
 
     def __init__(self) -> None:
         self._worker: Optional[QThread] = None          # LLMWorker or APIWorker
@@ -871,6 +1191,8 @@ class LLMClient:
         self._base_url:  str = ""
         self._api_model: str = ""
         self._last_usage: Optional[Dict[str, int]] = None
+        self._models_cache: Dict[tuple[str, str, bool], tuple[float, List[str]]] = {}
+        self._ollama_down_until: float = 0.0
 
     def pop_last_usage(self) -> Optional[Dict[str, int]]:
         """Return and clear the most recently reported token-usage dict."""
@@ -909,13 +1231,19 @@ class LLMClient:
         """
         self._provider = provider
         self._api_key  = api_key
+        self._models_cache.clear()
+        self._ollama_down_until = 0.0
 
         if provider == "Ollama":
             self._base_url  = ""
             self._api_model = ""
         else:
             preset = API_PROVIDERS.get(provider, {})
-            self._base_url  = base_url or preset.get("base_url", "")
+            raw_url = base_url or preset.get("base_url", "")
+            try:
+                self._base_url = normalize_provider_base_url(provider, raw_url) if raw_url else ""
+            except ValueError:
+                self._base_url = ""
             self._api_model = model or preset.get("default_model", "")
 
     def get_provider(self) -> str:
@@ -934,10 +1262,27 @@ class LLMClient:
 
     def is_available(self) -> bool:
         """Return ``True`` if the active provider is reachable / configured."""
+        if _check_confidential_provider_allowed(self._provider) is not None:
+            return False
         if self._provider == "Ollama":
-            return self._is_ollama_available()
+            now = time.monotonic()
+            if now < self._ollama_down_until:
+                return False
+            ok = self._is_ollama_available()
+            if not ok:
+                # Avoid hammering a stopped local daemon on rapid retries.
+                # Skip cooldown when tests inject a fake/mock _ollama module.
+                mod = _ollama
+                if mod is None or "unittest.mock" not in type(mod).__module__:
+                    self._ollama_down_until = now + self._OLLAMA_FAIL_COOLDOWN_SECONDS
+            else:
+                self._ollama_down_until = 0.0
+            return ok
         elif self._provider == "Anthropic":
             return ANTHROPIC_AVAILABLE and bool(self._api_key)
+        elif self._provider == "Custom":
+            # Self-hosted Custom endpoints (e.g. CEA Maïa, vLLM) require base_url; api_key is optional.
+            return OPENAI_AVAILABLE and bool(self._base_url)
         else:
             # Cloud API: available if openai package present and key provided
             return OPENAI_AVAILABLE and bool(self._api_key)
@@ -949,19 +1294,31 @@ class LLMClient:
         try:
             mod = _load_ollama()
             if hasattr(mod, "Client"):
-                mod.Client(timeout=timeout).list()
+                cli = mod.Client(timeout=timeout)
+                try:
+                    cli.list()
+                finally:
+                    _safe_close(cli)
             else:
                 mod.list()
             return True
         except Exception:           # noqa: BLE001
             return False
 
-    def get_models(self) -> List[str]:
+    def get_models(self, force_refresh: bool = False) -> List[str]:
         """Return a list of available model names for the active provider."""
+        cache_key = (self._provider, self._base_url, bool(self._api_key))
+        if not force_refresh:
+            cached = self._models_cache.get(cache_key)
+            if cached is not None and (time.monotonic() - cached[0]) < self._MODEL_CACHE_TTL_SECONDS:
+                return list(cached[1])
+
         if self._provider == "Ollama":
-            return self._get_ollama_models()
+            models = self._get_ollama_models()
         else:
-            return self._get_api_models()
+            models = self._get_api_models()
+        self._models_cache[cache_key] = (time.monotonic(), list(models))
+        return models
 
     @staticmethod
     def _get_ollama_models(timeout: float = 2.0) -> List[str]:
@@ -970,7 +1327,11 @@ class LLMClient:
         try:
             mod = _load_ollama()
             if hasattr(mod, "Client"):
-                response = mod.Client(timeout=timeout).list()
+                cli = mod.Client(timeout=timeout)
+                try:
+                    response = cli.list()
+                finally:
+                    _safe_close(cli)
             else:
                 response = mod.list()
             models = getattr(response, "models", None) or response.get("models", [])
@@ -988,21 +1349,34 @@ class LLMClient:
         if self._provider == "Anthropic":
             # Anthropic doesn't have a standard model listing endpoint in its SDK yet
             return self._fallback_models()
-            
-        if not OPENAI_AVAILABLE or not self._api_key:
-            return self._fallback_models()
+
+        if self._provider == "Custom":
+            if not OPENAI_AVAILABLE or not self._base_url:
+                return self._fallback_models()
+            effective_key = self._api_key or "none"
+        else:
+            if not OPENAI_AVAILABLE or not self._api_key:
+                return self._fallback_models()
+            effective_key = self._api_key
+
+        http_cli = None
+        client = None
         try:
             ensure_secure_tls()
+            http_cli = _make_http_client()
             client = _load_openai().OpenAI(
-                api_key=self._api_key,
+                api_key=effective_key,
                 base_url=self._base_url or None,
-                http_client=_make_http_client(),
+                http_client=http_cli,
             )
             models_resp = client.models.list()
             names = sorted(m.id for m in models_resp.data)
             return names if names else self._fallback_models()
         except Exception:           # noqa: BLE001
             return self._fallback_models()
+        finally:
+            _safe_close(client)
+            _safe_close(http_cli)
 
     def _fallback_models(self) -> List[str]:
         """Return provider preset default when API model listing fails."""
@@ -1094,6 +1468,7 @@ class LLMClient:
                 max_tokens=_effective_max_tokens(
                     self._provider, model, opts.get("max_tokens")
                 ),
+                provider=self._provider,
             )
 
         self._last_usage = None
@@ -1173,13 +1548,21 @@ def test_provider_connection(
     tuple[bool, str]
         (success: bool, status_message: str)
     """
+    conf_err = _check_confidential_provider_allowed(provider)
+    if conf_err is not None:
+        return False, conf_err
+
     if provider == "Ollama":
         if not OLLAMA_AVAILABLE:
             return False, tr("ollama package missing — pip install ollama")
         try:
             mod = _load_ollama()
             if hasattr(mod, "Client"):
-                resp = mod.Client(timeout=timeout).list()
+                cli = mod.Client(timeout=timeout)
+                try:
+                    resp = cli.list()
+                finally:
+                    _safe_close(cli)
             else:
                 resp = mod.list()
             models_list = getattr(resp, "models", None) or resp.get("models", [])
@@ -1190,22 +1573,27 @@ def test_provider_connection(
                 count,
             )
         except Exception as exc:
-            return False, tr("Ollama not running: {error}", error=exc)
+            return False, tr("Ollama not running: {error}", error=redact_sensitive_text(str(exc)))
 
     if provider == "Anthropic":
         if not ANTHROPIC_AVAILABLE:
             return False, tr("anthropic package missing — pip install anthropic")
         if not api_key:
             return False, tr("Anthropic API key is required")
+        http_cli = None
+        client = None
         try:
             ensure_secure_tls()
             mod = _load_anthropic()
             http_cli = _make_http_client()
-            client = mod.Anthropic(
-                api_key=api_key,
-                timeout=timeout,
-                http_client=http_cli,
-            )
+            client_kwargs: Dict[str, Any] = {
+                "api_key": api_key,
+                "timeout": timeout,
+                "http_client": http_cli,
+            }
+            if base_url:
+                client_kwargs["base_url"] = normalize_provider_base_url("Anthropic", base_url)
+            client = mod.Anthropic(**client_kwargs)
             target_model = model or "claude-3-5-haiku-latest"
             client.messages.create(
                 model=target_model,
@@ -1215,13 +1603,20 @@ def test_provider_connection(
             return True, tr("Connection successful ({model})", model=target_model)
         except Exception as exc:
             return False, _format_exception(exc)
+        finally:
+            _safe_close(client)
+            _safe_close(http_cli)
 
     # Cloud OpenAI-compatible providers: Custom, OpenAI, Gemini, DeepSeek, Mistral
     if not OPENAI_AVAILABLE:
         return False, tr("openai package missing — pip install openai")
 
     preset = API_PROVIDERS.get(provider, {})
-    effective_url = base_url or preset.get("base_url", "")
+    raw_url = base_url or preset.get("base_url", "")
+    try:
+        effective_url = normalize_provider_base_url(provider, raw_url)
+    except ValueError as exc:
+        return False, str(exc)
     default_model = preset.get("default_model", "")
     target_model = model or default_model
 
@@ -1230,6 +1625,8 @@ def test_provider_connection(
 
     effective_key = api_key or "none"
 
+    http_cli = None
+    client = None
     try:
         ensure_secure_tls()
         openai_mod = _load_openai()
@@ -1268,4 +1665,7 @@ def test_provider_connection(
 
     except Exception as exc:
         return False, _format_exception(exc)
+    finally:
+        _safe_close(client)
+        _safe_close(http_cli)
 

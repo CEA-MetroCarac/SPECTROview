@@ -77,6 +77,8 @@ class LocalMCPRuntime:
             port=self.port,
             log_level="warning",
             access_log=False,
+            timeout_keep_alive=15,
+            limit_concurrency=32,
         )
         self._uvicorn_server = uvicorn.Server(config)
         self._failure = None

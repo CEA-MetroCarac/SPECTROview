@@ -157,7 +157,9 @@ spectroview/ai_agent/
 │   └── ports.py             #   AppContext protocol + RecordingContext (the test fake)
 ├── utils/
 │   ├── plot_utils.py        # normalize_plot_config / expand_comma_styles — type coercion for plot configs
-│   ├── safe_eval.py         # evaluate_pandas_expression() — df.query() first, sandboxed eval() fallback
+│   ├── safe_eval.py         # AST-validated pandas expression evaluator (query/eval/fallback)
+│   ├── security.py          # Path/UNC/extension validation, prompt/metadata & chat HTML sanitizers
+│   ├── cache.py             # BoundedLRUCache + DataFrame/MapData content fingerprints
 │   └── df_summary.py        # compact_dataframe_schema() for the prompt; summarize_dataframe_columns() for the resource
 ├── m_llm_client.py          # Model layer: LLM connections + QThread workers
 │                            #   - LLMWorker (Ollama)
@@ -198,7 +200,9 @@ spectroview/ai_agent/
 | `mcp/server.py` | **Model** | FastMCP 服务器，暴露共享工具，并通过 `create_desktop_mcp_server`（由 `config/servers.yaml` 引用）基于 `SpectroviewApplicationAPI` 提供全部 **74 个工具**、**11 个资源**与 **3 个工作流提示**（精简 6 工具配置保留供单元测试使用）。 |
 | `mcp/hub.py` | **Model** | MCP 客户端：后台事件循环、每个已配置服务器一个持久会话、工具名称限定前缀处理、白名单过滤以及合成的 `get_context` 资源访问工具。 |
 | `mcp/config.py` | **Model** | 解析并校验 `config/servers.yaml`；遇到格式错误、已禁用或 ID 重复的条目时跳过（并记录警告）。 |
-| `utils/safe_eval.py` | **Model** | 共享的沙箱化 pandas 表达式求值器，同时供 `query_dataframe` 以及 `plot_graph`/`update_graph` 中的筛选条件校验步骤使用。 |
+| `utils/safe_eval.py` | **Model** | 共享的 AST 校验沙箱化 pandas 求值器（`safe_dataframe_query`、`safe_dataframe_eval`、`evaluate_pandas_expression`），使用 `_SAFE_NP`/`_SAFE_PD` 代理、`_ALLOWED_ATTRS` 白名单及空的 `local_dict`/`global_dict` 保护全部 `.query()`/`.eval()` 调用点。 |
+| `utils/security.py` | **Model** | 统一的路径/UNC/扩展名边界校验（`validate_safe_file_path`、`validate_safe_directory_path`）、提示词标签与元数据清洗以及聊天 HTML 消毒器（`sanitize_chat_html`）。 |
+| `utils/cache.py` | **Model** | 线程安全的 `BoundedLRUCache` 及确定性内容指纹（`dataframe_fingerprint`、`mapdata_fingerprint`、`coords_fingerprint`），支撑 `df_summary`、空间分类、`analyze_dataframe` 与 `detect_peaks` 缓存。 |
 | `utils/df_summary.py` | **Model** | `compact_dataframe_schema()` 构建始终推送的名称+数据类型块；`summarize_dataframe_columns()` 生成由 `dataframes/detail` 资源提供的详细列清单，在列数超过 `column_detail_threshold` 时按前缀折叠分组，同时绝不隐藏任何列名。 |
 | `utils/plot_utils.py` | **Model** | `normalize_plot_config()`/`expand_comma_styles()` —— 在累计的绘图配置送入**图表** (Graphs) 工作区之前执行后处理（类型强制转换、逗号分隔多样式展开）。 |
 | `vm_chat.py` | **ViewModel** | 检测小模型与完整模型层级、构建对应层级的系统提示词、组装 Ollama/超时/最大 Token 请求选项、管理对话历史，并运行工具调用智能体循环（桌面会话上限为 `MAX_APP_AGENT_TURNS`，默认 200；独立回退模式 `MAX_AGENT_TURNS` = 5）。 |
@@ -228,7 +232,7 @@ spectroview/ai_agent/
 
 过去曾使用过独立的 `QSettings("SPECTROview", "AIChat")` 存储对。这不仅使智能体配置对应用其余部分不可见，更糟糕的是会绕过测试夹具 `_isolate_qsettings` —— 导致任何构造 `VMChat` 的测试都会读取开发者本机的真实配置，并将测试对话历史写入真实历史目录。`MSettings._migrate_legacy_ai_settings()` 会在标记键的保护下一次性迁移旧值（绝不覆盖较新值），并保留旧存储以兼容旧版本运行。
 
-> **密钥管理（`spectroview/settings/secrets.py`）**：API 密钥（`OpenAI`、`Anthropic`、`Mistral`、`Gemini`、`DeepSeek`、`Custom`）通过 `SecretStore` 存储在按操作系统用户隔离的配置存储中（位于 `QSettings("CEA-Leti", "SPECTROview")` 经过混淆的 `_credentials/` 命名空间下），并严格排除在导出的 `config.json` 文件之外，以防凭据泄露或误提交。`config/servers.yaml` **会**提交到版本库：切勿在其中写入明文令牌，请改用 `${VAR}`（由 `mcp/config.py` 展开）。
+> **密钥管理（`spectroview/settings/secrets.py`）**：API 密钥（`OpenAI`、`Anthropic`、`Mistral`、`Gemini`、`DeepSeek`、`Custom`）通过 `SecretStore` 存储在操作系统用户级存储中（`QSettings("CEA-Leti", "SPECTROview")` 的 `_credentials/` 命名空间），并严格排除在导出的 `config.json` 之外。错误消息与历史记录中的 `error` 条目均通过 `redact_sensitive_text()` 脱敏，导出的 `custom_base_url` 通过 `sanitize_url_for_storage()` 清理。`Custom` 端点强制要求显式 `http(s)` `base_url`（绝不静默回退到 OpenAI），自托管服务器（如 CEA Maïa 或 vLLM）的 API 密钥可选。设置 `SPECTROVIEW_CONFIDENTIAL_MODE=1`（或 `MSettings.set_ai_confidential_mode(True)`）可将 AI 严格限制为 `Ollama` 与 `Custom` 并禁用云端语音听写。`config/servers.yaml` **会**提交到版本库：请改用 `${VAR}`（由 `mcp/config.py` 展开）。
 
 ### 简化模式下的变更内容 { #what-changes-in-simplified-mode }
 
@@ -485,7 +489,9 @@ delete_graph(delete_all: bool = False, graph_ids: list[int] | None = None) -> st
 
 ### **安全性与校验** { #safety-validation }
 
-- **筛选/查询表达式**由 `utils/safe_eval.py::evaluate_pandas_expression()` 求值：优先尝试 `DataFrame.query()`（pandas 自带的受限语法，能够安全处理各类提示词中教授的裸列名语法，例如 `"FWHM_Si > 5"`），对于 `.query()` 无法表达的语法（例如 `"df.groupby('Slot')['x'].mean().idxmax()"`），则回退至命名空间受限的 `eval()`（`{"__builtins__": {}}`，仅绑定 `df`/`pd`/`np` 与各列）。这是原有纯 `eval()` 行为的严格超集——此前能正常工作的表达式全部保持可用，同时没有引入任何新的代码执行面。
+- **筛选/查询表达式**在全部 `.query()`/`.eval()` 调用点均通过 `utils/safe_eval.py`（`safe_dataframe_query`、`safe_dataframe_eval`、`evaluate_pandas_expression`）执行：强制 AST 校验（`MAX_EXPR_LENGTH=1024`、`MAX_AST_NODES=250`、`MAX_POW_EXPONENT=1000`、`MAX_RANGE_LEN=100_000`），拦截 `@var` 调用帧变量、私有/双下划线属性及非白名单导入/方法，传入空 `local_dict={}`/`global_dict={}`，仅回退至受限的 `_SAFE_NP`/`_SAFE_PD` 代理与 `_ALLOWED_ATTRS`。
+- **不可信数据与 HTML 净化**：非 `spectroview` 的外部 MCP 响应限制长度（`MAX_MCP_RESPONSE_CHARS=120_000`）并包裹在 `<external_mcp_result>` 标签中；用户技能保持 `<user_skill>` 隔离；数据集/列名/图表名称及元数据经 `utils/security.py` 清洗；`_MarkdownView` 通过 `sanitize_chat_html()` 清除脚本、嵌入框架、事件处理器、危险 URL 协议与外部跟踪图片。
+- **跨服务商可靠性与缓存**：`m_llm_client.py` 按后端规范化历史消息（`openai_messages` 含 Mistral 9 位字母数字 ID、`ollama_messages` 字典参数、Anthropic `is_error`），在 `finally` 中关闭流/客户端，取消时抑制 `response_ready`，首块前自动重试临时 `429`/`502`/`503`/`504` 错误，并对模型列表缓存 30 秒。`VMChat` 识别 `isError`/`"Error ..."`/混合 `Details:` 错误，启用 3× 重复失败循环断路器，通过 `MCPHub.call_tools_parallel()` 并行执行独立只读工具批次，并使用 `max_context_chars`（`config/model.yaml`）控制历史大小。
 - **`plot_graph`/`update_graph` 会先对每个筛选条件执行试运行（dry-run）**，对照真实的目标 DataFrame 校验通过后*才*接受该图表请求。无效的筛选条件（最常见的是字符串值未加引号）会返回可操作的错误——图表**不会**被创建——而不是无论是否正确都一律返回笼统的成功提示。
 - **`plot_style` 通过 Schema 校验**（`enum`），并在 Python 侧进行二次检查，作为纵深防御以应对不对工具参数做语法约束的服务商。
 - **格式错误的 JSON 工具调用参数**（较为罕见；主要出现在 OpenAI 兼容服务商中，其 `arguments` 以待解析字符串形式流式返回）会生成一条触发重试的错误消息，而不是静默替换为 `{}`。

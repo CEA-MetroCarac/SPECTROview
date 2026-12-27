@@ -67,7 +67,7 @@ Le Chat IA appelle directement les moteurs natifs de SPECTROview via les outils 
 | **Custom** | Tout point d'accès compatible OpenAI (serveur interne/labo) | Base URL + clé API optionnelle |
 
 !!! note "Confidentialité et stockage des clés"
-    Les fournisseurs cloud comme DeepSeek, Gemini et Mistral réutilisent le paquet `openai` uniquement comme client HTTP — vos données sont envoyées exclusivement au fournisseur choisi. Les clés API sont stockées dans le magasin privé de votre OS (jamais dans les dossiers de projet ni dans `config.json`).
+    Les fournisseurs cloud comme DeepSeek, Gemini et Mistral réutilisent le paquet `openai` uniquement comme client HTTP — vos données sont envoyées exclusivement au fournisseur choisi. Pour les données confidentielles, configurez **Custom** avec un serveur auto-hébergé compatible OpenAI (tel que **CEA Maïa** ou un serveur vLLM interne ; l'**URL de base** est obligatoire et la clé API est optionnelle) ou activez le **mode données confidentielles** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`) pour restreindre le Chat IA à **Ollama** et **Custom** et désactiver la dictée vocale cloud. Les clés API sont stockées dans le magasin privé de votre OS (jamais dans les dossiers de projet ni dans `config.json`).
 
 #### **Configurer un fournisseur**
 

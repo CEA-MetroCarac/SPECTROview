@@ -33,9 +33,12 @@ import threading
 import time
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import urlsplit
 
 from spectroview.ai_agent.mcp.config import ServerSpec, load_server_specs
+from spectroview.ai_agent.utils.security import sanitize_prompt_label
+from spectroview.settings.secrets import redact_sensitive_text
 
 # The ``mcp`` package costs ~0.7 s to import; it is only needed once a session is
 # actually opened, so it is imported inside ``_open_session``.
@@ -46,6 +49,9 @@ logger = logging.getLogger(__name__)
 
 #: Seconds to wait for one hub operation before giving up on it.
 DEFAULT_TIMEOUT = 120.0
+
+#: Hard upper bound on any single MCP tool or resource response returned to the LLM.
+MAX_MCP_RESPONSE_CHARS = 120_000
 
 #: Separator between a server id and a tool name when qualification is needed.
 QUALIFIER = "__"
@@ -114,16 +120,23 @@ def _compact_node(obj: Any) -> Any:
             continue
         if k == "default" and v is None:
             continue
+        if k == "description" and isinstance(v, str):
+            out[k] = " ".join(v.split())
+            continue
         out[k] = _compact_node(v)
     return out
 
 
 def _compact_description(description: str) -> str:
     """Trim redundant ``Args:`` blocks duplicated by JSON Schema parameters."""
-    if not description or len(description) <= 280:
+    if not description:
         return description
-    trimmed = _ARGS_BLOCK_RE.sub("", description).strip()
-    return trimmed if trimmed else description
+    text = description
+    if len(text) > 40:
+        trimmed = _ARGS_BLOCK_RE.sub("", text).strip()
+        if trimmed:
+            text = trimmed
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(line.strip() for line in text.splitlines())).strip()
 
 
 def _compact_schema(
@@ -351,6 +364,10 @@ class MCPHub:
 
         if spec.transport == "in-process":
             module_name, _, attr = spec.factory.partition(":")
+            if not module_name.startswith("spectroview.") or not attr:
+                raise ValueError(
+                    f"In-process MCP factory must reside under 'spectroview.*': {spec.factory!r}"
+                )
             factory = getattr(importlib.import_module(module_name), attr)
             server = factory(self._context)
             from mcp.client._memory import InMemoryTransport
@@ -365,6 +382,9 @@ class MCPHub:
             return await stack.enter_async_context(ClientSession(read, write))
 
         # http
+        parsed_url = urlsplit(spec.url or "")
+        if parsed_url.scheme.lower() not in ("http", "https") or not parsed_url.netloc:
+            raise ValueError(f"MCP HTTP server URL must use http:// or https://: {spec.url!r}")
         from mcp.client.streamable_http import streamable_http_client
         read, write, _ = await stack.enter_async_context(
             streamable_http_client(spec.url))
@@ -471,24 +491,14 @@ class MCPHub:
             self._tools.append(self._context_tool_schema())
 
     def _context_tool_schema(self) -> Dict[str, Any]:
-        """Schema for the synthetic ``get_context`` tool.
-
-        MCP resources have no equivalent in any LLM's function-calling API, so
-        the hub exposes reading one *as* a tool. The ``uri`` enum lists exactly
-        the resources currently available, which also lets grammar-constrained
-        local models pick only a real one.
-        """
-        catalog = "; ".join(
-            f"{r.uri} — {r.description or r.name or 'context'}" for r in self._resources)
+        """Schema for the synthetic ``get_context`` tool."""
         return {
             "type": "function",
             "function": {
                 "name": CONTEXT_TOOL,
                 "description": (
-                    "Fetch additional context that is not in your prompt. Call this "
-                    "when you need detail you were not given — for example sample "
-                    "values or a row preview before choosing columns, or a graph's "
-                    f"exact current configuration before editing it. Available: {catalog}"
+                    "Read extra app context by URI (dataframes/detail, graphs/detail, "
+                    "application/state, datasets, fit/current, fit/results, capabilities, skills)."
                 ),
                 "parameters": {
                     "type": "object",
@@ -496,7 +506,7 @@ class MCPHub:
                         "uri": {
                             "type": "string",
                             "enum": [r.uri for r in self._resources],
-                            "description": "Which context to fetch.",
+                            "description": "Resource URI.",
                         },
                     },
                     "required": ["uri"],
@@ -548,6 +558,42 @@ class MCPHub:
                 parts.append(content)
         return "\n\n".join(parts)
 
+    async def _call_tool_async(self, name: str, arguments: Dict[str, Any]) -> str:
+        if name == CONTEXT_TOOL:
+            return await self._read_resource_async(str(arguments.get("uri", "")))
+
+        ref = self._tool_refs.get(name)
+        if ref is None:
+            return (f"Error: unknown tool {name!r}. Available tools: "
+                    f"{', '.join(sorted(self._tool_refs)) or '(none)'}.")
+        session = self._sessions.get(ref.server_id)
+        if session is None:
+            return f"Error: MCP server {ref.server_id!r} is not connected."
+
+        try:
+            result = await session.call_tool(ref.raw_name, arguments)
+        except Exception as exc:                # noqa: BLE001
+            return f"Error executing tool {name}: {redact_sensitive_text(str(exc))}"
+        return _frame_mcp_response(ref.server_id, _result_text(result))
+
+    async def _read_resource_async(self, uri: str) -> str:
+        ref = next((r for r in self._resources if r.uri == uri), None)
+        if ref is None:
+            return (f"Error: unknown resource {uri!r}. Available: "
+                    f"{', '.join(r.uri for r in self._resources) or '(none)'}.")
+        session = self._sessions.get(ref.server_id)
+        if session is None:
+            return f"Error: MCP server {ref.server_id!r} is not connected."
+
+        try:
+            result = await session.read_resource(uri)
+        except Exception as exc:                # noqa: BLE001
+            return f"Error reading resource {uri}: {redact_sensitive_text(str(exc))}"
+        raw_text = "\n".join(
+            c.text for c in getattr(result, "contents", []) if hasattr(c, "text")
+        )
+        return _frame_mcp_response(ref.server_id, _minify_json_text(raw_text))
+
     def call_tool(self, name: str, arguments: Dict[str, Any]) -> str:
         """Invoke *name* on whichever server owns it; return its text result.
 
@@ -569,8 +615,35 @@ class MCPHub:
         try:
             result = self._submit(session.call_tool(ref.raw_name, arguments))
         except Exception as exc:                # noqa: BLE001
-            return f"Error executing tool {name}: {exc}"
-        return _result_text(result)
+            return f"Error executing tool {name}: {redact_sensitive_text(str(exc))}"
+        return _frame_mcp_response(ref.server_id, _result_text(result))
+
+    def call_tools_parallel(
+        self,
+        calls: List[Tuple[str, Dict[str, Any]]],
+        max_workers: int = 4,
+    ) -> List[str]:
+        """Execute multiple independent MCP calls concurrently in input order."""
+        if not calls:
+            return []
+        if len(calls) == 1:
+            return [self.call_tool(calls[0][0], calls[0][1])]
+        self.start()
+
+        async def _run_batch() -> List[str]:
+            sem = asyncio.Semaphore(max(1, int(max_workers)))
+
+            async def _bounded(name: str, arguments: Dict[str, Any]) -> str:
+                async with sem:
+                    return await self._call_tool_async(name, arguments)
+
+            return list(await asyncio.gather(*(_bounded(n, a) for n, a in calls)))
+
+        try:
+            return self._submit(_run_batch())
+        except Exception as exc:                # noqa: BLE001
+            err = f"Error executing parallel tool batch: {redact_sensitive_text(str(exc))}"
+            return [err for _ in calls]
 
     def read_resource(self, uri: str) -> str:
         """Read *uri* from the server exposing it; return its text content."""
@@ -586,11 +659,11 @@ class MCPHub:
         try:
             result = self._submit(session.read_resource(uri))
         except Exception as exc:                # noqa: BLE001
-            return f"Error reading resource {uri}: {exc}"
+            return f"Error reading resource {uri}: {redact_sensitive_text(str(exc))}"
         raw_text = "\n".join(
             c.text for c in getattr(result, "contents", []) if hasattr(c, "text")
         )
-        return _minify_json_text(raw_text)
+        return _frame_mcp_response(ref.server_id, _minify_json_text(raw_text))
 
     @property
     def connected_servers(self) -> List[str]:
@@ -598,8 +671,32 @@ class MCPHub:
         return list(self._sessions)
 
 
+def _frame_mcp_response(server_id: str, text: str) -> str:
+    """Bound MCP response length and frame external servers as untrusted data."""
+    out = text or ""
+    if len(out) > MAX_MCP_RESPONSE_CHARS:
+        out = (
+            out[:MAX_MCP_RESPONSE_CHARS].rstrip()
+            + f"\n... [truncated: response exceeded {MAX_MCP_RESPONSE_CHARS} chars]"
+        )
+    if server_id != "spectroview":
+        safe_id = sanitize_prompt_label(server_id, max_len=64)
+        escaped = re.sub(
+            r"</?\s*external_mcp_result\b",
+            lambda m: ("</" if m.group(0).startswith("</") else "<") + "external_mcp_result_escaped",
+            out,
+            flags=re.IGNORECASE,
+        )
+        return f'<external_mcp_result server="{safe_id}">\n{escaped}\n</external_mcp_result>'
+    return out
+
+
 def _result_text(result: Any) -> str:
     """Flatten an MCP tool result into the text handed back to the model."""
     content = getattr(result, "content", None) or []
     parts = [_minify_json_text(c.text) for c in content if hasattr(c, "text")]
-    return "\n".join(parts) if parts else str(result)
+    text = "\n".join(parts) if parts else str(result)
+    is_err = bool(getattr(result, "isError", False) or getattr(result, "is_error", False))
+    if is_err and not text.lstrip().lower().startswith("error"):
+        return f"Error: {text}"
+    return text

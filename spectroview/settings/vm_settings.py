@@ -413,7 +413,14 @@ class VMSettings(QObject):
         self.cancel_test_connection()
 
         # Fast client-side validation
-        if provider != "Ollama" and not api_key:
+        if provider == "Custom":
+            if not str(base_url or "").strip():
+                self.connection_test_finished.emit(
+                    False,
+                    tr("Base URL is required to test Custom provider."),
+                )
+                return
+        elif provider != "Ollama" and not api_key:
             self.connection_test_finished.emit(
                 False,
                 tr("API key is required to test {provider}.", provider=provider),
@@ -426,22 +433,29 @@ class VMSettings(QObject):
         self._test_worker = worker
 
         def _on_finished(success: bool, message: str) -> None:
+            if self._test_worker is worker:
+                self._test_worker = None
             self.connection_test_finished.emit(success, message)
-            self._test_worker = None
 
         worker.result_ready.connect(_on_finished)
+        worker.finished.connect(worker.deleteLater)
         worker.start()
 
     def cancel_test_connection(self) -> None:
-        """Terminate any running connection probe worker."""
-        if self._test_worker is not None:
+        """Detach and schedule cleanup for any running connection probe worker."""
+        worker = self._test_worker
+        self._test_worker = None
+        if worker is not None:
             try:
                 from shiboken6 import isValid
 
-                if isValid(self._test_worker) and self._test_worker.isRunning():
-                    self._test_worker.terminate()
-                    self._test_worker.wait(500)
+                if isValid(worker):
+                    try:
+                        worker.result_ready.disconnect()
+                    except (RuntimeError, TypeError):
+                        pass
+                    if not worker.isRunning():
+                        worker.deleteLater()
             except (RuntimeError, ReferenceError):
                 pass
-            self._test_worker = None
 

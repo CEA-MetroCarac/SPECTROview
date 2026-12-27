@@ -82,6 +82,7 @@ der Anwendung stoppt den Endpunkt.
   erstellen keine Elternordner implizit und überschreiben bestehende Dateien
   nur mit `overwrite=true`.
 - Das Löschen von Datensätzen oder Diagrammen erfolgt niemals implizit.
+- Alle KI-/MCP-Dateizugriffe validieren Pfade und Erweiterungen über `spectroview/ai_agent/utils/security.py` (blockiert UNC-/Gerätepfade, Null-Bytes, sensible System-/Zugangsdatenpfade sowie Schreibzugriffe in das `spectroview/`-Paket). `WorkspaceIO.load_workspace` erzwingt Archiv-Schutzgrenzen (max. 5.000 Einträge, 2 GB entpackt, Pfad-Traversal-Schutz, Kompressionsverhältnis >200× ab 10 MB), und `LocalMCPRuntime` begrenzt Uvicorn (`timeout_keep_alive=15`, `limit_concurrency=32`).
 
 ## Tools { #tools }
 

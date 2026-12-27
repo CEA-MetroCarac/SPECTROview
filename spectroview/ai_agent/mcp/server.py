@@ -55,33 +55,33 @@ StylePresetName = Literal[
 
 
 class SinglePlotConfig(BaseModel):
-    """Specification for a single plot within a batch / recipe."""
-    x: Optional[str] = Field(default=None, description="Column name for X-axis (optional for 'corr_matrix'). For spatial plots ('wafer', '2Dmap', 'contour'), this MUST be the X-coordinate column.")
-    y: Optional[Union[str, List[str]]] = Field(default=None, description="Column name(s) for Y-axis (string or list of strings). Optional for 'histogram', 'kde', 'ecdf', and 'corr_matrix'.")
-    plot_style: PlotStyle = Field(description="Visual style (20 supported types; call describe_graph_capabilities for details).")
-    z: Optional[str] = Field(default=None, description="Grouping / colour (hue) column. For 'wafer', '2Dmap', and 'contour', the metric value.")
-    style_preset: Optional[StylePresetName] = Field(default=None, description="Optional built-in style preset. OMIT unless the user explicitly asks for a named preset/theme — setting it overrides SPECTROview's default color palette.")
-    filters: Optional[List[str]] = Field(default=None, description="Optional list of pandas query strings to filter data (e.g. [\"Zone != 'Edge'\", \"Slot in [2, 6, 8, 10]\"]).")
-    df_name: str = Field(default="", description="Optional target DataFrame name. If empty, uses the active one.")
-    grid: Optional[bool] = Field(default=None, description="Show grid lines.")
-    plot_title: Optional[str] = Field(default=None, description="Custom plot title.")
-    xlabel: Optional[str] = Field(default=None, description="Custom X-axis label.")
-    ylabel: Optional[str] = Field(default=None, description="Custom Y-axis label.")
-    zlabel: Optional[str] = Field(default=None, description="Custom Z-axis/colorbar label.")
-    xmin: Optional[float] = Field(default=None, description="X-axis lower limit.")
-    xmax: Optional[float] = Field(default=None, description="X-axis upper limit.")
-    ymin: Optional[float] = Field(default=None, description="Y-axis lower limit.")
-    ymax: Optional[float] = Field(default=None, description="Y-axis upper limit.")
-    zmin: Optional[float] = Field(default=None, description="Z-axis lower limit.")
-    zmax: Optional[float] = Field(default=None, description="Z-axis upper limit.")
-    color_palette: Optional[str] = Field(default=None, description="Optional color palette/colormap override. OMIT unless the user explicitly requests a specific color palette or color scheme — leave unset so SPECTROview uses its default color palette for every plot style.")
-    xlogscale: Optional[bool] = Field(default=None, description="Log scale on X axis.")
-    ylogscale: Optional[bool] = Field(default=None, description="Log scale on Y axis.")
-    scatter_size: Optional[int] = Field(default=None, description="Marker size for scatter/point.")
-    hist_bins: Optional[int] = Field(default=None, description="Number of histogram bins.")
-    trendline_order: Optional[int] = Field(default=None, description="Polynomial order for trendline.")
-    wafer_size: Optional[float] = Field(default=None, description="Wafer diameter in mm (100, 200, or 300) for 'wafer' plots. Omit to auto-detect from the spatial X/Y coordinates.")
-    other_properties: Optional[GraphPatch] = Field(default=None, description="Typed advanced graph patch.")
+    """One plot specification in a batch."""
+    x: Optional[str] = Field(default=None, description="X column (coord X for wafer/2Dmap/contour).")
+    y: Optional[Union[str, List[str]]] = Field(default=None, description="Y column(s) (coord Y for wafer/2Dmap/contour).")
+    plot_style: PlotStyle = Field(description="One of 20 plot styles.")
+    z: Optional[str] = Field(default=None, description="Hue/group column (metric for wafer/2Dmap/contour).")
+    style_preset: Optional[StylePresetName] = Field(default=None, description="OMIT unless user requests a preset.")
+    filters: Optional[List[str]] = Field(default=None, description="Pandas query filters (quote strings).")
+    df_name: str = ""
+    grid: Optional[bool] = None
+    plot_title: Optional[str] = None
+    xlabel: Optional[str] = None
+    ylabel: Optional[str] = None
+    zlabel: Optional[str] = None
+    xmin: Optional[float] = None
+    xmax: Optional[float] = None
+    ymin: Optional[float] = None
+    ymax: Optional[float] = None
+    zmin: Optional[float] = None
+    zmax: Optional[float] = None
+    color_palette: Optional[str] = Field(default=None, description="OMIT unless user requests a palette.")
+    xlogscale: Optional[bool] = None
+    ylogscale: Optional[bool] = None
+    scatter_size: Optional[int] = None
+    hist_bins: Optional[int] = None
+    trendline_order: Optional[int] = None
+    wafer_size: Optional[float] = Field(default=None, description="100/200/300 mm; omit to auto-detect.")
+    other_properties: Optional[GraphPatch] = None
 
 
 def _make_annotations(*, read_only=False, destructive=False, idempotent=False, open_world=False) -> ToolAnnotations:
@@ -192,12 +192,14 @@ def create_mcp_server(
 
         if active_exprs and hasattr(df, "query"):
             # Check combined active filters using normalized expressions
+            from spectroview.ai_agent.utils.safe_eval import safe_dataframe_query
+
             norm = _normalize_filters(active_exprs)
             combined = df
             for f in norm:
                 expr = f["expression"] if isinstance(f, dict) else f
                 try:
-                    combined = combined.query(expr)
+                    combined = safe_dataframe_query(combined, expr)
                 except Exception:
                     break
             if combined is not None and len(combined) == 0:
@@ -620,8 +622,19 @@ def create_mcp_server(
             Args:
                 file_path: Absolute local path to the data file on disk.
             """
-            from pathlib import Path
-            path = Path(file_path).expanduser().resolve()
+            from spectroview.ai_agent.utils.security import (
+                ALLOWED_DATAFRAME_EXTENSIONS,
+                validate_safe_file_path,
+            )
+
+            try:
+                path = validate_safe_file_path(
+                    file_path,
+                    purpose="read",
+                    allowed_extensions=ALLOWED_DATAFRAME_EXTENSIONS,
+                )
+            except ValueError as exc:
+                return f"Error: {exc}"
             if not path.is_file():
                 return f"Error: File not found: {file_path}"
             loader = getattr(context, "load_dataframes", None)
@@ -704,8 +717,19 @@ def create_mcp_server(
         file_path = d.get("file_path")
 
         if file_path:
-            from pathlib import Path
-            fpath = Path(file_path).expanduser().resolve()
+            from spectroview.ai_agent.utils.security import (
+                ALLOWED_DATAFRAME_EXTENSIONS,
+                validate_safe_file_path,
+            )
+
+            try:
+                fpath = validate_safe_file_path(
+                    file_path,
+                    purpose="read",
+                    allowed_extensions=ALLOWED_DATAFRAME_EXTENSIONS,
+                )
+            except ValueError as exc:
+                return None, f"Error: {exc}"
             if fpath.is_file():
                 loader = getattr(context, "load_dataframes", None)
                 if callable(loader):
@@ -788,22 +812,13 @@ def create_mcp_server(
     @mcp.tool(annotations=STATE_CHANGE)
     def plot_graphs(
         plots: Annotated[List[SinglePlotConfig], Field(
-            description=(
-                "Create multiple graphs simultaneously in a single tool call (recipe / batch mode). "
-                "Use this whenever creating 2 or more graphs. Each item in the list specifies "
-                "one graph with its own style, axes, filters, hue, and options."
-            )
+            description="Batch list of 2+ graph specs (one call creates all)."
         )],
         recipe_name: Annotated[Optional[str], Field(
-            description="Optional recipe name if the user asked to save this batch as a named recipe."
+            description="Optional recipe name to save."
         )] = None,
     ) -> str:
-        """Create multiple graphs simultaneously in a single tool call (batch / recipe mode).
-
-        Args:
-            plots: List of plot specifications to create together.
-            recipe_name: Optional name for this recipe.
-        """
+        """Create 2+ graphs in one batch call."""
         if not plots:
             return "Error: No plots provided in the batch. Please supply at least one plot specification."
 
@@ -879,63 +894,35 @@ def create_mcp_server(
         plot_style: PlotStyle,
         x: Optional[str] = None,
         y: Optional[Union[str, List[str]]] = None,
-        file_path: Annotated[Optional[str], Field(description=(
-            "Optional local path to an Excel or CSV file. If specified and the dataset "
-            "is not yet loaded in SPECTROview, it will be loaded automatically before plotting."
-        ))] = None,
+        file_path: Annotated[Optional[str], Field(description="Optional local CSV/Excel path to load first.")] = None,
         z: Annotated[Optional[str], Field(description=(
-            "Grouping / colour column. For 'wafer', '2Dmap', and 'contour' this MUST be the metric "
-            "value to visualise. For every OTHER style it is the hue: the data is split "
-            "into one coloured series per distinct value of z, while x and y stay "
-            "unchanged. Use z — never x — when the user says 'group by', 'colour by', "
-            "'split by', 'per', or 'for each' a categorical column."))] = None,
-        style_preset: Annotated[Optional[StylePresetName], Field(description=(
-            "Optional built-in style preset. OMIT unless the user explicitly asks for a named preset/theme "
-            "(e.g. 'publication', 'minimal', 'colorblind_safe', 'grayscale') — setting it overrides SPECTROview's default color palette."
-        ))] = None,
+            "Group/colour (hue) column; metric for wafer/2Dmap/contour. "
+            "Use z — never x — for 'group by'/'colour by' while keeping x and y unchanged."))] = None,
+        style_preset: Annotated[Optional[StylePresetName], Field(description="OMIT unless user asks for a preset.")] = None,
         filters: Optional[List[str]] = None,
         df_name: str = "",
-        grid: Annotated[Optional[bool], Field(description="Show grid lines. Default false — omit unless the user explicitly asks for grid lines.")] = None,
-        plot_title: Annotated[Optional[str], Field(description="Custom plot title. Omit unless the user explicitly provides one.")] = None,
-        xlabel: Annotated[Optional[str], Field(description="Custom X-axis label. Omit unless explicitly provided.")] = None,
-        ylabel: Annotated[Optional[str], Field(description="Custom Y-axis label. Omit unless explicitly provided.")] = None,
-        zlabel: Annotated[Optional[str], Field(description="Custom Z-axis/colorbar label. Omit unless explicitly provided.")] = None,
-        xmin: Annotated[Optional[float], Field(description="X-axis lower limit. Omit unless the user provides a numeric value.")] = None,
-        xmax: Annotated[Optional[float], Field(description="X-axis upper limit. Omit unless the user provides a numeric value.")] = None,
-        ymin: Annotated[Optional[float], Field(description="Y-axis lower limit. Omit unless the user provides a numeric value.")] = None,
-        ymax: Annotated[Optional[float], Field(description="Y-axis upper limit. Omit unless the user provides a numeric value.")] = None,
-        zmin: Annotated[Optional[float], Field(description="Z-axis lower limit. Omit unless the user provides a numeric value.")] = None,
-        zmax: Annotated[Optional[float], Field(description="Z-axis upper limit. Omit unless the user provides a numeric value.")] = None,
-        color_palette: Annotated[Optional[str], Field(description="Optional color palette/colormap override. OMIT unless the user explicitly requests a specific palette or color scheme — leave unset so SPECTROview uses its default color palette automatically across wafer/2D maps, spectra, and all other plot styles.")] = None,
-        xlogscale: Annotated[Optional[bool], Field(description="Log scale on the X axis. Default false.")] = None,
-        ylogscale: Annotated[Optional[bool], Field(description="Log scale on the Y axis. Default false.")] = None,
-        scatter_size: Annotated[Optional[int], Field(description="Marker size for scatter/point plots.")] = None,
-        hist_bins: Annotated[Optional[int], Field(description="Number of histogram bins.")] = None,
-        trendline_order: Annotated[Optional[int], Field(description="Polynomial order for trendline plots.")] = None,
-        wafer_size: Annotated[Optional[float], Field(description="Wafer diameter in mm (100, 200, or 300) for 'wafer' plots. Omit to auto-detect from the spatial X/Y coordinates.")] = None,
-        other_properties: Annotated[Optional[GraphPatch], Field(description=(
-            "Typed advanced graph patch. It exposes every mutable MGraph customization, including "
-            "secondary axes, ticks/spines, font and figure settings, per-series legend_properties, "
-            "error bars, histogram/wafer/trendline options, annotations, axis breaks, insets, and "
-            "export geometry. Supply only requested fields; explicit null clears nullable fields. "
-            "Prefer the common named parameters above when one exists."
-        ))] = None,
-        plots: Annotated[Optional[List[SinglePlotConfig]], Field(description=(
-            "Batch mode / recipe: list of plot configurations to plot simultaneously in one call. "
-            "When provided, plots in this list are created simultaneously as a batch."
-        ))] = None,
+        grid: Annotated[Optional[bool], Field(description="Show grid lines.")] = None,
+        plot_title: Optional[str] = None,
+        xlabel: Optional[str] = None,
+        ylabel: Optional[str] = None,
+        zlabel: Optional[str] = None,
+        xmin: Optional[float] = None,
+        xmax: Optional[float] = None,
+        ymin: Optional[float] = None,
+        ymax: Optional[float] = None,
+        zmin: Optional[float] = None,
+        zmax: Optional[float] = None,
+        color_palette: Annotated[Optional[str], Field(description="OMIT unless user requests a palette/scheme.")] = None,
+        xlogscale: Optional[bool] = None,
+        ylogscale: Optional[bool] = None,
+        scatter_size: Optional[int] = None,
+        hist_bins: Optional[int] = None,
+        trendline_order: Optional[int] = None,
+        wafer_size: Annotated[Optional[float], Field(description="100/200/300 mm; omit to auto-detect.")] = None,
+        other_properties: Annotated[Optional[GraphPatch], Field(description="Typed advanced MGraph patch.")] = None,
+        plots: Annotated[Optional[List[SinglePlotConfig]], Field(description="Optional batch specs.")] = None,
     ) -> str:
-        """Create a new graph from a loaded DataFrame. One tool call = one graph window.
-
-        Args:
-            x: Column name for X-axis. For 'wafer' and '2Dmap', this MUST be the X-coordinate column.
-            y: Column name(s) for Y-axis (can be a string or a list of strings). For 'wafer' and '2Dmap', this MUST be the Y-coordinate column, NOT the metric value.
-            plot_style: The visual style.
-            z: Grouping / colour (hue) column — see the parameter description. "Group by Zone" means z='Zone', NOT x='Zone'.
-            filters: Optional list of pandas query strings to filter data, combined with AND. String values MUST be quoted (e.g., ["Zone == 'Edge'", "Yield > 90"]). To filter multiple allowed values for one column, use 'in': e.g. ["Slot in [2, 6, 8, 10]"], NEVER pass multiple equality filters for the same column (such as ["Slot == 2", "Slot == 6"]) which evaluate as AND and yield an empty dataset.
-            df_name: Optional target DataFrame name. If empty, uses the active one.
-            plots: Optional list of plot configurations to create in a single batch call.
-        """
+        """Create one graph from a loaded DataFrame."""
         if plots:
             return plot_graphs(plots=plots)
 
@@ -975,62 +962,45 @@ def create_mcp_server(
             return "Error: None of the requested columns exist in the DataFrame."
 
         try:
-            return f"Statistics:\n{df[valid_cols].describe().to_string()}"
+            desc_text = df[valid_cols].describe().to_string(max_cols=20)
+            out = f"Statistics:\n{desc_text}"
+            if len(out) > 4000:
+                out = out[:4000].rstrip() + "\n... [truncated]"
+            return out
         except Exception as e:
             return f"Error computing statistics: {e}"
 
     @mcp.tool(annotations=STATE_CHANGE)
     def update_graph(
         graph_id: str,
-        x: Annotated[Optional[str], Field(description=(
-            "New X-axis column. Omit to keep the graph's current X axis — only pass "
-            "this when the user explicitly asks to change what is on the X axis."))] = None,
+        x: Annotated[Optional[str], Field(description="New X column; omit to keep current.")] = None,
         y: Optional[Union[str, List[str]]] = None,
         plot_style: Optional[PlotStyle] = None,
         z: Annotated[Optional[str], Field(description=(
-            "Grouping / colour (hue) column. Setting z splits the EXISTING plot into one "
-            "coloured series per distinct value, leaving x and y as they are. 'Group the "
-            "data by Zone' means z='Zone' and x untouched — it does NOT mean x='Zone'."))] = None,
+            "Group/colour (hue) column. Splits plot by z leaving x and y unchanged — NOT x='Zone'."))] = None,
         filters: Optional[List[str]] = None,
-        grid: Annotated[Optional[bool], Field(description="Show grid lines.")] = None,
-        plot_title: Annotated[Optional[str], Field(description="Custom plot title.")] = None,
-        xlabel: Annotated[Optional[str], Field(description="Custom X-axis label.")] = None,
-        ylabel: Annotated[Optional[str], Field(description="Custom Y-axis label.")] = None,
-        zlabel: Annotated[Optional[str], Field(description="Custom Z-axis/colorbar label.")] = None,
-        xmin: Annotated[Optional[float], Field(description="X-axis lower limit.")] = None,
-        xmax: Annotated[Optional[float], Field(description="X-axis upper limit.")] = None,
-        ymin: Annotated[Optional[float], Field(description="Y-axis lower limit.")] = None,
-        ymax: Annotated[Optional[float], Field(description="Y-axis upper limit.")] = None,
-        zmin: Annotated[Optional[float], Field(description="Z-axis lower limit.")] = None,
-        zmax: Annotated[Optional[float], Field(description="Z-axis upper limit.")] = None,
-        color_palette: Annotated[Optional[str], Field(description="Optional color palette/colormap override. OMIT unless the user explicitly asks to change the color palette or color scheme.")] = None,
-        xlogscale: Annotated[Optional[bool], Field(description="Log scale on the X axis.")] = None,
-        ylogscale: Annotated[Optional[bool], Field(description="Log scale on the Y axis.")] = None,
-        scatter_size: Annotated[Optional[int], Field(description="Marker size for scatter/point plots.")] = None,
-        hist_bins: Annotated[Optional[int], Field(description="Number of histogram bins.")] = None,
-        trendline_order: Annotated[Optional[int], Field(description="Polynomial order for trendline plots.")] = None,
-        wafer_size: Annotated[Optional[float], Field(description="Wafer diameter in mm (100, 200, or 300) for 'wafer' plots. Omit to keep the current value (or auto-detect when switching to plot_style='wafer').")] = None,
-        style_preset: Annotated[Optional[StylePresetName], Field(description="Optional built-in style preset. OMIT unless the user explicitly asks to apply a named style preset or color scheme.")] = None,
-        other_properties: Annotated[Optional[GraphPatch], Field(description=(
-            "Typed partial graph patch exposing every mutable Graph workspace property. Use it for "
-            "advanced or multi-property changes; omitted fields are preserved and explicit null clears "
-            "nullable values. Prefer common named parameters when available."
-        ))] = None,
+        grid: Optional[bool] = None,
+        plot_title: Optional[str] = None,
+        xlabel: Optional[str] = None,
+        ylabel: Optional[str] = None,
+        zlabel: Optional[str] = None,
+        xmin: Optional[float] = None,
+        xmax: Optional[float] = None,
+        ymin: Optional[float] = None,
+        ymax: Optional[float] = None,
+        zmin: Optional[float] = None,
+        zmax: Optional[float] = None,
+        color_palette: Annotated[Optional[str], Field(description="OMIT unless user requests a palette/scheme.")] = None,
+        xlogscale: Optional[bool] = None,
+        ylogscale: Optional[bool] = None,
+        scatter_size: Optional[int] = None,
+        hist_bins: Optional[int] = None,
+        trendline_order: Optional[int] = None,
+        wafer_size: Annotated[Optional[float], Field(description="100/200/300 mm; omit to keep/auto-detect.")] = None,
+        style_preset: Annotated[Optional[StylePresetName], Field(description="OMIT unless user asks for a preset.")] = None,
+        other_properties: Annotated[Optional[GraphPatch], Field(description="Typed partial MGraph patch.")] = None,
     ) -> str:
-        """Update an existing graph by ID.
-
-        Pass ONLY the properties the user asked to change. Every argument you omit
-        keeps its current value; every argument you pass overwrites it. Re-sending an
-        axis the user never mentioned is the most common way this tool goes wrong.
-
-        Args:
-            graph_id: The ID of the graph to update (e.g., '1', '2') or 'all' to update all open graphs.
-            x: New X-axis column — omit unless the user asked to change the X axis.
-            y: Optional new column name(s) for Y-axis (string or list of strings).
-            plot_style: Optional new style of the plot.
-            z: Grouping / colour (hue) column — see the parameter description. "Group by Zone" means z='Zone' with x left alone.
-            filters: Optional new list of pandas query strings to filter data. To keep existing filters while adding new ones, you MUST include the existing filters in this list. String values MUST be quoted (e.g., ["Zone == 'Edge'"]).
-        """
+        """Update an open graph by ID (or 'all'). Pass only changed fields; omitted fields stay unchanged."""
         if plot_style is not None and plot_style not in VALID_PLOT_STYLES:
             return _invalid_style_message(plot_style) + " This update was NOT applied; please retry."
 

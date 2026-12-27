@@ -57,7 +57,9 @@ from spectroview.ai_agent.agent.commands import (
 from spectroview.ai_agent.agent.ports import RecordingContext
 from spectroview.ai_agent.utils.plot_utils import expand_all_plot_configs, normalize_plot_config
 from spectroview.ai_agent.utils.df_summary import compact_dataframe_schema
+from spectroview.ai_agent.utils.security import sanitize_prompt_label
 from spectroview.ai_agent.mcp.hub import MCPHub
+from spectroview.settings.secrets import redact_sensitive_text
 from spectroview.i18n import get_language, tr
 
 
@@ -323,6 +325,7 @@ class VMChat(QObject):
         self._active_turn_tools: Optional[List[Dict[str, Any]]] = None
         self._active_turn_skills: List[SkillSpec] = []
         self._turn_readonly_cache: Dict[tuple[str, str], str] = {}
+        self._turn_error_counts: Dict[tuple[str, str], int] = {}
         self._turn_metrics: Dict[str, int] = self._empty_turn_metrics()
 
         self._settings = MSettings()
@@ -735,6 +738,7 @@ class VMChat(QObject):
         self._skill_registry.sync_from_settings()
         self._active_turn_skills = self.select_skills_for_turn(user_text)
         self._turn_readonly_cache.clear()
+        self._turn_error_counts.clear()
         self._turn_metrics = self._empty_turn_metrics()
 
         # Build the full message list for this request
@@ -1012,8 +1016,8 @@ class VMChat(QObject):
     def is_available(self) -> bool:
         return self._client.is_available()
 
-    def get_models(self) -> List[str]:
-        return self._client.get_models()
+    def get_models(self, force_refresh: bool = False) -> List[str]:
+        return self._client.get_models(force_refresh=force_refresh)
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -1031,7 +1035,11 @@ class VMChat(QObject):
     def _build_messages(self) -> List[Dict[str, str]]:
         """Assemble the full message list = system prompt + conversation history."""
         messages = [{"role": "system", "content": self._build_system_prompt()}]
-        messages += self._conversation.to_llm_messages(self.max_context_messages)
+        max_chars = self._prompt_mgr.model_config.get("max_context_chars")
+        messages += self._conversation.to_llm_messages(
+            self.max_context_messages,
+            max_context_chars=int(max_chars) if max_chars else None,
+        )
         return messages
 
     def _build_system_prompt(self) -> str:
@@ -1073,7 +1081,7 @@ class VMChat(QObject):
             workspaces_section = self._format_workspaces_section(api)
 
         dfs_info_parts: list[str] = [
-            f"DATAFRAME: {name!r} ({len(df)} rows, {len(df.columns)} columns)\n"
+            f"DATAFRAME: {sanitize_prompt_label(name)!r} ({len(df)} rows, {len(df.columns)} columns)\n"
             f"  Columns: {compact_dataframe_schema(df)}"
             for name, df in dfs_map.items()
         ]
@@ -1099,7 +1107,7 @@ class VMChat(QObject):
         else:
             dataframes_section = "No DataFrames are currently loaded."
         active_df_info = (
-            f"\nActive DataFrame: {active_df_name!r}.\n"
+            f"\nActive DataFrame: {sanitize_prompt_label(active_df_name)!r}.\n"
             if active_df_name else ""
         )
 
@@ -1110,12 +1118,12 @@ class VMChat(QObject):
                 y = info.get('y', [])
                 y_str = y[0] if isinstance(y, list) and y else y
                 z = info.get('z', '')
-                z_str = f", z={z!r}" if z else ""
-                filt_str = f", filters={info['filters']!r}" if info.get('filters') else ""
+                z_str = f", z={sanitize_prompt_label(z)!r}" if z else ""
+                filt_str = f", filters={sanitize_prompt_label(info['filters'], max_len=240)!r}" if info.get('filters') else ""
                 graph_lines.append(
-                    f"  Graph ID {gid}: style={info.get('plot_style', info.get('style', ''))!r}, "
-                    f"x={info.get('x', '')!r}, y={y_str!r}{z_str}{filt_str}, "
-                    f"df={info.get('df_name', info.get('df', ''))!r}"
+                    f"  Graph ID {gid}: style={sanitize_prompt_label(info.get('plot_style', info.get('style', '')))!r}, "
+                    f"x={sanitize_prompt_label(info.get('x', ''))!r}, y={sanitize_prompt_label(y_str)!r}{z_str}{filt_str}, "
+                    f"df={sanitize_prompt_label(info.get('df_name', info.get('df', '')))!r}"
                 )
             graphs_info = "CURRENTLY OPEN GRAPHS:\n" + "\n".join(graph_lines) + "\n"
         else:
@@ -1215,8 +1223,8 @@ class VMChat(QObject):
             pass
 
         if active_map_name:
-            mtype_part = f", map_type={active_map_type}" if active_map_type else ""
-            lines.append(f"Active map: {active_map_name}{mtype_part}")
+            mtype_part = f", map_type={sanitize_prompt_label(active_map_type, max_len=64)}" if active_map_type else ""
+            lines.append(f"Active map: {sanitize_prompt_label(active_map_name)}{mtype_part}")
 
         def _detail_suffix(did: str) -> str:
             if not hasattr(api, "get_dataset_info"):
@@ -1269,10 +1277,11 @@ class VMChat(QObject):
                     lines.append(f"SPECTRA ({len(spectra_items)} loaded):")
                     for item in spectra_items[:15]:
                         did = item.get("dataset_id", "")
+                        safe_did = sanitize_prompt_label(did)
                         npts = item.get("point_count", "?")
                         nspec = item.get("spectrum_count", 1)
                         extra = f", {nspec} spectra" if nspec != 1 else ""
-                        lines.append(f"  - {did} ({npts} pts{extra}{_detail_suffix(did)})")
+                        lines.append(f"  - {safe_did} ({npts} pts{extra}{_detail_suffix(did)})")
                     if len(spectra_items) > 15:
                         lines.append(f"  ... ({len(spectra_items) - 15} more; call list_datasets for full list)")
                 else:
@@ -1282,9 +1291,10 @@ class VMChat(QObject):
                     lines.append(f"MAPS ({len(map_items)} loaded):")
                     for item in map_items[:10]:
                         did = item.get("dataset_id", "")
+                        safe_did = sanitize_prompt_label(did)
                         nspec = item.get("spectrum_count", "?")
                         npts = item.get("point_count", "?")
-                        lines.append(f"  - {did} ({nspec} spectra, {npts} pts{_detail_suffix(did)})")
+                        lines.append(f"  - {safe_did} ({nspec} spectra, {npts} pts{_detail_suffix(did)})")
                     if len(map_items) > 10:
                         lines.append(f"  ... ({len(map_items) - 10} more; call list_datasets for full list)")
                 else:
@@ -1410,12 +1420,35 @@ class VMChat(QObject):
                 else:
                     text = cached
             else:
-                text = self._hub.call_tool(name, arguments)
-                if cache_key is not None:
-                    if not self._is_tool_result_error(text):
-                        self._turn_readonly_cache[cache_key] = text
+                err_key: Optional[tuple[str, str]] = None
+                try:
+                    err_key = (name, json.dumps(arguments, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+                except (TypeError, ValueError):
+                    err_key = None
+                if err_key is not None and self._turn_error_counts.get(err_key, 0) >= 3:
+                    text = (
+                        f"Error: '{name}' with identical arguments already failed "
+                        f"{self._turn_error_counts[err_key]} times in this turn. "
+                        f"Loop breaker stopped further retries; explain the failure or choose a different approach."
+                    )
                 else:
-                    self._turn_readonly_cache.clear()
+                    text = self._hub.call_tool(name, arguments)
+                    if self._is_tool_result_error(text):
+                        if err_key is not None:
+                            cnt = self._turn_error_counts.get(err_key, 0) + 1
+                            self._turn_error_counts[err_key] = cnt
+                            if cnt >= 3:
+                                text += (
+                                    "\n[Loop breaker: this exact tool call has failed 3 times in this turn. "
+                                    "Do NOT retry it again; explain the error to the user or choose a different approach.]"
+                                )
+                    elif cache_key is not None:
+                        self._turn_error_counts.pop(err_key, None)
+                        self._turn_readonly_cache[cache_key] = text
+                    else:
+                        if err_key is not None:
+                            self._turn_error_counts.pop(err_key, None)
+                        self._turn_readonly_cache.clear()
 
         return tool_call.get("id"), name, text
 
@@ -1425,7 +1458,8 @@ class VMChat(QObject):
         stripped = (result_text or "").strip()
         if not stripped:
             return False
-        if stripped.lower().startswith("error:"):
+        low = stripped.lower()
+        if low.startswith("error:") or low.startswith("error "):
             return True
         if stripped.startswith("{"):
             try:
@@ -1434,6 +1468,16 @@ class VMChat(QObject):
                 return False
             if isinstance(parsed, dict) and parsed.get("ok") is False:
                 return True
+        marker = "\n\nDetails: "
+        if marker in stripped:
+            tail = stripped.split(marker, 1)[1].strip()
+            if tail.startswith("{"):
+                try:
+                    parsed = json.loads(tail)
+                    if isinstance(parsed, dict) and parsed.get("ok") is False:
+                        return True
+                except (TypeError, ValueError):
+                    pass
         return False
 
     def _on_done(self, full_text: str, tool_calls: list) -> None:
@@ -1469,47 +1513,114 @@ class VMChat(QObject):
             self.assistant_step_finalized.emit(full_text or "", True)
             self.thinking_changed.emit(True, tr("Executing tools..."))
             try:
-                for idx, tc in enumerate(tool_calls):
-                    if self._cancelled:
-                        break
-                    function = tc.get("function", {})
-                    name = function.get("name", "")
-                    raw_args = function.get("arguments", {})
-                    call_id = str(tc.get("id") or f"call_{self._loop_count}_{idx}")
-                    parsed_args, parse_err = self._parse_tool_arguments(raw_args)
-                    args_for_ui = (
-                        parsed_args if parse_err is None else {"_raw": str(raw_args)}
-                    )
+                # Parallel fast-path: only for 2+ distinct, uncached read-only calls
+                # when neither _run_tool_call nor hub.call_tool is monkeypatched.
+                can_parallel = (
+                    len(tool_calls) >= 2
+                    and "_run_tool_call" not in self.__dict__
+                    and hasattr(self._hub, "call_tools_parallel")
+                    and "call_tool" not in getattr(self._hub, "__dict__", {})
+                )
+                parallel_plan: List[tuple[str, str, Dict[str, Any], tuple[str, str]]] = []
+                if can_parallel:
+                    seen_keys: set[tuple[str, str]] = set()
+                    for idx, tc in enumerate(tool_calls):
+                        fn = tc.get("function", {})
+                        name = fn.get("name", "")
+                        parsed_args, parse_err = self._parse_tool_arguments(fn.get("arguments", {}))
+                        if parse_err is not None or name not in self._READ_ONLY_TOOLS:
+                            can_parallel = False
+                            break
+                        try:
+                            ck = (name, json.dumps(parsed_args, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+                        except (TypeError, ValueError):
+                            can_parallel = False
+                            break
+                        if ck in seen_keys or ck in self._turn_readonly_cache or self._turn_error_counts.get(ck, 0) >= 3:
+                            can_parallel = False
+                            break
+                        seen_keys.add(ck)
+                        call_id = str(tc.get("id") or f"call_{self._loop_count}_{idx}")
+                        parallel_plan.append((call_id, name, parsed_args, ck))
 
-                    self.thinking_changed.emit(True, tr("Running '{name}'…", name=name))
-                    self.tool_call_started.emit(call_id, name, args_for_ui)
-
+                if can_parallel and parallel_plan:
+                    for call_id, name, parsed_args, _ in parallel_plan:
+                        self.tool_call_started.emit(call_id, name, parsed_args)
                     t0 = time.monotonic()
-                    tc_id, name_out, res_text = self._run_tool_call(tc)
-                    duration_ms = int(round((time.monotonic() - t0) * 1000))
-                    is_error = self._is_tool_result_error(res_text)
-
-                    if name_out in self._WORKSPACE_EXPANDING_TOOLS and not is_error:
-                        self._active_turn_tools = self._mcp_tools_cache
-
-                    self._conversation.add_message(
-                        "tool",
-                        res_text,
-                        is_hidden=True,
-                        tool_call_id=tc_id,
-                        tool_name=name_out,
-                        duration_ms=duration_ms,
-                        is_error=is_error,
+                    batch_results = self._hub.call_tools_parallel(
+                        [(name, parsed_args) for _, name, parsed_args, _ in parallel_plan]
                     )
-                    self.tool_call_finished.emit(
-                        str(tc_id or call_id),
-                        name_out,
-                        args_for_ui,
-                        res_text,
-                        is_error,
-                        duration_ms,
-                    )
-                    self.tool_execution_received.emit(name_out, res_text)
+                    batch_ms = int(round((time.monotonic() - t0) * 1000))
+                    for (call_id, name, parsed_args, ck), res_text in zip(parallel_plan, batch_results):
+                        if self._cancelled:
+                            break
+                        is_error = self._is_tool_result_error(res_text)
+                        if is_error:
+                            cnt = self._turn_error_counts.get(ck, 0) + 1
+                            self._turn_error_counts[ck] = cnt
+                            if cnt >= 3:
+                                res_text += (
+                                    "\n[Loop breaker: this exact tool call has failed 3 times in this turn. "
+                                    "Do NOT retry it again; explain the error to the user or choose a different approach.]"
+                                )
+                        else:
+                            self._turn_error_counts.pop(ck, None)
+                            self._turn_readonly_cache[ck] = res_text
+                        self._conversation.add_message(
+                            "tool",
+                            res_text,
+                            is_hidden=True,
+                            tool_call_id=call_id,
+                            tool_name=name,
+                            duration_ms=batch_ms,
+                            is_error=is_error,
+                        )
+                        self.tool_call_finished.emit(
+                            call_id, name, parsed_args, res_text, is_error, batch_ms
+                        )
+                        self.tool_execution_received.emit(name, res_text)
+                else:
+                    for idx, tc in enumerate(tool_calls):
+                        if self._cancelled:
+                            break
+                        function = tc.get("function", {})
+                        name = function.get("name", "")
+                        raw_args = function.get("arguments", {})
+                        call_id = str(tc.get("id") or f"call_{self._loop_count}_{idx}")
+                        parsed_args, parse_err = self._parse_tool_arguments(raw_args)
+                        args_for_ui = (
+                            parsed_args if parse_err is None else {"_raw": str(raw_args)}
+                        )
+
+                        self.thinking_changed.emit(True, tr("Running '{name}'…", name=name))
+                        self.tool_call_started.emit(call_id, name, args_for_ui)
+
+                        t0 = time.monotonic()
+                        tc_id, name_out, res_text = self._run_tool_call(tc)
+                        duration_ms = int(round((time.monotonic() - t0) * 1000))
+                        is_error = self._is_tool_result_error(res_text)
+
+                        if name_out in self._WORKSPACE_EXPANDING_TOOLS and not is_error:
+                            self._active_turn_tools = self._mcp_tools_cache
+
+                        self._conversation.add_message(
+                            "tool",
+                            res_text,
+                            is_hidden=True,
+                            tool_call_id=tc_id,
+                            tool_name=name_out,
+                            duration_ms=duration_ms,
+                            is_error=is_error,
+                        )
+                        self.tool_call_finished.emit(
+                            str(tc_id or call_id),
+                            name_out,
+                            args_for_ui,
+                            res_text,
+                            is_error,
+                            duration_ms,
+                        )
+                        self.tool_execution_received.emit(name_out, res_text)
 
                 self._save_history_to_file()
                 if self._cancelled:
@@ -1557,10 +1668,11 @@ class VMChat(QObject):
         # executed by an unrelated future request.
         self._context.drain()
         self._context.drain_applied()
-        if message:
-            self._conversation.add_message("error", message)
+        safe_msg = redact_sensitive_text(message) if message else ""
+        if safe_msg:
+            self._conversation.add_message("error", safe_msg)
             self._save_history_to_file()
         self.thinking_changed.emit(False, tr("Thinking"))
-        self.error_occurred.emit(message)
+        self.error_occurred.emit(safe_msg)
 
 

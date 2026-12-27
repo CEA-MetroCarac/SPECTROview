@@ -59,6 +59,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 - 读写工具严格分离并通过 `read_only_hint`、`destructive_hint`、`idempotent_hint`、`open_world_hint` 标注。
 - 所有写盘工具（`export_results`、`export_spectral_data`、`export_graph`、`compose_multipanel_figure`、`save_workspace`、`save_fit_model_template`、`convert_renishaw_map`）均要求显式路径、不会隐式创建父目录，且仅在 `overwrite=true` 时才允许覆盖已有文件。
 - 不会从只读请求中隐式删除数据集或图表。
+- 所有 AI/MCP 文件读写入口均通过 `spectroview/ai_agent/utils/security.py` 校验路径与扩展名（阻止 UNC/设备路径、空字节、敏感系统或凭据目录以及向 `spectroview/` 包目录写入）。`WorkspaceIO.load_workspace` 实施压缩包安全限制（最多 5,000 个条目、解压上限 2 GB、拒绝路径穿越、大于 10 MB 时检查 >200× 压缩比），`LocalMCPRuntime` 为 Uvicorn 设置 `timeout_keep_alive=15` 和 `limit_concurrency=32`。
 
 ## 工具列表 { #tools }
 

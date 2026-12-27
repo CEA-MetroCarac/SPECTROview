@@ -83,6 +83,7 @@ l'application arrête le serveur.
   ne créent jamais de dossier parent implicitement et refusent d'écraser un
   fichier existant sans `overwrite=true`.
 - La suppression de jeux de données ou de graphiques n'est jamais implicite.
+- Tous les points d'entrée fichier IA/MCP valident les chemins et extensions via `spectroview/ai_agent/utils/security.py` (blocage des chemins UNC/périphériques, octets nuls, répertoires système ou d'identifiants sensibles et écritures dans le paquet `spectroview/`). `WorkspaceIO.load_workspace` applique des limites anti-bombe ZIP et anti-traversée (5 000 entrées max, 2 Go décompressés, ratio >200× au-delà de 10 Mo), et `LocalMCPRuntime` borne Uvicorn (`timeout_keep_alive=15`, `limit_concurrency=32`).
 
 ## Outils
 

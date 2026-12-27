@@ -176,6 +176,8 @@ hidden_imports = [
     "spectroview.ai_agent.m_llm_client",
     "spectroview.ai_agent.m_skill_registry",
     "spectroview.ai_agent.m_skill_manager",
+    "spectroview.ai_agent.utils.security",
+    "spectroview.ai_agent.utils.cache",
     "spectroview.settings.ui.tab_ai_skills",
     "spectroview.settings.ui.skill_editor_dialog",
     "spectroview.application.dispatch",

@@ -1,9 +1,21 @@
 import json
 import os
+import re
 import tempfile
 import uuid
 from datetime import datetime
 from typing import List, Dict, Optional, Any
+
+_SAFE_CONV_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]{0,127}$")
+
+
+def _chmod_private(path: str, mode: int) -> None:
+    """Best-effort private POSIX permissions for chat history files/dirs."""
+    if os.name == "posix":
+        try:
+            os.chmod(path, mode)
+        except OSError:
+            pass
 
 _BULKY_TOOL_FIELDS = frozenset({
     "rows", "rows_preview", "x", "y", "y_baseline", "y_bestfit",
@@ -98,6 +110,10 @@ class MConversation:
         usage: Optional[Dict[str, int]] = None,
     ) -> None:
         """Add a new message to the conversation."""
+        if role == "error" and isinstance(content, str):
+            from spectroview.settings.secrets import redact_sensitive_text
+
+            content = redact_sensitive_text(content)
         msg = {
             "role": role,
             "content": content,
@@ -158,7 +174,9 @@ class MConversation:
         if not self.messages and not force:
             return False  # Don't save empty conversations unless explicitly requested
 
-        import re
+        if not _SAFE_CONV_ID_RE.match(str(self.id or "")):
+            return False
+
         safe_title = re.sub(r'[^a-zA-Z0-9_\-]', '_', self.title)
         safe_title = safe_title[:40].strip('_')
         if not safe_title:
@@ -167,12 +185,18 @@ class MConversation:
 
         # If folder is provided, update filepath
         if folder:
-            new_filepath = os.path.join(folder, new_filename)
+            target_folder = os.path.realpath(folder)
+            new_filepath = os.path.join(target_folder, new_filename)
         elif self._filepath:
-            folder_path = os.path.dirname(self._filepath)
-            new_filepath = os.path.join(folder_path, new_filename)
+            target_folder = os.path.realpath(os.path.dirname(self._filepath))
+            new_filepath = os.path.join(target_folder, new_filename)
         else:
             return False  # Can't save without a path
+
+        # Containment check: ensure resolved destination stays inside target_folder.
+        resolved_new = os.path.realpath(new_filepath)
+        if os.path.commonpath([target_folder, resolved_new]) != target_folder:
+            return False
 
         old_filepath = self._filepath
 
@@ -180,7 +204,8 @@ class MConversation:
         folder_path = os.path.dirname(new_filepath)
         if folder_path and not os.path.exists(folder_path):
             try:
-                os.makedirs(folder_path, exist_ok=True)
+                os.makedirs(folder_path, mode=0o700, exist_ok=True)
+                _chmod_private(folder_path, 0o700)
             except Exception as e:
                 print(f"Error creating conversation folder: {e}")
                 return False
@@ -199,10 +224,12 @@ class MConversation:
             fd, tmp_path = tempfile.mkstemp(
                 prefix=".conv_", suffix=".tmp", dir=folder_path or None
             )
+            _chmod_private(tmp_path, 0o600)
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
                 f.flush()
             os.replace(tmp_path, new_filepath)
+            _chmod_private(new_filepath, 0o600)
             tmp_path = None
         except Exception as e:
             print(f"Error saving conversation: {e}")
@@ -248,13 +275,17 @@ class MConversation:
         self,
         max_context_messages: Optional[int] = None,
         keep_recent_tool_turns: int = 1,
+        max_context_chars: Optional[int] = None,
     ) -> List[Dict[str, str]]:
         """Convert to [{"role": ..., "content": ...}] format for the LLM API, including reply context.
 
         Tool results older than the most recent *keep_recent_tool_turns*
         assistant+tool exchanges are compacted via :func:`_compact_tool_content`
         to avoid context-window overflow during long multi-step workflows, while
-        keeping ``self.messages`` (saved to disk) completely lossless.
+        keeping ``self.messages`` (saved to disk) completely lossless. When
+        *max_context_chars* is set, oldest complete message groups (never
+        splitting an assistant ``tool_calls`` turn from its ``tool`` results)
+        are dropped from the front until the total character budget is met.
         """
         llm_messages = []
 
@@ -319,5 +350,36 @@ class MConversation:
                 msg_dict["tool_call_id"] = msg["tool_call_id"]
 
             llm_messages.append(msg_dict)
+
+        if max_context_chars is not None and max_context_chars > 0:
+            def _msg_size(m: Dict[str, Any]) -> int:
+                size = len(str(m.get("content") or ""))
+                if "tool_calls" in m:
+                    try:
+                        size += len(json.dumps(m["tool_calls"], ensure_ascii=False))
+                    except (TypeError, ValueError):
+                        size += len(str(m["tool_calls"]))
+                return size
+
+            total_chars = sum(_msg_size(m) for m in llm_messages)
+            drop_idx = 0
+            # Keep at least the newest message (or tool exchange) intact.
+            last_tool_start = len(llm_messages) - 1
+            while last_tool_start > 0 and llm_messages[last_tool_start].get("role") == "tool":
+                last_tool_start -= 1
+
+            while total_chars > max_context_chars and drop_idx < last_tool_start:
+                end_drop = drop_idx + 1
+                if llm_messages[drop_idx].get("tool_calls"):
+                    while end_drop < len(llm_messages) and llm_messages[end_drop].get("role") == "tool":
+                        end_drop += 1
+                if end_drop > last_tool_start:
+                    break
+                for k in range(drop_idx, end_drop):
+                    total_chars -= _msg_size(llm_messages[k])
+                drop_idx = end_drop
+
+            if drop_idx > 0:
+                llm_messages = llm_messages[drop_idx:]
 
         return llm_messages

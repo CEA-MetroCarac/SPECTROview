@@ -80,6 +80,11 @@ class SpectroviewApplicationAPI(
         self._dispatcher: Dispatcher = dispatcher or DirectDispatcher()
         self._ready = True
         self._skill_registry: Optional[Any] = None
+        from spectroview.ai_agent.utils.cache import BoundedLRUCache
+
+        self._spatial_cache = BoundedLRUCache(maxsize=64)
+        self._analysis_cache = BoundedLRUCache(maxsize=64)
+        self._peak_cache = BoundedLRUCache(maxsize=64)
         self._init_fit_tracking()
 
     # ------------------------------------------------------------------
@@ -358,7 +363,20 @@ class SpectroviewApplicationAPI(
 
         return self._call(read)
 
-    def get_dataset_info(self, dataset_id: str) -> Dict[str, Any]:
+    def _classify_spatial_cached(self, xs: Any, ys: Any, metadata: Optional[dict] = None) -> Dict[str, Any]:
+        """Classify spatial map geometry with deterministic content-hash caching."""
+        from spectroview.ai_agent.utils.cache import coords_fingerprint
+        from spectroview.model.spectra.heatmap import classify_spatial_map
+
+        key = coords_fingerprint(xs, ys, metadata)
+        cached = self._spatial_cache.get(key)
+        if cached is not None:
+            return cached
+        cls = classify_spatial_map(xs, ys, metadata)
+        self._spatial_cache.set(key, cls)
+        return copy.deepcopy(cls)
+
+    def get_dataset_info(self, dataset_id: str, include_metadata: bool = True) -> Dict[str, Any]:
         def read():
             kind, name = self._split_dataset_id(dataset_id)
             if kind == "dataframe":
@@ -399,9 +417,7 @@ class SpectroviewApplicationAPI(
             if kind == "map" and coords is not None and len(coords) > 0:
                 c_arr = np.asarray(coords, dtype=float)
                 if c_arr.ndim == 2 and c_arr.shape[1] >= 2:
-                    from spectroview.model.spectra.heatmap import classify_spatial_map
-
-                    cls = classify_spatial_map(
+                    cls = self._classify_spatial_cached(
                         c_arr[:, 0], c_arr[:, 1], getattr(md, "map_metadata", None)
                     )
                     spatial = {
@@ -421,7 +437,7 @@ class SpectroviewApplicationAPI(
                         "suggested_map_type": cls["suggested_map_type"],
                         "suggested_plot_style": cls["suggested_plot_style"],
                     }
-            return _json_value({
+            payload = {
                 "dataset_id": dataset_id,
                 "name": name,
                 "kind": kind,
@@ -441,8 +457,22 @@ class SpectroviewApplicationAPI(
                 "spatial": spatial,
                 "spectrum_names": list(md.fnames[:12]),
                 "spectrum_names_truncated": len(md.fnames) > 12,
-                "metadata": copy.deepcopy(md.map_metadata),
-            })
+            }
+            if include_metadata:
+                from spectroview.ai_agent.utils.security import sanitize_metadata_value
+
+                raw_meta = copy.deepcopy(md.map_metadata) if md.map_metadata else {}
+                payload["metadata"] = (
+                    {
+                        sanitize_metadata_value(k, max_len=80): (
+                            sanitize_metadata_value(v) if isinstance(v, str) else v
+                        )
+                        for k, v in raw_meta.items()
+                    }
+                    if isinstance(raw_meta, dict)
+                    else raw_meta
+                )
+            return _json_value(payload)
 
         return self._call(read)
 

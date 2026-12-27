@@ -468,9 +468,12 @@ class _MarkdownView(QTextBrowser):
         )
 
     def set_markdown(self, text: str) -> None:
+        from spectroview.ai_agent.utils.security import sanitize_chat_html
+
         self._raw_markdown = text or ""
         normalized = ensure_markdown_spacing(self._raw_markdown)
         html = markdown.markdown(normalized, extensions=["tables", "fenced_code", "codehilite"])
+        html = sanitize_chat_html(html)
         html = linkify_graph_citations(html)
         self.setUpdatesEnabled(False)
         try:

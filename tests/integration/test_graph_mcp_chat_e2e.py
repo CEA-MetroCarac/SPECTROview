@@ -8,7 +8,9 @@ Validates:
    ``VMChat`` -> ``MCPHub`` -> ``SpectroviewApplicationAPI`` -> ``VWorkspaceGraphs``.
 5. Explicit, actionable MCP errors for invalid styles, presets, and columns.
 """
+import importlib.util
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -21,13 +23,25 @@ from mcp.client._memory import InMemoryTransport
 from spectroview.ai_agent.mcp.server import create_desktop_mcp_server
 from spectroview.ai_agent.v_chat_panel import VChatPanel
 from spectroview.model.m_settings import MSettings
-from tests.integration.test_ai_chat_mcp_parity_and_workflows import (
-    _drive,
-    _parse_tool_text,
-    _run_async_pumping_qt,
-    _tc,
+
+
+def _load_sibling_module(name: str, filename: str):
+    path = Path(__file__).resolve().parent / filename
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_parity_mod = _load_sibling_module(
+    "_graph_e2e_parity_helpers", "test_ai_chat_mcp_parity_and_workflows.py"
 )
-from tests.integration.test_mcp_workflows import _build_api
+_wf_mod = _load_sibling_module("_graph_e2e_wf_helpers", "test_mcp_workflows.py")
+_drive = _parity_mod._drive
+_parse_tool_text = _parity_mod._parse_tool_text
+_run_async_pumping_qt = _parity_mod._run_async_pumping_qt
+_tc = _parity_mod._tc
+_build_api = _wf_mod._build_api
 
 
 @pytest.fixture

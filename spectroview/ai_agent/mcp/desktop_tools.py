@@ -48,81 +48,70 @@ LabelStyle = Literal["a, b, c, ...", "A, B, C, ...", "i, ii, iii, ...", "1, 2, 3
 
 
 class SpatialRegionSpec(BaseModel):
-    """Optional bounding box, wafer zone, or quadrant filter for map spectra."""
+    """Map ROI bbox, radial zone, or quadrant filter."""
 
     model_config = ConfigDict(extra="forbid")
 
-    xmin: Optional[float] = Field(default=None, description="Minimum X coordinate.")
-    xmax: Optional[float] = Field(default=None, description="Maximum X coordinate.")
-    ymin: Optional[float] = Field(default=None, description="Minimum Y coordinate.")
-    ymax: Optional[float] = Field(default=None, description="Maximum Y coordinate.")
-    zone: Optional[Literal["center", "mid", "edge"]] = Field(
-        default=None, description="Radial wafer zone filter: center, mid, or edge."
-    )
-    quadrant: Optional[Literal["Q1", "Q2", "Q3", "Q4"]] = Field(
-        default=None, description="Cartesian quadrant filter: Q1, Q2, Q3, or Q4."
-    )
+    xmin: Optional[float] = None
+    xmax: Optional[float] = None
+    ymin: Optional[float] = None
+    ymax: Optional[float] = None
+    zone: Optional[Literal["center", "mid", "edge"]] = None
+    quadrant: Optional[Literal["Q1", "Q2", "Q3", "Q4"]] = None
 
 
 class ParamHintSpec(BaseModel):
-    """Initial guess, bounds, vary flag, or constraint expression for one peak parameter."""
+    """Override guess/bounds/vary/expr for one peak parameter."""
 
     model_config = ConfigDict(extra="forbid")
 
-    value: Optional[float] = Field(default=None, description="Initial parameter value.")
-    min: Optional[float] = Field(default=None, description="Lower bound.")
-    max: Optional[float] = Field(default=None, description="Upper bound.")
-    vary: Optional[bool] = Field(default=None, description="False to fix the parameter.")
-    expr: Optional[str] = Field(default=None, description="Optional algebraic constraint expression.")
+    value: Optional[float] = None
+    min: Optional[float] = None
+    max: Optional[float] = None
+    vary: Optional[bool] = None
+    expr: Optional[str] = None
 
 
 class PeakSpec(BaseModel):
-    """Specification for one peak/decay component in a VBF fit model."""
+    """One peak/decay component for a VBF fit model."""
 
     model_config = ConfigDict(extra="forbid")
 
-    model: PeakModelName = Field(default="Lorentzian", description="Line shape or decay model.")
-    x0: float = Field(description="Initial peak center (or nominal position for decay models).")
-    amplitude: Optional[float] = Field(default=None, description="Initial peak amplitude.")
-    fwhm: Optional[float] = Field(default=None, description="Initial FWHM.")
-    min_fwhm: float = Field(default=0.5, description="Minimum allowed FWHM.")
-    max_fwhm: float = Field(default=100.0, description="Maximum allowed FWHM.")
-    max_shift: float = Field(default=50.0, description="Maximum allowed shift from x0.")
-    label: Optional[str] = Field(default=None, description="Optional display label for this peak.")
-    params: Optional[Dict[str, ParamHintSpec]] = Field(
-        default=None, description="Per-parameter overrides (value, min, max, vary, expr)."
-    )
+    model: PeakModelName = "Lorentzian"
+    x0: float
+    amplitude: Optional[float] = None
+    fwhm: Optional[float] = None
+    min_fwhm: float = 0.5
+    max_fwhm: float = 100.0
+    max_shift: float = 50.0
+    label: Optional[str] = None
+    params: Optional[Dict[str, ParamHintSpec]] = None
 
 
 class BaselineSpec(BaseModel):
-    """Baseline specification embedded inside a fit model."""
+    """Baseline specification inside a fit model."""
 
     model_config = ConfigDict(extra="forbid")
 
-    mode: BaselineMode = Field(description="Baseline algorithm.")
-    coef: float = Field(default=5.0, description="Smoothing exponent (10**coef) or iteration count.")
-    order_max: int = Field(default=3, description="Polynomial order.")
-    sigma: float = Field(default=3.0, description="Gaussian smoothing sigma for anchor points.")
-    points: Optional[List[List[float]]] = Field(
-        default=None, description="Anchor points [[x1, ...], [y1, ...]] for Linear/Polynomial."
-    )
-    attached: bool = Field(default=True, description="Snap manual points onto the smoothed curve.")
-    is_subtracted: bool = Field(
-        default=True,
-        description="Subtract baseline before fitting (default true; set false only to preview without subtracting).",
-    )
+    mode: BaselineMode
+    coef: float = 5.0
+    order_max: int = 3
+    sigma: float = 3.0
+    points: Optional[List[List[float]]] = None
+    attached: bool = True
+    is_subtracted: bool = True
 
 
 class FitParamsSpec(BaseModel):
-    """Optimizer control options for the Vectorized Batch Fit engine."""
+    """VBF optimizer options."""
 
     model_config = ConfigDict(extra="forbid")
 
-    fit_method: Optional[str] = Field(default=None, description="Optimizer method (default leastsq).")
-    max_nfev: Optional[int] = Field(default=None, ge=10, le=100000, description="Max function evaluations.")
-    ftol: Optional[float] = Field(default=None, gt=0, description="Relative cost tolerance.")
-    xtol: Optional[float] = Field(default=None, gt=0, description="Relative step tolerance.")
-    default_fwhm: Optional[float] = Field(default=None, gt=0, description="Default initial FWHM for peaks.")
+    fit_method: Optional[str] = None
+    max_nfev: Optional[int] = Field(default=None, ge=10, le=100000)
+    ftol: Optional[float] = Field(default=None, gt=0)
+    xtol: Optional[float] = Field(default=None, gt=0)
+    default_fwhm: Optional[float] = Field(default=None, gt=0)
 
 
 def register_desktop_extensions(

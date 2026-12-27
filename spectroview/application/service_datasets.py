@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import math
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -113,12 +112,26 @@ class ApplicationDatasetsMixin:
 
     def load_files(self, workspace: str, file_paths: List[str]) -> Dict[str, Any]:
         def mutate():
+            from spectroview.ai_agent.utils.security import (
+                ALLOWED_LOAD_EXTENSIONS,
+                validate_safe_file_path,
+            )
+
             target = self._require_workspace(workspace)
             if not file_paths:
                 raise ApplicationAPIError("INVALID_FILE_PATHS", "At least one file path is required.")
             resolved_paths: List[str] = []
             for raw in file_paths:
-                p = Path(str(raw)).expanduser().resolve()
+                try:
+                    p = validate_safe_file_path(
+                        str(raw),
+                        purpose="read",
+                        allowed_extensions=ALLOWED_LOAD_EXTENSIONS,
+                    )
+                except ValueError as exc:
+                    raise ApplicationAPIError(
+                        "INVALID_FILE_PATH", str(exc), {"path": str(raw)}
+                    ) from exc
                 if not p.is_file():
                     raise ApplicationAPIError(
                         "FILE_NOT_FOUND", f"File does not exist: {raw}", {"path": str(raw)}
@@ -540,11 +553,19 @@ class ApplicationDatasetsMixin:
         self, workspace: str, output_path: str, overwrite: bool = False
     ) -> Dict[str, Any]:
         def write():
+            from spectroview.ai_agent.utils.security import validate_safe_file_path
             from spectroview.model.io.workspace_io import WorkspaceIO
 
             target = self._require_workspace(workspace)
             expected_ext = {"spectra": ".spectra", "maps": ".maps", "graphs": ".graphs"}[target]
-            path = Path(output_path).expanduser().resolve()
+            try:
+                path = validate_safe_file_path(
+                    output_path,
+                    purpose="write",
+                    allowed_extensions=(expected_ext,),
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_EXPORT_PATH", str(exc)) from exc
             if path.suffix.lower() != expected_ext:
                 raise ApplicationAPIError(
                     "INVALID_EXPORT_PATH",
@@ -625,7 +646,16 @@ class ApplicationDatasetsMixin:
             if md is None:
                 self._dataset_not_found(dataset_id)
 
-            path = Path(output_path).expanduser().resolve()
+            from spectroview.ai_agent.utils.security import validate_safe_file_path
+
+            try:
+                path = validate_safe_file_path(
+                    output_path,
+                    purpose="write",
+                    allowed_extensions=(".csv", ".txt", ".tsv"),
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_EXPORT_PATH", str(exc)) from exc
             if path.suffix.lower() not in (".csv", ".txt", ".tsv"):
                 raise ApplicationAPIError(
                     "INVALID_EXPORT_PATH", "Export path must end in .csv, .txt, or .tsv."
@@ -666,12 +696,30 @@ class ApplicationDatasetsMixin:
         self, input_path: str, output_path: str, overwrite: bool = False
     ) -> Dict[str, Any]:
         def write():
+            from spectroview.ai_agent.utils.security import (
+                ALLOWED_LOAD_EXTENSIONS,
+                validate_safe_file_path,
+            )
             from spectroview.model.io.m_io import convert_action
 
-            in_p = Path(input_path).expanduser().resolve()
+            try:
+                in_p = validate_safe_file_path(
+                    input_path,
+                    purpose="read",
+                    allowed_extensions=ALLOWED_LOAD_EXTENSIONS,
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_FILE_PATH", str(exc)) from exc
             if not in_p.is_file():
                 raise ApplicationAPIError("FILE_NOT_FOUND", f"Input file does not exist: {input_path}")
-            out_p = Path(output_path).expanduser().resolve()
+            try:
+                out_p = validate_safe_file_path(
+                    output_path,
+                    purpose="write",
+                    allowed_extensions=(".txt", ".csv", ".tsv", ".dat"),
+                )
+            except ValueError as exc:
+                raise ApplicationAPIError("INVALID_EXPORT_PATH", str(exc)) from exc
             if not out_p.parent.exists():
                 raise ApplicationAPIError(
                     "INVALID_EXPORT_PATH", f"Parent folder does not exist: {out_p.parent}"

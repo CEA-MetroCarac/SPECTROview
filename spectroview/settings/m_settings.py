@@ -561,10 +561,15 @@ class MSettings:
         accidental cleartext leakage in backups and shared directories.
         """
         ai_data = {}
+        from spectroview.settings.secrets import sanitize_url_for_storage
+
         self.settings.beginGroup(self.AI_GROUP)
         for k in self.settings.allKeys():
             if not k.startswith("_") and k != "history_folder" and not k.startswith("api_key_"):
-                ai_data[k] = self.settings.value(k)
+                val = self.settings.value(k)
+                if k == "custom_base_url" and val:
+                    val = sanitize_url_for_storage(str(val))
+                ai_data[k] = val
         self.settings.endGroup()
 
         return {
@@ -847,6 +852,27 @@ class MSettings:
     def set_ai_max_agent_turns(self, turns: int) -> None:
         """Persist the max tool-calling turns for integrated AI Chat (clamped to 50–1000)."""
         self.set_ai_value("max_agent_turns", self._clamp_ai_max_agent_turns(turns))
+
+    def get_ai_confidential_mode(self) -> bool:
+        """Return ``True`` when confidential-data mode restricts AI to local/self-hosted endpoints.
+
+        Honors either the ``SPECTROVIEW_CONFIDENTIAL_MODE`` environment variable
+        (``1``, ``true``, ``yes``, ``on``) or persisted QSettings key
+        ``ai_chat/confidential_mode``.
+        """
+        env_val = os.environ.get("SPECTROVIEW_CONFIDENTIAL_MODE", "").strip().lower()
+        if env_val in ("1", "true", "yes", "on"):
+            return True
+        if env_val in ("0", "false", "no", "off"):
+            return False
+        raw = self.get_ai_value("confidential_mode", False)
+        if isinstance(raw, bool):
+            return raw
+        return str(raw).strip().lower() in ("1", "true", "yes", "on")
+
+    def set_ai_confidential_mode(self, enabled: bool) -> None:
+        """Persist confidential-data mode (blocks cloud LLM providers and voice dictation)."""
+        self.set_ai_value("confidential_mode", bool(enabled))
 
     def get_disabled_skills(self) -> list[str]:
         """Return sorted unique canonical names of disabled AI skills."""

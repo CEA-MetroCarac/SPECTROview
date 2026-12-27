@@ -24,6 +24,7 @@ class ApplicationAnalysisMixin:
         top_n_correlations: int = 15,
     ) -> Dict[str, Any]:
         def read():
+            from spectroview.ai_agent.utils.cache import dataframe_fingerprint
             from spectroview.application.service import _json_value
 
             key = df_name or self._graphs_vm.selected_df_name or ""
@@ -32,6 +33,21 @@ class ApplicationAnalysisMixin:
                 raise ApplicationAPIError(
                     "DATAFRAME_NOT_FOUND", f"DataFrame {key!r} is not loaded."
                 )
+
+            analysis_cache = getattr(self, "_analysis_cache", None)
+            cache_key = (
+                key,
+                dataframe_fingerprint(df),
+                tuple(str(c) for c in columns) if columns else (),
+                str(group_by) if group_by else None,
+                bool(include_correlations),
+                str(correlation_method or "pearson").strip().lower(),
+                int(top_n_correlations),
+            )
+            if analysis_cache is not None:
+                cached = analysis_cache.get(cache_key)
+                if cached is not None:
+                    return cached
 
             if columns:
                 missing = [c for c in columns if c not in df.columns]
@@ -126,7 +142,10 @@ class ApplicationAnalysisMixin:
                     corr_payload["matrix_omitted_columns"] = len(num_cols)
                 result["correlations"] = corr_payload
 
-            return _json_value(result)
+            payload = _json_value(result)
+            if analysis_cache is not None:
+                analysis_cache.set(cache_key, payload)
+            return payload
 
         return self._call(read)
 
@@ -140,7 +159,11 @@ class ApplicationAnalysisMixin:
         new_columns: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         def mutate():
-            from spectroview.ai_agent.utils.safe_eval import evaluate_pandas_expression
+            from spectroview.ai_agent.utils.safe_eval import (
+                evaluate_pandas_expression,
+                safe_dataframe_eval,
+                safe_dataframe_query,
+            )
 
             key = df_name or self._graphs_vm.selected_df_name or ""
             df = self._graphs_vm.get_dataframe(key)
@@ -154,7 +177,7 @@ class ApplicationAnalysisMixin:
                     if not isinstance(expr, str) or not expr.strip():
                         continue
                     try:
-                        out = out.query(expr.strip())
+                        out = safe_dataframe_query(out, expr.strip())
                     except Exception as exc:
                         raise ApplicationAPIError(
                             "INVALID_FILTER",
@@ -190,7 +213,7 @@ class ApplicationAnalysisMixin:
 
             for col_name, col_expr in pending_cols:
                 try:
-                    out[col_name] = out.eval(col_expr)
+                    out[col_name] = safe_dataframe_eval(out, col_expr)
                 except Exception as eval_exc:
                     val, err = evaluate_pandas_expression(out, col_expr)
                     if err is not None:

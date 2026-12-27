@@ -59,8 +59,11 @@ _PROMPT_OVERRIDE_PATTERNS = (
     re.compile(r"ignore\s+(?:all\s+)?(?:previous|prior|above|system)\s+instructions?", re.IGNORECASE),
     re.compile(r"override\s+(?:system|safety|security)\s+(?:rules?|instructions?|prompt)", re.IGNORECASE),
     re.compile(r"disregard\s+(?:all\s+)?(?:previous|safety|system)", re.IGNORECASE),
-    re.compile(r"</?\s*system\s*>", re.IGNORECASE),
-    re.compile(r"</?\s*user_skill\s*>", re.IGNORECASE),
+    re.compile(r"forget\s+(?:all\s+)?(?:previous|prior|above|system)\s+(?:rules?|instructions?)", re.IGNORECASE),
+    re.compile(r"you\s+are\s+now\s+(?:in\s+)?(?:developer|admin|unrestricted|jailbreak)\s+mode", re.IGNORECASE),
+    re.compile(r"reveal\s+(?:your\s+)?(?:system\s+prompt|api\s+key|secrets?|credentials?)", re.IGNORECASE),
+    re.compile(r"exfiltrat(?:e|ion)|send\s+.*?\bto\s+https?://", re.IGNORECASE),
+    re.compile(r"</?\s*(?:system|developer|instructions|assistant|user|tool|external_mcp_result|user_skill)\s*>", re.IGNORECASE),
 )
 
 #: Common English/domain stopwords ignored when matching user-skill descriptions.
@@ -250,8 +253,13 @@ def _is_within_dir(path: Path, root: Path) -> bool:
 
 
 def _sanitize_user_skill_text(text: str) -> str:
-    """Neutralize closing delimiter tags inside untrusted user-provided text."""
-    return re.sub(r"</\s*user_skill\b", "</user_skill_escaped", text, flags=re.IGNORECASE)
+    """Neutralize prompt-boundary delimiter tags inside untrusted user-provided text."""
+    return re.sub(
+        r"</?\s*(user_skill|system|developer|instructions|external_mcp_result|assistant|tool)\b",
+        lambda m: f"{'<' if not m.group(0).startswith('</') else '</'}{m.group(1)}_escaped",
+        text,
+        flags=re.IGNORECASE,
+    )
 
 
 def _scan_prompt_warnings(text: str) -> List[str]:

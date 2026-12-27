@@ -257,10 +257,12 @@ class VMWorkspaceGraphs(QObject, GraphUndoMixin):
         if not active_filters:
             return df.copy()
 
+        from spectroview.ai_agent.utils.safe_eval import safe_dataframe_query
+
         for filter_data in active_filters:
             expression = filter_data["expression"]
             try:
-                df = df.query(expression)
+                df = safe_dataframe_query(df, expression)
             except Exception as e:
                 self.notify.emit(tr("Filter error: {error}", error=e))
                 return None

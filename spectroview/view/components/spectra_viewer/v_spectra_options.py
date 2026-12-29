@@ -324,7 +324,7 @@ class SpectraOptionsMenuMixin:
         )
         bind_tooltip(
             self.chk_average_envelope,
-            "Show dotted min/max contour lines and shaded band around the averaged spectrum",
+            "Show min/max contour lines and shaded band around the averaged spectrum",
         )
         right_layout.addWidget(self.chk_average_envelope)
 

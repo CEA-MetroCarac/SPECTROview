@@ -861,14 +861,13 @@ class SpectraPlot1DMixin:
                 label=tr("Min–Max envelope"),
                 zorder=2,
             )
-            contour_lw = max(base_lw * 1.1, 1.0)
             for y_contour in (y_upper_draw, y_lower_draw):
                 self.ax.plot(
                     x_avg,
                     y_contour,
                     color=avg_color,
-                    lw=contour_lw,
-                    ls=":",
+                    lw=0.75,
+                    ls="-",
                     alpha=0.85,
                     zorder=3,
                 )

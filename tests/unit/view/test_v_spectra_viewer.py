@@ -2248,7 +2248,7 @@ def test_average_button_properties_visibility_and_theme(viewer):
 
     assert viewer.btn_average.isCheckable()
     assert not viewer.btn_average.isChecked()
-    assert "mean" in viewer.btn_average.toolTip().lower()
+    assert viewer.btn_average.toolTip() == "Average selected spectra"
     assert viewer.btn_average.isVisible()
 
     # Entering Heatmap auto-unchecks and hides btn_average
@@ -2316,8 +2316,10 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
         np.testing.assert_allclose(line_mean.get_ydata(), mean_expected)
         np.testing.assert_allclose(line_upper.get_ydata(), max_expected)
         np.testing.assert_allclose(line_lower.get_ydata(), min_expected)
-        assert line_upper.get_linestyle() == ":"
-        assert line_lower.get_linestyle() == ":"
+        assert line_upper.get_linestyle() == "-"
+        assert line_lower.get_linestyle() == "-"
+        assert line_upper.get_linewidth() == pytest.approx(0.75)
+        assert line_lower.get_linewidth() == pytest.approx(0.75)
         assert line_mean.get_color().upper() == "#0066CC"
         assert line_mean.get_linewidth() >= 1.5
         legend = viewer.ax.get_legend()
@@ -2650,11 +2652,13 @@ def test_average_envelope_option_toggle_persistence_and_sync(qapp, settings):
         viewer1.btn_average.setChecked(True)
         viewer2.btn_average.setChecked(True)
 
-        # Default ON: mean + dotted upper/lower contours + shaded fill
+        # Default ON: mean + solid 0.75 upper/lower contours + shaded fill
         assert len(viewer1.ax.lines) == 3
         assert len(viewer1.ax.collections) == 1
-        assert viewer1.ax.lines[1].get_linestyle() == ":"
-        assert viewer1.ax.lines[2].get_linestyle() == ":"
+        assert viewer1.ax.lines[1].get_linestyle() == "-"
+        assert viewer1.ax.lines[2].get_linestyle() == "-"
+        assert viewer1.ax.lines[1].get_linewidth() == pytest.approx(0.75)
+        assert viewer1.ax.lines[2].get_linewidth() == pytest.approx(0.75)
 
         # Uncheck -> hides contours/fill, updates legend, syncs to viewer2
         viewer1.chk_average_envelope.setChecked(False)
@@ -2674,13 +2678,15 @@ def test_average_envelope_option_toggle_persistence_and_sync(qapp, settings):
         reloaded = settings.load_view_options()
         assert reloaded["average_envelope"] is False
 
-        # Re-check -> restores dotted contours, shaded fill, and syncs to viewer2
+        # Re-check -> restores solid 0.75 contours, shaded fill, and syncs to viewer2
         viewer1.chk_average_envelope.setChecked(True)
         assert viewer1.act_average_envelope.isChecked() is True
         assert len(viewer1.ax.lines) == 3
         assert len(viewer1.ax.collections) == 1
-        assert viewer1.ax.lines[1].get_linestyle() == ":"
-        assert viewer1.ax.lines[2].get_linestyle() == ":"
+        assert viewer1.ax.lines[1].get_linestyle() == "-"
+        assert viewer1.ax.lines[2].get_linestyle() == "-"
+        assert viewer1.ax.lines[1].get_linewidth() == pytest.approx(0.75)
+        assert viewer1.ax.lines[2].get_linewidth() == pytest.approx(0.75)
         assert viewer2.act_average_envelope.isChecked() is True
         assert len(viewer2.ax.lines) == 3
         assert len(viewer2.ax.collections) == 1

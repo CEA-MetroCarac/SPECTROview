@@ -259,7 +259,7 @@ class VSpectraViewer(
         self.btn_average.setFixedSize(22, 22)
         bind_tooltip(
             self.btn_average,
-            "Average Selected Spectra — display the point-by-point mean and min/max envelope of selected spectra",
+            "Average selected spectra",
         )
         self.btn_average.toggled.connect(self._toggle_average_mode)
         layout.addWidget(self.btn_average, 0, Qt.AlignHCenter)

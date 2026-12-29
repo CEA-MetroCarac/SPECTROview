@@ -96,18 +96,21 @@ class SpectraPlot3DMixin:
 
     def _apply_2d_axes_style(self, style_dict: dict):
         """Apply light/dark style colors to 2D rectilinear spines, ticks, and labels."""
-        self.ax.set_facecolor(style_dict.get("axes.facecolor", "white"))
+        axes_bg = style_dict.get("axes.facecolor", "white")
         edge_color = style_dict.get("axes.edgecolor", "black")
-        for spine in self.ax.spines.values():
-            spine.set_color(edge_color)
-
         tick_color = style_dict.get("xtick.color", "black")
-        self.ax.tick_params(colors=tick_color, which="both")
-
         label_color = style_dict.get("axes.labelcolor", "black")
-        self.ax.xaxis.label.set_color(label_color)
-        self.ax.yaxis.label.set_color(label_color)
-        self.ax.title.set_color(label_color)
+
+        for target_ax in (self.ax, getattr(self, "ax_residual", None)):
+            if target_ax is None or getattr(target_ax, "name", None) == "3d":
+                continue
+            target_ax.set_facecolor(axes_bg)
+            for spine in target_ax.spines.values():
+                spine.set_color(edge_color)
+            target_ax.tick_params(colors=tick_color, which="both")
+            target_ax.xaxis.label.set_color(label_color)
+            target_ax.yaxis.label.set_color(label_color)
+            target_ax.title.set_color(label_color)
 
     def _apply_3d_axes_style(self):
         """Apply light/dark style colors to Axes3D panes, axis lines, ticks, and labels."""
@@ -164,6 +167,8 @@ class SpectraPlot3DMixin:
             return
 
         self._remove_heatmap_colorbar()
+        if hasattr(self, "_set_residual_axes_visible"):
+            self._set_residual_axes_visible(False)
         if hasattr(self, "range_manager"):
             self.range_manager.clear_artists()
         self._fitted_lines.clear()
@@ -204,7 +209,10 @@ class SpectraPlot3DMixin:
                 self._apply_3d_axes_style()
                 self.ax.set_navigate_mode(None)
             else:
-                self.ax = self.figure.add_subplot(111)
+                gs_slot = (
+                    self._gs_single[0, 0] if hasattr(self, "_gs_single") else 111
+                )
+                self.ax = self.figure.add_subplot(gs_slot)
                 self._apply_2d_axes_style(get_cached_style_dict(style_path))
 
     @staticmethod

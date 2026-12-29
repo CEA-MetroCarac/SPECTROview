@@ -8,6 +8,7 @@ import warnings
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
+import numpy as np
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
@@ -49,6 +50,7 @@ from spectroview.view.components.graphs.v_export_dialog import VFigureExportDial
 from spectroview.view.components.rgb_live_maps.v_range_bracket_mixin import (
     SpectraRangeBracketMixin,
 )
+from spectroview.view.components.spectra_viewer.common import get_cached_style_dict
 from spectroview.view.components.spectra_viewer.v_interactions import (
     SpectraInteractionMixin,
 )
@@ -166,6 +168,10 @@ class VSpectraViewer(
         self._last_avg_error_sig = None
         self._last_average_stats = None
 
+        # ── Residual subplot state ──
+        self._autoscale_residual_y = True
+        self._residual_curves_cache = []
+
         # ── Spectral Range Selector state & manager ──
         self._init_range_brackets()
         on_language_changed(self, self._retranslate_viewer)
@@ -177,7 +183,10 @@ class VSpectraViewer(
         # ─── Figure ───
         with plt.style.context(PLOT_POLICY_LIGHT):
             self.figure = Figure(layout="compressed", dpi=80)
-            self.ax = self.figure.add_subplot(111)
+            self._gs_single = self.figure.add_gridspec(1, 1)
+            self._gs_split = self.figure.add_gridspec(2, 1, height_ratios=[3.2, 1.0])
+            self.ax = self.figure.add_subplot(self._gs_single[0, 0])
+        self.ax_residual = None
         self.canvas = FigureCanvas(self.figure)
 
         self.canvas.mpl_connect("button_press_event", self._on_mouse_click)
@@ -605,7 +614,98 @@ class VSpectraViewer(
         if getattr(self, "_heatmap_mode", False) or getattr(self, "_3d_mode", False):
             self._refresh_heatmap_yaxis_choices()
 
-        self._plot()
+        self._autoscale_residual_y = True
+        prev_force = getattr(self, "_force_autoscale", False)
+        try:
+            if self._tensor_data and getattr(self.ax, "name", None) != "3d":
+                cur_xlim = self.ax.get_xlim()
+                cur_ylim = self.ax.get_ylim()
+                if not (cur_xlim == (0.0, 1.0) and cur_ylim == (0.0, 1.0)):
+                    xbounds = self._extract_data_xbounds(self._tensor_data.get("x"))
+                    if xbounds is not None:
+                        cur_lo, cur_hi = min(cur_xlim), max(cur_xlim)
+                        if xbounds[1] < cur_lo or xbounds[0] > cur_hi:
+                            self._force_autoscale = True
+            self._plot()
+        finally:
+            self._force_autoscale = prev_force
+
+    @staticmethod
+    def _extract_data_xbounds(x_val):
+        """Return finite (min_x, max_x) bounds for a 1D array or list of arrays."""
+        if x_val is None:
+            return None
+        if isinstance(x_val, list):
+            mins, maxs = [], []
+            for arr in x_val:
+                xa = np.asarray(arr, dtype=float)
+                finite = xa[np.isfinite(xa)]
+                if finite.size > 0:
+                    mins.append(float(np.min(finite)))
+                    maxs.append(float(np.max(finite)))
+            if mins and maxs:
+                return min(mins), max(maxs)
+            return None
+        xa = np.asarray(x_val, dtype=float)
+        finite = xa[np.isfinite(xa)]
+        if finite.size > 0:
+            return float(np.min(finite)), float(np.max(finite))
+        return None
+
+    def _should_show_residual_axes(self) -> bool:
+        """Return True only when Residual is checked in standard 1D spectrum mode."""
+        return bool(
+            hasattr(self, "act_residual")
+            and self.act_residual.isChecked()
+            and not getattr(self, "_heatmap_mode", False)
+            and not getattr(self, "_3d_mode", False)
+            and not getattr(self, "_average_mode", False)
+        )
+
+    def _set_residual_axes_visible(self, visible: bool) -> None:
+        """Create, reuse, or remove the dedicated lower residual subplot."""
+        currently_visible = (
+            self.ax_residual is not None and self.ax_residual in self.figure.axes
+        )
+        if bool(visible) == currently_visible:
+            return
+
+        style_name = (
+            combo_data_or_text(self.cbb_theme)
+            if hasattr(self, "cbb_theme")
+            else "Light Mode"
+        )
+        style_path = (
+            PLOT_POLICY_DARK if style_name == "Dark Mode" else PLOT_POLICY_LIGHT
+        )
+        style_dict = get_cached_style_dict(style_path)
+
+        if visible:
+            self.ax.set_subplotspec(self._gs_split[0, 0])
+            with plt.style.context(style_path):
+                self.ax_residual = self.figure.add_subplot(
+                    self._gs_split[1, 0], sharex=self.ax
+                )
+            self._apply_2d_axes_style(style_dict)
+            engine = self.figure.get_layout_engine()
+            if engine is not None:
+                engine.set(h_pad=0.02, hspace=0.015)
+            self._autoscale_residual_y = True
+        else:
+            if self.ax_residual is not None:
+                if self.ax_residual in self.figure.axes:
+                    self.figure.delaxes(self.ax_residual)
+                self.ax_residual = None
+            self._residual_curves_cache = []
+            if (
+                getattr(self.ax, "name", None) != "3d"
+                and hasattr(self, "_gs_single")
+            ):
+                self.ax.set_subplotspec(self._gs_single[0, 0])
+                self.ax.tick_params(axis="x", labelbottom=True)
+            engine = self.figure.get_layout_engine()
+            if engine is not None:
+                engine.set(w_pad=0.04167, h_pad=0.04167, wspace=0.02, hspace=0.02)
 
     def _on_norm_range_edited(self):
         """Unified handler when norm bounds change: plot and rescale once."""
@@ -685,13 +785,25 @@ class VSpectraViewer(
             self._end_range_drag_blit()
         if not self._tensor_data:
             self._last_average_stats = None
-            self._ensure_axes_projection(bool(getattr(self, "_3d_mode", False)))
+            is_3d = bool(getattr(self, "_3d_mode", False))
+            if is_3d:
+                self._set_residual_axes_visible(False)
+                self._ensure_axes_projection(True)
+            else:
+                self._ensure_axes_projection(False)
+                self._set_residual_axes_visible(self._should_show_residual_axes())
             self.ax.clear()
             self._erase_highlight = None
             self._remove_heatmap_colorbar()
-            if getattr(self, "_3d_mode", False):
+            self._residual_curves_cache = []
+            if is_3d:
                 self._apply_3d_axes_style()
                 self.ax.set_navigate_mode(None)
+            elif self.ax_residual is not None:
+                fg_color = plt.rcParams.get("axes.labelcolor", "black")
+                self.ax_residual.clear()
+                self._format_residual_axes(fg_color)
+                self.ax_residual.set_ylim(-1.0, 1.0)
             self.lbl_r2.setText("R²=0")
             self.lbl_noise.setText(tr("Noise={value}", value="0"))
             self.canvas.draw_idle()
@@ -699,18 +811,21 @@ class VSpectraViewer(
 
         # ── Heatmap branch ──
         if self._heatmap_mode:
+            self._set_residual_axes_visible(False)
             self._ensure_axes_projection(False)
             self._plot_heatmap()
             return
 
         # ── 3D view branch ──
         if getattr(self, "_3d_mode", False):
+            self._set_residual_axes_visible(False)
             self._ensure_axes_projection(True)
             self._plot_3d()
             return
 
         # ── Average Selected Spectra branch ──
         if getattr(self, "_average_mode", False):
+            self._set_residual_axes_visible(False)
             self._ensure_axes_projection(False)
             self._plot_average()
             return
@@ -723,6 +838,12 @@ class VSpectraViewer(
         is_default = getattr(self, "_force_autoscale", False) or (
             xlim == (0.0, 1.0) and ylim == (0.0, 1.0)
         )
+        had_res_ax = (
+            self.ax_residual is not None and self.ax_residual in self.figure.axes
+        )
+        res_ylim = self.ax_residual.get_ylim() if had_res_ax else None
+
+        self._set_residual_axes_visible(self._should_show_residual_axes())
 
         fg_color = plt.rcParams.get("axes.labelcolor", "black")
 
@@ -730,6 +851,9 @@ class VSpectraViewer(
         self._erase_highlight = None
         self._remove_heatmap_colorbar()
         self._fitted_lines.clear()
+        self._residual_curves_cache = []
+        if self.ax_residual is not None:
+            self.ax_residual.clear()
 
         self._update_r2_display()
 
@@ -760,11 +884,25 @@ class VSpectraViewer(
         )
 
         # ── Step 2: Draw heavy per-spectrum overlays ──
-        self._draw_tensor_overlays(x_shift_step, y_shift_step, lw, fg_color)
+        self._draw_tensor_overlays(
+            x_shift_step,
+            y_shift_step,
+            lw,
+            fg_color,
+            main_colors=segments["main_colors"],
+        )
 
         # ── Step 3: Commit everything to the canvas ──
         self._finalize_plot(
-            segments, plot_style, lw, dot_size, fg_color, xlim, ylim, is_default
+            segments,
+            plot_style,
+            lw,
+            dot_size,
+            fg_color,
+            xlim,
+            ylim,
+            is_default,
+            res_ylim=res_ylim,
         )
 
     def keyPressEvent(self, event):

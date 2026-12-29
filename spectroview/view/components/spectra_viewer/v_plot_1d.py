@@ -265,11 +265,80 @@ class SpectraPlot1DMixin:
             return items[spec_idx] if items and spec_idx < len(items) else None
         return items[spec_idx] if items is not None and len(items) > spec_idx else None
 
-    def _draw_tensor_overlays(self, x_shift_step, y_shift_step, lw, fg_color):
+    def _compute_spectrum_residual(
+        self, spec_idx, is_tensor_list, x, y_raw, active_y_base
+    ):
+        """Return residual array (y - y_model) for one spectrum, or None if unfitted."""
+        dragging_peak = getattr(self, "_dragging_peak", None)
+        dragging_this_spec = (
+            dragging_peak is not None
+            and dragging_peak[1].get("spec_idx", 0) == spec_idx
+        )
+        y_arr = np.asarray(y_raw, dtype=float)
+
+        y_bestfit = self._get_tensor_item("y_bestfit", spec_idx, is_tensor_list)
+        if y_bestfit is not None and not dragging_this_spec:
+            y_bf = np.asarray(y_bestfit, dtype=float)
+            if len(y_bf) == len(y_arr):
+                return y_arr - y_bf
+
+        fit_model = self._get_tensor_item("fit_models", spec_idx, is_tensor_list)
+        if fit_model and fit_model.get("peak_models") and len(x) > 0:
+            x_arr = np.asarray(x, dtype=float)
+            y_model = np.zeros(len(x_arr), dtype=float)
+            for p_model in fit_model["peak_models"].values():
+                y_model += eval_peak_initial(x_arr, p_model)
+            if active_y_base is not None and len(active_y_base) == len(y_arr):
+                y_model += np.asarray(active_y_base, dtype=float)
+            if len(y_model) == len(y_arr):
+                return y_arr - y_model
+
+        y_peaks_list = self._tensor_data.get("y_peaks", [])
+        y_peaks = None
+        if y_peaks_list:
+            if is_tensor_list:
+                y_peaks = (
+                    y_peaks_list[spec_idx] if spec_idx < len(y_peaks_list) else None
+                )
+            elif all(p is not None and len(p) > spec_idx for p in y_peaks_list):
+                y_peaks = [p[spec_idx] for p in y_peaks_list]
+
+        if y_peaks:
+            y_model = np.zeros(len(y_arr), dtype=float)
+            valid = True
+            for p_curve in y_peaks:
+                p_arr = np.asarray(p_curve, dtype=float)
+                if len(p_arr) != len(y_arr):
+                    valid = False
+                    break
+                y_model += p_arr
+            if valid:
+                if active_y_base is not None and len(active_y_base) == len(y_arr):
+                    y_model += np.asarray(active_y_base, dtype=float)
+                return y_arr - y_model
+
+        return None
+
+    def _draw_tensor_overlays(
+        self, x_shift_step, y_shift_step, lw, fg_color, main_colors=None
+    ):
         """Draw baseline, bestfit peaks, residual, and noise overlays (tensor mode)."""
         n_specs = len(self._tensor_data.get("fnames", []))
         is_tensor_list = self._tensor_data.get("type") == "tensor_list"
         proxies = self._tensor_data.get("proxies", [])
+        show_residual = (
+            self.act_residual.isChecked()
+            and getattr(self, "ax_residual", None) is not None
+        )
+        resolved_colors = None
+        if show_residual and n_specs > 1:
+            resolved_colors = (
+                main_colors
+                if main_colors is not None
+                else self._resolve_series_colors(n_specs)
+            )
+        t_colors = self._tensor_data.get("colors") or []
+        is_dark = combo_data_or_text(self.cbb_theme) == "Dark Mode"
 
         for spec_idx in range(min(n_specs, self.spin_max_legend_items.value())):
             x_val = self._tensor_data.get("x")
@@ -332,20 +401,26 @@ class SpectraPlot1DMixin:
                     fg_color,
                 )
 
-            # ── Residual ──
-            if self.act_residual.isChecked():
-                y_bestfit = self._get_tensor_item(
-                    "y_bestfit", spec_idx, is_tensor_list
+            # ── Residual (dedicated lower subplot) ──
+            if show_residual:
+                residual = self._compute_spectrum_residual(
+                    spec_idx, is_tensor_list, x, y_raw, active_y_base
                 )
-                if y_bestfit is not None:
-                    residual = y_raw - y_bestfit
-                    self.ax.plot(
-                        x + x_offset,
-                        residual + y_offset,
-                        "blue",
-                        lw=1.0,
-                        label=tr("residual"),
+                if residual is not None:
+                    if n_specs == 1:
+                        custom_c = t_colors[0] if t_colors and t_colors[0] else None
+                        res_color = custom_c or ("#38BDF8" if is_dark else "#1F78B4")
+                    else:
+                        res_color = resolved_colors[spec_idx]
+                    x_shifted = np.asarray(x, dtype=float) + x_offset
+                    self.ax_residual.plot(
+                        x_shifted,
+                        residual,
+                        color=res_color,
+                        lw=lw,
+                        zorder=2,
                     )
+                    self._residual_curves_cache.append((x_shifted, residual))
 
             # ── Noise level ──
             if self.act_noise_level.isChecked():
@@ -675,8 +750,78 @@ class SpectraPlot1DMixin:
         except Exception:
             pass
 
+    def _format_residual_axes(self, fg_color):
+        """Apply reference line, labels, ticks, grid, and label alignment to stacked residual axes."""
+        self.ax.set_xlabel("")
+        self.ax.tick_params(axis="x", labelbottom=False)
+
+        ax_res = self.ax_residual
+        ax_res.axhline(
+            0.0,
+            color=fg_color,
+            linestyle="--",
+            linewidth=0.8,
+            alpha=0.45,
+            zorder=1,
+        )
+        ax_res.set_yscale("linear")
+        ax_res.set_xlabel(self.cbb_xaxis.currentText())
+        ax_res.set_ylabel(tr("Residual"))
+        ax_res.tick_params(axis="x", labelbottom=True)
+        ax_res.yaxis.set_major_locator(mpl.ticker.MaxNLocator(nbins=4))
+        if self.act_grid.isChecked():
+            ax_res.grid(True, linestyle="--", linewidth=0.5, color="gray")
+        self.figure.align_ylabels([self.ax, ax_res])
+
+    def _apply_residual_ylim(self, xlim=None):
+        """Compute zero-inclusive linear Y-limits for the residual subplot."""
+        ax_res = getattr(self, "ax_residual", None)
+        if ax_res is None:
+            return
+        cache = getattr(self, "_residual_curves_cache", None) or []
+        chunks = []
+        if xlim is not None:
+            lo_x, hi_x = min(float(xlim[0]), float(xlim[1])), max(
+                float(xlim[0]), float(xlim[1])
+            )
+            for xs, rs in cache:
+                mask = (xs >= lo_x) & (xs <= hi_x) & np.isfinite(rs)
+                if np.any(mask):
+                    chunks.append(rs[mask])
+        if not chunks:
+            for _xs, rs in cache:
+                finite = rs[np.isfinite(rs)]
+                if finite.size > 0:
+                    chunks.append(finite)
+        if not chunks:
+            ax_res.set_ylim(-1.0, 1.0)
+            return
+
+        vals = np.concatenate(chunks)
+        r_min = float(np.min(vals))
+        r_max = float(np.max(vals))
+        max_abs = max(abs(r_min), abs(r_max))
+        if max_abs == 0.0:
+            ax_res.set_ylim(-1.0, 1.0)
+            return
+
+        lo_core = min(r_min, -0.15 * max_abs)
+        hi_core = max(r_max, 0.15 * max_abs)
+        span = hi_core - lo_core
+        pad = 0.10 * span
+        ax_res.set_ylim(lo_core - pad, hi_core + pad)
+
     def _finalize_plot(
-        self, segments, plot_style, lw, dot_size, fg_color, xlim, ylim, is_default
+        self,
+        segments,
+        plot_style,
+        lw,
+        dot_size,
+        fg_color,
+        xlim,
+        ylim,
+        is_default,
+        res_ylim=None,
     ):
         """Render bulk collections, then apply legend, grid, axes labels, and limits."""
         main_segments = segments["main_segments"]
@@ -730,7 +875,12 @@ class SpectraPlot1DMixin:
                 )
                 sm = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
                 sm.set_array([])
-                cbar = self.figure.colorbar(sm, ax=self.ax)
+                cbar_axes = (
+                    [self.ax, self.ax_residual]
+                    if getattr(self, "ax_residual", None) is not None
+                    else self.ax
+                )
+                cbar = self.figure.colorbar(sm, ax=cbar_axes)
                 cbar.set_label(cbar_label, color=fg_color)
                 cbar.ax.tick_params(colors=fg_color)
                 self._heatmap_colorbar = cbar
@@ -756,8 +906,12 @@ class SpectraPlot1DMixin:
         if self.act_grid.isChecked():
             self.ax.grid(True, linestyle="--", linewidth=0.5, color="gray")
 
-        self.ax.set_xlabel(self.cbb_xaxis.currentText())
         self.ax.set_ylabel(self.cbb_yaxis.currentText())
+        if getattr(self, "ax_residual", None) is not None:
+            self._format_residual_axes(fg_color)
+        else:
+            self.ax.set_xlabel(self.cbb_xaxis.currentText())
+            self.ax.tick_params(axis="x", labelbottom=True)
         is_log = combo_data_or_text(self.cbb_yscale) == "Log"
         with warnings.catch_warnings():
             warnings.filterwarnings(
@@ -779,6 +933,17 @@ class SpectraPlot1DMixin:
                         self.ax.set_ylim(lo, ylim[1])
                 else:
                     self.ax.set_ylim(ylim)
+
+        if getattr(self, "ax_residual", None) is not None:
+            if (
+                is_default
+                or getattr(self, "_autoscale_residual_y", False)
+                or res_ylim is None
+            ):
+                self._apply_residual_ylim(xlim=self.ax.get_xlim())
+            else:
+                self.ax_residual.set_ylim(res_ylim)
+            self._autoscale_residual_y = False
 
         # ── Render active spectral range selectors ──
         if hasattr(self, "range_manager") and self.ax is not None:

@@ -52,6 +52,8 @@ class SpectraInteractionMixin:
             self._plot()
             return
         self.ax.autoscale()
+        if getattr(self, "ax_residual", None) is not None:
+            self._apply_residual_ylim(xlim=self.ax.get_xlim())
         self.canvas.draw_idle()
 
     def _mpl_zoom_active(self) -> bool:
@@ -176,6 +178,23 @@ class SpectraInteractionMixin:
                 self.baseline_remove_requested.emit(x)
 
     def _on_scroll(self, event):
+        if (
+            getattr(self, "ax_residual", None) is not None
+            and event.inaxes is self.ax_residual
+        ):
+            y_min, y_max = self.ax_residual.get_ylim()
+            factor = 1.15 if event.step < 0 else (1.0 / 1.15)
+            if y_min < 0.0 < y_max:
+                new_min, new_max = y_min * factor, y_max * factor
+            else:
+                mid = 0.5 * (y_min + y_max)
+                half = 0.5 * (y_max - y_min) * factor
+                new_min, new_max = mid - half, mid + half
+            if (new_max - new_min) >= 1e-12:
+                self.ax_residual.set_ylim(new_min, new_max)
+                self.canvas.draw_idle()
+            return
+
         if event.inaxes != self.ax:
             return
 
@@ -472,6 +491,7 @@ class SpectraInteractionMixin:
                             elif "amplitude" in pdict[shape]:
                                 pdict[shape]["amplitude"]["value"] = net_y
 
+        self._autoscale_residual_y = True
         self._plot()
 
     def _on_release_drag(self, event):
@@ -533,6 +553,7 @@ class SpectraInteractionMixin:
         self._update_erase_buttons_state()
         self.cosmicRayCancelled.emit()
         if self._tensor_data:
+            self._autoscale_residual_y = True
             self._plot()
 
     def _toggle_erase_mode(self, checked: bool):
@@ -883,6 +904,7 @@ class SpectraInteractionMixin:
             Y_data[viewer_slot] = y_erased
 
         self.cosmicRayErased.emit(md_row, y_erased)
+        self._autoscale_residual_y = True
         self._plot()
 
     def _erase_clear_highlight(self):
@@ -917,6 +939,7 @@ class SpectraInteractionMixin:
             Y_data[viewer_slot] = y_snapshot
 
         self.cosmicRayErased.emit(md_row, y_snapshot)
+        self._autoscale_residual_y = True
         self._plot()
 
     def _erase_validate(self):

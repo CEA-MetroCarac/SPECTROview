@@ -1585,17 +1585,23 @@ def test_xy_shift_sliders_align_first_spectrum_overlays(viewer):
     assert x_step > 0.0
     assert y_step > 0.0
 
-    # Exclude empty legend proxy Line2D artists; overlays per spectrum: baseline, bestfit, residual
+    # Exclude empty legend proxy Line2D artists; main axes overlays per spectrum: baseline, bestfit
     lines = [ln for ln in viewer.ax.get_lines() if len(ln.get_xdata()) > 0]
-    assert len(lines) == 9  # 3 overlays * 3 spectra
+    assert len(lines) == 6  # 2 overlays * 3 spectra (residual moved to ax_residual)
 
-    # Spectrum 0 overlays (indices 0, 1, 2) must match (+1 * x_step, +1 * y_step)
+    # Spectrum 0 overlays (indices 0, 1) must match (+1 * x_step, +1 * y_step)
     np.testing.assert_allclose(lines[0].get_xdata(), x + x_step)
     np.testing.assert_allclose(lines[0].get_ydata(), y_base[0] + y_step)
     np.testing.assert_allclose(lines[1].get_xdata(), x + x_step)
     np.testing.assert_allclose(lines[1].get_ydata(), y_bestfit[0] + y_step)
-    np.testing.assert_allclose(lines[2].get_xdata(), x + x_step)
-    np.testing.assert_allclose(lines[2].get_ydata(), (data["y"][0] - y_bestfit[0]) + y_step)
+
+    # Dedicated residual axes carries horizontal X-shift but stays centered at Y = 0
+    assert viewer.ax_residual is not None
+    res_lines = [ln for ln in viewer.ax_residual.get_lines() if ln.get_zorder() == 2]
+    assert len(res_lines) == 3
+    for i in range(3):
+        np.testing.assert_allclose(res_lines[i].get_xdata(), x + (i + 1) * x_step)
+        np.testing.assert_allclose(res_lines[i].get_ydata(), data["y"][i] - y_bestfit[i])
 
 
 def test_xy_shift_sliders_auto_rescale_and_preserve_zoom_on_other_redraws(viewer):
@@ -2735,5 +2741,486 @@ def test_average_ctrl_click_copy_exports_min_max_columns(viewer, monkeypatch):
     np.testing.assert_allclose(df["Average Y values"].to_numpy(), [20.0, 40.0, 40.0])
     np.testing.assert_allclose(df["Min Y values"].to_numpy(), [10.0, 20.0, 30.0])
     np.testing.assert_allclose(df["Max Y values"].to_numpy(), [30.0, 60.0, 50.0])
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Dedicated Residual Subplot Tests
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _fitted_tensor_data(x=None, residual_curve=None, *, peak_center=520.0, ampli=500.0):
+    """Build a single-spectrum fitted tensor payload with controllable residual."""
+    if x is None:
+        x = np.linspace(100.0, 1000.0, 200)
+    else:
+        x = np.asarray(x, dtype=float)
+    y_base = np.full_like(x, 20.0)
+    y_peak = ampli / (1.0 + ((x - peak_center) / 15.0) ** 2)
+    y_bestfit = y_base + y_peak
+    if residual_curve is None:
+        residual_curve = 12.0 * np.sin(x / 30.0)
+    else:
+        residual_curve = np.asarray(residual_curve, dtype=float)
+    y = y_bestfit + residual_curve
+    return {
+        "type": "tensor",
+        "x": x,
+        "y": y[None, :],
+        "x0": x.copy(),
+        "y0": y[None, :],
+        "y_baseline": y_base[None, :],
+        "y_bestfit": y_bestfit[None, :],
+        "y_peaks": [y_peak[None, :]],
+        "baseline_config": [{"mode": "Linear", "points": [[100.0, 1000.0], [20.0, 20.0]]}],
+        "fit_models": [
+            {
+                "peak_labels": ["Si"],
+                "peak_models": {
+                    "0": {
+                        "Lorentzian": {
+                            "x0": {"value": float(peak_center), "min": float(x.min()), "max": float(x.max()), "vary": True},
+                            "ampli": {"value": float(ampli), "min": 0.0, "max": 1e9, "vary": True},
+                            "fwhm": {"value": 30.0, "min": 1.0, "max": 300.0, "vary": True},
+                        }
+                    }
+                },
+            }
+        ],
+        "fit_r2": np.array([0.992]),
+        "colors": [None],
+        "labels": ["Sample"],
+        "fnames": ["sample_520.txt"],
+        "proxies": [],
+    }
+
+
+def _residual_data_lines(ax_res):
+    return [ln for ln in ax_res.get_lines() if ln.get_zorder() == 2]
+
+
+def _zero_ref_lines(ax_res):
+    return [
+        ln for ln in ax_res.get_lines()
+        if ln.get_zorder() == 1 and len(ln.get_ydata()) >= 2
+        and np.allclose(ln.get_ydata(), 0.0)
+    ]
+
+
+def test_residual_disabled_preserves_single_canvas_layout(viewer):
+    """When Residual is unchecked, only the single main axes is present and styled as before."""
+    assert not viewer.act_residual.isChecked()
+    assert not viewer.chk_residual.isChecked()
+    assert viewer.ax_residual is None
+    assert len(viewer.figure.axes) == 1
+
+    data = _fitted_tensor_data()
+    viewer.btn_legend.setChecked(True)
+    viewer.set_plot_data(data)
+    viewer.canvas.draw()
+
+    assert viewer.ax_residual is None
+    assert len(viewer.figure.axes) == 1
+    assert viewer.ax.get_xlabel() == viewer.cbb_xaxis.currentText()
+    assert viewer.ax.xaxis.get_tick_params()["labelbottom"] is True
+    legend_texts = [t.get_text() for t in viewer.ax.get_legend().get_texts()]
+    assert all("residual" not in txt.lower() for txt in legend_texts)
+
+
+def test_residual_enabled_creates_dedicated_lower_canvas_and_removes_from_main(viewer):
+    """Enabling Residual adds a dedicated lower axes, hides residual from main plot, and keeps Y=0 ref line."""
+    from spectroview.i18n import tr
+
+    data = _fitted_tensor_data()
+    viewer.btn_legend.setChecked(True)
+    viewer.set_plot_data(data)
+    viewer.act_residual.setChecked(True)
+    viewer.canvas.draw()
+
+    assert viewer.ax_residual is not None
+    assert viewer.ax_residual in viewer.figure.axes
+    assert len(viewer.figure.axes) == 2
+
+    top_pos = viewer.ax.get_position()
+    bot_pos = viewer.ax_residual.get_position()
+    assert top_pos.y0 > bot_pos.y1
+    assert top_pos.height / bot_pos.height == pytest.approx(3.2, rel=0.05)
+
+    # Main plot & legend must not contain residual curve or label
+    legend_texts = [t.get_text() for t in viewer.ax.get_legend().get_texts()]
+    assert all("residual" not in txt.lower() for txt in legend_texts)
+    assert all(
+        "residual" not in (ln.get_label() or "").lower()
+        for ln in viewer.ax.get_lines()
+    )
+
+    # X label / bottom ticks move to lower residual panel
+    assert viewer.ax.get_xlabel() == ""
+    assert viewer.ax.xaxis.get_tick_params()["labelbottom"] is False
+    assert viewer.ax_residual.get_xlabel() == viewer.cbb_xaxis.currentText()
+    assert viewer.ax_residual.get_ylabel() == tr("Residual")
+    assert viewer.ax_residual.xaxis.get_tick_params()["labelbottom"] is True
+
+    # Y = 0 dashed reference line + exact residual curve
+    ref_lines = _zero_ref_lines(viewer.ax_residual)
+    assert len(ref_lines) == 1
+    assert ref_lines[0].get_linestyle() == "--"
+
+    res_lines = _residual_data_lines(viewer.ax_residual)
+    assert len(res_lines) == 1
+    expected_res = data["y"][0] - data["y_bestfit"][0]
+    np.testing.assert_allclose(res_lines[0].get_xdata(), data["x"])
+    np.testing.assert_allclose(res_lines[0].get_ydata(), expected_res)
+
+    r_lo, r_hi = viewer.ax_residual.get_ylim()
+    assert r_lo < 0.0 < r_hi
+    assert r_lo <= float(np.min(expected_res))
+    assert r_hi >= float(np.max(expected_res))
+
+
+def test_residual_repeated_toggle_reuses_and_cleans_up_without_leaks(viewer):
+    """Repeatedly toggling Residual reuses axes on redraw and releases removed Axes without leaks."""
+    import gc
+    import weakref
+
+    data = _fitted_tensor_data()
+    viewer.set_plot_data(data)
+    main_ax = viewer.ax
+
+    # Repeated redraws while enabled reuse the exact same ax_residual without duplicate lines
+    viewer.chk_residual.setChecked(True)
+    res_ax_first = viewer.ax_residual
+    for _ in range(4):
+        viewer._plot()
+    assert viewer.ax_residual is res_ax_first
+    assert len(_residual_data_lines(viewer.ax_residual)) == 1
+    assert len(_zero_ref_lines(viewer.ax_residual)) == 1
+
+    # Repeated toggle cycles via act_residual, chk_residual, and set_options_state leak zero Axes
+    refs = [weakref.ref(res_ax_first)]
+    del res_ax_first
+    viewer.chk_residual.setChecked(False)
+    for i in range(10):
+        if i % 3 == 0:
+            viewer.act_residual.setChecked(True)
+        elif i % 3 == 1:
+            viewer.chk_residual.setChecked(True)
+        else:
+            st = viewer.get_options_state()
+            st["residual"] = True
+            viewer.set_options_state(st)
+        assert viewer.ax_residual is not None
+        refs.append(weakref.ref(viewer.ax_residual))
+        viewer.canvas.draw()
+
+        if i % 3 == 2:
+            st = viewer.get_options_state()
+            st["residual"] = False
+            viewer.set_options_state(st)
+        else:
+            viewer.act_residual.setChecked(False)
+        assert viewer.ax_residual is None
+        assert viewer.ax is main_ax
+        assert len(viewer.figure.axes) == 1
+
+    gc.collect()
+    assert sum(1 for r in refs if r() is not None) == 0
+    assert len(list(viewer.ax.get_shared_x_axes().get_siblings(viewer.ax))) == 1
+    assert len(list(viewer.figure._align_label_groups["y"].get_siblings(viewer.ax))) == 1
+
+
+def test_residual_bidirectional_xaxis_zoom_pan_scroll_and_rescale_sync(viewer):
+    """Box zoom, set_xlim, mouse-wheel scroll, and rescale keep X synchronized and Y independent."""
+    from types import SimpleNamespace
+    from matplotlib.backend_bases import MouseEvent
+
+    data = _fitted_tensor_data()
+    viewer.set_plot_data(data)
+    viewer.act_residual.setChecked(True)
+    viewer.canvas.resize(800, 500)
+    viewer.figure.set_size_inches(10.0, 6.25)
+    viewer.canvas.draw()
+
+    full_xlim = viewer.ax.get_xlim()
+    assert viewer.ax_residual.get_xlim() == pytest.approx(full_xlim)
+
+    # Box zoom initiated on main axes updates residual axes X limits
+    p1 = viewer.ax.transData.transform((250.0, 10.0))
+    p2 = viewer.ax.transData.transform((650.0, 450.0))
+    viewer.canvas.callbacks.process(
+        "button_press_event", MouseEvent("button_press_event", viewer.canvas, p1[0], p1[1], button=1)
+    )
+    viewer.canvas.callbacks.process(
+        "motion_notify_event", MouseEvent("motion_notify_event", viewer.canvas, p2[0], p2[1], button=1)
+    )
+    viewer.canvas.callbacks.process(
+        "button_release_event", MouseEvent("button_release_event", viewer.canvas, p2[0], p2[1], button=1)
+    )
+    xlim_after_main_zoom = viewer.ax.get_xlim()
+    assert xlim_after_main_zoom[0] > 200.0
+    assert xlim_after_main_zoom[1] < 700.0
+    assert viewer.ax_residual.get_xlim() == pytest.approx(xlim_after_main_zoom)
+
+    # Box zoom initiated on residual axes updates main axes X limits
+    r1 = viewer.ax_residual.transData.transform((350.0, -5.0))
+    r2 = viewer.ax_residual.transData.transform((550.0, 5.0))
+    viewer.canvas.callbacks.process(
+        "button_press_event", MouseEvent("button_press_event", viewer.canvas, r1[0], r1[1], button=1)
+    )
+    viewer.canvas.callbacks.process(
+        "motion_notify_event", MouseEvent("motion_notify_event", viewer.canvas, r2[0], r2[1], button=1)
+    )
+    viewer.canvas.callbacks.process(
+        "button_release_event", MouseEvent("button_release_event", viewer.canvas, r2[0], r2[1], button=1)
+    )
+    xlim_after_res_zoom = viewer.ax_residual.get_xlim()
+    assert xlim_after_res_zoom[0] > 300.0
+    assert xlim_after_res_zoom[1] < 600.0
+    assert viewer.ax.get_xlim() == pytest.approx(xlim_after_res_zoom)
+
+    # Programmatic pan / set_xlim propagates both directions
+    viewer.ax.set_xlim(400.0, 580.0)
+    assert viewer.ax_residual.get_xlim() == pytest.approx((400.0, 580.0))
+    viewer.ax_residual.set_xlim(180.0, 820.0)
+    assert viewer.ax.get_xlim() == pytest.approx((180.0, 820.0))
+
+    # Scroll on residual axes scales only residual Y around 0
+    main_ylim_before = viewer.ax.get_ylim()
+    res_ylim_before = viewer.ax_residual.get_ylim()
+    viewer._on_scroll(SimpleNamespace(inaxes=viewer.ax_residual, step=-1))
+    res_ylim_out = viewer.ax_residual.get_ylim()
+    assert res_ylim_out[0] < res_ylim_before[0]
+    assert res_ylim_out[1] > res_ylim_before[1]
+    assert viewer.ax.get_ylim() == pytest.approx(main_ylim_before)
+
+    # Rescale restores full X range on both and fits residual Y
+    viewer._rescale()
+    assert viewer.ax.get_xlim() == pytest.approx(full_xlim, rel=0.05)
+    assert viewer.ax_residual.get_xlim() == pytest.approx(viewer.ax.get_xlim())
+
+
+def test_residual_updates_on_spectrum_change_unfitted_data_and_multispectrum_colors(viewer):
+    """Switching spectra, viewing unfitted data, or overlaying multiple spectra updates residuals correctly."""
+    viewer.act_residual.setChecked(True)
+    x = np.linspace(100.0, 1000.0, 120)
+
+    # Spectrum A (fitted)
+    data_a = _fitted_tensor_data(x=x, residual_curve=8.0 * np.sin(x / 40.0))
+    viewer.set_plot_data(data_a)
+    lines_a = _residual_data_lines(viewer.ax_residual)
+    assert len(lines_a) == 1
+    np.testing.assert_allclose(lines_a[0].get_ydata(), data_a["y"][0] - data_a["y_bestfit"][0])
+
+    # Unfitted spectrum B (no y_bestfit, no fit_models, no y_peaks)
+    y_unfit = 50.0 + 100.0 * np.exp(-((x - 500.0) / 25.0) ** 2)
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": x,
+        "y": y_unfit[None, :],
+        "x0": x.copy(),
+        "y0": y_unfit[None, :],
+        "colors": [None],
+        "labels": ["Unfitted"],
+        "fnames": ["unfitted.txt"],
+        "proxies": [],
+    })
+    assert _residual_data_lines(viewer.ax_residual) == []
+    assert len(_zero_ref_lines(viewer.ax_residual)) == 1
+    assert viewer.ax_residual.get_ylim() == pytest.approx((-1.0, 1.0))
+
+    # Multi-spectrum selection: residual colors must match main spectrum series colors
+    y_bf_0 = 20.0 + 300.0 / (1.0 + ((x - 450.0) / 20.0) ** 2)
+    y_bf_1 = 20.0 + 250.0 / (1.0 + ((x - 600.0) / 25.0) ** 2)
+    r0 = 5.0 * np.sin(x / 20.0)
+    r1 = -10.0 * np.cos(x / 35.0)
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": x,
+        "y": np.vstack([y_bf_0 + r0, y_bf_1 + r1]),
+        "x0": x.copy(),
+        "y0": np.vstack([y_bf_0 + r0, y_bf_1 + r1]),
+        "y_bestfit": np.vstack([y_bf_0, y_bf_1]),
+        "colors": ["#e31a1c", "#1f78b4"],
+        "labels": ["S1", "S2"],
+        "fnames": ["s1.txt", "s2.txt"],
+        "proxies": [],
+    })
+    multi_lines = _residual_data_lines(viewer.ax_residual)
+    assert len(multi_lines) == 2
+    assert mpl.colors.to_hex(multi_lines[0].get_color()) == "#e31a1c"
+    assert mpl.colors.to_hex(multi_lines[1].get_color()) == "#1f78b4"
+    np.testing.assert_allclose(multi_lines[0].get_ydata(), r0)
+    np.testing.assert_allclose(multi_lines[1].get_ydata(), r1)
+
+
+def test_residual_refreshes_on_fit_model_edit_peak_drag_and_refit(viewer):
+    """Residual reflects initial model preview (y_bestfit=None), live peak drag, and refit convergence."""
+    from types import SimpleNamespace
+    from spectroview.fit_engine.evaluator import eval_peak_initial
+
+    viewer.act_residual.setChecked(True)
+    x = np.linspace(400.0, 650.0, 100)
+    data = _fitted_tensor_data(x=x, residual_curve=250.0 * np.sin(x / 10.0), peak_center=520.0, ampli=500.0)
+    # Remove y_bestfit to simulate un-fitted / edited model state
+    data["y_bestfit"] = None
+    data["y_baseline"] = None
+    data["baseline_config"] = [None]
+    viewer.set_plot_data(data)
+
+    p_model = data["fit_models"][0]["peak_models"]["0"]
+    expected_preview_res = data["y"][0] - eval_peak_initial(x, p_model)
+    preview_lines = _residual_data_lines(viewer.ax_residual)
+    assert len(preview_lines) == 1
+    np.testing.assert_allclose(preview_lines[0].get_ydata(), expected_preview_res)
+    wide_ylim = viewer.ax_residual.get_ylim()
+    assert (wide_ylim[1] - wide_ylim[0]) > 400.0
+
+    # Simulate dragging the peak center/amplitude -> residual curve refreshes live
+    assert viewer._fitted_lines
+    viewer._dragging_peak = viewer._fitted_lines[0]
+    try:
+        viewer._on_drag_peak(SimpleNamespace(xdata=540.0, ydata=300.0))
+    finally:
+        viewer._dragging_peak = None
+    dragged_res = _residual_data_lines(viewer.ax_residual)[0].get_ydata()
+    assert not np.allclose(dragged_res, expected_preview_res)
+
+    # Refit converges to a tight ±5 residual -> Y-scale shrinks automatically
+    tight_data = _fitted_tensor_data(x=x, residual_curve=5.0 * np.cos(x / 12.0), peak_center=520.0, ampli=500.0)
+    viewer.set_plot_data(tight_data)
+    tight_ylim = viewer.ax_residual.get_ylim()
+    assert (tight_ylim[1] - tight_ylim[0]) < 20.0
+    assert tight_ylim[0] < 0.0 < tight_ylim[1]
+
+
+def test_residual_layout_resize_alignment_themes_colorbar_log_and_modes(viewer, recwarn):
+    """Verify resize alignment, outside legend/colorbar alignment, log scale, themes, and mode switching."""
+    from spectroview.i18n import set_combo_by_data_or_text
+
+    x = np.linspace(100.0, 1000.0, 150)
+    y_bf_0 = 100.0 + 20000.0 / (1.0 + ((x - 520.0) / 15.0) ** 2)
+    y_bf_1 = 100.0 + 18000.0 / (1.0 + ((x - 525.0) / 15.0) ** 2)
+    r0 = 15.0 * np.sin(x / 20.0)
+    r1 = -12.0 * np.cos(x / 25.0)
+    data = {
+        "type": "tensor",
+        "x": x,
+        "y": np.vstack([y_bf_0 + r0, y_bf_1 + r1]),
+        "x0": x.copy(),
+        "y0": np.vstack([y_bf_0 + r0, y_bf_1 + r1]),
+        "y_bestfit": np.vstack([y_bf_0, y_bf_1]),
+        "colors": [None, None],
+        "labels": ["A", "B"],
+        "fnames": ["sample_25C.txt", "sample_100C.txt"],
+        "proxies": [],
+    }
+    viewer.act_residual.setChecked(True)
+    viewer.set_plot_data(data)
+
+    # Check alignment across resize geometries
+    for w, h in ((500, 240), (800, 480), (1200, 720)):
+        viewer.canvas.resize(w, h)
+        viewer.figure.set_size_inches(w / viewer.figure.dpi, h / viewer.figure.dpi)
+        viewer.canvas.draw()
+        top = viewer.ax.get_position()
+        bot = viewer.ax_residual.get_position()
+        assert top.x0 == pytest.approx(bot.x0, abs=1e-4)
+        assert top.width == pytest.approx(bot.width, abs=1e-4)
+        assert top.y0 > bot.y1
+
+    # Outside legend alignment
+    viewer.btn_legend.setChecked(True)
+    viewer.act_legend_outside.setChecked(True)
+    viewer.canvas.draw()
+    assert viewer.ax.get_position().x0 == pytest.approx(viewer.ax_residual.get_position().x0, abs=1e-4)
+    assert viewer.ax.get_position().width == pytest.approx(viewer.ax_residual.get_position().width, abs=1e-4)
+
+    # Colorbar mode alignment
+    viewer.act_legend_outside.setChecked(False)
+    viewer.act_legend_colorbar.setChecked(True)
+    viewer.canvas.draw()
+    assert viewer.ax.get_position().x0 == pytest.approx(viewer.ax_residual.get_position().x0, abs=1e-4)
+    assert viewer.ax.get_position().width == pytest.approx(viewer.ax_residual.get_position().width, abs=1e-4)
+    viewer.act_legend_colorbar.setChecked(False)
+
+    # Log Y-scale on main plot keeps residual plot linear without warnings
+    recwarn.clear()
+    set_combo_by_data_or_text(viewer.cbb_yscale, "Log")
+    viewer.canvas.draw()
+    assert viewer.ax.get_yscale() == "log"
+    assert viewer.ax_residual.get_yscale() == "linear"
+    nonpos_warnings = [w for w in recwarn if "non-positive" in str(w.message)]
+    assert nonpos_warnings == []
+    set_combo_by_data_or_text(viewer.cbb_yscale, "Linear")
+
+    # Dark Mode & Light Mode style both axes consistently
+    set_combo_by_data_or_text(viewer.cbb_theme, "Dark Mode")
+    viewer.canvas.draw()
+    assert viewer.ax_residual.get_facecolor() == pytest.approx(viewer.ax.get_facecolor())
+    set_combo_by_data_or_text(viewer.cbb_theme, "Light Mode")
+    viewer.canvas.draw()
+    assert viewer.ax_residual.get_facecolor() == pytest.approx(viewer.ax.get_facecolor())
+
+    # Incompatible modes hide residual subplot; returning to 1D restores it
+    viewer.btn_heatmap.setChecked(True)
+    assert viewer.ax_residual is None
+    viewer.btn_heatmap.setChecked(False)
+    assert viewer.ax_residual is not None
+
+    viewer.btn_3d.setChecked(True)
+    assert viewer.ax_residual is None
+    viewer.btn_3d.setChecked(False)
+    assert viewer.ax_residual is not None
+
+    viewer.btn_average.setChecked(True)
+    assert viewer.ax_residual is None
+    viewer.btn_average.setChecked(False)
+    assert viewer.ax_residual is not None
+
+
+def test_residual_across_disjoint_spectral_ranges_models_and_amplitudes(viewer):
+    """Disjoint X ranges auto-rescale both axes; sub-unit, asymmetric, and zero residuals scale cleanly."""
+    viewer.act_residual.setChecked(True)
+
+    # Range 1: 100..1000 cm^-1, Lorentzian, ±20 residual
+    x1 = np.linspace(100.0, 1000.0, 100)
+    viewer.set_plot_data(_fitted_tensor_data(x=x1, residual_curve=20.0 * np.sin(x1 / 25.0), peak_center=520.0))
+    assert viewer.ax.get_xlim()[0] <= 100.0
+    assert viewer.ax.get_xlim()[1] >= 1000.0
+    assert viewer.ax_residual.get_xlim() == pytest.approx(viewer.ax.get_xlim())
+
+    # Range 2: 1200..3000 cm^-1 (disjoint), Gaussian model, sub-unit ±0.003 residual
+    x2 = np.linspace(1200.0, 3000.0, 100)
+    small_res = 0.003 * np.sin(x2 / 60.0)
+    y_gauss = 0.1 + 1.0 * np.exp(-((x2 - 2000.0) / 80.0) ** 2)
+    data_small = {
+        "type": "tensor",
+        "x": x2,
+        "y": (y_gauss + small_res)[None, :],
+        "x0": x2.copy(),
+        "y0": (y_gauss + small_res)[None, :],
+        "y_bestfit": y_gauss[None, :],
+        "colors": [None],
+        "labels": ["GaussSmall"],
+        "fnames": ["gauss_small.txt"],
+        "proxies": [],
+    }
+    viewer.set_plot_data(data_small)
+    assert viewer.ax.get_xlim()[0] >= 1100.0
+    assert viewer.ax.get_xlim()[1] >= 3000.0
+    assert viewer.ax_residual.get_xlim() == pytest.approx(viewer.ax.get_xlim())
+    s_lo, s_hi = viewer.ax_residual.get_ylim()
+    assert s_lo < -0.003 and s_hi > 0.003 and (s_hi - s_lo) < 0.02
+
+    # Asymmetric residual [-4, +180]: Y = 0 stays enclosed with negative headroom
+    asym_res = np.linspace(-4.0, 180.0, len(x2))
+    data_asym = dict(data_small, y=(y_gauss + asym_res)[None, :], y0=(y_gauss + asym_res)[None, :])
+    viewer.set_plot_data(data_asym)
+    a_lo, a_hi = viewer.ax_residual.get_ylim()
+    assert a_lo < -4.0 and a_hi > 180.0
+
+    # Exact zero residual falls back cleanly to (-1.0, 1.0)
+    data_zero = dict(data_small, y=y_gauss[None, :], y0=y_gauss[None, :])
+    viewer.set_plot_data(data_zero)
+    assert viewer.ax_residual.get_ylim() == pytest.approx((-1.0, 1.0))
 
 

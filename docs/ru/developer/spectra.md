@@ -350,18 +350,18 @@ def _post_bulk_action(self, apply_all: bool, action: str):
 
 ### Рабочий процесс базовой линии { #baseline-workflow }
 
-1. Пользователь выбирает режим в `VFitModelBuilder` → `set_baseline_settings()` сохраняет конфигурацию в `md.baseline_config`.
-2. Пользователь кликает по спектру → `add_baseline_point(x)` добавляет опорную точку в `md.baseline_config["points"]`.
-3. `preview_baseline()` вычисляет и сохраняет `md.Y_baseline` для отображения (без вычитания).
-4. `subtract_baseline()` выполняет `batch_preprocess()` на карте — вычитает `Y_baseline` из `Y` и устанавливает `md.is_baseline_subtracted = True`.
-5. `delete_baseline()` восстанавливает `Y`, вызывая `batch_preprocess()` с пустой конфигурацией базовой линии (только обрезка диапазона), и сбрасывает `is_baseline_subtracted`.
+1. Пользователь выбирает режим в `VFitModelBuilder` → `set_baseline_settings()` сохраняет конфигурацию в `md.baseline_config` и вычисляет `md.Y_baseline`, когда линия задана (ручные режимы требуют не менее одной опорной точки согласно `has_defined_baseline()`).
+2. Пользователь кликает по спектру → `add_baseline_point(x)` добавляет опорную точку в `md.baseline_config["points"]`, пересчитывает `md.Y_baseline` и синхронизирует амплитуды свободных пиков относительно обновлённой базовой линии.
+3. `preview_baseline()` вычисляет и сохраняет `md.Y_baseline` для отображения без вычитания, поддерживая синхронность амплитуд свободных пиков.
+4. *(Необязательно)* `subtract_baseline()` вычитает `Y_baseline` из `Y` (а также из существующего `Y_bestfit`), очищает `Y_baseline` и устанавливает `md.is_baseline_subtracted = True`. Без вычитания `get_active_baseline()` передаёт базовую линию напрямую в `VBFthread` / `VBFengine`, чтобы аппроксимация выполнялась по модели `Измеренный спектр = Базовая линия + Сумма пиков`.
+5. `delete_baseline()` восстанавливает `Y` (сохраняя обрезанный диапазон), сбрасывает `baseline_config`, `Y_baseline` и `is_baseline_subtracted`, и возвращает амплитуды свободных пиков относительно исходного спектра.
 
 ### Рабочий процесс редактирования пиков { #peak-editing-workflow }
 
-1. Пользователь в режиме пика кликает с зажатым `Ctrl` по просмотрщику → `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`.
-2. ViewModel считывает значение y в точке x из `md.Y[spec_idx, idx]`, инициализирует словарь `peak_model` с автоматически оценёнными `x0`, `ampli`, `fwhm` и `bounds`.
+1. Пользователь в режиме пика кликает по просмотрщику → `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`.
+2. ViewModel считывает значение y в точке `x` для активного спектра, вычитает активную невычтенную базовую линию (`get_active_baseline(md, spec_idx)`) и инициализирует словарь `peak_model` с автоматически оценёнными `x0`, `ampli`, `fwhm` и `bounds`.
 3. Словарь пика добавляется в `md.fit_model["peak_models"]` под следующим целочисленным ключом.
-4. `eval_peak_initial()` вычисляет кривую модели и добавляет её в `md.Y_peaks`.
+4. `LazyPeakArray` предоставляет кривые отдельных пиков; `VSpectraViewer` отрисовывает каждый пик (и его заливку) прямо поверх активной невычтенной базовой линии (с помощью `interp_monotonic_1d()` для возрастающих и убывающих осей).
 5. `_emit_selected_spectra()` запускает перерисовку просмотрщика, мгновенно отображая кривую нового пика.
 
 ### Сбор результатов аппроксимации { #fit-results-collection }

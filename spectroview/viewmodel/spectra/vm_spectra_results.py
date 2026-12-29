@@ -9,9 +9,11 @@ import pandas as pd
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QFileDialog
 
+from spectroview.fit_engine.baseline import get_active_baseline
 from spectroview.fit_engine.evaluator import eval_peak_initial
 from spectroview.i18n import tr
 from spectroview.viewmodel.common.export_utils import save_df_to_excel
+from spectroview.viewmodel.common.spectral_utils import interp_monotonic_1d
 
 
 class SpectraResultsMixin:
@@ -52,28 +54,38 @@ class SpectraResultsMixin:
             peak_labels = md.fit_model.get("peak_labels", [])
             self._update_fit_model_from_params(md, local_idx)
 
-            y_bestfit_fine = np.zeros_like(x_fine)
+            active_bl = get_active_baseline(md, local_idx)
+            y_base_fine = (
+                interp_monotonic_1d(x_fine, x_values, active_bl)
+                if (active_bl is not None and not np.all(active_bl == 0))
+                else None
+            )
+
+            y_peaks_sum_fine = np.zeros_like(x_fine)
 
             for i, p_model in enumerate(peak_models):
                 try:
                     y_peak_fine = eval_peak_initial(x_fine, p_model)
-                    y_bestfit_fine += y_peak_fine
+                    y_peaks_sum_fine += y_peak_fine
 
                     if i < len(peak_labels):
                         label = peak_labels[i]
                     else:
                         label = f"Peak{i + 1}"
 
-                    data[label] = pd.Series(y_peak_fine)
+                    data[label] = pd.Series(
+                        y_peak_fine + y_base_fine
+                        if y_base_fine is not None
+                        else y_peak_fine
+                    )
                 except Exception:
                     continue
 
-            if md.baseline_config and getattr(md, "Y_baseline", None) is not None:
-                y_base = md.Y_baseline[local_idx]
-                if y_base is not None and not np.all(y_base == 0):
-                    y_base_fine = np.interp(x_fine, x_values, y_base)
-                    y_bestfit_fine += y_base_fine
-                    data["Baseline_fine"] = pd.Series(y_base_fine)
+            if y_base_fine is not None:
+                data["Baseline_fine"] = pd.Series(y_base_fine)
+                y_bestfit_fine = y_peaks_sum_fine + y_base_fine
+            else:
+                y_bestfit_fine = y_peaks_sum_fine
 
             data["BestFit_fine"] = pd.Series(y_bestfit_fine)
 

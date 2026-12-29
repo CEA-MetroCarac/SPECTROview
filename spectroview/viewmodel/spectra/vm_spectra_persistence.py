@@ -11,7 +11,10 @@ import numpy as np
 import pandas as pd
 from PySide6.QtWidgets import QFileDialog
 
-from spectroview.fit_engine.baseline import eval_baseline_batch
+from spectroview.fit_engine.baseline import (
+    eval_baseline_batch,
+    has_defined_baseline,
+)
 from spectroview.i18n import tr
 from spectroview.model.io.workspace_io import WorkspaceIO
 from spectroview.model.spectra.heatmap import METADATA_KEY_MAP_TYPE
@@ -61,8 +64,10 @@ class SpectraPersistenceMixin:
         # because those operations modify the raw arrays before saving.
 
         # 4. Evaluate baseline on cropped x/Y
-        if md.baseline_config:
+        if has_defined_baseline(md.baseline_config):
             md.Y_baseline = eval_baseline_batch(md.x, md.Y, md.baseline_config)
+        else:
+            md.Y_baseline = None
 
         # 5. If baseline was subtracted in saved session, subtract it now!
         is_sub = md.is_baseline_subtracted

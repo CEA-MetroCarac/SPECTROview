@@ -13,12 +13,14 @@ from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 import numpy as np
 
 from spectroview import PLOT_POLICY_DARK, PLOT_POLICY_LIGHT
+from spectroview.fit_engine.baseline import has_defined_baseline
 from spectroview.fit_engine.evaluator import eval_peak_initial
 from spectroview.i18n import combo_data_or_text, tr
 from spectroview.view.components.spectra_viewer.common import (
     get_cached_style_dict,
     non_singular_bounds,
 )
+from spectroview.viewmodel.common.spectral_utils import interp_monotonic_1d
 
 
 class FastLine3DCollection(Line3DCollection):
@@ -232,17 +234,27 @@ class SpectraPlot3DMixin:
         peak_segs, peak_cols, peak_polys = [], [], []
         bestfit_segs = []
 
-        def _append_peak_poly(x_arr, z_arr, y_pos: float) -> None:
+        def _append_peak_poly(x_arr, z_arr, y_pos: float, z_floor_arr=None) -> None:
             if not fill_peak_area or len(x_arr) <= 1:
                 return
-            z_curve = np.maximum(z_arr, z_base) if z_base > 0 else z_arr
-            verts = np.column_stack([
-                np.concatenate(([x_arr[0]], x_arr, [x_arr[-1]])),
-                np.full(len(x_arr) + 2, y_pos, dtype=float),
-                np.concatenate(([z_base], z_curve, [z_base])),
-            ])
+            if z_floor_arr is not None:
+                z_top = np.maximum(z_arr, z_base) if z_base > 0 else z_arr
+                z_bot = np.maximum(z_floor_arr, z_base) if z_base > 0 else z_floor_arr
+                verts = np.column_stack([
+                    np.concatenate((x_arr, x_arr[::-1])),
+                    np.full(2 * len(x_arr), y_pos, dtype=float),
+                    np.concatenate((z_top, z_bot[::-1])),
+                ])
+            else:
+                z_curve = np.maximum(z_arr, z_base) if z_base > 0 else z_arr
+                verts = np.column_stack([
+                    np.concatenate(([x_arr[0]], x_arr, [x_arr[-1]])),
+                    np.full(len(x_arr) + 2, y_pos, dtype=float),
+                    np.concatenate(([z_base], z_curve, [z_base])),
+                ])
             peak_polys.append(verts)
 
+        proxies = self._tensor_data.get("proxies", [])
         for spec_idx in range(min(n_specs, self.spin_max_legend_items.value())):
             x = np.asarray(
                 x_val[spec_idx] if isinstance(x_val, list) else x_val, dtype=float
@@ -250,7 +262,25 @@ class SpectraPlot3DMixin:
             if len(x) == 0:
                 continue
             y_pos = float(y_values[spec_idx])
+            is_sub = False
+            if spec_idx < len(proxies):
+                is_sub = getattr(proxies[spec_idx].baseline, "is_subtracted", False)
+                if isinstance(is_sub, np.ndarray):
+                    is_sub = bool(is_sub.any())
             y_base = self._get_tensor_item("y_baseline", spec_idx, is_tensor_list)
+            bl_config = self._get_tensor_item(
+                "baseline_config", spec_idx, is_tensor_list
+            )
+            bl_empty_manual = (
+                isinstance(bl_config, dict)
+                and bl_config.get("mode") in ("Linear", "Polynomial")
+                and not has_defined_baseline(bl_config)
+            )
+            active_y_base = (
+                np.asarray(y_base, dtype=float)
+                if (y_base is not None and not is_sub and not bl_empty_manual)
+                else None
+            )
             fit_model = self._get_tensor_item("fit_models", spec_idx, is_tensor_list)
 
             if fit_model and fit_model.get("peak_models") and len(x) > 1:
@@ -259,22 +289,37 @@ class SpectraPlot3DMixin:
                 sorted_keys = sorted(
                     fit_model["peak_models"].keys(), key=lambda k: int(k)
                 )
-                y_fit_fine = np.zeros_like(x_fine)
+                y_base_fine = (
+                    interp_monotonic_1d(x_fine, x, active_y_base)
+                    if active_y_base is not None
+                    else None
+                )
+                y_peaks_sum_fine = np.zeros_like(x_fine)
                 for i, k in enumerate(sorted_keys):
                     y_peak_fine = eval_peak_initial(x_fine, fit_model["peak_models"][k])
-                    y_fit_fine += y_peak_fine
+                    y_peaks_sum_fine += y_peak_fine
+                    z_peak_display = (
+                        y_peak_fine + y_base_fine
+                        if y_base_fine is not None
+                        else y_peak_fine
+                    )
                     peak_segs.append(
                         np.column_stack([
                             x_fine,
                             np.full(n_fine_pts, y_pos, dtype=float),
-                            y_peak_fine,
+                            z_peak_display,
                         ])
                     )
                     peak_cols.append(f"C{(i + 1) % 10}" if colorful else fg_color)
-                    _append_peak_poly(x_fine, y_peak_fine, y_pos)
+                    _append_peak_poly(
+                        x_fine, z_peak_display, y_pos, z_floor_arr=y_base_fine
+                    )
 
-                if y_base is not None:
-                    y_fit_fine += np.interp(x_fine, x, y_base)
+                y_fit_fine = (
+                    y_peaks_sum_fine + y_base_fine
+                    if y_base_fine is not None
+                    else y_peaks_sum_fine
+                )
                 bestfit_segs.append(
                     np.column_stack([
                         x_fine,
@@ -297,15 +342,22 @@ class SpectraPlot3DMixin:
                 if y_peaks is not None:
                     for i, y_peak in enumerate(y_peaks):
                         z_peak = np.asarray(y_peak, dtype=float)
+                        z_peak_display = (
+                            z_peak + active_y_base
+                            if active_y_base is not None
+                            else z_peak
+                        )
                         peak_segs.append(
                             np.column_stack([
                                 x,
                                 np.full(len(x), y_pos, dtype=float),
-                                z_peak,
+                                z_peak_display,
                             ])
                         )
                         peak_cols.append(f"C{(i + 1) % 10}" if colorful else fg_color)
-                        _append_peak_poly(x, z_peak, y_pos)
+                        _append_peak_poly(
+                            x, z_peak_display, y_pos, z_floor_arr=active_y_base
+                        )
 
             y_bestfit = self._get_tensor_item("y_bestfit", spec_idx, is_tensor_list)
             if y_bestfit is not None:

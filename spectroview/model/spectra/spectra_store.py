@@ -12,7 +12,10 @@ import pandas as pd
 from dataclasses import dataclass, field
 from typing import Optional
 
-from spectroview.fit_engine.baseline import eval_baseline, eval_baseline_batch
+from spectroview.fit_engine.baseline import (
+    eval_baseline_batch,
+    has_defined_baseline,
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -270,9 +273,9 @@ class SpectraStore:
 
     def batch_preprocess(self, map_name: str, baseline_config: dict, range_min: float = None, range_max: float = None):
         """Apply range cropping and baseline subtraction to the entire map using matrix operations."""
-        from scipy.interpolate import interp1d   # deferred: ~0.6 s of import time
         md = self._maps.get(map_name)
-        if not md: return
+        if not md:
+            return
 
         x = md.x0
         # 1. Apply range cropping
@@ -288,51 +291,16 @@ class SpectraStore:
             Y_proc = md.Y0.copy()
 
         if len(x_proc) == 0:
-            return # Empty range, abort preprocessing
+            return  # Empty range, abort preprocessing
 
         # 2. Vectorized Baseline Subtraction
-        baseline_config = baseline_config or {}
-        bl_mode = baseline_config.get("mode")
-        bl_attached = baseline_config.get("attached", False)
-        
-        if bl_mode is not None:
-            if not bl_attached:
-                # Static mode: compute on first spectrum, subtract from all
-                try:
-                    y_static = eval_baseline(x_proc, Y_proc[0], baseline_config)
-                    Y_proc -= y_static
-                except Exception:
-                    pass
-            elif bl_attached and bl_mode == 'Linear':
-                # Fast matrix-based linear interpolation between attached points
-                points = baseline_config.get("points", [[], []])
-                if points and len(points[0]) >= 1:
-                    pts_x = np.array(points[0])
-                    # Find indices in x_proc
-                    pt_indices = np.array([np.argmin(np.abs(x_proc - px)) for px in pts_x])
-                    
-                    if len(pt_indices) == 1:
-                        # Single point constant subtraction
-                        Y_proc -= Y_proc[:, pt_indices[0]][:, None]
-                    else:
-                        # Multi-point linear interpolation for each row (vectorized)
-                        # We use scipy interp1d over the axis
-                        try:
-                            y_pts = Y_proc[:, pt_indices]
-                            # interpolate for each row.
-                            func = interp1d(x_proc[pt_indices], y_pts, axis=1, fill_value="extrapolate")
-                            y_baseline = func(x_proc)
-                            Y_proc -= y_baseline
-                        except Exception:
-                            pass
-            else:
-                # Fallback to eval_baseline_batch which handles all modes (Polynomial, etc.) beautifully!
-                try:
-                    y_baseline = eval_baseline_batch(x_proc, Y_proc, baseline_config)
-                    Y_proc -= y_baseline
-                except Exception:
-                    pass
-                
+        if has_defined_baseline(baseline_config):
+            try:
+                y_baseline = eval_baseline_batch(x_proc, Y_proc, baseline_config)
+                Y_proc -= y_baseline
+            except Exception:
+                pass
+
         md.x = x_proc
         md.Y = np.ascontiguousarray(Y_proc, dtype=np.float32)
 

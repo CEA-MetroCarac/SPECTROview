@@ -162,7 +162,7 @@ parameter_names      = results["param_names"]   # e.g. ['P1_x0', 'P1_fwhm', ...]
 
 Standardmäßig leitet `fit_batch` die Fit-Gewichte genau so aus `fit_params` ab, wie es die GUI vor jedem Fit tut — Punkte mit negativer Intensität werden ausgeschlossen (sofern `fit_params["fit_negative"]` nicht `True` ist), ebenso Punkte unterhalb einer durch `fit_params["coef_noise"]` festgelegten Rauschschwelle. Übergeben Sie `auto_weights=False`, um jeden Punkt mit gleichem Gewicht anzupassen, oder übergeben Sie Ihr eigenes `weights`-Array.
 
-Für eine Matrix aus Rohspektren, auf die zunächst noch die Schritte zum Zuschneiden und zur Basislinienkorrektur aus einem Fit-Modell angewendet werden müssen, verwenden Sie `fitting.apply_fit_model(x, Y, fit_model)`. Diese Funktion kombiniert alle drei Schritte (Zuschneiden, Basislinie, Fit) in einem einzigen Aufruf und gibt zusätzlich die tatsächlich angepassten `x`/`Y`-Daten zurück.
+Für eine Matrix aus Rohspektren, auf die zunächst noch die Schritte zum Zuschneiden und zur Basislinienkorrektur aus einem Fit-Modell angewendet werden müssen, verwenden Sie `fitting.apply_fit_model(x, Y, fit_model)`. Diese Funktion kombiniert alle drei Schritte (Zuschneiden, Basislinie, Fit) in einem einzigen Aufruf und gibt zusätzlich die tatsächlich angepassten `x`/`Y`-Daten zurück. Ist `fit_model["baseline"]["is_subtracted"]` gleich `False`, bleibt `Y` unverändert und die berechnete Basislinie wird direkt über `fitting.fit_batch(..., Y_baseline=...)` übergeben (analog zu `SpectraWorkspace.fit()`, wo der Aufruf von `ws.subtract_baseline()` vor dem Fit optional ist).
 
 ### Schritt 3: Ergebnisse exportieren { #step-3-export-results }
 

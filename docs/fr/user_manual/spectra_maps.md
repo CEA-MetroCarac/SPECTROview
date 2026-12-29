@@ -303,9 +303,11 @@ Le panneau `Fitting` vous guide pour bâtir un modèle robuste en quatre étapes
 
   *(Remarque : l'interface graphique propose ces quatre algorithmes automatiques. L'API Python et les outils MCP prennent en outre en charge `sonneveld_vesser` et toute méthode `pybaselines` par son nom.)*
 
+  *(La soustraction de la ligne de base est facultative : cliquer sur **Subtract** la retranche du spectre afin que les pics partent de zéro, tandis que la conserver non soustraite préserve le spectre brut, affiche les pics ajoutés à partir de la courbe de ligne de base et l'intègre au modèle d'ajustement selon `Spectre mesuré = Ligne de base + Somme des pics`. Les deux flux fournissent des paramètres physiques de pic équivalents.)*
+
 **Étape 4 : Définition des pics** :
 
-- Ajoutez des pics directement dans `SpectraViewer` par clic gauche (assurez-vous que le bouton **Peak** est activé). Vous pouvez ajuster interactivement leurs paramètres initiaux en les faisant glisser à la souris.
+- Ajoutez des pics directement dans `SpectraViewer` par clic gauche (assurez-vous que le bouton **Peak** est activé). Vous pouvez ajuster interactivement leurs paramètres initiaux en les faisant glisser à la souris. Lorsqu'une ligne de base est définie sans être soustraite, les nouveaux pics sont initialisés par rapport à son niveau et tracés directement au-dessus d'elle.
 - Chaque pic ajouté au graphique est immédiatement répertorié dans **`PeakTable`**.
 - Les profils de pics pris en charge comprennent : `Lorentzian`, `Gaussian`, `PseudoVoigt`, `LorentzianAsym`, `GaussianAsym`, `Fano`, `DecaySingleExp` et `DecayBiExp`.
 - Utilisez la liste déroulante **Peak profile** dans le groupe `Peaks` pour basculer directement entre les préréglages de limites globales des pics (Raman, PL (eV), PL (nm), XRD, etc.), ou cliquez sur le bouton engrenage juste à côté pour ouvrir la section **Global Peak Limits** dans **Fit Settings**.

@@ -243,3 +243,82 @@ def eval_baseline_batch(x: np.ndarray, Y: np.ndarray, config: dict) -> np.ndarra
     for i in range(N):
         Y_baseline[i] = eval_baseline(x, Y[i], config)
     return Y_baseline
+
+
+def has_defined_baseline(config: dict | None) -> bool:
+    """Return True if *config* defines an active baseline (manual modes require >= 1 anchor point)."""
+    if not isinstance(config, dict):
+        return False
+    mode = config.get("mode")
+    if not mode:
+        return False
+    if mode in ("Linear", "Polynomial"):
+        pts = config.get("points")
+        return (
+            isinstance(pts, (list, tuple))
+            and len(pts) >= 2
+            and len(pts[0]) > 0
+        )
+    return True
+
+
+def get_active_baseline(md, indices=None) -> np.ndarray | None:
+    """Return the active *unsubtracted* baseline array for ``md``, or ``None``.
+
+    When ``indices`` is:
+      - ``int`` (or ``np.integer``): returns shape ``(M,)`` or ``None``.
+      - array/slice: returns shape ``(K, M)`` or ``None``.
+      - ``None``: returns shape ``(N, M)`` or ``None``.
+
+    Returns ``None`` when no baseline is defined or when all targeted rows
+    already have ``is_baseline_subtracted == True``.
+    """
+    if md is None:
+        return None
+    config = getattr(md, "baseline_config", None)
+    if not has_defined_baseline(config):
+        return None
+
+    is_sub = getattr(md, "is_baseline_subtracted", False)
+    sub_is_array = isinstance(is_sub, np.ndarray)
+    is_scalar_idx = isinstance(indices, (int, np.integer))
+
+    if sub_is_array:
+        sub_sel = is_sub[indices] if indices is not None else is_sub
+        if is_scalar_idx:
+            if bool(sub_sel):
+                return None
+        elif bool(np.all(sub_sel)):
+            return None
+    else:
+        if bool(is_sub):
+            return None
+
+    x_arr = md.x_axis
+    y_mat = md.y_matrix
+    if x_arr is None or y_mat is None or len(x_arr) == 0:
+        return None
+
+    cached = getattr(md, "Y_baseline", None)
+    if cached is not None and cached.shape == y_mat.shape:
+        bl = cached[indices] if indices is not None else cached
+    else:
+        if indices is not None:
+            y_sel = y_mat[indices]
+            if is_scalar_idx:
+                bl = eval_baseline_batch(x_arr, y_sel[None, :], config)[0]
+            else:
+                bl = eval_baseline_batch(x_arr, y_sel, config)
+        else:
+            bl = eval_baseline_batch(x_arr, y_mat, config)
+            if sub_is_array and np.any(is_sub):
+                bl = bl.copy()
+                bl[is_sub] = 0.0
+            md.Y_baseline = bl
+
+    if sub_is_array and not is_scalar_idx:
+        sub_sel = is_sub[indices] if indices is not None else is_sub
+        if np.any(sub_sel):
+            bl = np.where(sub_sel[:, None], 0.0, bl)
+
+    return bl

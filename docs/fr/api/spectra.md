@@ -162,7 +162,7 @@ parameter_names      = results["param_names"]   # ex. ['P1_x0', 'P1_fwhm', ...]
 
 Par défaut, `fit_batch` calcule les poids d'ajustement à partir de `fit_params` exactement comme le fait l'interface avant chaque calcul — les points d'intensité négative sont exclus (sauf si `fit_params["fit_negative"]` vaut `True`), ainsi que les points situés sous le seuil de bruit défini par `fit_params["coef_noise"]`. Passez `auto_weights=False` pour ajuster tous les points avec un poids égal, ou fournissez votre propre tableau `weights`.
 
-Pour une matrice de spectres bruts nécessitant d'abord l'application du recadrage et de la ligne de base contenus dans un modèle d'ajustement, utilisez `fitting.apply_fit_model(x, Y, fit_model)`, qui enchaîne les trois étapes (recadrage, ligne de base, ajustement) en un seul appel et retourne également les tableaux `x`/`Y` effectivement ajustés.
+Pour une matrice de spectres bruts nécessitant d'abord l'application du recadrage et de la ligne de base contenus dans un modèle d'ajustement, utilisez `fitting.apply_fit_model(x, Y, fit_model)`, qui enchaîne les trois étapes (recadrage, ligne de base, ajustement) en un seul appel et retourne également les tableaux `x`/`Y` effectivement ajustés. Lorsque `fit_model["baseline"]["is_subtracted"]` vaut `False`, `Y` reste non soustrait et la ligne de base évaluée est transmise directement via `fitting.fit_batch(..., Y_baseline=...)` (comme dans `SpectraWorkspace.fit()`, où appeler `ws.subtract_baseline()` avant l'ajustement est facultatif).
 
 ### Étape 3 : Exporter les résultats
 

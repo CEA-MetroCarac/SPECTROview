@@ -6,13 +6,117 @@ from copy import deepcopy
 
 import numpy as np
 
-from spectroview.fit_engine.baseline import eval_baseline_batch
+from spectroview.fit_engine.baseline import (
+    eval_baseline_batch,
+    get_active_baseline,
+    has_defined_baseline,
+)
 from spectroview.i18n import tr
-from spectroview.viewmodel.common.spectral_utils import closest_index
+from spectroview.viewmodel.common.spectral_utils import (
+    closest_index,
+    fano_display_amplitude,
+    fano_internal_amplitude,
+)
 
 
 class SpectraPreprocessingMixin:
     """Preprocessing operations (X/Y corrections, ROI cropping, baseline, cosmic-ray removal)."""
+
+    def _snapshot_net_reference(self, md) -> tuple[np.ndarray | None, np.ndarray | None]:
+        """Snapshot the active spectrum row and its unsubtracted baseline before a baseline edit."""
+        if (
+            md is None
+            or not md.fit_model
+            or not md.fit_model.get("peak_models")
+            or md.y_matrix is None
+        ):
+            return None, None
+        spec_idx = self._get_selected_spec_index(md)
+        y_row = np.asarray(md.y_matrix[spec_idx], dtype=np.float64).copy()
+        bl_row = get_active_baseline(md, spec_idx)
+        bl_copy = np.asarray(bl_row, dtype=np.float64).copy() if bl_row is not None else None
+        return y_row, bl_copy
+
+    def _sync_peaks_after_baseline_change(self, md, y_before_row, bl_before_row):
+        """Adjust free peak amplitudes and refresh peak previews after a baseline change."""
+        if md is None or not md.fit_model or not md.fit_model.get("peak_models"):
+            return
+        spec_idx = self._get_selected_spec_index(md)
+        if md.has_fit_results():
+            self._update_fit_model_from_params(md, spec_idx)
+        self._clear_fit_state(md)
+
+        x_arr = md.x_axis
+        y_after_row = np.asarray(md.y_matrix[spec_idx], dtype=np.float64)
+        bl_after_row = get_active_baseline(md, spec_idx)
+
+        if (
+            y_before_row is not None
+            and len(y_before_row) == len(y_after_row)
+            and x_arr is not None
+            and len(x_arr) > 0
+        ):
+            for pdict in md.fit_model["peak_models"].values():
+                shape = list(pdict.keys())[0]
+                params = pdict[shape]
+                if "x0" not in params or "ampli" not in params:
+                    continue
+                ampli_dict = params["ampli"]
+                if not bool(ampli_dict.get("vary", True)):
+                    continue
+                expr = ampli_dict.get("expr")
+                if expr is not None and str(expr).strip() not in ("", "None", "none"):
+                    continue
+
+                idx = closest_index(x_arr, float(params["x0"]["value"]))
+                b_old = (
+                    float(bl_before_row[idx])
+                    if (bl_before_row is not None and idx < len(bl_before_row))
+                    else 0.0
+                )
+                b_new = (
+                    float(bl_after_row[idx])
+                    if (bl_after_row is not None and idx < len(bl_after_row))
+                    else 0.0
+                )
+                delta_net = (
+                    float(y_after_row[idx]) - float(y_before_row[idx])
+                ) + (b_old - b_new)
+                if abs(delta_net) <= 1e-12:
+                    continue
+
+                q_val = 50.0
+                if shape == "Fano":
+                    q_val = float(params.get("q", {}).get("value", 50.0))
+                    curr_h = fano_display_amplitude(
+                        float(ampli_dict.get("value", 0.0)), q_val
+                    )
+                else:
+                    curr_h = float(ampli_dict.get("value", 0.0))
+
+                if curr_h <= 1e-9:
+                    new_h = max(float(y_after_row[idx]) - b_new, 1e-10)
+                else:
+                    new_h = max(curr_h + delta_net, 1e-10)
+
+                new_ampli = (
+                    fano_internal_amplitude(new_h, q_val)
+                    if shape == "Fano"
+                    else new_h
+                )
+                pmin = ampli_dict.get("min")
+                pmax = ampli_dict.get("max")
+                if pmin is not None:
+                    new_ampli = max(new_ampli, float(pmin))
+                if (
+                    pmax is not None
+                    and np.isfinite(float(pmax))
+                    and new_ampli > float(pmax)
+                ):
+                    ampli_dict["max"] = max(float(pmax), new_ampli * 1e6)
+                ampli_dict["value"] = float(new_ampli)
+
+        self._reconstruct_y_peaks(md)
 
     @staticmethod
     def _reset_mapdata_arrays(md):
@@ -104,7 +208,7 @@ class SpectraPreprocessingMixin:
 
         is_sub = getattr(md, "is_baseline_subtracted", False)
         is_sub_any = is_sub.any() if isinstance(is_sub, np.ndarray) else bool(is_sub)
-        if md.baseline_config and not is_sub_any:
+        if has_defined_baseline(md.baseline_config) and not is_sub_any:
             md.Y_baseline = eval_baseline_batch(
                 md.x_axis, md.y_matrix, md.baseline_config
             )
@@ -196,7 +300,7 @@ class SpectraPreprocessingMixin:
                 is_sub_any = (
                     is_sub.any() if isinstance(is_sub, np.ndarray) else bool(is_sub)
                 )
-                if md.baseline_config and not is_sub_any:
+                if has_defined_baseline(md.baseline_config) and not is_sub_any:
                     md.Y_baseline = eval_baseline_batch(
                         md.x_axis, md.y_matrix, md.baseline_config
                     )
@@ -236,6 +340,8 @@ class SpectraPreprocessingMixin:
             self.notify.emit(tr("Baseline already subtracted. Please reinit first."))
             return
 
+        y_before, bl_before = self._snapshot_net_reference(md)
+
         if md.baseline_config is None:
             # Use current settings if available, else default
             attached = True
@@ -262,7 +368,12 @@ class SpectraPreprocessingMixin:
         # Dynamically evaluate the baseline curve
         x_arr = md.x_axis
         y_arr = md.y_matrix
-        md.Y_baseline = eval_baseline_batch(x_arr, y_arr, md.baseline_config)
+        md.Y_baseline = (
+            eval_baseline_batch(x_arr, y_arr, md.baseline_config)
+            if has_defined_baseline(md.baseline_config)
+            else None
+        )
+        self._sync_peaks_after_baseline_change(md, y_before, bl_before)
 
         self._emit_selected_spectra()
 
@@ -276,6 +387,8 @@ class SpectraPreprocessingMixin:
         if not pts or not pts[0]:
             return
 
+        y_before, bl_before = self._snapshot_net_reference(md)
+
         xs, ys = pts[0], pts[1]
         idx = min(range(len(xs)), key=lambda i: abs(xs[i] - x))
         xs.pop(idx)
@@ -286,7 +399,12 @@ class SpectraPreprocessingMixin:
         # Dynamically evaluate the baseline curve
         x_arr = md.x_axis
         y_arr = md.y_matrix
-        md.Y_baseline = eval_baseline_batch(x_arr, y_arr, md.baseline_config)
+        md.Y_baseline = (
+            eval_baseline_batch(x_arr, y_arr, md.baseline_config)
+            if has_defined_baseline(md.baseline_config)
+            else None
+        )
+        self._sync_peaks_after_baseline_change(md, y_before, bl_before)
 
         self._emit_selected_spectra()
 
@@ -480,12 +598,31 @@ class SpectraPreprocessingMixin:
 
         baseline_data = deepcopy(self._baseline_clipboard)
         for md in mds:
+            y_before, bl_before = self._snapshot_net_reference(md)
+            is_sub = getattr(md, "is_baseline_subtracted", False)
+            is_sub_any = is_sub.any() if isinstance(is_sub, np.ndarray) else bool(is_sub)
+            if is_sub_any:
+                if md.x is not None and md.x0 is not None and len(md.x) != len(md.x0):
+                    i_min = closest_index(md.x0, md.x[0])
+                    i_max = closest_index(md.x0, md.x[-1])
+                    if i_min > i_max:
+                        i_min, i_max = i_max, i_min
+                    md.Y = md.Y0[:, i_min : i_max + 1].copy()
+                else:
+                    md.Y = md.Y0.copy()
+                md.is_baseline_subtracted = False
+
             md.baseline_config = deepcopy(baseline_data)
 
             x_arr = md.x_axis
             y_arr = md.y_matrix
-            md.Y_baseline = eval_baseline_batch(x_arr, y_arr, md.baseline_config)
+            md.Y_baseline = (
+                eval_baseline_batch(x_arr, y_arr, md.baseline_config)
+                if has_defined_baseline(md.baseline_config)
+                else None
+            )
             self._on_map_data_changed(md, "paste_baseline")
+            self._sync_peaks_after_baseline_change(md, y_before, bl_before)
 
         self._post_bulk_action(apply_all, "paste_baseline")
         self.clipboard_action_succeeded.emit("baseline_paste")
@@ -501,7 +638,7 @@ class SpectraPreprocessingMixin:
 
         subtracted_any = False
         for md in mds:
-            if md and md.baseline_config is not None and md.Y_baseline is not None:
+            if md and has_defined_baseline(md.baseline_config) and md.Y_baseline is not None:
                 is_sub = getattr(md, "is_baseline_subtracted", False)
 
                 if isinstance(is_sub, np.ndarray):
@@ -514,6 +651,10 @@ class SpectraPreprocessingMixin:
                         md.Y[indices_to_sub] = (
                             md.Y[indices_to_sub] - md.Y_baseline[indices_to_sub]
                         ).astype(np.float32, copy=False)
+                        if md.Y_bestfit is not None and md.Y_bestfit.shape == md.Y.shape:
+                            md.Y_bestfit[indices_to_sub] = (
+                                md.Y_bestfit[indices_to_sub] - md.Y_baseline[indices_to_sub]
+                            ).astype(np.float32, copy=False)
                         md.Y_baseline[indices_to_sub] = 0.0
                         md.is_baseline_subtracted[indices_to_sub] = True
                         subtracted_any = True
@@ -525,6 +666,10 @@ class SpectraPreprocessingMixin:
                         if md.x is None:
                             md.x = md.x0.copy()
                         md.Y = (md.Y - md.Y_baseline).astype(np.float32, copy=False)
+                        if md.Y_bestfit is not None and md.Y_bestfit.shape == md.Y.shape:
+                            md.Y_bestfit = (md.Y_bestfit - md.Y_baseline).astype(
+                                np.float32, copy=False
+                            )
                         md.Y_baseline = None
                         md.is_baseline_subtracted = True
                         subtracted_any = True
@@ -545,6 +690,7 @@ class SpectraPreprocessingMixin:
 
         for md in mds:
             if md:
+                y_before, bl_before = self._snapshot_net_reference(md)
                 md.baseline_config = None
                 md.Y_baseline = None
                 md.is_baseline_subtracted = False
@@ -561,6 +707,7 @@ class SpectraPreprocessingMixin:
                 else:
                     md.Y = md.Y0.copy()
                 self._on_map_data_changed(md, "delete_baseline")
+                self._sync_peaks_after_baseline_change(md, y_before, bl_before)
 
         self._post_bulk_action(apply_all, "delete_baseline")
 
@@ -575,6 +722,14 @@ class SpectraPreprocessingMixin:
         attached = bool(settings.get("attached", True))
 
         for md in self._get_unique_map_data(fnames):
+            is_sub = getattr(md, "is_baseline_subtracted", False)
+            is_sub_all = (
+                bool(np.all(is_sub)) if isinstance(is_sub, np.ndarray) else bool(is_sub)
+            )
+            if is_sub_all:
+                continue
+
+            y_before, bl_before = self._snapshot_net_reference(md)
             if md.baseline_config is None:
                 md.baseline_config = {"points": [[], []]}
             bl = md.baseline_config
@@ -586,7 +741,12 @@ class SpectraPreprocessingMixin:
 
             x_arr = md.x_axis
             y_arr = md.y_matrix
-            md.Y_baseline = eval_baseline_batch(x_arr, y_arr, md.baseline_config)
+            md.Y_baseline = (
+                eval_baseline_batch(x_arr, y_arr, md.baseline_config)
+                if has_defined_baseline(md.baseline_config)
+                else None
+            )
+            self._sync_peaks_after_baseline_change(md, y_before, bl_before)
 
     def set_baseline_settings(self, settings: dict):
         """Store baseline settings and apply to currently selected spectra."""

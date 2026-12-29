@@ -22,7 +22,11 @@ import pandas as pd
 from spectroview.api import io as api_io
 from spectroview.api import fitting as api_fitting
 from spectroview.api.exceptions import FitModelError, WorkspaceError
-from spectroview.fit_engine.baseline import eval_baseline_batch
+from spectroview.fit_engine.baseline import (
+    eval_baseline_batch,
+    get_active_baseline,
+    has_defined_baseline,
+)
 from spectroview.fit_engine.evaluator import eval_peak_initial
 from spectroview.model.spectra.heatmap import build_heatmap_grid
 from spectroview.model.io.m_io import extract_map_arrays
@@ -67,8 +71,10 @@ def _restore_preprocessed_state(md) -> None:
         md.x = md.x0.copy()
         md.Y = md.Y0.copy()
 
-    if md.baseline_config:
+    if has_defined_baseline(md.baseline_config):
         md.Y_baseline = eval_baseline_batch(md.x, md.Y, md.baseline_config)
+    else:
+        md.Y_baseline = None
 
     is_sub = md.is_baseline_subtracted
     is_sub_any = is_sub.any() if isinstance(is_sub, np.ndarray) else bool(is_sub)
@@ -298,13 +304,16 @@ class SpectraWorkspace:
                 md.range_max = float(md.x[-1])
 
             bl_info = fit_model.get("baseline")
-            if bl_info and bl_info.get("mode"):
+            if has_defined_baseline(bl_info):
                 md.baseline_config = deepcopy(bl_info)
                 md.Y_baseline = eval_baseline_batch(md.x, md.Y, md.baseline_config)
                 if bl_info.get("is_subtracted", False):
                     md.Y = md.Y - md.Y_baseline
                     md.Y_baseline = None
                     md.is_baseline_subtracted = True
+            elif bl_info and bl_info.get("mode"):
+                md.baseline_config = deepcopy(bl_info)
+                md.Y_baseline = None
 
             md.fit_model = deepcopy(fit_model)
             _reconstruct_y_peaks(md)
@@ -333,8 +342,9 @@ class SpectraWorkspace:
 
             indices = np.array([0])
             x, Y = self.store.get_xy_batch(name, indices)
+            Y_bl = get_active_baseline(md, indices)
             fp = fit_params if fit_params is not None else md.fit_model.get("fit_params", {})
-            result = api_fitting.fit_batch(x, Y, md.fit_model, fit_params=fp)
+            result = api_fitting.fit_batch(x, Y, md.fit_model, fit_params=fp, Y_baseline=Y_bl)
 
             self.store.set_fit_results(
                 map_name=name, indices=indices,
@@ -550,8 +560,9 @@ class MapsWorkspace(SpectraWorkspace):
 
             indices = np.arange(md.n_spectra)
             x, Y = self.store.get_xy_batch(name, indices)
+            Y_bl = get_active_baseline(md, indices)
             fp = fit_params if fit_params is not None else md.fit_model.get("fit_params", {})
-            result = api_fitting.fit_batch(x, Y, md.fit_model, fit_params=fp)
+            result = api_fitting.fit_batch(x, Y, md.fit_model, fit_params=fp, Y_baseline=Y_bl)
 
             self.store.set_fit_results(
                 map_name=name, indices=indices,

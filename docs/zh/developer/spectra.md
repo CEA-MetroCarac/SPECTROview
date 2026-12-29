@@ -352,18 +352,18 @@ WDF 文件可能会返回多个条目（时间序列）。所有条目都会分�
 
 ### 基线工作流 { #baseline-workflow }
 
-1. 用户在 `VFitModelBuilder` 中选择基线模式 → `set_baseline_settings()` 将配置写入 `md.baseline_config`。
-2. 用户在光谱图上点击 → `add_baseline_point(x)` 向 `md.baseline_config["points"]` 添加锚点。
-3. `preview_baseline()` 计算并存储 `md.Y_baseline` 用于实时预览绘制（不执行扣除）。
-4. `subtract_baseline()` 在当前图谱块上运行 `batch_preprocess()`——从 `Y` 中减去 `Y_baseline`，并将 `md.is_baseline_subtracted` 设为 `True`。
-5. `delete_baseline()` 通过在空基线配置下运行 `batch_preprocess()`（仅保留波段裁剪）恢复 `Y`，并重置 `is_baseline_subtracted`。
+1. 用户在 `VFitModelBuilder` 中选择基线模式 → `set_baseline_settings()` 将配置写入 `md.baseline_config`，并在基线已定义时计算 `md.Y_baseline`（手动模式通过 `has_defined_baseline()` 要求至少包含一个锚点）。
+2. 用户在光谱图上点击 → `add_baseline_point(x)` 向 `md.baseline_config["points"]` 添加锚点、重算 `md.Y_baseline`，并相对于更新后的基线同步自由峰幅值。
+3. `preview_baseline()` 计算并存储 `md.Y_baseline` 用于实时预览绘制（不执行扣除），同时保持自由峰幅值同步。
+4. *（可选）* `subtract_baseline()` 从 `Y`（及已有的 `Y_bestfit`）中减去 `Y_baseline`，清除 `Y_baseline`，并将 `md.is_baseline_subtracted` 设为 `True`。若未扣除，`get_active_baseline()` 会将基线直接传递给 `VBFthread` / `VBFengine`，使拟合优化 `实测光谱 = 基线 + 峰分量之和`。
+5. `delete_baseline()` 恢复 `Y`（保留波段裁剪），重置 `baseline_config`、`Y_baseline` 与 `is_baseline_subtracted`，并将自由峰幅值调整回相对于原始光谱的值。
 
 ### 峰编辑工作流 { #peak-editing-workflow }
 
-1. 用户在查看器处于峰模式时按住 Ctrl 点击（Ctrl+Click）→ `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`。
-2. ViewModel 从 `md.Y[spec_idx, idx]` 读取 x 处的 Y 值，并用自动估算的 `x0`、`ampli`、`fwhm` 和 `bounds` 初始化 `peak_model` 字典。
+1. 用户在查看器处于峰模式时点击 → `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`。
+2. ViewModel 读取当前光谱在 `x` 处的 Y 值，减去当前活动的未扣除基线（`get_active_baseline(md, spec_idx)`），并用自动估算的 `x0`、`ampli`、`fwhm` 和 `bounds` 初始化 `peak_model` 字典。
 3. 该峰字典以下一个整数键追加到 `md.fit_model["peak_models"]` 中。
-4. `eval_peak_initial()` 计算该模型峰的初始曲线，并将其追加到 `md.Y_peaks`。
+4. `LazyPeakArray` 按需提供各分峰曲线；当存在未扣除基线时，`VSpectraViewer` 直接在基线之上绘制各分峰曲线及其填充区域（通过 `interp_monotonic_1d()` 同时支持升序和降序坐标轴）。
 5. `_emit_selected_spectra()` 触发查看器重绘，立即显示新添加的峰曲线。
 
 ### 拟合结果汇总 { #fit-results-collection }

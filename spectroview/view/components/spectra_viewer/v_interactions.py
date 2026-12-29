@@ -7,12 +7,15 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QCursor, QKeySequence
 from PySide6.QtWidgets import QLabel
 
+from spectroview.fit_engine.baseline import has_defined_baseline
 from spectroview.i18n import combo_data_or_text, tr
 from spectroview.view.components.common.v_notification import show_notification
 from spectroview.viewmodel.common.spectral_utils import (
     closest_index,
     erase_cosmic_ray_region,
     fano_display_amplitude,
+    fano_internal_amplitude,
+    interp_monotonic_1d,
 )
 
 
@@ -421,10 +424,53 @@ class SpectraInteractionMixin:
                     if shape:
                         if "x0" in pdict[shape]:
                             pdict[shape]["x0"]["value"] = new_x
-                        if "ampli" in pdict[shape]:
-                            pdict[shape]["ampli"]["value"] = new_y
-                        elif "amplitude" in pdict[shape]:
-                            pdict[shape]["amplitude"]["value"] = new_y
+                        if "ampli" in pdict[shape] or "amplitude" in pdict[shape]:
+                            is_tensor_list = self._tensor_data.get("type") == "tensor_list"
+                            proxies = self._tensor_data.get("proxies", [])
+                            is_sub = False
+                            if spec_idx < len(proxies):
+                                is_sub = getattr(
+                                    proxies[spec_idx].baseline, "is_subtracted", False
+                                )
+                                if isinstance(is_sub, np.ndarray):
+                                    is_sub = bool(is_sub.any())
+                            bl_config = self._get_tensor_item(
+                                "baseline_config", spec_idx, is_tensor_list
+                            )
+                            bl_empty_manual = (
+                                isinstance(bl_config, dict)
+                                and bl_config.get("mode") in ("Linear", "Polynomial")
+                                and not has_defined_baseline(bl_config)
+                            )
+                            y_base = self._get_tensor_item(
+                                "y_baseline", spec_idx, is_tensor_list
+                            )
+                            x_val = self._tensor_data.get("x")
+                            x_spec = (
+                                x_val[spec_idx] if isinstance(x_val, list) else x_val
+                            )
+                            if (
+                                y_base is not None
+                                and not is_sub
+                                and not bl_empty_manual
+                                and x_spec is not None
+                                and len(x_spec) > 0
+                            ):
+                                base_at_x = float(
+                                    interp_monotonic_1d(new_x, x_spec, y_base)
+                                )
+                            else:
+                                base_at_x = 0.0
+                            net_y = max(float(new_y) - base_at_x, 1e-10)
+                            if shape == "Fano":
+                                q_val = float(
+                                    pdict[shape].get("q", {}).get("value", 50.0)
+                                )
+                                net_y = fano_internal_amplitude(net_y, q_val)
+                            if "ampli" in pdict[shape]:
+                                pdict[shape]["ampli"]["value"] = net_y
+                            elif "amplitude" in pdict[shape]:
+                                pdict[shape]["amplitude"]["value"] = net_y
 
         self._plot()
 

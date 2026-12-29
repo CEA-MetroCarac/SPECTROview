@@ -740,6 +740,18 @@ QSS_TEMPLATE = r"""
         color: @text_primary;
     }
 
+    QTableView QLineEdit, QTableWidget QLineEdit,
+    QTableView QLineEdit:focus, QTableWidget QLineEdit:focus {
+        background-color: @input_bg;
+        color: @text_primary;
+        border: 1px solid @accent;
+        border-radius: 0px;
+        padding: 0px 4px;
+        margin: 0px;
+        selection-background-color: @accent;
+        selection-color: #FFFFFF;
+    }
+
     QListView, QTreeView, QListWidget, QTreeWidget, QTextBrowser {
         background-color: @surface;
         color: @text_primary;

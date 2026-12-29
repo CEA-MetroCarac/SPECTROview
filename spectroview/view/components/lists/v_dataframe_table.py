@@ -92,7 +92,59 @@ def _fmt_stat(val: float | None) -> str:
     return f"{val:.4g}"
 
 
-class _CellIndicatorDelegate(QStyledItemDelegate):
+class _TableCellEditorDelegate(QStyledItemDelegate):
+    """Inline editor delegate giving table cells an opaque, full-rect, aligned QLineEdit.
+
+    Intentionally does NOT override ``paint()`` so unmodified tables incur zero
+    Python per-cell paint overhead.
+    """
+
+    def createEditor(
+        self,
+        parent: QWidget,
+        option: QStyleOptionViewItem,
+        index: QModelIndex,
+    ) -> QWidget:
+        editor = QLineEdit(parent)
+        editor.setObjectName("dfCellEditor")
+        editor.setFrame(True)
+        editor.setFont(option.font)
+        try:
+            tok = current_tokens()
+            input_bg = tok.input_bg
+            text_primary = tok.text_primary
+            accent = tok.accent
+        except Exception:
+            input_bg = "#292929"
+            text_primary = "#EBEBEB"
+            accent = "#5B8CFF"
+        editor.setStyleSheet(
+            "QLineEdit#dfCellEditor {"
+            f"  background-color: {input_bg};"
+            f"  color: {text_primary};"
+            f"  border: 1px solid {accent};"
+            "  border-radius: 0px;"
+            "  padding: 0px 4px;"
+            "  margin: 0px;"
+            f"  selection-background-color: {accent};"
+            "  selection-color: #FFFFFF;"
+            "}"
+        )
+        align = index.data(Qt.TextAlignmentRole)
+        if align is not None:
+            editor.setAlignment(Qt.Alignment(align))
+        return editor
+
+    def updateEditorGeometry(
+        self,
+        editor: QWidget,
+        option: QStyleOptionViewItem,
+        _index: QModelIndex,
+    ) -> None:
+        editor.setGeometry(option.rect)
+
+
+class _CellIndicatorDelegate(_TableCellEditorDelegate):
     """Lightweight delegate drawing a subtle accent corner triangle on modified cells."""
 
     def __init__(self, parent: QWidget | None = None):
@@ -178,9 +230,9 @@ class _InteractiveTableView(QTableView):
         self._move_down_on_commit = False
 
         self.setHorizontalHeader(_ColorStripeHeaderView(Qt.Horizontal, self))
-        self._default_delegate = QStyledItemDelegate(self)
+        self._default_delegate = _TableCellEditorDelegate(self)
         self._indicator_delegate: _CellIndicatorDelegate | None = None
-        self._frozen_default_delegate: QStyledItemDelegate | None = None
+        self._frozen_default_delegate: _TableCellEditorDelegate | None = None
         self._frozen_indicator_delegate: _CellIndicatorDelegate | None = None
         self._using_indicator_delegate = False
         self.setItemDelegate(self._default_delegate)
@@ -390,7 +442,7 @@ class _InteractiveTableView(QTableView):
         fv.horizontalHeader().setSectionsClickable(True)
         fv.horizontalHeader().setHighlightSections(True)
         fv.setHorizontalHeader(_ColorStripeHeaderView(Qt.Horizontal, fv))
-        self._frozen_default_delegate = QStyledItemDelegate(fv)
+        self._frozen_default_delegate = _TableCellEditorDelegate(fv)
         if self._using_indicator_delegate:
             self._frozen_indicator_delegate = _CellIndicatorDelegate(fv)
             fv.setItemDelegate(self._frozen_indicator_delegate)

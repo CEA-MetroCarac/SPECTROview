@@ -17,7 +17,7 @@ from PySide6.QtCore import (
     Qt,
 )
 from PySide6.QtGui import QKeyEvent, QMouseEvent
-from PySide6.QtWidgets import QApplication, QStyledItemDelegate
+from PySide6.QtWidgets import QAbstractItemDelegate, QApplication, QLineEdit
 
 from spectroview.view.components.lists.v_dataframe_table import (
     DataFrameTableModel,
@@ -26,6 +26,7 @@ from spectroview.view.components.lists.v_dataframe_table import (
     VDataframeDialog,
     VDataframeTable,
     _CellIndicatorDelegate,
+    _TableCellEditorDelegate,
 )
 
 
@@ -660,9 +661,9 @@ class TestEditingPoliciesAndUndo:
         tbl = VDataframeTable(policy=TableEditPolicy.full_edit(), frozen_columns=1)
         tbl.set_dataframe(df, fill_colors=False)
 
-        # Unmodified table uses native C++ QStyledItemDelegate (not Python subclass)
-        assert type(tbl.table_view.itemDelegate()) is QStyledItemDelegate
-        assert type(tbl.table_view._frozen_view.itemDelegate()) is QStyledItemDelegate
+        # Unmodified table uses _TableCellEditorDelegate (no paint override)
+        assert type(tbl.table_view.itemDelegate()) is _TableCellEditorDelegate
+        assert type(tbl.table_view._frozen_view.itemDelegate()) is _TableCellEditorDelegate
         assert tbl.model.data(tbl.model.index(0, 0), Qt.BackgroundRole) is None
         assert tbl.model.column_accent_color(1) is None
 
@@ -673,10 +674,10 @@ class TestEditingPoliciesAndUndo:
         assert tbl.model.data(tbl.model.index(1, 0), Qt.BackgroundRole) == tbl.model._nan_bg_color
         assert tbl.model.data(tbl.model.index(0, 0), Qt.BackgroundRole) is None
 
-        # Undo restores clean background and swaps back to pure C++ QStyledItemDelegate
+        # Undo restores clean background and swaps back to _TableCellEditorDelegate
         assert tbl.model.undo()
-        assert type(tbl.table_view.itemDelegate()) is QStyledItemDelegate
-        assert type(tbl.table_view._frozen_view.itemDelegate()) is QStyledItemDelegate
+        assert type(tbl.table_view.itemDelegate()) is _TableCellEditorDelegate
+        assert type(tbl.table_view._frozen_view.itemDelegate()) is _TableCellEditorDelegate
         assert tbl.model.data(tbl.model.index(1, 0), Qt.BackgroundRole) is None
 
         # Toggling fill_colors(True) after loading with fill_colors=False computes fills & accents
@@ -685,6 +686,60 @@ class TestEditingPoliciesAndUndo:
         accent = tbl.model.column_accent_color(1)
         assert accent is not None and accent.alpha() == 210
         assert tbl.model.column_accent_color(1) is accent  # cached, zero per-paint alloc
+
+        tbl.close()
+        tbl.deleteLater()
+
+    def test_inline_cell_editor_opaque_full_cell_geometry_and_alignment(self, qapp):
+        df = pd.DataFrame(
+            {
+                "Label": ["Si", "Ge"],
+                "x0_Si": [514.561, 514.775],
+            }
+        )
+        tbl = VDataframeTable(policy=TableEditPolicy.full_edit(), frozen_columns=1)
+        tbl.resize(400, 200)
+        tbl.set_dataframe(df, fill_colors=False)
+        tbl.show()
+        qapp.processEvents()
+
+        # Verify unmodified delegate path on numeric cell
+        num_idx = tbl.model.index(0, 1)
+        tbl.table_view.setCurrentIndex(num_idx)
+        tbl.table_view.edit(num_idx)
+        qapp.processEvents()
+        ed = tbl.table_view.viewport().findChild(QLineEdit, "dfCellEditor")
+        assert ed is not None
+        assert ed.metaObject().className() == "QLineEdit"
+        assert ed.hasFrame() is True
+        assert ed.geometry() == tbl.table_view.visualRect(num_idx)
+        assert bool(ed.alignment() & Qt.AlignRight)
+        ss = ed.styleSheet()
+        assert "background-color:" in ss
+        assert "border-radius: 0px" in ss
+
+        # Type a new value and commit via Return
+        ed.setText("520.25")
+        ed.returnPressed.emit()
+        tbl.table_view.commitData(ed)
+        tbl.table_view.closeEditor(ed, QAbstractItemDelegate.EndEditHint.SubmitModelCache)
+        qapp.processEvents()
+        assert tbl.model.data(num_idx, Qt.DisplayRole) == "520.25"
+
+        # Verify _CellIndicatorDelegate path on text cell (left-aligned, full cell)
+        assert isinstance(tbl.table_view.itemDelegate(), _CellIndicatorDelegate)
+        txt_idx = tbl.model.index(0, 0)
+        fv = tbl.table_view._frozen_view
+        fv.setCurrentIndex(txt_idx)
+        fv.edit(txt_idx)
+        qapp.processEvents()
+        ed_txt = fv.viewport().findChild(QLineEdit, "dfCellEditor")
+        assert ed_txt is not None
+        assert ed_txt.metaObject().className() == "QLineEdit"
+        assert ed_txt.hasFrame() is True
+        assert ed_txt.geometry() == fv.visualRect(txt_idx)
+        assert bool(ed_txt.alignment() & Qt.AlignLeft)
+        fv.closeEditor(ed_txt, QAbstractItemDelegate.EndEditHint.RevertModelCache)
 
         tbl.close()
         tbl.deleteLater()

@@ -139,6 +139,7 @@ class MSettings:
             "residual": self.settings.value("view_options/residual", False, bool),
             "grid": self.settings.value("view_options/grid", False, bool),
             "noise_level": self.settings.value("view_options/noise_level", False, bool),
+            "average_envelope": self.settings.value("view_options/average_envelope", True, bool),
             "width": self.settings.value("view_options/width", "5.5", str),
             "height": self.settings.value("view_options/height", "4.0", str),
             "legend": self.settings.value("view_options/legend", False, bool),

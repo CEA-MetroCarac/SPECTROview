@@ -181,6 +181,7 @@ class TestViewOptions:
         assert data["bestfit"] is True
         assert data["bestfit_colorful"] is True
         assert data["fill_peak_area"] is True
+        assert data["average_envelope"] is True
         assert data["color_palette"] == "DEFAULT_COLORS"
         assert data["max_legend_items"] == 15
         assert data["lw"] == 0.75
@@ -190,6 +191,7 @@ class TestViewOptions:
             "theme": "Light Mode",
             "grid": True,
             "fill_peak_area": False,
+            "average_envelope": False,
             "legend_outside": True,
             "legend_colorbar": True,
             "colorbar_param": "25°C",
@@ -202,6 +204,7 @@ class TestViewOptions:
         assert reloaded["theme"] == "Light Mode"
         assert reloaded["grid"] is True
         assert reloaded["fill_peak_area"] is False
+        assert reloaded["average_envelope"] is False
         assert reloaded["legend_outside"] is True
         assert reloaded["legend_colorbar"] is True
         assert reloaded["colorbar_param"] == "25°C"

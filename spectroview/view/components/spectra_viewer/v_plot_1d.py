@@ -9,7 +9,7 @@ import matplotlib.collections as mcoll
 import matplotlib.lines as mlines
 import matplotlib.pyplot as plt
 import numpy as np
-from PySide6.QtCore import QSettings
+from spectroview.settings import m_settings as _m_settings
 
 from spectroview.fit_engine.evaluator import eval_peak_initial
 from spectroview.fit_engine.noise import detect_noise_level
@@ -593,7 +593,7 @@ class SpectraPlot1DMixin:
     def _draw_noise_level(self, y_data, spec_idx, y_offset):
         """Draw a horizontal noise-level line."""
         try:
-            coef_noise = QSettings("CEA-Leti", "SPECTROview").value(
+            coef_noise = _m_settings.QSettings("CEA-Leti", "SPECTROview").value(
                 "fit_settings/coef_noise", 1.0, float
             )
             ampli_noise = detect_noise_level(y_data)
@@ -770,7 +770,7 @@ class SpectraPlot1DMixin:
         self._last_average_stats = (x_avg, y_avg, y_std, n_spectra)
         self.lbl_r2.setText("R²=0")
         try:
-            coef_noise = QSettings("CEA-Leti", "SPECTROview").value(
+            coef_noise = _m_settings.QSettings("CEA-Leti", "SPECTROview").value(
                 "fit_settings/coef_noise", 1.0, float
             )
             noise_val = coef_noise * detect_noise_level(y_avg)
@@ -845,7 +845,11 @@ class SpectraPlot1DMixin:
                 x_avg, y_plot, color=avg_color, lw=avg_lw, label=avg_label, zorder=4
             )
 
-        if n_spectra >= 2 and y_std is not None:
+        show_envelope = (
+            not hasattr(self, "act_average_envelope")
+            or self.act_average_envelope.isChecked()
+        )
+        if show_envelope and n_spectra >= 2 and y_std is not None:
             self.ax.fill_between(
                 x_avg,
                 y_lower_draw,
@@ -856,14 +860,14 @@ class SpectraPlot1DMixin:
                 label=tr("± 1σ envelope"),
                 zorder=2,
             )
-            contour_lw = max(base_lw * 0.9, 0.85)
+            contour_lw = max(base_lw * 1.1, 1.0)
             self.ax.plot(
                 x_avg,
                 y_upper_draw,
                 color=avg_color,
                 lw=contour_lw,
-                ls="--",
-                alpha=0.75,
+                ls=":",
+                alpha=0.85,
                 zorder=3,
             )
             self.ax.plot(
@@ -871,8 +875,8 @@ class SpectraPlot1DMixin:
                 y_lower_draw,
                 color=avg_color,
                 lw=contour_lw,
-                ls="--",
-                alpha=0.75,
+                ls=":",
+                alpha=0.85,
                 zorder=3,
             )
 
@@ -962,7 +966,7 @@ class SpectraPlot1DMixin:
         if y_vals is not None and len(y_vals) > 0:
             y0 = y_vals[0]
             try:
-                coef_noise = QSettings("CEA-Leti", "SPECTROview").value(
+                coef_noise = _m_settings.QSettings("CEA-Leti", "SPECTROview").value(
                     "fit_settings/coef_noise", 1.0, float
                 )
                 noise = detect_noise_level(y0)

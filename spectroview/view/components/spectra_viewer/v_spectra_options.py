@@ -315,6 +315,19 @@ class SpectraOptionsMenuMixin:
         )
         right_layout.addWidget(self.chk_noise_level)
 
+        self.act_average_envelope, self.chk_average_envelope = self._bind_menu_checkbox(
+            right_col,
+            menu,
+            "Show average ±1σ envelope",
+            True,
+            lambda _v: self._emit_view_options(),
+        )
+        bind_tooltip(
+            self.chk_average_envelope,
+            "Show dotted ±1σ contour lines and shaded band around the averaged spectrum",
+        )
+        right_layout.addWidget(self.chk_average_envelope)
+
         right_layout.addWidget(self._menu_h_separator(right_col))
 
         self.spin_max_legend_items = QSpinBox(right_col)
@@ -432,6 +445,7 @@ class SpectraOptionsMenuMixin:
             "residual": self.act_residual.isChecked() if hasattr(self, "act_residual") else False,
             "grid": self.act_grid.isChecked() if hasattr(self, "act_grid") else False,
             "noise_level": self.act_noise_level.isChecked() if hasattr(self, "act_noise_level") else False,
+            "average_envelope": self.act_average_envelope.isChecked() if hasattr(self, "act_average_envelope") else True,
             "width": self.width_entry.text() if hasattr(self, "width_entry") else "5.5",
             "height": self.height_entry.text() if hasattr(self, "height_entry") else "4.0",
             "legend": self.btn_legend.isChecked() if hasattr(self, "btn_legend") else False,
@@ -508,6 +522,12 @@ class SpectraOptionsMenuMixin:
                 self.act_noise_level,
                 self.act_noise_level.setChecked,
                 state.get("noise_level"),
+            )
+        if hasattr(self, "act_average_envelope"):
+            _update(
+                self.act_average_envelope,
+                self.act_average_envelope.setChecked,
+                state.get("average_envelope"),
             )
         _update(self.width_entry, self.width_entry.setText, state.get("width"))
         _update(self.height_entry, self.height_entry.setText, state.get("height"))
@@ -640,6 +660,7 @@ class SpectraOptionsMenuMixin:
             ("act_residual", "chk_residual"),
             ("act_grid", "chk_grid"),
             ("act_noise_level", "chk_noise_level"),
+            ("act_average_envelope", "chk_average_envelope"),
             ("act_legend_outside", "chk_legend_outside"),
             ("act_legend_colorbar", "chk_legend_colorbar"),
         )

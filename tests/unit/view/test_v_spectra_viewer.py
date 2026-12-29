@@ -2312,8 +2312,8 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
         np.testing.assert_allclose(line_mean.get_ydata(), mean_expected)
         np.testing.assert_allclose(line_upper.get_ydata(), mean_expected + std_expected)
         np.testing.assert_allclose(line_lower.get_ydata(), mean_expected - std_expected)
-        assert line_upper.get_linestyle() == "--"
-        assert line_lower.get_linestyle() == "--"
+        assert line_upper.get_linestyle() == ":"
+        assert line_lower.get_linestyle() == ":"
         assert line_mean.get_color().upper() == "#0066CC"
         assert line_mean.get_linewidth() >= 1.5
         legend = viewer.ax.get_legend()
@@ -2600,6 +2600,78 @@ def test_average_spectrum_preserves_original_data_and_restores_state(viewer, mon
     assert viewer.slider_y_shift.value() == 25
     assert viewer.slider_x_shift.value() == 10
     np.testing.assert_array_equal(data["y"], y_mat)
+
+
+def test_average_envelope_option_toggle_persistence_and_sync(qapp, settings):
+    """Verify 'Show average ±1σ envelope' defaults on, stays compact, toggles contours, persists, and syncs."""
+    from spectroview.view.components.spectra_viewer.v_spectra_viewer import VSpectraViewer
+
+    viewer1 = VSpectraViewer()
+    viewer2 = VSpectraViewer()
+    try:
+        assert viewer1.act_average_envelope.isChecked() is True
+        assert viewer1.chk_average_envelope.isChecked() is True
+        assert viewer1.get_options_state()["average_envelope"] is True
+        container = viewer1.options_menu.actions()[0].defaultWidget()
+        assert container.sizeHint().height() < 360
+
+        viewer1.allOptionsSyncChanged.connect(viewer2.set_options_state)
+
+        x = np.linspace(100.0, 500.0, 21)
+        Y = np.vstack([np.full(21, 10.0), np.full(21, 30.0), np.full(21, 50.0)])
+        payload = {
+            "type": "tensor",
+            "x": x.copy(),
+            "y": Y.copy(),
+            "x0": x.copy(),
+            "y0": Y.copy(),
+            "colors": [None, None, None],
+            "labels": ["A", "B", "C"],
+            "fnames": ["a.txt", "b.txt", "c.txt"],
+            "proxies": [],
+        }
+        viewer1.set_plot_data(payload)
+        viewer2.set_plot_data(payload)
+        viewer1.btn_average.setChecked(True)
+        viewer2.btn_average.setChecked(True)
+
+        # Default ON: mean + dotted upper/lower contours + shaded fill
+        assert len(viewer1.ax.lines) == 3
+        assert len(viewer1.ax.collections) == 1
+        assert viewer1.ax.lines[1].get_linestyle() == ":"
+        assert viewer1.ax.lines[2].get_linestyle() == ":"
+
+        # Uncheck -> hides contours/fill, updates legend, syncs to viewer2
+        viewer1.chk_average_envelope.setChecked(False)
+        assert viewer1.act_average_envelope.isChecked() is False
+        assert len(viewer1.ax.lines) == 1
+        assert len(viewer1.ax.collections) == 0
+        assert [t.get_text() for t in viewer1.ax.get_legend().get_texts()] == [
+            "Average Spectrum (n=3)"
+        ]
+        assert viewer2.act_average_envelope.isChecked() is False
+        assert viewer2.chk_average_envelope.isChecked() is False
+        assert len(viewer2.ax.lines) == 1
+        assert len(viewer2.ax.collections) == 0
+
+        # Persist through MSettings
+        settings.save_view_options(viewer1.get_options_state())
+        reloaded = settings.load_view_options()
+        assert reloaded["average_envelope"] is False
+
+        # Re-check -> restores dotted contours, shaded fill, and syncs to viewer2
+        viewer1.chk_average_envelope.setChecked(True)
+        assert viewer1.act_average_envelope.isChecked() is True
+        assert len(viewer1.ax.lines) == 3
+        assert len(viewer1.ax.collections) == 1
+        assert viewer1.ax.lines[1].get_linestyle() == ":"
+        assert viewer1.ax.lines[2].get_linestyle() == ":"
+        assert viewer2.act_average_envelope.isChecked() is True
+        assert len(viewer2.ax.lines) == 3
+        assert len(viewer2.ax.collections) == 1
+    finally:
+        viewer1.close()
+        viewer2.close()
 
 
 

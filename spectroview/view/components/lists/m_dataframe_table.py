@@ -30,6 +30,30 @@ SEARCH_MATCH_ROLE = int(Qt.UserRole) + 12
 ACTIVE_MATCH_ROLE = int(Qt.UserRole) + 13
 NUMERIC_ROLE = int(Qt.UserRole) + 14
 
+# Plain-int role constants and precomputed Qt enum values for hot paint paths
+_ROLE_DISPLAY = int(Qt.DisplayRole)
+_ROLE_EDIT = int(Qt.EditRole)
+_ROLE_ALIGN = int(Qt.TextAlignmentRole)
+_ROLE_BG = int(Qt.BackgroundRole)
+_HANDLED_ROLES = frozenset(
+    (
+        _ROLE_DISPLAY,
+        _ROLE_BG,
+        _ROLE_ALIGN,
+        _ROLE_EDIT,
+        MODIFIED_ROLE,
+        NUMERIC_ROLE,
+        LOCKED_ROLE,
+        SEARCH_MATCH_ROLE,
+        ACTIVE_MATCH_ROLE,
+    )
+)
+_ALIGN_RIGHT = Qt.AlignRight | Qt.AlignVCenter
+_ALIGN_LEFT = Qt.AlignLeft | Qt.AlignVCenter
+_FLAGS_NONE = Qt.NoItemFlags
+_FLAGS_RO = Qt.ItemIsEnabled | Qt.ItemIsSelectable
+_FLAGS_RW = _FLAGS_RO | Qt.ItemIsEditable
+
 DEFAULT_FIT_IDENTITY_COLUMNS: frozenset[str] = frozenset(
     {"Filename", "X", "Y", "Quadrant", "Zone"}
 )
@@ -455,8 +479,16 @@ class DataFrameTableModel(QAbstractTableModel):
         self._df: pd.DataFrame = pd.DataFrame()
         self._col_cache: dict[int, np.ndarray] = {}
         self._col_names: list[str] = []
+        self._n_rows: int = 0
+        self._n_cols: int = 0
         self._col_is_numeric: list[bool] = []
+        self._col_is_numpy_float: list[bool] = []
+        self._col_is_numpy_int: list[bool] = []
+        self._col_editable: list[bool] = []
+        self._all_read_only: bool = self._policy.mode == "read_only"
+        self._col_has_nonfinite: dict[int, bool] = {}
         self._col_colors: list[QColor] = []
+        self._col_accent_colors: list[QColor] = []
         self._prefix_colors: dict[str, QColor] = {}
         self._view_rows: np.ndarray | None = None  # None = identity 0..len(_df)-1
         self._sort_specs: list[tuple[int, bool]] = []  # (col_idx, ascending)
@@ -501,32 +533,43 @@ class DataFrameTableModel(QAbstractTableModel):
 
     def _compute_column_colors(self, columns: Any) -> list[QColor]:
         prefix_colors: dict[str, QColor] = {}
+        prefix_accents: dict[str, QColor] = {}
         col_colors: list[QColor] = []
+        col_accents: list[QColor] = []
         alpha = getattr(self, "_alpha", 52)
         for col_name in columns:
             name_str = str(col_name)
             prefix = name_str.split("_")[0] if "_" in name_str else name_str
             if prefix not in prefix_colors:
                 color_index = len(prefix_colors) % len(self._palette)
-                c = QColor(self._palette[color_index])
+                base_hex = self._palette[color_index]
+                c = QColor(base_hex)
                 c.setAlpha(alpha)
                 prefix_colors[prefix] = c
+                accent = QColor(base_hex)
+                accent.setAlpha(210)
+                prefix_accents[prefix] = accent
             col_colors.append(prefix_colors[prefix])
+            col_accents.append(prefix_accents[prefix])
         self._prefix_colors = prefix_colors
+        self._col_accent_colors = col_accents
         return col_colors
 
     def column_accent_color(self, col: int) -> QColor | None:
-        """Return an opaque prefix accent color suitable for a thin header stripe."""
-        if not self._fill_colors or col < 0 or col >= len(self._col_colors):
+        """Return a cached opaque prefix accent color suitable for a thin header stripe."""
+        if not self._fill_colors or col < 0 or col >= len(self._col_accent_colors):
             return None
-        c = QColor(self._col_colors[col])
-        c.setAlpha(210)
-        return c
+        return self._col_accent_colors[col]
 
     def refresh_theme_colors(self) -> None:
         """Recompute translucent theme-aware fills and notify views."""
         self._refresh_theme_palette_cache()
-        self._col_colors = self._compute_column_colors(self._col_names)
+        if self._fill_colors:
+            self._col_colors = self._compute_column_colors(self._col_names)
+        else:
+            self._col_colors = []
+            self._col_accent_colors = []
+            self._prefix_colors = {}
         if self.rowCount() > 0 and self.columnCount() > 0:
             tl = self.index(0, 0)
             br = self.index(self.rowCount() - 1, self.columnCount() - 1)
@@ -534,18 +577,33 @@ class DataFrameTableModel(QAbstractTableModel):
 
     # ── Metadata & policy accessors ───────────────────────────────────────
 
+    def _set_view_rows(self, view_rows: np.ndarray | None) -> None:
+        self._view_rows = view_rows
+        self._n_rows = int(len(view_rows)) if view_rows is not None else len(self._df)
+
+    def _sync_editability_cache(self) -> None:
+        self._all_read_only = self._policy.mode == "read_only"
+        if self._all_read_only:
+            self._col_editable = [False] * self._n_cols
+        else:
+            self._col_editable = [
+                self._policy.can_edit_column(name) for name in self._col_names
+            ]
+
     @property
     def policy(self) -> TableEditPolicy:
         return self._policy
 
     def set_policy(self, policy: TableEditPolicy) -> None:
         self._policy = policy
+        self._sync_editability_cache()
         if self.columnCount() > 0:
             self.headerDataChanged.emit(Qt.Horizontal, 0, self.columnCount() - 1)
         self.view_state_changed.emit()
 
     def set_unlock_protected(self, unlocked: bool) -> None:
         self._policy.unlock_protected = bool(unlocked)
+        self._sync_editability_cache()
         if self.columnCount() > 0:
             self.headerDataChanged.emit(Qt.Horizontal, 0, self.columnCount() - 1)
         self.view_state_changed.emit()
@@ -556,6 +614,8 @@ class DataFrameTableModel(QAbstractTableModel):
 
     def set_fill_colors(self, fill: bool) -> None:
         self._fill_colors = bool(fill)
+        if self._fill_colors and len(self._col_colors) != self._n_cols:
+            self._col_colors = self._compute_column_colors(self._col_names)
         if self.rowCount() > 0 and self.columnCount() > 0:
             self.dataChanged.emit(
                 self.index(0, 0),
@@ -564,9 +624,7 @@ class DataFrameTableModel(QAbstractTableModel):
             )
 
     def can_edit_column(self, col_idx: int) -> bool:
-        if col_idx < 0 or col_idx >= len(self._col_names):
-            return False
-        return self._policy.can_edit_column(self._col_names[col_idx])
+        return 0 <= col_idx < self._n_cols and self._col_editable[col_idx]
 
     def can_delete_or_rename_column(self, col_idx: int) -> bool:
         if col_idx < 0 or col_idx >= len(self._col_names):
@@ -617,11 +675,37 @@ class DataFrameTableModel(QAbstractTableModel):
 
     def _sync_column_metadata(self) -> None:
         self._col_names = [str(c) for c in self._df.columns]
-        self._col_is_numeric = [
-            bool(pd.api.types.is_numeric_dtype(dt)) for dt in self._df.dtypes
-        ]
-        self._col_colors = self._compute_column_colors(self._col_names)
+        self._n_cols = len(self._col_names)
+        self._n_rows = (
+            int(len(self._view_rows)) if self._view_rows is not None else len(self._df)
+        )
+        dtype_cache: dict[Any, tuple[bool, bool, bool]] = {}
+        is_num: list[bool] = []
+        is_np_float: list[bool] = []
+        is_np_int: list[bool] = []
+        for dt in self._df.dtypes._values:
+            info = dtype_cache.get(dt)
+            if info is None:
+                np_f = isinstance(dt, np.dtype) and bool(np.issubdtype(dt, np.floating))
+                np_i = isinstance(dt, np.dtype) and bool(np.issubdtype(dt, np.integer))
+                num = np_f or np_i or bool(pd.api.types.is_numeric_dtype(dt))
+                info = (num, np_f, np_i)
+                dtype_cache[dt] = info
+            is_num.append(info[0])
+            is_np_float.append(info[1])
+            is_np_int.append(info[2])
+        self._col_is_numeric = is_num
+        self._col_is_numpy_float = is_np_float
+        self._col_is_numpy_int = is_np_int
+        if self._fill_colors:
+            self._col_colors = self._compute_column_colors(self._col_names)
+        else:
+            self._col_colors = []
+            self._col_accent_colors = []
+            self._prefix_colors = {}
         self._col_cache.clear()
+        self._col_has_nonfinite.clear()
+        self._sync_editability_cache()
 
     def set_data(
         self,
@@ -648,10 +732,12 @@ class DataFrameTableModel(QAbstractTableModel):
             self._policy = policy
 
         self._df = df if df is not None else pd.DataFrame()
+        if not preserve_view_state:
+            self._view_rows = None
         self._sync_column_metadata()
 
         if not preserve_view_state:
-            self._view_rows = None
+            self._set_view_rows(None)
             self._sort_specs = []
             self._filter_expressions = []
             self._value_filters = []
@@ -674,7 +760,7 @@ class DataFrameTableModel(QAbstractTableModel):
                 self._sort_specs = []
                 self._value_filters = []
             self._filter_expressions = old_exprs
-            self._view_rows = self._compute_view_rows_array()
+            self._set_view_rows(self._compute_view_rows_array())
             self._search_matches.clear()
             self._search_match_set.clear()
             self._active_match_idx = -1
@@ -702,27 +788,47 @@ class DataFrameTableModel(QAbstractTableModel):
         matches = np.nonzero(self._view_rows == src_row)[0]
         return int(matches[0]) if len(matches) > 0 else None
 
+    def _column_has_nonfinite(self, col: int) -> bool:
+        """Lazily detect whether *col* holds any NaN or ±Inf value (cached until edit)."""
+        cached = self._col_has_nonfinite.get(col)
+        if cached is not None:
+            return cached
+        if self._col_is_numpy_int[col]:
+            has_nf = False
+        elif self._col_is_numpy_float[col]:
+            arr = self._get_col_array(col)
+            if arr.size == 0:
+                has_nf = False
+            else:
+                has_nf = not (
+                    math.isfinite(float(arr.min())) and math.isfinite(float(arr.max()))
+                )
+        else:
+            has_nf = bool(pd.isna(self._get_col_array(col)).any())
+        self._col_has_nonfinite[col] = has_nf
+        return has_nf
+
     # ── QAbstractTableModel overrides ─────────────────────────────────────
 
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if parent.isValid():
             return 0
-        if self._view_rows is not None:
-            return int(len(self._view_rows))
-        return len(self._df)
+        return self._n_rows
 
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
         if parent.isValid():
             return 0
-        return len(self._col_names)
+        return self._n_cols
 
     def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         if not index.isValid():
-            return Qt.NoItemFlags
-        base = Qt.ItemIsEnabled | Qt.ItemIsSelectable
-        if self.can_edit_column(index.column()):
-            base |= Qt.ItemIsEditable
-        return base
+            return _FLAGS_NONE
+        if self._all_read_only:
+            return _FLAGS_RO
+        col = index.column()
+        if 0 <= col < self._n_cols and self._col_editable[col]:
+            return _FLAGS_RW
+        return _FLAGS_RO
 
     def _format_display_value(self, val: Any, is_numeric: bool) -> str:
         if _is_scalar_na(val):
@@ -738,56 +844,45 @@ class DataFrameTableModel(QAbstractTableModel):
                 return f"{fval:.{self._display_decimals}f}"
         return str(val)
 
-    def data(self, index: QModelIndex, role: int = Qt.DisplayRole):
+    def data(self, index: QModelIndex, role: int = _ROLE_DISPLAY):
+        if role not in _HANDLED_ROLES:
+            return None
         if not index.isValid():
             return None
 
         vrow = index.row()
         col = index.column()
-        if col < 0 or col >= len(self._col_names):
-            return None
-        n_rows = self.rowCount()
-        if vrow < 0 or vrow >= n_rows:
+        if col < 0 or col >= self._n_cols or vrow < 0 or vrow >= self._n_rows:
             return None
 
-        if role == Qt.TextAlignmentRole:
-            return (
-                (Qt.AlignRight | Qt.AlignVCenter)
-                if self._col_is_numeric[col]
-                else (Qt.AlignLeft | Qt.AlignVCenter)
-            )
-
-        if role == NUMERIC_ROLE:
-            return self._col_is_numeric[col]
-
-        if role == LOCKED_ROLE:
-            return self._policy.mode != "read_only" and not self.can_edit_column(col)
-
-        src_row = self.source_row(vrow)
-
-        if role == MODIFIED_ROLE:
-            return (src_row, col) in self._modified_cells
-
-        if role == SEARCH_MATCH_ROLE:
-            return (vrow, col) in self._search_match_set
-
-        if role == ACTIVE_MATCH_ROLE:
-            return (
-                0 <= self._active_match_idx < len(self._search_matches)
-                and self._search_matches[self._active_match_idx] == (vrow, col)
-            )
-
-        if role == Qt.DisplayRole:
-            val = self._get_col_array(col)[src_row]
+        if role == _ROLE_DISPLAY:
+            view_rows = self._view_rows
+            src_row = int(view_rows[vrow]) if view_rows is not None else vrow
+            arr = self._col_cache.get(col)
+            if arr is None:
+                arr = self._df.iloc[:, col]._values
+                self._col_cache[col] = arr
+            val = arr[src_row]
+            if self._col_is_numpy_float[col]:
+                if val != val:
+                    return ""
+                if self._display_decimals is None and not self._scientific_notation:
+                    return str(val)
+                fval = float(val)
+                if not math.isfinite(fval):
+                    return str(fval)
+                if self._scientific_notation:
+                    prec = 3 if self._display_decimals is None else self._display_decimals
+                    return f"{fval:.{prec}e}"
+                return f"{fval:.{self._display_decimals}f}"
+            if self._col_is_numpy_int[col]:
+                return str(val)
             return self._format_display_value(val, self._col_is_numeric[col])
 
-        if role == Qt.EditRole:
-            val = self._get_col_array(col)[src_row]
-            if _is_scalar_na(val):
-                return ""
-            return str(val)
+        if role == _ROLE_ALIGN:
+            return _ALIGN_RIGHT if self._col_is_numeric[col] else _ALIGN_LEFT
 
-        if role == Qt.BackgroundRole:
+        if role == _ROLE_BG:
             if self._search_match_set and (vrow, col) in self._search_match_set:
                 if (
                     0 <= self._active_match_idx < len(self._search_matches)
@@ -795,15 +890,62 @@ class DataFrameTableModel(QAbstractTableModel):
                 ):
                     return self._active_match_bg_color
                 return self._match_bg_color
-            if self._highlight_nans:
-                val = self._get_col_array(col)[src_row]
-                if self._col_is_numeric[col]:
+            if self._highlight_nans and self._column_has_nonfinite(col):
+                view_rows = self._view_rows
+                src_row = int(view_rows[vrow]) if view_rows is not None else vrow
+                arr = self._col_cache.get(col)
+                if arr is None:
+                    arr = self._df.iloc[:, col]._values
+                    self._col_cache[col] = arr
+                val = arr[src_row]
+                if self._col_is_numpy_float[col]:
+                    if not math.isfinite(float(val)):
+                        return self._nan_bg_color
+                elif self._col_is_numeric[col]:
                     if _is_scalar_nonfinite(val):
                         return self._nan_bg_color
                 elif _is_scalar_na(val):
                     return self._nan_bg_color
             if self._fill_colors and col < len(self._col_colors):
                 return self._col_colors[col]
+            return None
+
+        if role == NUMERIC_ROLE:
+            return self._col_is_numeric[col]
+
+        if role == LOCKED_ROLE:
+            return not self._all_read_only and not self._col_editable[col]
+
+        if role == MODIFIED_ROLE:
+            if not self._modified_cells:
+                return False
+            view_rows = self._view_rows
+            src_row = int(view_rows[vrow]) if view_rows is not None else vrow
+            return (src_row, col) in self._modified_cells
+
+        if role == SEARCH_MATCH_ROLE:
+            return (
+                bool(self._search_match_set)
+                and (vrow, col) in self._search_match_set
+            )
+
+        if role == ACTIVE_MATCH_ROLE:
+            return (
+                0 <= self._active_match_idx < len(self._search_matches)
+                and self._search_matches[self._active_match_idx] == (vrow, col)
+            )
+
+        if role == _ROLE_EDIT:
+            view_rows = self._view_rows
+            src_row = int(view_rows[vrow]) if view_rows is not None else vrow
+            arr = self._col_cache.get(col)
+            if arr is None:
+                arr = self._df.iloc[:, col]._values
+                self._col_cache[col] = arr
+            val = arr[src_row]
+            if _is_scalar_na(val):
+                return ""
+            return str(val)
 
         return None
 
@@ -914,19 +1056,43 @@ class DataFrameTableModel(QAbstractTableModel):
 
         return mask, ""
 
-    def _compute_sort_order(self, base_rows: np.ndarray) -> np.ndarray:
+    def _compute_sort_order(self, base_rows: np.ndarray | None) -> np.ndarray:
         """Compute stable index permutation over *base_rows* for ``self._sort_specs``."""
-        if not self._sort_specs or len(base_rows) <= 1:
-            return base_rows
+        n = len(self._df) if base_rows is None else len(base_rows)
+        if not self._sort_specs or n <= 1:
+            return np.arange(len(self._df), dtype=np.int64) if base_rows is None else base_rows
 
-        order = base_rows.copy()
+        order: np.ndarray | None = None if base_rows is None else base_rows.copy()
         # Apply stable argsort from least-significant to most-significant key
         for col_idx, ascending in reversed(self._sort_specs):
-            if col_idx < 0 or col_idx >= len(self._col_names):
+            if col_idx < 0 or col_idx >= self._n_cols:
                 continue
             raw_col = self._get_col_array(col_idx)
-            keys = raw_col[order]
-            na_mask = np.asarray(pd.isna(keys), dtype=bool)
+            keys = raw_col if order is None else raw_col[order]
+            if isinstance(keys, np.ndarray) and np.issubdtype(keys.dtype, np.integer):
+                local = np.argsort(keys, kind="mergesort")
+                if not ascending:
+                    local = local[::-1]
+                order = (
+                    np.ascontiguousarray(local, dtype=np.int64)
+                    if order is None
+                    else order[local]
+                )
+                continue
+            if isinstance(keys, np.ndarray) and np.issubdtype(keys.dtype, np.floating):
+                na_mask = np.isnan(keys)
+                if not na_mask.any():
+                    local = np.argsort(keys, kind="mergesort")
+                    if not ascending:
+                        local = local[::-1]
+                    order = (
+                        np.ascontiguousarray(local, dtype=np.int64)
+                        if order is None
+                        else order[local]
+                    )
+                    continue
+            else:
+                na_mask = np.asarray(pd.isna(keys), dtype=bool)
             non_na_idx = np.nonzero(~na_mask)[0]
             na_idx = np.nonzero(na_mask)[0]
             if len(non_na_idx) > 0:
@@ -939,21 +1105,24 @@ class DataFrameTableModel(QAbstractTableModel):
                     local = np.argsort(str_keys, kind="mergesort")
                 if not ascending:
                     local = local[::-1]
-                sorted_non_na = order[non_na_idx[local]]
+                sorted_idx = non_na_idx[local]
+                sorted_non_na = (
+                    sorted_idx if order is None else order[sorted_idx]
+                )
             else:
                 sorted_non_na = np.empty(0, dtype=np.int64)
+            na_rows = na_idx if order is None else order[na_idx]
             # Always keep NaNs at the bottom, matching Excel/pandas convention
-            order = np.concatenate([sorted_non_na, order[na_idx]])
-        return order
+            order = np.concatenate([sorted_non_na, na_rows]).astype(np.int64, copy=False)
+        return order if order is not None else np.arange(len(self._df), dtype=np.int64)
 
     def _compute_view_rows_array(self) -> np.ndarray | None:
         mask, _ = self._evaluate_filter_mask()
         if mask is None and not self._sort_specs:
             return None
         if mask is None:
-            base = np.arange(len(self._df), dtype=np.int64)
-        else:
-            base = np.nonzero(mask)[0].astype(np.int64, copy=False)
+            return self._compute_sort_order(None)
+        base = np.nonzero(mask)[0].astype(np.int64, copy=False)
         if self._sort_specs:
             return self._compute_sort_order(base)
         return base
@@ -962,34 +1131,51 @@ class DataFrameTableModel(QAbstractTableModel):
         """Rebuild ``_view_rows`` while remapping persistent QModelIndexes."""
         old_view = self._view_rows
         persistent = self.persistentIndexList()
-        # Capture (source_row, col) for each persistent index before permuting
-        src_map = [
-            (
-                int(old_view[idx.row()]) if old_view is not None else idx.row(),
-                idx.column(),
-            )
-            for idx in persistent
-        ]
+        # Capture (source_row, col) only when persistent indexes actually exist
+        src_map = (
+            [
+                (
+                    int(old_view[idx.row()]) if old_view is not None else idx.row(),
+                    idx.column(),
+                )
+                for idx in persistent
+            ]
+            if persistent
+            else []
+        )
 
         self.layoutAboutToBeChanged.emit()
-        self._view_rows = self._compute_view_rows_array()
+        self._set_view_rows(self._compute_view_rows_array())
 
-        # Build inverse lookup source_row -> visual_row
-        new_view = self._view_rows
-        if new_view is None:
+        if persistent:
+            new_view = self._view_rows
             n = len(self._df)
-            new_indexes = [
-                self.index(sr, sc) if 0 <= sr < n else QModelIndex()
-                for sr, sc in src_map
-            ]
-        else:
-            inv: dict[int, int] = {int(sr): vr for vr, sr in enumerate(new_view)}
-            new_indexes = [
-                self.index(inv[sr], sc) if sr in inv else QModelIndex()
-                for sr, sc in src_map
-            ]
+            if new_view is None:
+                new_indexes = [
+                    self.index(sr, sc) if 0 <= sr < n else QModelIndex()
+                    for sr, sc in src_map
+                ]
+            elif len(persistent) <= 8:
+                sr_cache: dict[int, int] = {}
+                new_indexes = []
+                for sr, sc in src_map:
+                    vr = sr_cache.get(sr)
+                    if vr is None:
+                        hits = np.nonzero(new_view == sr)[0]
+                        vr = int(hits[0]) if len(hits) > 0 else -1
+                        sr_cache[sr] = vr
+                    new_indexes.append(self.index(vr, sc) if vr >= 0 else QModelIndex())
+            else:
+                inv_arr = np.full(n, -1, dtype=np.int64)
+                inv_arr[new_view] = np.arange(len(new_view), dtype=np.int64)
+                new_indexes = [
+                    self.index(int(inv_arr[sr]), sc)
+                    if 0 <= sr < n and inv_arr[sr] >= 0
+                    else QModelIndex()
+                    for sr, sc in src_map
+                ]
+            self.changePersistentIndexList(persistent, new_indexes)
 
-        self.changePersistentIndexList(persistent, new_indexes)
         self._search_matches.clear()
         self._search_match_set.clear()
         self._active_match_idx = -1
@@ -1292,6 +1478,7 @@ class DataFrameTableModel(QAbstractTableModel):
                 except Exception:
                     pass
             self._col_cache.pop(col_idx, None)
+            self._col_has_nonfinite.pop(col_idx, None)
 
     def _assign_col_array(
         self, col_idx: int, col_label: Any, arr: np.ndarray, dtype: Any
@@ -1299,7 +1486,15 @@ class DataFrameTableModel(QAbstractTableModel):
         ser = pd.Series(arr, index=self._df.index, name=col_label, dtype=dtype)
         self._df.isetitem(col_idx, ser)
         self._col_cache.pop(col_idx, None)
-        self._col_is_numeric[col_idx] = bool(pd.api.types.is_numeric_dtype(dtype))
+        self._col_has_nonfinite.pop(col_idx, None)
+        actual_dt = self._df.dtypes.iloc[col_idx]
+        np_f = isinstance(actual_dt, np.dtype) and bool(np.issubdtype(actual_dt, np.floating))
+        np_i = isinstance(actual_dt, np.dtype) and bool(np.issubdtype(actual_dt, np.integer))
+        self._col_is_numpy_float[col_idx] = np_f
+        self._col_is_numpy_int[col_idx] = np_i
+        self._col_is_numeric[col_idx] = np_f or np_i or bool(
+            pd.api.types.is_numeric_dtype(actual_dt)
+        )
 
     def _append_blank_rows_raw(self, count: int) -> None:
         if count <= 0:
@@ -1327,7 +1522,7 @@ class DataFrameTableModel(QAbstractTableModel):
     def _on_post_cell_patch(self, col_indices: list[int], *, structural: bool = False) -> None:
         if structural:
             self.beginResetModel()
-            self._view_rows = self._compute_view_rows_array()
+            self._set_view_rows(self._compute_view_rows_array())
             self.endResetModel()
             self.dataframe_replaced.emit(self._df)
         else:
@@ -1350,7 +1545,7 @@ class DataFrameTableModel(QAbstractTableModel):
         bot = self._df.iloc[insert_pos:]
         self._df = pd.concat([top, row_df, bot], ignore_index=True)
         self._sync_column_metadata()
-        self._view_rows = self._compute_view_rows_array()
+        self._set_view_rows(self._compute_view_rows_array())
         # Shift modified cell row indices below insert_pos
         n_ins = len(row_df)
         self._modified_cells = {
@@ -1378,7 +1573,7 @@ class DataFrameTableModel(QAbstractTableModel):
             .reset_index(drop=True)
         )
         self._sync_column_metadata()
-        self._view_rows = self._compute_view_rows_array()
+        self._set_view_rows(self._compute_view_rows_array())
         self.endResetModel()
         self.dataframe_replaced.emit(self._df)
         self.data_modified.emit()
@@ -1393,7 +1588,7 @@ class DataFrameTableModel(QAbstractTableModel):
                 keep_mask[r] = False
         self._df = self._df.iloc[keep_mask].reset_index(drop=True)
         self._sync_column_metadata()
-        self._view_rows = self._compute_view_rows_array()
+        self._set_view_rows(self._compute_view_rows_array())
         self._modified_cells = {
             (r, c) for r, c in self._modified_cells if r not in drop_set
         }
@@ -1418,7 +1613,7 @@ class DataFrameTableModel(QAbstractTableModel):
         self._modified_cells = {
             (r, c + 1 if c >= pos else c) for r, c in self._modified_cells
         }
-        self._view_rows = self._compute_view_rows_array()
+        self._set_view_rows(self._compute_view_rows_array())
         self.endResetModel()
 
     def _drop_columns_raw(self, col_indices: list[int]) -> None:
@@ -1430,7 +1625,7 @@ class DataFrameTableModel(QAbstractTableModel):
         self._sort_specs = []
         self._value_filters = []
         self._modified_cells = set()
-        self._view_rows = self._compute_view_rows_array()
+        self._set_view_rows(self._compute_view_rows_array())
         self.endResetModel()
 
     def _rename_column_raw(self, col_pos: int, old_name: str, new_name: str) -> None:
@@ -1438,7 +1633,9 @@ class DataFrameTableModel(QAbstractTableModel):
         cols[col_pos] = new_name
         self._df.columns = cols
         self._col_names[col_pos] = str(new_name)
-        self._col_colors = self._compute_column_colors(self._col_names)
+        self._sync_editability_cache()
+        if self._fill_colors:
+            self._col_colors = self._compute_column_colors(self._col_names)
         self.headerDataChanged.emit(Qt.Horizontal, col_pos, col_pos)
         if self._fill_colors and self.rowCount() > 0:
             self.dataChanged.emit(
@@ -1884,7 +2081,7 @@ class DataFrameTableModel(QAbstractTableModel):
                 self._insert_column_raw(pos, cname, ser)
         if appended_rows > 0:
             self._append_blank_rows_raw(appended_rows)
-            self._view_rows = self._compute_view_rows_array()
+            self._set_view_rows(self._compute_view_rows_array())
 
         # Map visual rows to source rows (newly appended rows occupy the tail)
         vrows_list = list(range(start_vrow, start_vrow + n_paste_rows))
@@ -1912,7 +2109,7 @@ class DataFrameTableModel(QAbstractTableModel):
                         self._truncate_rows_raw(len(self._df) - appended_rows)
                     if appended_cols:
                         self._drop_columns_raw([e[0] for e in appended_cols])
-                    self._view_rows = self._compute_view_rows_array()
+                    self._set_view_rows(self._compute_view_rows_array())
                     self.validation_error.emit(err)
                     return False, err
                 coerced_list.append(coerced)
@@ -2208,6 +2405,93 @@ class DataFrameTableModel(QAbstractTableModel):
             lines.append("\t".join(parts))
         return "\n".join(lines) + "\n"
 
+    @staticmethod
+    def _accumulate_numeric_array_stats(
+        arr: np.ndarray,
+        chunk_stats: list[tuple[int, float, float]],
+        chunk_elems: int = 2_000_000,
+    ) -> tuple[int, int, float, float, float]:
+        """Accumulate exact count/nan/sum/min/max and per-chunk (count, mean, ss)."""
+        if arr.size == 0:
+            return 0, 0, 0.0, math.inf, -math.inf
+
+        is_int = bool(np.issubdtype(arr.dtype, np.integer))
+        chunks: list[np.ndarray] = []
+        if arr.size <= chunk_elems:
+            chunks.append(arr)
+        elif arr.ndim == 1 or arr.flags.c_contiguous or arr.flags.f_contiguous:
+            flat = arr.ravel(order="K")
+            for start in range(0, flat.size, chunk_elems):
+                chunks.append(flat[start : start + chunk_elems])
+        else:
+            axis = int(np.argmax(arr.shape))
+            other = max(1, arr.size // max(1, arr.shape[axis]))
+            step = max(1, chunk_elems // other)
+            for start in range(0, arr.shape[axis], step):
+                chunks.append(
+                    arr[start : start + step] if axis == 0 else arr[:, start : start + step]
+                )
+
+        total_c = 0
+        total_nan = 0
+        total_sum = 0.0
+        vmin = math.inf
+        vmax = -math.inf
+        for ch in chunks:
+            if ch.size == 0:
+                continue
+            if is_int:
+                c = int(ch.size)
+                mn = float(np.min(ch))
+                mx = float(np.max(ch))
+                s = float(np.sum(ch, dtype=np.float64))
+                m = s / c
+                ss = float(np.var(ch, ddof=0, dtype=np.float64)) * c
+                chunk_stats.append((c, m, ss))
+                total_c += c
+                total_sum += s
+                if mn < vmin:
+                    vmin = mn
+                if mx > vmax:
+                    vmax = mx
+                continue
+
+            mn_raw = float(np.min(ch))
+            mx_raw = float(np.max(ch))
+            if math.isfinite(mn_raw) and math.isfinite(mx_raw):
+                c = int(ch.size)
+                s = float(np.sum(ch, dtype=np.float64))
+                m = s / c
+                ss = float(np.var(ch, ddof=0, dtype=np.float64)) * c
+                chunk_stats.append((c, m, ss))
+                total_c += c
+                total_sum += s
+                if mn_raw < vmin:
+                    vmin = mn_raw
+                if mx_raw > vmax:
+                    vmax = mx_raw
+            else:
+                ch64 = np.asarray(ch, dtype=np.float64)
+                fin_mask = np.isfinite(ch64)
+                c = int(np.count_nonzero(fin_mask))
+                total_nan += int(ch.size) - c
+                if c > 0:
+                    fin = ch64[fin_mask]
+                    s = float(np.sum(fin))
+                    m = s / c
+                    diff = fin - m
+                    ss = float(np.dot(diff, diff))
+                    chunk_stats.append((c, m, ss))
+                    total_c += c
+                    total_sum += s
+                    mn_f = float(np.min(fin))
+                    mx_f = float(np.max(fin))
+                    if mn_f < vmin:
+                        vmin = mn_f
+                    if mx_f > vmax:
+                        vmax = mx_f
+        return total_c, total_nan, total_sum, vmin, vmax
+
     def compute_selection_stats(
         self, ranges: list[QItemSelectionRange]
     ) -> dict[str, Any]:
@@ -2226,7 +2510,7 @@ class DataFrameTableModel(QAbstractTableModel):
         if not boxes or len(self._col_names) == 0 or self.rowCount() == 0:
             return empty_stats
 
-        # Single full-range or contiguous box uses block-level pandas/NumPy reduction
+        # Single full-range or contiguous box uses 2D block-level chunked NumPy reduction
         if len(boxes) == 1:
             r0, r1, c0, c1 = boxes[0]
             total_cells = (r1 - r0 + 1) * (c1 - c0 + 1)
@@ -2234,50 +2518,71 @@ class DataFrameTableModel(QAbstractTableModel):
                 sub = self._df.iloc[r0 : r1 + 1, c0 : c1 + 1]
             else:
                 sub = self._df.iloc[self._view_rows[r0 : r1 + 1], c0 : c1 + 1]
-            num_df = sub.select_dtypes(include=[np.number])
-            if num_df.shape[1] == 0:
+
+            numeric_arrays: list[np.ndarray] = []
+            mgr = getattr(sub, "_mgr", None)
+            if mgr is not None and hasattr(mgr, "blocks"):
+                for blk in mgr.blocks:
+                    vals = blk.values
+                    if isinstance(vals, np.ndarray):
+                        if np.issubdtype(vals.dtype, np.integer) or np.issubdtype(
+                            vals.dtype, np.floating
+                        ):
+                            numeric_arrays.append(vals)
+                    elif pd.api.types.is_numeric_dtype(
+                        blk.dtype
+                    ) and not pd.api.types.is_bool_dtype(blk.dtype):
+                        numeric_arrays.append(
+                            np.asarray(vals.to_numpy(dtype=np.float64, na_value=np.nan))
+                        )
+            else:
+                for j in range(sub.shape[1]):
+                    dt = sub.dtypes.iloc[j]
+                    if pd.api.types.is_numeric_dtype(dt) and not pd.api.types.is_bool_dtype(dt):
+                        vals = sub.iloc[:, j]._values
+                        if isinstance(vals, np.ndarray):
+                            numeric_arrays.append(vals)
+                        else:
+                            numeric_arrays.append(
+                                np.asarray(vals.to_numpy(dtype=np.float64, na_value=np.nan))
+                            )
+
+            if not numeric_arrays:
                 return {**empty_stats, "total_cells": total_cells}
 
-            cnt = int(num_df.count().sum())
-            nan_count = int(num_df.isna().sum().sum())
-            if cnt == 0:
-                return {**empty_stats, "total_cells": total_cells, "nan_count": nan_count}
+            total_c = 0
+            total_nan = 0
+            total_sum = 0.0
+            vmin = math.inf
+            vmax = -math.inf
+            chunk_stats: list[tuple[int, float, float]] = []
+            for arr in numeric_arrays:
+                c_b, nan_b, s_b, mn_b, mx_b = self._accumulate_numeric_array_stats(
+                    arr, chunk_stats
+                )
+                total_c += c_b
+                total_nan += nan_b
+                total_sum += s_b
+                if mn_b < vmin:
+                    vmin = mn_b
+                if mx_b > vmax:
+                    vmax = mx_b
 
-            # Accumulate in float64 to avoid float32 overflow on large hyperspectral maps
-            s_tot = float(num_df.sum().astype(np.float64).sum())
-            mean_val = s_tot / cnt
-            vmin = float(num_df.min().min())
-            vmax = float(num_df.max().max())
+            if total_c == 0:
+                return {**empty_stats, "total_cells": total_cells, "nan_count": total_nan}
+
+            # Accumulate in float64 with exact parallel Chan/Welford variance pooling
+            mean_val = total_sum / total_c
             std_val: float | None = None
-            if cnt > 1:
-                if total_cells <= 2_500_000:
-                    vals_sq_diff = 0.0
-                    for j in range(num_df.shape[1]):
-                        arr = num_df.iloc[:, j]._values
-                        finite = arr[np.isfinite(arr)].astype(np.float64, copy=False)
-                        if finite.size:
-                            diff = finite - mean_val
-                            vals_sq_diff += float(np.dot(diff, diff))
-                    std_val = math.sqrt(vals_sq_diff / (cnt - 1))
-                else:
-                    # Fast approximate pooled sample SD from per-column variance for >2.5M cells
-                    ss_total = 0.0
-                    for j in range(num_df.shape[1]):
-                        arr = num_df.iloc[:, j]._values
-                        finite = arr[np.isfinite(arr)]
-                        c_j = finite.size
-                        if c_j > 0:
-                            m_j = float(np.mean(finite, dtype=np.float64))
-                            if c_j > 1:
-                                ss_total += float(np.var(finite, ddof=0, dtype=np.float64)) * c_j
-                            ss_total += c_j * (m_j - mean_val) ** 2
-                    std_val = math.sqrt(ss_total / (cnt - 1))
+            if total_c > 1:
+                g_ss = sum(ss + c * ((m - mean_val) ** 2) for c, m, ss in chunk_stats)
+                std_val = math.sqrt(max(0.0, g_ss) / (total_c - 1))
 
             return {
                 "total_cells": total_cells,
-                "numeric_count": cnt,
-                "nan_count": nan_count,
-                "sum": s_tot,
+                "numeric_count": total_c,
+                "nan_count": total_nan,
+                "sum": total_sum,
                 "mean": mean_val,
                 "std": std_val,
                 "min": vmin,

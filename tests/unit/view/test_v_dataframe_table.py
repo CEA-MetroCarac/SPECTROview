@@ -7,9 +7,17 @@ import math
 import numpy as np
 import pandas as pd
 import pytest
-from PySide6.QtCore import QEvent, QItemSelection, QItemSelectionModel, QPoint, Qt
+from PySide6.QtCore import (
+    QEvent,
+    QItemSelection,
+    QItemSelectionModel,
+    QItemSelectionRange,
+    QPersistentModelIndex,
+    QPoint,
+    Qt,
+)
 from PySide6.QtGui import QKeyEvent, QMouseEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QStyledItemDelegate
 
 from spectroview.view.components.lists.v_dataframe_table import (
     DataFrameTableModel,
@@ -17,6 +25,7 @@ from spectroview.view.components.lists.v_dataframe_table import (
     TableEditPolicy,
     VDataframeDialog,
     VDataframeTable,
+    _CellIndicatorDelegate,
 )
 
 
@@ -534,3 +543,148 @@ class TestEditingPoliciesAndUndo:
 
         dlg.close()
         dlg.deleteLater()
+
+    def test_persistent_index_remapping_across_sorts_small_and_large(self, qapp):
+        df = pd.DataFrame(
+            {
+                "id": [f"r{i:02d}" for i in range(20)],
+                "int_col": [19 - i for i in range(20)],
+                "flt_nan": [
+                    np.nan if i in (3, 12) else float((i * 7) % 19) for i in range(20)
+                ],
+                "text": [f"val_{chr(90 - (i % 26))}_{i:02d}" for i in range(20)],
+            }
+        )
+        model = DataFrameTableModel(df, policy=TableEditPolicy.read_only())
+
+        # Small persistent index set (<= 8)
+        small_tracked = [
+            (r, QPersistentModelIndex(model.index(r, 0)), df.iloc[r]["id"])
+            for r in (0, 3, 7, 12, 19)
+        ]
+        for col, order in (
+            (1, Qt.AscendingOrder),
+            (2, Qt.AscendingOrder),
+            (2, Qt.DescendingOrder),
+            (3, Qt.AscendingOrder),
+        ):
+            model.sort(col, order)
+            for _src_r, p_idx, expected_id in small_tracked:
+                assert p_idx.isValid()
+                assert model.data(model.index(p_idx.row(), 0), Qt.DisplayRole) == expected_id
+        model.reset_sort()
+        for src_r, p_idx, expected_id in small_tracked:
+            assert p_idx.row() == src_r
+            assert model.data(p_idx, Qt.DisplayRole) == expected_id
+
+        # Large persistent index set (> 8) exercises vectorized NumPy inverse table
+        large_tracked = [
+            (r, QPersistentModelIndex(model.index(r, 0)), df.iloc[r]["id"])
+            for r in range(15)
+        ]
+        for col, order in (
+            (1, Qt.AscendingOrder),
+            (2, Qt.DescendingOrder),
+            (3, Qt.DescendingOrder),
+        ):
+            model.sort(col, order)
+            for _src_r, p_idx, expected_id in large_tracked:
+                assert p_idx.isValid()
+                assert model.data(model.index(p_idx.row(), 0), Qt.DisplayRole) == expected_id
+        model.reset_sort()
+        for src_r, p_idx, expected_id in large_tracked:
+            assert p_idx.row() == src_r
+
+    def test_block_selection_stats_mixed_dtypes_nonfinite_and_multichunk(self, qapp):
+        df = pd.DataFrame(
+            {
+                "label": ["a", "b", "c", "d", "e", "f"],
+                "flag": [True, False, True, False, True, False],
+                "ints": np.array([10, 20, 30, 40, 50, 60], dtype=np.int64),
+                "f32": np.array([1.5, np.nan, 3.5, np.inf, 5.5, -np.inf], dtype=np.float32),
+                "f64": np.array([100.0, 200.0, 300.0, 400.0, 500.0, 600.0], dtype=np.float64),
+                "nullable": pd.Series([2.0, pd.NA, 4.0, 6.0, pd.NA, 8.0], dtype="Float64"),
+            }
+        )
+        model = DataFrameTableModel(df, policy=TableEditPolicy.read_only())
+        full = [QItemSelectionRange(model.index(0, 0), model.index(5, 5))]
+        stats = model.compute_selection_stats(full)
+
+        ref_vals = np.array(
+            [10, 20, 30, 40, 50, 60, 1.5, 3.5, 5.5, 100, 200, 300, 400, 500, 600, 2, 4, 6, 8],
+            dtype=np.float64,
+        )
+        assert stats["total_cells"] == 36
+        assert stats["numeric_count"] == len(ref_vals)
+        assert stats["nan_count"] == 5  # 1 NaN + 2 Infs + 2 pd.NA
+        assert math.isclose(stats["sum"], float(ref_vals.sum()), rel_tol=1e-12)
+        assert math.isclose(stats["mean"], float(ref_vals.mean()), rel_tol=1e-12)
+        assert math.isclose(stats["std"], float(ref_vals.std(ddof=1)), rel_tol=1e-12)
+        assert math.isclose(stats["min"], float(ref_vals.min()), rel_tol=1e-12)
+        assert math.isclose(stats["max"], float(ref_vals.max()), rel_tol=1e-12)
+
+        # Verify parity under active filter + sort
+        model.set_filter_expressions(["ints >= 30"])
+        model.sort(2, Qt.DescendingOrder)
+        filt_stats = model.compute_selection_stats(
+            [QItemSelectionRange(model.index(0, 0), model.index(model.rowCount() - 1, 5))]
+        )
+        filt_ref = np.array([30, 40, 50, 60, 3.5, 5.5, 300, 400, 500, 600, 4, 6, 8], dtype=np.float64)
+        assert filt_stats["total_cells"] == 4 * 6
+        assert filt_stats["numeric_count"] == len(filt_ref)
+        assert filt_stats["nan_count"] == 3  # +inf, -inf, pd.NA
+        assert math.isclose(filt_stats["mean"], float(filt_ref.mean()), rel_tol=1e-12)
+        assert math.isclose(filt_stats["std"], float(filt_ref.std(ddof=1)), rel_tol=1e-12)
+
+        # Multi-chunk accumulation path (> chunk_elems)
+        rng = np.random.default_rng(7)
+        arr = rng.normal(loc=5.0, scale=2.0, size=(2, 1_100_000)).astype(np.float32)
+        chunk_stats: list[tuple[int, float, float]] = []
+        c, nan_c, s, mn, mx = DataFrameTableModel._accumulate_numeric_array_stats(
+            arr, chunk_stats, chunk_elems=500_000
+        )
+        assert len(chunk_stats) > 1
+        assert c == arr.size and nan_c == 0
+        g_mean = s / c
+        g_std = math.sqrt(
+            sum(ss + cc * ((mm - g_mean) ** 2) for cc, mm, ss in chunk_stats) / (c - 1)
+        )
+        arr64 = arr.astype(np.float64)
+        assert math.isclose(g_mean, float(arr64.mean()), rel_tol=1e-6)
+        assert math.isclose(g_std, float(arr64.std(ddof=1)), rel_tol=1e-6)
+        assert math.isclose(mn, float(arr64.min()), rel_tol=1e-6)
+        assert math.isclose(mx, float(arr64.max()), rel_tol=1e-6)
+
+    def test_lazy_indicator_delegate_nonfinite_cache_and_fill_toggle(self, qapp):
+        df = pd.DataFrame({"A": [1.0, 2.0, 3.0], "B_1": [10.0, 20.0, 30.0]})
+        tbl = VDataframeTable(policy=TableEditPolicy.full_edit(), frozen_columns=1)
+        tbl.set_dataframe(df, fill_colors=False)
+
+        # Unmodified table uses native C++ QStyledItemDelegate (not Python subclass)
+        assert type(tbl.table_view.itemDelegate()) is QStyledItemDelegate
+        assert type(tbl.table_view._frozen_view.itemDelegate()) is QStyledItemDelegate
+        assert tbl.model.data(tbl.model.index(0, 0), Qt.BackgroundRole) is None
+        assert tbl.model.column_accent_color(1) is None
+
+        # Editing a clean float cell to NaN swaps in _CellIndicatorDelegate and invalidates cache
+        assert tbl.model.setData(tbl.model.index(1, 0), "nan", Qt.EditRole)
+        assert isinstance(tbl.table_view.itemDelegate(), _CellIndicatorDelegate)
+        assert isinstance(tbl.table_view._frozen_view.itemDelegate(), _CellIndicatorDelegate)
+        assert tbl.model.data(tbl.model.index(1, 0), Qt.BackgroundRole) == tbl.model._nan_bg_color
+        assert tbl.model.data(tbl.model.index(0, 0), Qt.BackgroundRole) is None
+
+        # Undo restores clean background and swaps back to pure C++ QStyledItemDelegate
+        assert tbl.model.undo()
+        assert type(tbl.table_view.itemDelegate()) is QStyledItemDelegate
+        assert type(tbl.table_view._frozen_view.itemDelegate()) is QStyledItemDelegate
+        assert tbl.model.data(tbl.model.index(1, 0), Qt.BackgroundRole) is None
+
+        # Toggling fill_colors(True) after loading with fill_colors=False computes fills & accents
+        tbl.model.set_fill_colors(True)
+        assert tbl.model.data(tbl.model.index(0, 1), Qt.BackgroundRole) is not None
+        accent = tbl.model.column_accent_color(1)
+        assert accent is not None and accent.alpha() == 210
+        assert tbl.model.column_accent_color(1) is accent  # cached, zero per-paint alloc
+
+        tbl.close()
+        tbl.deleteLater()

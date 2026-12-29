@@ -95,6 +95,20 @@ def _fmt_stat(val: float | None) -> str:
 class _CellIndicatorDelegate(QStyledItemDelegate):
     """Lightweight delegate drawing a subtle accent corner triangle on modified cells."""
 
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self._accent_color = self._load_accent_color()
+
+    @staticmethod
+    def _load_accent_color() -> QColor:
+        try:
+            return QColor(current_tokens().accent)
+        except Exception:
+            return QColor("#5B8CFF")
+
+    def refresh_theme(self) -> None:
+        self._accent_color = self._load_accent_color()
+
     def paint(
         self,
         painter: QPainter,
@@ -102,8 +116,14 @@ class _CellIndicatorDelegate(QStyledItemDelegate):
         index: QModelIndex,
     ) -> None:
         super().paint(painter, option, index)
-        if index.data(MODIFIED_ROLE):
-            tok = current_tokens()
+        model = index.model()
+        modified = getattr(model, "_modified_cells", None)
+        if not modified:
+            return
+        view_rows = getattr(model, "_view_rows", None)
+        vrow = index.row()
+        src_row = int(view_rows[vrow]) if view_rows is not None else vrow
+        if (src_row, index.column()) in modified:
             r = option.rect
             tri = QPolygon(
                 [
@@ -115,7 +135,7 @@ class _CellIndicatorDelegate(QStyledItemDelegate):
             painter.save()
             painter.setRenderHint(QPainter.Antialiasing, False)
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor(tok.accent))
+            painter.setBrush(self._accent_color)
             painter.drawPolygon(tri)
             painter.restore()
 
@@ -128,7 +148,9 @@ class _ColorStripeHeaderView(QHeaderView):
     ) -> None:
         super().paintSection(painter, rect, logicalIndex)
         model = self.model()
-        if model is None or not hasattr(model, "column_accent_color"):
+        if model is None or not getattr(model, "_fill_colors", False):
+            return
+        if not hasattr(model, "column_accent_color"):
             return
         accent = model.column_accent_color(logicalIndex)
         if accent is not None:
@@ -156,7 +178,12 @@ class _InteractiveTableView(QTableView):
         self._move_down_on_commit = False
 
         self.setHorizontalHeader(_ColorStripeHeaderView(Qt.Horizontal, self))
-        self.setItemDelegate(_CellIndicatorDelegate(self))
+        self._default_delegate = QStyledItemDelegate(self)
+        self._indicator_delegate: _CellIndicatorDelegate | None = None
+        self._frozen_default_delegate: QStyledItemDelegate | None = None
+        self._frozen_indicator_delegate: _CellIndicatorDelegate | None = None
+        self._using_indicator_delegate = False
+        self.setItemDelegate(self._default_delegate)
         self.setSortingEnabled(False)
         self.setAlternatingRowColors(False)
         self.setSelectionBehavior(QTableView.SelectItems)
@@ -363,7 +390,12 @@ class _InteractiveTableView(QTableView):
         fv.horizontalHeader().setSectionsClickable(True)
         fv.horizontalHeader().setHighlightSections(True)
         fv.setHorizontalHeader(_ColorStripeHeaderView(Qt.Horizontal, fv))
-        fv.setItemDelegate(_CellIndicatorDelegate(fv))
+        self._frozen_default_delegate = QStyledItemDelegate(fv)
+        if self._using_indicator_delegate:
+            self._frozen_indicator_delegate = _CellIndicatorDelegate(fv)
+            fv.setItemDelegate(self._frozen_indicator_delegate)
+        else:
+            fv.setItemDelegate(self._frozen_default_delegate)
         fv.setSelectionBehavior(QTableView.SelectItems)
         fv.setSelectionMode(QTableView.ExtendedSelection)
         fv.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -441,6 +473,36 @@ class _InteractiveTableView(QTableView):
                 fv.setSelectionModel(self.selectionModel())
         self._apply_frozen_columns()
 
+    def set_show_modified_indicators(self, enabled: bool) -> None:
+        """Lazily swap between C++ QStyledItemDelegate and Python indicator delegate."""
+        want = bool(enabled)
+        if want == self._using_indicator_delegate:
+            return
+        self._using_indicator_delegate = want
+        if want:
+            if self._indicator_delegate is None:
+                self._indicator_delegate = _CellIndicatorDelegate(self)
+            self.setItemDelegate(self._indicator_delegate)
+            if self._frozen_view is not None:
+                if self._frozen_indicator_delegate is None:
+                    self._frozen_indicator_delegate = _CellIndicatorDelegate(
+                        self._frozen_view
+                    )
+                self._frozen_view.setItemDelegate(self._frozen_indicator_delegate)
+        else:
+            self.setItemDelegate(self._default_delegate)
+            if (
+                self._frozen_view is not None
+                and self._frozen_default_delegate is not None
+            ):
+                self._frozen_view.setItemDelegate(self._frozen_default_delegate)
+
+    def refresh_indicator_theme(self) -> None:
+        if self._indicator_delegate is not None:
+            self._indicator_delegate.refresh_theme()
+        if self._frozen_indicator_delegate is not None:
+            self._frozen_indicator_delegate.refresh_theme()
+
     def _apply_frozen_columns(self) -> None:
         if self._frozen_view is None:
             return
@@ -450,10 +512,14 @@ class _InteractiveTableView(QTableView):
             return
         n_cols = model.columnCount()
         effective = min(self._frozen_count, n_cols)
-        for col in range(n_cols):
-            self._frozen_view.setColumnHidden(col, col >= effective)
-            if col < effective:
-                self._frozen_view.setColumnWidth(col, self.columnWidth(col))
+        self._frozen_view.setUpdatesEnabled(False)
+        try:
+            for col in range(n_cols):
+                self._frozen_view.setColumnHidden(col, col >= effective)
+                if col < effective:
+                    self._frozen_view.setColumnWidth(col, self.columnWidth(col))
+        finally:
+            self._frozen_view.setUpdatesEnabled(True)
         self._update_frozen_geometry()
         self._frozen_view.show()
 
@@ -931,6 +997,7 @@ class VDataframeTable(QWidget):
         )
         m.data_modified.connect(self.data_modified.emit)
         m.data_modified.connect(self._schedule_stats_update)
+        m.data_modified.connect(self._sync_modified_indicator_delegate)
         m.schema_modified.connect(self._on_model_schema_modified)
         m.dataframe_replaced.connect(self.dataframe_replaced.emit)
         m.undo_state_changed.connect(self._sync_undo_buttons)
@@ -981,6 +1048,7 @@ class VDataframeTable(QWidget):
             self.table_view._apply_frozen_columns()
         self._update_policy_ui()
         self._sync_undo_buttons()
+        self._sync_modified_indicator_delegate()
         self._sync_view_state_ui()
         self._schedule_stats_update()
 
@@ -994,6 +1062,7 @@ class VDataframeTable(QWidget):
         self.ed_filter.clear()
         self.lbl_search_count.clear()
         self._sync_undo_buttons()
+        self._sync_modified_indicator_delegate()
         self._sync_view_state_ui()
         self._update_selection_stats()
 
@@ -1040,8 +1109,6 @@ class VDataframeTable(QWidget):
                 self.table_view.setColumnWidth(col_idx, max(60, min(w, 240)))
         finally:
             hh.blockSignals(False)
-        if self.table_view.frozen_column_count > 0:
-            self.table_view._apply_frozen_columns()
 
     def _auto_fit_single_column(self, col_idx: int) -> None:
         if self.model is None or col_idx < 0 or col_idx >= self.model.columnCount():
@@ -1217,13 +1284,20 @@ class VDataframeTable(QWidget):
             self.model.set_unlock_protected(checked)
             self._update_policy_ui()
 
+    def _sync_modified_indicator_delegate(self) -> None:
+        self.table_view.set_show_modified_indicators(
+            bool(self.model is not None and self.model._modified_cells)
+        )
+
     def _sync_undo_buttons(self) -> None:
         if self.model is None:
             self.btn_undo.setEnabled(False)
             self.btn_redo.setEnabled(False)
+            self._sync_modified_indicator_delegate()
             return
         self.btn_undo.setEnabled(self.model.undo_stack.can_undo)
         self.btn_redo.setEnabled(self.model.undo_stack.can_redo)
+        self._sync_modified_indicator_delegate()
 
     def _sync_view_state_ui(self) -> None:
         if self.model is None:
@@ -1731,6 +1805,7 @@ class VDataframeTable(QWidget):
             f"color: {tok.text_muted}; font-size: 11px;"
         )
         self._update_policy_ui()
+        self.table_view.refresh_indicator_theme()
         if self.model is not None:
             self.model.refresh_theme_colors()
 

@@ -28,7 +28,7 @@ Both discrete spectra and hyperspectral datasets are routed automatically when o
 
 **SPECTROview** supports 1D spectroscopic data in TXT or CSV formats. Files must consist of **two numeric data columns** separated by semicolons (`;`), commas (`,`), tabs, or spaces. Leading comment lines (`#`) and column headers are optional and automatically detected without losing the first data point on headerless files:
 
-- **Column 1**: X-axis values (e.g., Raman shift in cm⁻¹, wavelength in nm, 2θ in degrees). Descending X-axes are automatically sorted in ascending order.
+- **Column 1**: X-axis values (e.g., Raman shift in cm⁻¹, wavelength in nm, $2\theta$ in degrees). Descending X-axes are automatically sorted in ascending order.
 - **Column 2**: Corresponding intensity values (a.u.).
 
 ### **3. Hyperspectral Data (`.txt`, `.csv`)**

@@ -10,9 +10,9 @@
 
 Avant `SpectraStore` (versions antérieures à 26.24.1), SPECTROview stockait chaque spectre sous forme d'un objet Python indépendant. Cette approche créait des goulots d'étranglement sur les grandes cartes hyperspectrales comptant des milliers de spectres. La refonte centrée sur les tenseurs regroupe tous les spectres d'une « carte » logique sous forme de tableaux NumPy contigus, permettant :
 
-- **Prétraitement vectorisé** — recadrage et soustraction de ligne de base appliqués à toute la matrice N×M en une seule opération.
+- **Prétraitement vectorisé** — recadrage et soustraction de ligne de base appliqués à toute la matrice $N \times M$ en une seule opération.
 - **Ajustement par lots** — le [moteur VBF](vbf_engine.md) opère directement sur le tenseur sans itération Python.
-- **Accès aux cartes en O(1)** — récupérer les données d'une carte se résume à une seule recherche dans un dictionnaire, quelle que soit la taille du magasin.
+- **Accès aux cartes en $O(1)$** — récupérer les données d'une carte se résume à une seule recherche dans un dictionnaire, quelle que soit la taille du magasin.
 - **Jeux de données hétérogènes** — chaque carte possède son propre axe X, permettant la coexistence de cartes aux plages de nombres d'onde différentes.
 
 ---
@@ -272,7 +272,7 @@ classDiagram
 
 ### Stockage
 
-Chaque spectre ou carte est stocké dans un bloc `MapData` indépendant au sein de `SpectraStore._maps`. Il n'existe ni tableau global ni index partagé, ce qui supprime l'arithmétique d'intervalles et rend la suppression en O(1) (`del _maps[name]`).
+Chaque spectre ou carte est stocké dans un bloc `MapData` indépendant au sein de `SpectraStore._maps`. Il n'existe ni tableau global ni index partagé, ce qui supprime l'arithmétique d'intervalles et rend la suppression en $O(1)$ (`del _maps[name]`).
 
 Pour chaque `MapData`, le magasin conserve **deux paires de tableaux** :
 
@@ -326,7 +326,7 @@ Tout prétraitement est **non destructif**. `x0` et `Y0` sont toujours préserv�
 6. **Tableaux de travail** : Les résultats finaux sont enregistrés dans `md.x` et `md.Y`.
 7. **Utilisation aval** : Ces tableaux de travail alimentent toutes les opérations de visualisation et d'ajustement.
 
-`SpectraStore.batch_preprocess()` applique le recadrage et la soustraction de ligne de base à la matrice N×M entière en un seul appel vectorisé. Pour l'espace Spectra (N=1), cela traite un spectre. Pour l'espace Maps (N=2500), cela traite l'ensemble du tenseur de la carte en un seul appel.
+`SpectraStore.batch_preprocess()` applique le recadrage et la soustraction de ligne de base à la matrice $N \times M$ entière en un seul appel vectorisé. Pour l'espace Spectra (N=1), cela traite un spectre. Pour l'espace Maps (N=2500), cela traite l'ensemble du tenseur de la carte en un seul appel.
 
 ---
 

@@ -104,7 +104,7 @@ _______
 | ![Copy](../../assets/user_manual/Spectra_Maps/copy.png) | **复制**：位于工具栏右侧、**导出**旁，可将当前图表以高质量图像形式复制到剪贴板。使用 `Ctrl + Click`（macOS 上为 `Cmd + Click`）则可将图表的原始数值数据复制到剪贴板。 |
 | ![Export](../../assets/user_manual/Spectra_Maps/export.png) | **导出图像**：位于工具栏最右侧、**复制**旁，可将当前光谱、热图或 3D 图表直接保存为 **PNG**、**SVG**、**PDF**、**TIFF** 或 **EPS** 格式，支持配置 DPI、透明背景以及浅色/深色主题。 |
 | ![Y 轴刻度](../../assets/user_manual/Spectra_Maps/log_scale.png) | **Y 轴刻度（线性 / 对数）** (Y-Scale)：位于右侧竖向工具栏顶部、**所选光谱求平均**按钮正上方，用于将光谱 Y 轴在**线性**（默认未按下）与**对数**（按下）之间切换，并与 **More Options** 中的 **Y 轴刻度** (Y-scale) 下拉框保持双向同步。 |
-| ![所选光谱求平均](../../assets/user_manual/Spectra_Maps/average_spectra.png) | **所选光谱求平均** (Average Selected Spectra)：位于右侧竖向工具栏 **Y 轴刻度**按钮正下方，在不修改原始光谱数据的前提下，计算并在 `Spectra` 与 `Maps` 两个工作区中以单条高亮曲线（`平均光谱 (n=…)`）显示当前所选光谱的逐点算术平均值，同时绘制虚线上下 `± 1σ` 轮廓线及半透明填充的统计包络带（选中 2 条及以上光谱时显示）。选区变化时会自动实时更新；未选择光谱或光谱坐标轴/数据维度不兼容时会友好提示；关闭该按钮后可立即恢复原始多光谱曲线、配色、瀑布偏移和选择状态。<br>![平均光谱示例](../../assets/user_manual/Spectra_Maps/ex_average_spectra.png)<br>*带有虚线上下 `± 1σ` 轮廓线及半透明统计包络带的平均光谱（`n=4`）。* |
+| ![所选光谱求平均](../../assets/user_manual/Spectra_Maps/average_spectra.png) | **所选光谱求平均** (Average Selected Spectra)：位于右侧竖向工具栏 **Y 轴刻度**按钮正下方，在不修改原始光谱数据的前提下，计算并在 `Spectra` 与 `Maps` 两个工作区中以单条高亮曲线（`平均光谱 (n=…)`）显示当前所选光谱的逐点算术平均值，同时绘制虚线上下 $\pm 1\sigma$ 轮廓线及半透明填充的统计包络带（选中 2 条及以上光谱时显示）。选区变化时会自动实时更新；未选择光谱或光谱坐标轴/数据维度不兼容时会友好提示；关闭该按钮后可立即恢复原始多光谱曲线、配色、瀑布偏移和选择状态。<br>![平均光谱示例](../../assets/user_manual/Spectra_Maps/ex_average_spectra.png)<br>*带有虚线上下 $\pm 1\sigma$ 轮廓线及半透明统计包络带的平均光谱（`n=4`）。* |
 | ![去除宇宙射线](../../assets/user_manual/Spectra_Maps/eraser.png) | **去除宇宙射线** (Cosmic Ray Eraser)：位于右侧竖向工具栏**所选光谱求平均**按钮下方，用于开启交互式尖峰去除模式（与**缩放**、**基线**、**峰**、**所选光谱求平均**以及 RGB 波段选择器互斥）。按住鼠标左键横向框选宇宙射线尖峰（或点击单像素伪影），即可按局部基线噪声水平通过线性插值替换尖峰——自动补偿瀑布图平移偏移，并在多光谱叠加时精准定位所拖拽的目标曲线。激活后会显示**撤销上一次尖峰去除**（`Ctrl + Z`）与**确认去除并保存校正结果**（`✓`）按钮，确认后的校正即使在裁剪波段或扣除基线后执行重置仍会保留；取消勾选按钮、切换光谱或按下 `Esc` 将回滚未确认的修改。 |
 
 #### **3.3. 批量图例编辑器** { #33-batch-legend-editor }
@@ -246,7 +246,7 @@ _______
 - **Palette** *（二维图谱工作区中的二维热图）*：可选择任意标准色标（如 `viridis`、`plasma`、`inferno`、`jet`、`turbo`、`coolwarm`、`cividis`、`magma`、`Reds`、`Blues`、`Greens`）。在**光谱**工作区中，每条一维变化曲线会自动采用与其对应选择器相同的颜色（红、蓝或绿）。
 - **复制**：按照已配置的**复制图像尺寸** (Copied figure size) 与**复制图像主题** (Copied figure theme) 将子面板图像复制到剪贴板（独立于当前 SPECTROview 窗口大小）。按住 **`Ctrl` + 点击**（macOS 上为 **`Cmd` + 点击**）则可将当前图表的底层数值数据集以制表符分隔列的形式复制到剪贴板（一维参数变化序列、单条/多条一维剖面表，或二维 `(X, Y, Value)` 图谱数据点）。
 - **导出**：将子面板图像直接保存为 **PNG**、**SVG**、**PDF**、**TIFF** 或 **EPS** 文件，支持配置 DPI、透明背景及浅色/深色主题。
-- **范围 / 状态徽章**：显示当前波段区间 $[x_{min}, x_{max}]$ 或拟合状态。
+- **范围 / 状态徽章**：显示当前波段区间 $[x_{\min}, x_{\max}]$ 或拟合状态。
 
 ##### **实时图谱视图选项与图例自定义** { #live-maps-view-options-legend-customization }
 
@@ -311,14 +311,14 @@ _______
 
 | 模型 | 参数 | 公式 |
 |-------|-----------|---------|
-| `Gaussian` | `ampli`, `fwhm`, `x0` | <i>a</i> &middot; exp(-4 ln(2) &middot; (x-x<sub>0</sub>)<sup>2</sup> / w<sup>2</sup>) |
-| `Lorentzian` | `ampli`, `fwhm`, `x0` | <i>a</i> / [1 + 4(x-x<sub>0</sub>)<sup>2</sup> / w<sup>2</sup>] |
-| `PseudoVoigt` | `ampli`, `fwhm`, `x0`, `alpha` | &alpha; &middot; G + (1-&alpha;) &middot; L |
+| `Gaussian` | `ampli`, `fwhm`, `x0` | $a \cdot \exp\!\left(-4\ln(2) \cdot \frac{(x - x_0)^2}{w^2}\right)$ |
+| `Lorentzian` | `ampli`, `fwhm`, `x0` | $\frac{a}{1 + 4(x - x_0)^2 / w^2}$ |
+| `PseudoVoigt` | `ampli`, `fwhm`, `x0`, `alpha` | $\alpha G + (1 - \alpha) L$ |
 | `GaussianAsym` | `ampli`, `fwhm_l`, `fwhm_r`, `x0` | 含左/右 `FWHM` 的分段高斯函数 |
 | `LorentzianAsym` | `ampli`, `fwhm_l`, `fwhm_r`, `x0` | 含左/右 `FWHM` 的分段洛伦兹函数 |
-| `Fano` | `ampli`, `fwhm`, `x0`, `q` | <i>a</i> &middot; (q + &epsilon;)<sup>2</sup> / (1 + &epsilon;<sup>2</sup>), &epsilon; = 2(x-x<sub>0</sub>)/w |
-| `DecaySingleExp` | `A`, `tau`, `B` | <i>A</i> &middot; e<sup>-t/&tau;</sup> + B |
-| `DecayBiExp` | `A1`, `tau1`, `A2`, `tau2`, `B` | <i>A</i><sub>1</sub> &middot; e<sup>-t/&tau;<sub>1</sub></sup> + <i>A</i><sub>2</sub> &middot; e<sup>-t/&tau;<sub>2</sub></sup> + B |
+| `Fano` | `ampli`, `fwhm`, `x0`, `q` | $a \cdot \frac{(q + \varepsilon)^2}{1 + \varepsilon^2},\ \varepsilon = \frac{2(x - x_0)}{w}$ |
+| `DecaySingleExp` | `A`, `tau`, `B` | $A e^{-t/\tau} + B$ |
+| `DecayBiExp` | `A1`, `tau1`, `A2`, `tau2`, `B` | $A_1 e^{-t/\tau_1} + A_2 e^{-t/\tau_2} + B$ |
 
 #### **4.3. `PeakTable` 面板** { #43-peaktable-panel }
 
@@ -380,7 +380,7 @@ _______
 当光谱或二维图谱拟合完成后，您需要将最佳拟合结果汇总整理：
 
 - 切换到**拟合结果**标签页。
-- 点击 **Collect** 按钮。**SPECTROview** 会立即将全部最佳拟合参数汇总到一张统一的数据表中。每条光谱的拟合优度（**R2**，即决定系数）也会作为单独一列包含其中，因此您可以像对待任意拟合参数一样对其进行筛选或绘图（例如在 `Maps` 工作区绘制 R² 热图）。点击任意列标题即可选中整列，跨多个列标题拖动则可多选列并快速复制到剪贴板。
+- 点击 **Collect** 按钮。**SPECTROview** 会立即将全部最佳拟合参数汇总到一张统一的数据表中。每条光谱的拟合优度（**R2**，即决定系数）也会作为单独一列包含其中，因此您可以像对待任意拟合参数一样对其进行筛选或绘图（例如在 `Maps` 工作区绘制 $R^2$ 热图）。点击任意列标题即可选中整列，跨多个列标题拖动则可多选列并快速复制到剪贴板。
 
 > **调整小数精度**：数值结果（`x0`、`ampli`、`fwhm`、`area`、`R2` 等）显示的小数位数由**拟合结果**标签页顶部、紧邻 **Collect** 按钮上方的**结果小数位数** (Fit results decimals) 微调框控制（默认为 3）。修改数值后再次点击 **Collect**，即可按新精度重建结果表。该精度设置同样适用于计算列（见下文）；X/Y 坐标列始终保留完整精度。
 

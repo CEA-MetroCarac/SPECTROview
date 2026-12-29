@@ -40,10 +40,10 @@ PCA is a dimensionality reduction technique that transforms spectra into a new c
   - *Loadings*: Visualizes the spectral contribution to each principal component, with percentage of explained variance in the legend.
   - *Heatmap*: 2D spatial score plot for a selectable component when `(x, y)` coordinates are encoded in spectrum names.
   - *Scores*: Provides a 2D scatter plot of the spectra projected onto the principal components, with interactive axis selection.
-  - *Residuals*: Per-spectrum L2 reconstruction error for model quality assessment.
+  - *Residuals*: Per-spectrum $L_2$ reconstruction error for model quality assessment.
 
 ### **2. Non-negative Matrix Factorization (NMF)**
-NMF factors the data matrix into two non-negative matrices (typically W and H). This is particularly useful for spectroscopic data, as it yields additive, non-negative components that often correspond to physical endmembers.
+NMF factors the data matrix into two non-negative matrices (typically $W$ and $H$). This is particularly useful for spectroscopic data, as it yields additive, non-negative components that often correspond to physical endmembers.
 
 - **Implementation Details**: Uses the Lee & Seung multiplicative update rules. It iteratively updates the matrices to minimize the Frobenius norm of the reconstruction error.
 - **Parameters**:
@@ -56,7 +56,7 @@ NMF factors the data matrix into two non-negative matrices (typically W and H). 
   - *Loadings*: Displays the non-negative spectral components (endmembers).
   - *Heatmap*: 2D spatial abundance map for a selectable NMF component when `(x, y)` coordinates are present in spectrum names.
   - *Scores*: Provides a 2D scatter plot of the concentration/abundances of these components across the dataset.
-  - *Residuals*: Per-spectrum L2 reconstruction error.
+  - *Residuals*: Per-spectrum $L_2$ reconstruction error.
 
 > **Why doesn't NMF have a Scree Plot?**  
 > Unlike PCA, which strictly orders orthogonal components by the maximum variance they explain, NMF finds non-orthogonal, additive components (endmembers) that mix together. Because NMF components are not orthogonal and are not sequentially ordered by variance, an isolated percentage of "variance explained" cannot be calculated for each individual component. To evaluate an NMF model, rely on the **Residuals** plot to assess reconstruction quality, and the **Loadings** to ensure components correspond to physically meaningful spectra.
@@ -88,7 +88,7 @@ Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `
 1. **Selection**: MVA operates exclusively on the *active* (checked) spectra in the `SPECTROview` workspace.
 2. **Preprocessing**: `VMMVA` pulls data directly from `SpectraStore` (`md.Y` when preprocessed, falling back to `md.Y0` when raw), meaning it operates on data that has already undergone user-configured preprocessing steps (`baseline` subtraction, cropping, X-correction).
 3. **Interpolation**: If the selected spectra have varying wavenumber axes, they are automatically interpolated onto a common grid (the grid of the first active spectrum) to build a consistent data matrix.
-4. **Export**: The results (scores for PCA, W matrix for NMF) can be exported directly to the `Graphs` workspace for further visualization and comparison.
+4. **Export**: The results (scores for PCA, $W$ matrix for NMF) can be exported directly to the `Graphs` workspace for further visualization and comparison.
 
 ## **Citations and References**
 

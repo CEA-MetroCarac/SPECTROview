@@ -28,7 +28,7 @@ Sowohl diskrete Spektren als auch hyperspektrale Datensätze werden beim Öffnen
 
 **SPECTROview** unterstützt 1D-spektroskopische Daten in den Formaten TXT und CSV. Die Dateien müssen aus **zwei numerischen Datenspalten** bestehen, die durch Semikolons (`;`), Kommas (`,`), Tabulatoren oder Leerzeichen getrennt sind. Vorangestellte Kommentarzeilen (`#`) und Spaltenüberschriften sind optional und werden automatisch erkannt, ohne dass bei Dateien ohne Header der erste Datenpunkt verloren geht:
 
-- **Spalte 1**: Werte der X-Achse (z. B. Raman-Verschiebung in cm⁻¹, Wellenlänge in nm, 2θ in Grad). Absteigende X-Achsen werden automatisch aufsteigend sortiert.
+- **Spalte 1**: Werte der X-Achse (z. B. Raman-Verschiebung in cm⁻¹, Wellenlänge in nm, $2\theta$ in Grad). Absteigende X-Achsen werden automatisch aufsteigend sortiert.
 - **Spalte 2**: Zugehörige Intensitätswerte (a.u.).
 
 ### **3. Hyperspektrale Daten (`.txt`, `.csv`)** { #3-hyperspectral-data-txt-csv }

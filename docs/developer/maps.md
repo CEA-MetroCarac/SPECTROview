@@ -437,11 +437,11 @@ The profile DataFrame has columns `distance` (µm) and `values` (Z intensity). T
 
 | Zone | Distance |
 |------|----------|
-| Center | ≤ 35 % of radius |
+| Center | $\le 35\%$ of radius |
 | Mid-Radius | 35 – 80 % |
-| Edge | ≥ 80 % |
+| Edge | $\ge 80\%$ |
 
-`Quadrant` classifies by sign of (X, Y): Q1 (−,−), Q2 (−,+), Q3 (+,+), Q4 (+,−).
+`Quadrant` classifies by sign of (X, Y): Q1 $(-,-)$, Q2 $(-,+)$, Q3 $(+,+)$, Q4 $(+,-)$.
 
 ---
 

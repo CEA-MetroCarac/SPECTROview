@@ -28,7 +28,7 @@ Les spectres discrets comme les jeux de données hyperspectraux sont automatique
 
 **SPECTROview** accepte les données spectroscopiques 1D aux formats TXT ou CSV. Les fichiers doivent contenir **deux colonnes numériques** séparées par des points-virgules (`;`), des virgules (`,`), des tabulations ou des espaces. Les lignes de commentaire initiales (`#`) et les en-têtes de colonnes sont facultatifs et détectés automatiquement sans perdre le premier point sur les fichiers sans en-tête :
 
-- **Colonne 1** : Valeurs de l'axe X (par exemple, déplacement Raman en cm⁻¹, longueur d'onde en nm, 2θ en degrés). Les axes X décroissants sont automatiquement réordonnés par ordre croissant.
+- **Colonne 1** : Valeurs de l'axe X (par exemple, déplacement Raman en cm⁻¹, longueur d'onde en nm, $2\theta$ en degrés). Les axes X décroissants sont automatiquement réordonnés par ordre croissant.
 - **Colonne 2** : Valeurs d'intensité correspondantes (u.a.).
 
 ### **3. Données hyperspectrales (`.txt`, `.csv`)**

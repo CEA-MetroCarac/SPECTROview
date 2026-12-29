@@ -41,11 +41,11 @@ L'ACP est une méthode de réduction de dimensionnalité transformant les spectr
   - *Loadings* : Contribution spectrale de chaque composante avec le pourcentage de variance expliquée en légende.
   - *Heatmap* : Carte spatiale 2D des scores pour une composante choisie lorsque `(x, y)` figurent dans les noms de spectres.
   - *Scores* : Nuage 2D des spectres projetés sur les composantes principales avec choix interactif des axes.
-  - *Residuals* : Erreur de reconstruction L2 par spectre pour juger de la fidélité du modèle.
+  - *Residuals* : Erreur de reconstruction $L_2$ par spectre pour juger de la fidélité du modèle.
 
 ### **2. Factorisation par Matrices Non Négatives (NMF)**
 
-La NMF factorise la matrice de données en deux matrices à termes positifs ou nuls (classiquement W et H), particulièrement adaptée à la spectroscopie car elle produit des composantes additives positives correspondant souvent aux spectres purs des espèces présentes (*endmembers*).
+La NMF factorise la matrice de données en deux matrices à termes positifs ou nuls (classiquement $W$ et $H$), particulièrement adaptée à la spectroscopie car elle produit des composantes additives positives correspondant souvent aux spectres purs des espèces présentes (*endmembers*).
 
 - **Détails d'implémentation** : Règles de mise à jour multiplicatives de Lee & Seung, minimisant itérativement la norme de Frobenius de l'erreur de reconstruction.
 - **Paramètres** :
@@ -58,7 +58,7 @@ La NMF factorise la matrice de données en deux matrices à termes positifs ou n
   - *Loadings* : Composantes spectrales non négatives (*endmembers*).
   - *Heatmap* : Carte d'abondance spatiale 2D pour une composante NMF choisie lorsque les noms portent `(x, y)`.
   - *Scores* : Nuage 2D des abondances/concentrations des composantes.
-  - *Residuals* : Erreur de reconstruction L2 par spectre.
+  - *Residuals* : Erreur de reconstruction $L_2$ par spectre.
 
 > **Pourquoi la NMF n'a-t-elle pas de Scree Plot ?**  
 > Contrairement à la PCA, qui ordonne strictement des composantes orthogonales par variance maximale expliquée, la NMF identifie des composantes additives non orthogonales (*endmembers*) qui se combinent. Comme les composantes NMF ne sont ni orthogonales ni ordonnées séquentiellement par variance, aucun pourcentage isolé de « variance expliquée » ne peut être attribué individuellement à chaque composante. Pour évaluer un modèle NMF, appuyez-vous sur **Residuals** pour la qualité de reconstruction et sur **Loadings** pour valider le sens physique des spectres extraits.

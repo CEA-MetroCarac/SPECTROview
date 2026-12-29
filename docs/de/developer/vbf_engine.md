@@ -9,16 +9,16 @@ Dieses Dokument bietet einen tiefgehenden Einblick in die innere Funktionsweise,
 Herkömmliche Fit-Engines arbeiten **spektrumweise**. Bei einer hyperspektralen Karte mit Tausenden von Spektren verursacht dieser Ansatz erheblichen Overhead:
 
 - **Overhead durch Python-Funktionsaufrufe**: Die Zielfunktion und der Schätzer für die Jacobi-Matrix werden pro Iteration tausendfach aufgerufen.
-- **Jacobi-Matrizen mittels finiter Differenzen**: Die numerische Approximation der Jacobi-Matrix erfordert `2 * K` (wobei K die Anzahl der Parameter ist) zusätzliche Funktionsauswertungen pro Iteration und pro Spektrum.
+- **Jacobi-Matrizen mittels finiter Differenzen**: Die numerische Approximation der Jacobi-Matrix erfordert $2K$ (wobei $K$ die Anzahl der Parameter ist) zusätzliche Funktionsauswertungen pro Iteration und pro Spektrum.
 - **Sequenzielle Ausführung**: Selbst bei Einsatz von Multiprocessing entstehen durch Serialisierung und Interprozesskommunikation Engpässe.
 
 Die **vektorisierte Batch-Fit-Engine (`VBF Engine`)** erzielt durch folgende Kernprinzipien enorme Geschwindigkeitsvorteile:
 
-1.  **Simultane Gesamtoptimierung**: Sie optimiert alle \(N\) Spektren gleichzeitig. Die Parametermatrizen, Datenarrays und Residuen werden als große 2D- oder 3D-Tensoren verarbeitet.
+1.  **Simultane Gesamtoptimierung**: Sie optimiert alle $N$ Spektren gleichzeitig. Die Parametermatrizen, Datenarrays und Residuen werden als große 2D- oder 3D-Tensoren verarbeitet.
 2.  **Vektorisierte Operationen (BLAS/LAPACK)**: Durch die Formulierung des Problems als Tensoren wird die rechenintensive Arbeit an hochoptimierte C-/Fortran-Bibliotheken ausgelagert.
-    - Die Assemblierung der Normalengleichungen (\(J^T J\) und \(J^T r\)) nutzt eine hybride vektorisierte Strategie: symmetrische C-zusammenhängende `np.vecdot`-Slices (`_normal_eq_sym_vecdot`) für \(1 \le K \le 7\) (\(N_r \ge 16\), um NumPys nicht-BLAS-gestützten 3D-`matmul`-Pfad bei kleinem \(K\) zu umgehen), 2D-BLAS-`np.dot` in `_lm_single_core` für Einzelspektren (\(N = 1\)) sowie gebatchtes BLAS-`np.matmul` (`J.transpose(0, 2, 1) @ J`) für \(K \ge 8\). (Eine frühere Version verwendete hierfür `np.einsum`; `einsum` delegiert bei diesem Kontraktionsmuster nicht an BLAS und war in Messungen 13–20× langsamer — siehe §2.)
-    - Die linearen Gleichungssysteme werden über einen **hybriden SPD-Löser** gelöst: vektorisierte In-Place-Cholesky-Zerlegung (`_vec_cholesky_solve_inplace` bei \(1 \le K \le 9\) und \(N_a \ge 6K^2\)) mit automatischem Fallback auf **gebatchtes `np.linalg.solve`** (`np.linalg.solve(A, b[..., None])[..., 0]`) in einem einzigen gebatchten LAPACK-Aufruf statt einer Python-Schleife; SciPy Cholesky/`np.linalg.solve`/`0.0` pro Matrix dient ausschließlich als Fallback bei einem singulären `LinAlgError`. Siehe `_batched_solve()` in §2.
-3.  **Analytische Jacobi-Matrizen**: Statt Ableitungen numerisch zu schätzen, verwendet die Engine exakte analytische Formeln für jede registrierte Peak-Form (`Gaussian`, `Lorentzian`, `PseudoVoigt`, `GaussianAsym`, `LorentzianAsym`, `Fano`, `DecaySingleExp`, `DecayBiExp`). Dadurch entfallen die \(2K\) zusätzlichen Auswertungen vollständig.
+    - Die Assemblierung der Normalengleichungen ($J^T J$ und $J^T r$) nutzt eine hybride vektorisierte Strategie: symmetrische C-zusammenhängende `np.vecdot`-Slices (`_normal_eq_sym_vecdot`) für $1 \le K \le 7$ ($N_r \ge 16$, um NumPys nicht-BLAS-gestützten 3D-`matmul`-Pfad bei kleinem $K$ zu umgehen), 2D-BLAS-`np.dot` in `_lm_single_core` für Einzelspektren ($N = 1$) sowie gebatchtes BLAS-`np.matmul` (`J.transpose(0, 2, 1) @ J`) für $K \ge 8$. (Eine frühere Version verwendete hierfür `np.einsum`; `einsum` delegiert bei diesem Kontraktionsmuster nicht an BLAS und war in Messungen 13–20× langsamer — siehe §2.)
+    - Die linearen Gleichungssysteme werden über einen **hybriden SPD-Löser** gelöst: vektorisierte In-Place-Cholesky-Zerlegung (`_vec_cholesky_solve_inplace` bei $1 \le K \le 9$ und $N_a \ge 6K^2$) mit automatischem Fallback auf **gebatchtes `np.linalg.solve`** (`np.linalg.solve(A, b[..., None])[..., 0]`) in einem einzigen gebatchten LAPACK-Aufruf statt einer Python-Schleife; SciPy Cholesky/`np.linalg.solve`/`0.0` pro Matrix dient ausschließlich als Fallback bei einem singulären `LinAlgError`. Siehe `_batched_solve()` in §2.
+3.  **Analytische Jacobi-Matrizen**: Statt Ableitungen numerisch zu schätzen, verwendet die Engine exakte analytische Formeln für jede registrierte Peak-Form (`Gaussian`, `Lorentzian`, `PseudoVoigt`, `GaussianAsym`, `LorentzianAsym`, `Fano`, `DecaySingleExp`, `DecayBiExp`). Dadurch entfallen die $2K$ zusätzlichen Auswertungen vollständig.
 4.  **Keine räumliche Propagierung**: Im Gegensatz zu älteren Karten-Fit-Verfahren, die Startwerte per Spiraldurchlauf von Nachbar zu Nachbar weitergaben (und damit eine sequenzielle Ausführung erzwangen), initialisiert die `VBF Engine` alle Pixel unabhängig mittels Amplitudenskalierung, was rein parallele Tensorberechnungen ermöglicht.
 5.  **Unterstützung variabler Längen**: Wenn Spektren keine gemeinsame X-Achse teilen, wird `x` als `(N, M)`-Matrix statt `(M,)` übergeben, und jede vektorisierte Modell- bzw. Jacobi-Funktion verzweigt anhand von `x.ndim`, um zeilenweise statt spaltenweise zu broadcasten.
 6.  **Unterstützung symbolischer Ausdrücke**: Unterstützt komplexe mathematische Beziehungen zwischen Parametern über den gesamten Batch, indem mathematische Nebenbedingungen symbolisch ausgewertet werden, bevor sie auf die freien Parameter abgebildet werden.
@@ -30,18 +30,18 @@ Die **vektorisierte Batch-Fit-Engine (`VBF Engine`)** erzielt durch folgende Ker
 
 Die folgenden Punkte betreffen speziell den numerischen Kern in `fit_engine/`. Optimierungen auf Vorverarbeitungsebene (Bereichszuschnitt, Auswertung der Basislinie über den gesamten Kartentensor) befinden sich in `SpectraStore.batch_preprocess()` und sind in [spectra_store.md](spectra_store.md) dokumentiert.
 
-1. **Hybride vektorisierte Assemblierung der Normalengleichungen und allokationsfreie Kostenfunktion** (ersetzt `np.einsum`, 13–20× schneller für \(J^TJ\), zusätzlich 2,2–3,4× bei kleinem \(K\)): `np.einsum('nmk,nml->nkl', J, J)` delegiert nicht an BLAS und fällt auf eine generische Reduktionsschleife zurück. Für \(1 \le K \le 7\) und \(N_r \ge 16\) nutzt `_normal_eq_sym_vecdot()` die Symmetrie von \(J^TJ\) über C-zusammenhängende `(K, Nr, M)`-Slices mittels `np.vecdot` (umgeht NumPy 2.x's nicht-BLAS-Pfad für 3D-`matmul` bei kleinem \(K\)). Einzelspektren (\(N = 1\)) nutzen 2D-BLAS-`np.dot`, größere Modelle (\(K \ge 8\)) gebatchtes BLAS-`J.transpose(0, 2, 1) @ J`, und lineare Kleinste-Quadrate-Kosten nutzen allokationsfreies `np.vecdot(r, r, axis=-1)`.
-2. **Überspringen redundanter Neuberechnungen von Jacobi-Matrix und Normalengleichungen bei verworfenen Schritten**: Ein verworfener LM-Versuchsschritt lässt die Parameter eines Spektrums unverändert, sodass dessen Jacobi-Matrix — und damit auch \(J^TJ\)/\(J^Tr\) — exakt gültig bleibt; vor dem nächsten Versuch muss lediglich der Dämpfungsterm angepasst werden. `optimizer.py` speichert \(J^TJ\)/\(J^Tr\) pro Spektrum zwischen (`JTJ_cache`, `JTr_cache`) und berechnet sie nur für jene Spektren neu, deren *letzter* Schritt akzeptiert wurde (verfolgt über ein boolesches Array `dirty`), anstatt für jedes aktive Spektrum in jeder Iteration. Dies ist exakt und keine Näherung — verifiziert mit null zusätzlicher numerischer Drift gegenüber vollständiger Neuberechnung. Bei einer langsam konvergierenden Karte (viele Spektren, die am selben Punkt mit steigender Dämpfung erneut testen) sind rund 30 % der Iterationen aktiver Spektren verworfene Schritte, sodass dies direkt ~30 % der beiden rechenintensivsten Operationen pro Iteration einspart.
+1. **Hybride vektorisierte Assemblierung der Normalengleichungen und allokationsfreie Kostenfunktion** (ersetzt `np.einsum`, 13–20× schneller für $J^TJ$, zusätzlich 2,2–3,4× bei kleinem $K$): `np.einsum('nmk,nml->nkl', J, J)` delegiert nicht an BLAS und fällt auf eine generische Reduktionsschleife zurück. Für $1 \le K \le 7$ und $N_r \ge 16$ nutzt `_normal_eq_sym_vecdot()` die Symmetrie von $J^TJ$ über C-zusammenhängende `(K, Nr, M)`-Slices mittels `np.vecdot` (umgeht NumPy 2.x's nicht-BLAS-Pfad für 3D-`matmul` bei kleinem $K$). Einzelspektren ($N = 1$) nutzen 2D-BLAS-`np.dot`, größere Modelle ($K \ge 8$) gebatchtes BLAS-`J.transpose(0, 2, 1) @ J`, und lineare Kleinste-Quadrate-Kosten nutzen allokationsfreies `np.vecdot(r, r, axis=-1)`.
+2. **Überspringen redundanter Neuberechnungen von Jacobi-Matrix und Normalengleichungen bei verworfenen Schritten**: Ein verworfener LM-Versuchsschritt lässt die Parameter eines Spektrums unverändert, sodass dessen Jacobi-Matrix — und damit auch $J^TJ$/$J^Tr$ — exakt gültig bleibt; vor dem nächsten Versuch muss lediglich der Dämpfungsterm angepasst werden. `optimizer.py` speichert $J^TJ$/$J^Tr$ pro Spektrum zwischen (`JTJ_cache`, `JTr_cache`) und berechnet sie nur für jene Spektren neu, deren *letzter* Schritt akzeptiert wurde (verfolgt über ein boolesches Array `dirty`), anstatt für jedes aktive Spektrum in jeder Iteration. Dies ist exakt und keine Näherung — verifiziert mit null zusätzlicher numerischer Drift gegenüber vollständiger Neuberechnung. Bei einer langsam konvergierenden Karte (viele Spektren, die am selben Punkt mit steigender Dämpfung erneut testen) sind rund 30 % der Iterationen aktiver Spektren verworfene Schritte, sodass dies direkt ~30 % der beiden rechenintensivsten Operationen pro Iteration einspart.
 3. **Abgesichertes `np.nan_to_num`**: `np.nan_to_num` führt drei separate Durchläufe über das gesamte Array durch (`isnan`/`isposinf`/`isneginf`) zuzüglich Zuweisung per Fancy-Indexing, selbst wenn gar nichts fehlerhaft ist — was in der überwältigenden Mehrheit der Iterationen zutrifft. `optimizer._finite_or_clean()` prüft zuerst `np.isfinite(arr).all()` (ein einziger fusionierter Durchlauf) und wendet die Bereinigung nur dann an, wenn tatsächlich etwas korrigiert werden muss — ~10× schneller auf dem regulären, sauberen Pfad.
-4. **Temporärspeicherfreie In-Place-Modell- und Jacobi-Kerne**: Jede Funktion in `models.py` berechnet wiederkehrende Größen (`1/w²`, `1/w³`, `dx²`, …) nur einmal und verwendet sie wieder, ersetzt wiederholte Divisionen der Größe `(N,M)` durch einen einzigen `(N,1)`-Kehrwert samt gebroadcasteter Multiplikation (`inv_wl = 1.0 / wl`, `inv_wr = 1.0 / wr`) und schreibt ab der ersten arithmetischen Operation direkt in vorallokierte `out=`-Puffer (`np.subtract(..., out=out)`). Alle 8 analytischen Jacobi-Funktionen (`batched_*_jac`) schreiben partielle Ableitungen direkt In-Place in Slice-Views `J[:, :, k]`, nutzen vorzeichenbehaftete Kettenregel-Ableitungen für Breite/Lebensdauer (`_width_sign`, null im Klemmplateau) sowie die algebraische Identität \(\frac{\partial f}{\partial w} = \operatorname{sign}(w)\frac{x - x_0}{w} \frac{\partial f}{\partial x_0}\), wodurch 3–6 temporäre `(N, M)`-Heap-Allokationen pro Peak und pro Iteration eingespart werden. `DecaySingleExp` und `DecayBiExp` (sowie ihre skalaren Referenzen) schützen negative Pre-Trigger-Zeitpunkte (`x < 0`) per `_EXP_MAX = 700.0` (über zwischengespeichertes `_has_neg_x(x)`) vor Exponential-Überläufen. Skalare Referenzmodelle in `scalar_models.py` verwenden dasselbe Clamping (`1e-15` für Breite, `1e-30` für Lebensdauer, `_EXP_MAX = 700.0`), um Maschinengenauigkeits-Parität (\(\le 10^{-13}\)) mit `BATCHED_MODELS` sicherzustellen.
+4. **Temporärspeicherfreie In-Place-Modell- und Jacobi-Kerne**: Jede Funktion in `models.py` berechnet wiederkehrende Größen (`1/w²`, `1/w³`, `dx²`, …) nur einmal und verwendet sie wieder, ersetzt wiederholte Divisionen der Größe `(N,M)` durch einen einzigen `(N,1)`-Kehrwert samt gebroadcasteter Multiplikation (`inv_wl = 1.0 / wl`, `inv_wr = 1.0 / wr`) und schreibt ab der ersten arithmetischen Operation direkt in vorallokierte `out=`-Puffer (`np.subtract(..., out=out)`). Alle 8 analytischen Jacobi-Funktionen (`batched_*_jac`) schreiben partielle Ableitungen direkt In-Place in Slice-Views `J[:, :, k]`, nutzen vorzeichenbehaftete Kettenregel-Ableitungen für Breite/Lebensdauer (`_width_sign`, null im Klemmplateau) sowie die algebraische Identität $\frac{\partial f}{\partial w} = \operatorname{sign}(w)\frac{x - x_0}{w} \frac{\partial f}{\partial x_0}$, wodurch 3–6 temporäre `(N, M)`-Heap-Allokationen pro Peak und pro Iteration eingespart werden. `DecaySingleExp` und `DecayBiExp` (sowie ihre skalaren Referenzen) schützen negative Pre-Trigger-Zeitpunkte (`x < 0`) per `_EXP_MAX = 700.0` (über zwischengespeichertes `_has_neg_x(x)`) vor Exponential-Überläufen. Skalare Referenzmodelle in `scalar_models.py` verwenden dasselbe Clamping (`1e-15` für Breite, `1e-30` für Lebensdauer, `_EXP_MAX = 700.0`), um Maschinengenauigkeits-Parität ($\le 10^{-13}$) mit `BATCHED_MODELS` sicherzustellen.
 5. **Gemeinsame Rauschpegel-Statistiken, 2D-Memoisierung & O(N)-Peak-Indexsuche**: `apply_noise_threshold()` läuft einmal vor dem Fit (um eine saubere Startschätzung bereitzustellen) und einmal danach (um Peaks zu bereinigen, die in eine Rauschregion abgedriftet sind — siehe §5.2 und §10). Beide Aufrufe nutzen die von `VBFevaluator.compute_noise_stats()` zwischengespeicherten Statistiken wieder, während `noise.py` einen mutationssicheren 2D-Fingerprint-Cache mit 1 Eintrag (`_array_2d_fingerprint`) vorhält, sodass direkt aufeinanderfolgende Aufrufe von `compute_fit_weights(Y, fit_params)` und `compute_noise_stats(Y, coef_noise)` `mad_noise(Y)` und `moving_average_5(Y)` nicht zweimal auf derselben Matrix berechnen. Die Zuordnung von Peak-Positionen zu Rasterindizes nutzt O(1)-Arithmetik für gleichmäßige Gitter, `np.searchsorted` in O(N log M) oder einen Chunk-256-Fallback, anstatt eine `(N, M)`-Distanzmatrix zu allokieren.
-6. **Hybrider SPD-Gleichungslöser & Einzelspektrum-Fast-Path** (`_vec_cholesky_solve_inplace()`, `_batched_solve()`, `_lm_single_core()`): Bei \(1 \le K \le 9\) und \(N_a \ge 6K^2\) werden Normalengleichungssysteme In-Place über vektorisierte SPD-Cholesky-Zerlegung (`_vec_cholesky_solve_inplace()`) gelöst, mit automatischem Fallback auf gebatchtes LAPACK `np.linalg.solve(A, b[..., None])[..., 0]` (`_batched_solve()`), sobald ein Pivot \(\le 10^{-30}\) oder nicht endlich ist, sowie SciPy `cho_solve` / `np.linalg.solve` / `0.0` pro Matrix bei singulärem `LinAlgError`. Für Einzelspektren (\(N = 1\)) vermeidet `_lm_single_core()` boolesche NumPy-Reduktionen pro Iteration und löst das 2D-`(K, K)`-System per 2D-BLAS-`np.dot`.
+6. **Hybrider SPD-Gleichungslöser & Einzelspektrum-Fast-Path** (`_vec_cholesky_solve_inplace()`, `_batched_solve()`, `_lm_single_core()`): Bei $1 \le K \le 9$ und $N_a \ge 6K^2$ werden Normalengleichungssysteme In-Place über vektorisierte SPD-Cholesky-Zerlegung (`_vec_cholesky_solve_inplace()`) gelöst, mit automatischem Fallback auf gebatchtes LAPACK `np.linalg.solve(A, b[..., None])[..., 0]` (`_batched_solve()`), sobald ein Pivot $\le 10^{-30}$ oder nicht endlich ist, sowie SciPy `cho_solve` / `np.linalg.solve` / `0.0` pro Matrix bei singulärem `LinAlgError`. Für Einzelspektren ($N = 1$) vermeidet `_lm_single_core()` boolesche NumPy-Reduktionen pro Iteration und löst das 2D-`(K, K)`-System per 2D-BLAS-`np.dot`.
 7. **Post-Clip-Konvergenz mit Taylor-konsistentem `effective_xtol`**: Die `ftol`-Prüfung koppelt die relative Kostenabnahme an die mittlere Post-Clip-Verschiebung unter `effective_xtol = max(xtol, min(1e-3, 10 * sqrt(max(ftol, 0))))`, sodass an Grenzen fixierte oder langsam driftende Flanken nicht bis `max_iter` hängen. Eine faule `xtol`-Prüfung (`dp_max_rel < xtol` bei `lam <= 1.0`) deckt zudem reine `xtol`-Läufe (`ftol <= 0`) und Null-Residuen (`cost <= cost_floor`) ab, während nicht endliche Testkosten verworfen werden (`np.isfinite(cost_trial) & (cost_trial <= cost)`).
-8. **L3-gechunktes vektorisiertes Zurückschreiben & selektives Evaluator-Routing**: `build_results_batch()` berechnet Best-Fit-Kurven, gewichtetes R² und Einzelpeak-Kurven in `1024`-Zeilen-Chunks (bei `N * M > 524_288`) mittels allokationsfreiem `np.vecdot` und überspringt redundante Multiplikationen bei gleichförmigen `1.0`-Gewichten. In `VBFevaluator` routet `jacobian()` jeden Peak selektiv (`none_free` übersprungen, `all_free` direkt nach `J_out`, `partial_free` über kompakten Scratch-Puffer), und `evaluate()` fusioniert homogene freie Multi-Peak-Batches (`N * M * n_peaks <= 32_768`) in einen einzigen Kernaufruf.
+8. **L3-gechunktes vektorisiertes Zurückschreiben & selektives Evaluator-Routing**: `build_results_batch()` berechnet Best-Fit-Kurven, gewichtetes $R^2$ und Einzelpeak-Kurven in `1024`-Zeilen-Chunks (bei `N * M > 524_288`) mittels allokationsfreiem `np.vecdot` und überspringt redundante Multiplikationen bei gleichförmigen `1.0`-Gewichten. In `VBFevaluator` routet `jacobian()` jeden Peak selektiv (`none_free` übersprungen, `all_free` direkt nach `J_out`, `partial_free` über kompakten Scratch-Puffer), und `evaluate()` fusioniert homogene freie Multi-Peak-Batches (`N * M * n_peaks <= 32_768`) in einen einzigen Kernaufruf.
 9. **Vorabfilterung von Null-Gewichts-/Nicht-Endlich-Zeilen & Fast-Path für gleichförmige Gewichte**: Vor der Pufferallokation bereinigt `batched_levenberg_marquardt()` nullgewichtete nicht-endliche Kanäle (verhindert `0.0 * NaN`) und filtert reine Rauschzeilen (`success=True, cost=0.0`) sowie unmaskierte nicht-endliche Zeilen (`success=False, cost=NaN`) vorab heraus. Bei `weights` gleich `None` oder gleichförmig `1.0` entfallen die `(N, M)`-Multiplikationen in jeder Iteration.
 10. **Transponiertes `(K, N, M)`-Jacobi-Layout & Zero-Copy-Fast-Paths für volle Batches**: `batched_levenberg_marquardt()` allokiert `J_buf_base` mit dem physischen Speicherlayout `(K, N, M)` und stellt `J_r_buf = J_buf_base[:, :n_recompute, :].transpose(1, 2, 0)` mit logischer Form `(Nr, M, K)` bereit. Dadurch ist gewährleistet, dass jede Parameterscheibe `J[:, :, k]` während der Jacobi-Auswertung ein zu 100 % C-zusammenhängendes `(Nr, M)`-Array ist UND dass die Kontraktionsachse `M` bei den BLAS-`dgemm`-Aufrufen `JT_r @ J_r` und `JT_r @ scaled_r_r[:, :, None]` einen Stride von 8 Bytes besitzt. In frühen Iterationen, in denen alle Spektren aktiv sind (`n_active == N`, `n_recompute == N`), nutzt der Optimierer Zero-Copy-Views und schreibt die Normalengleichungen per `np.matmul(..., out=...)` direkt in `JTJ_cache` und `JTr_cache` ohne Fancy-Index-Gathers.
-11. **Analytische Kettenregel über Vorwärts-Dualzahlen (`_DualVar`) für Ausdrücke**: `VBFevaluator` sortiert Parameterausdrücke in `from_fit_model()` einmalig topologisch, kompiliert sie in Bytecode und berechnet exakte analytische Kettenregel-Ableitungen `J_expr` in einem einzigen Durchlauf mittels vektorisierter Vorwärts-Differentiation (`_DualVar`) gekoppelt mit gebatchter BLAS-Matrixmultiplikation (`J_full @ J_expr`), was \(K_{\text{free}}\)-fache finite Differenzen und `np.einsum` ablöst (~3× schneller bei durch Ausdrücke verknüpften Modellen).
-12. **Adaptives L3-Cache-Batch-Chunking**: Bei sehr großen hyperspektralen Karten (\(N \cdot M \cdot K > 2{,}097{,}152\) oder \(N \ge 2{,}048\) bei \(N \cdot M \cdot K > 1{,}048{,}576\)) unterteilt `batched_levenberg_marquardt()` den Batch automatisch in L3-cache-freundliche Teilbatches (`chunk_n` mit Zielgröße ~4 MB Arbeitsbedarf), was den Spitzenspeicherverbrauch um bis zu 79 % senkt und große Karten-Fits beschleunigt, indem eine Sättigung der DRAM-Bandbreite vermieden wird.
+11. **Analytische Kettenregel über Vorwärts-Dualzahlen (`_DualVar`) für Ausdrücke**: `VBFevaluator` sortiert Parameterausdrücke in `from_fit_model()` einmalig topologisch, kompiliert sie in Bytecode und berechnet exakte analytische Kettenregel-Ableitungen `J_expr` in einem einzigen Durchlauf mittels vektorisierter Vorwärts-Differentiation (`_DualVar`) gekoppelt mit gebatchter BLAS-Matrixmultiplikation (`J_full @ J_expr`), was $K_{\text{free}}$-fache finite Differenzen und `np.einsum` ablöst (~3× schneller bei durch Ausdrücke verknüpften Modellen).
+12. **Adaptives L3-Cache-Batch-Chunking**: Bei sehr großen hyperspektralen Karten ($N \cdot M \cdot K > 2{,}097{,}152$ oder $N \ge 2{,}048$ bei $N \cdot M \cdot K > 1{,}048{,}576$) unterteilt `batched_levenberg_marquardt()` den Batch automatisch in L3-cache-freundliche Teilbatches (`chunk_n` mit Zielgröße ~4 MB Arbeitsbedarf), was den Spitzenspeicherverbrauch um bis zu 79 % senkt und große Karten-Fits beschleunigt, indem eine Sättigung der DRAM-Bandbreite vermieden wird.
 13. **Lineare Basislinien-Interpolation in reinem NumPy**: `eval_baseline()` und `eval_baseline_batch()` werten stückweise lineare Basislinien (mit linearer Extrapolation an den Bereichsrändern) über `_interp_linear_extrap()` in reinem NumPy aus und vermeiden so den Cold-Import-Overhead von `scipy.interpolate`.
 
 ## **3. Code-Logik und zentrale Implementierungsprinzipien** { #3-code-logic-and-core-implementation-principles }
@@ -50,15 +50,15 @@ Die Engine implementiert einen **Batched-Levenberg-Marquardt**-Algorithmus.
 
 ### **3.1. Die Mathematik des Batched-LM** { #31-the-mathematics-of-batched-lm }
 
-Für \(N\) Spektren mit jeweils \(M\) Wellenlängenpunkten und \(K\) freien Parametern:
+Für $N$ Spektren mit jeweils $M$ Wellenlängenpunkten und $K$ freien Parametern:
 
-1.  **Modell auswerten**: \(\mathbf{Y}_{pred} = f(\mathbf{x}, \mathbf{p})\), liefert einen \((N, M)\)-Tensor.
-2.  **Residuen berechnen**: \(\mathbf{r} = \mathbf{W} \circ (\mathbf{Y}_{pred} - \mathbf{Y}_{data})\), liefert einen \((N, M)\)-Tensor.
-3.  **Jacobi-Matrix berechnen**: \(\mathbf{J} = \frac{\partial f}{\partial \mathbf{p}}\), liefert einen \((N, M, K)\)-Tensor.
-4.  **Normalengleichungen**: Assemblierung von \(J^T J\) (Größe \(N \times K \times K\)) und \(J^T r\) (Größe \(N \times K\)) mittels `np.matmul` (§2).
-5.  **Dämpfung (Marquardt-Schritt)**: Addition eines Dämpfungsfaktors \(\lambda_i\) zur Diagonale von \(J^T J\) für jedes Spektrum \(i\).
-6.  **Lösen**: Gleichzeitiges Lösen von \((J^T J + \lambda \text{diag}(J^T J)) \delta \mathbf{p} = -J^T r\) für alle \(N\) Spektren.
-7.  **Schritt bewerten**: Aktualisierung \(\mathbf{p} \leftarrow \mathbf{p} + \delta \mathbf{p}\) (mit Projektion auf die Grenzen) und Auswertung der neuen Kosten. Anpassung von \(\lambda\) pro Spektrum je nach Erfolg oder Misserfolg.
+1.  **Modell auswerten**: $\mathbf{Y}_{pred} = f(\mathbf{x}, \mathbf{p})$, liefert einen $(N, M)$-Tensor.
+2.  **Residuen berechnen**: $\mathbf{r} = \mathbf{W} \circ (\mathbf{Y}_{pred} - \mathbf{Y}_{data})$, liefert einen $(N, M)$-Tensor.
+3.  **Jacobi-Matrix berechnen**: $\mathbf{J} = \frac{\partial f}{\partial \mathbf{p}}$, liefert einen $(N, M, K)$-Tensor.
+4.  **Normalengleichungen**: Assemblierung von $J^T J$ (Größe $N \times K \times K$) und $J^T r$ (Größe $N \times K$) mittels `np.matmul` (§2).
+5.  **Dämpfung (Marquardt-Schritt)**: Addition eines Dämpfungsfaktors $\lambda_i$ zur Diagonale von $J^T J$ für jedes Spektrum $i$.
+6.  **Lösen**: Gleichzeitiges Lösen von $(J^T J + \lambda \text{diag}(J^T J)) \delta \mathbf{p} = -J^T r$ für alle $N$ Spektren.
+7.  **Schritt bewerten**: Aktualisierung $\mathbf{p} \leftarrow \mathbf{p} + \delta \mathbf{p}$ (mit Projektion auf die Grenzen) und Auswertung der neuen Kosten. Anpassung von $\lambda$ pro Spektrum je nach Erfolg oder Misserfolg.
 
 ### **3.2. Unabhängige Konvergenz** { #32-independent-convergence }
 
@@ -69,12 +69,14 @@ Obwohl die Berechnungen im Batch erfolgen, konvergiert jedes Spektrum unabhängi
 Um Ausreißer wie kosmische Strahlungs-Spikes und scharfe Detektorartefakte ohne manuelle Datenmaskierung abzufangen, unterstützt der Optimierer robuste M-Schätzer über Iteratively Reweighted Least Squares (IRLS):
 
 - **`linear`** (Standard): Standard-Zielfunktion der kleinsten Quadrate $\rho(z) = z$, $\rho'(z) = 1$. Der Codepfad ist bitidentisch zum ursprünglichen ungewichteten LM.
-- **`soft_l1`**: Glatte $L_1$-Approximation $\rho(z) = 2(\sqrt{1 + z} - 1)$ mit Ableitungs-Skalierungsfaktor $\sqrt{\rho'(z)} = (1 + z)^{-1/4}$, wobei $z = (r / f\_scale)^2$. Geht stufenlos von quadratischem Verhalten nahe null zu einer linearen Strafe für große Residuen über.
+- **`soft_l1`**: Glatte $L_1$-Approximation $\rho(z) = 2(\sqrt{1 + z} - 1)$ mit Ableitungs-Skalierungsfaktor $\sqrt{\rho'(z)} = (1 + z)^{-1/4}$, wobei $z = (r / f_{\text{scale}})^2$. Geht stufenlos von quadratischem Verhalten nahe null zu einer linearen Strafe für große Residuen über.
 - **`huber`**: Huber-Verlust $\rho(z) = z$ für $z \le 1$, sonst $2\sqrt{z} - 1$, mit Ableitungs-Skalierungsfaktor $\sqrt{\rho'(z)} = 1$ für $z \le 1$, sonst $z^{-1/4}$.
 
 **Mathematische Formulierung**:
-Residuen und Zeilen der Jacobi-Matrix werden mit $w_{\text{robust}} = \sqrt{\rho'((r / f\_scale)^2)}$ skaliert. Die in jeder Iteration gelösten Normalengleichungen lauten:
+Residuen und Zeilen der Jacobi-Matrix werden mit $w_{\text{robust}} = \sqrt{\rho'((r / f_{\text{scale}})^2)}$ skaliert. Die in jeder Iteration gelösten Normalengleichungen lauten:
+
 $$(J^T W J + \lambda \text{diag}(J^T W J)) \delta \mathbf{p} = -J^T W \mathbf{r}$$
+
 wobei $W = \text{diag}(w_{\text{hard}}^2 \cdot w_{\text{robust}}^2)$.
 
 **Reihenfolge der Gewichtungskomposition**:
@@ -99,7 +101,7 @@ graph TD
 |--------|-----------------|----------------|
 | `vbf_thread.py` | `VBFthread` | `QThread`-Wrapper. Gruppiert Aufgaben in die Modi Einzelkarte, Mega-Batch (`grouped_2d_maps`) oder Längengruppierung (`map_names`, wobei unterschiedliche gleichlange `x`-Achsen als 2D-Matrix `(N, M)` gestapelt werden); erstellt die Gewichtematrix; ruft `VBFengine.fit_spectra()` auf; schreibt Ergebnisse in `SpectraStore` zurück. Dedupliziert `progress_changed`-Emissionen und sendet `timings_ready`. Setzt unter macOS eine Stack-Größe von 8 MB, um LAPACK-Segfaults zu verhindern. |
 | `vbf_engine.py` | `VBFengine` | Öffentlicher API-Orchestrator für einen einzelnen Fit-Aufruf. Erstellt den Evaluator, baut `p0` auf + wendet die Rauschschwelle an, startet den Optimierer, wendet die Rauschschwelle erneut an und erstellt die Ergebnisarrays. Zeichnet Schritt-Laufzeiten in `self.timings` auf. |
-| `evaluator.py` | `VBFevaluator` | Brücke zwischen dem Dictionary-basierten `fit_model` und der flachen Tensor-API. Parst Peak-Definitionen, verwaltet die Indizierung freier/fixierter Parameter, routet Peak-Jacobi-Matrizen selektiv, fusioniert kleine homogene Multi-Peak-Auswertungen, wertet Ausdrücke aus und erstellt L3-gechunkte Ergebnisarrays (Parameter, R², Best-Fits, Einzelpeak-Kurven) — ohne Zwischenobjekte vom Typ `FitResult`. |
+| `evaluator.py` | `VBFevaluator` | Brücke zwischen dem Dictionary-basierten `fit_model` und der flachen Tensor-API. Parst Peak-Definitionen, verwaltet die Indizierung freier/fixierter Parameter, routet Peak-Jacobi-Matrizen selektiv, fusioniert kleine homogene Multi-Peak-Auswertungen, wertet Ausdrücke aus und erstellt L3-gechunkte Ergebnisarrays (Parameter, $R^2$, Best-Fits, Einzelpeak-Kurven) — ohne Zwischenobjekte vom Typ `FitResult`. |
 | `optimizer.py` | `batched_levenberg_marquardt()` | Reiner numerischer Optimierer. Nutzt hybride Normalengleichungs-Assemblierung (`_normal_eq_sym_vecdot`, 2D-`np.dot`, `np.matmul`), `JᵀJ`/`Jᵀr`-Caching für verworfene Schritte (§2), hybrides SPD-Cholesky / gebatchtes LAPACK-Lösen (`_vec_cholesky_solve_inplace`, `_batched_solve`), den skalaren Pfad `_lm_single_core` für `N == 1`, Vorabfilterung für Null-Gewichts-/Nicht-Endlich-Zeilen, `eval_buf`/`J_buf`-Wiederverwendung über `out=` und Taylor-konsistente Post-Clip-Konvergenz. GUI-agnostisch. |
 | `models.py` | `batched_*()`-Funktionen | Vektorisierte Peak-Formfunktionen und ihre analytischen Jacobi-Matrizen. Enthält das `BATCHED_MODELS`-Register und den `numerical_jacobian()`-Fallback für Modelle ohne analytische Ableitung. |
 | `scalar_models.py` | skalare Peak-Funktionen | Referenzimplementierungen für Einzelspektren sowie das Register `PEAK_MODEL_REGISTRY`, in dem sie registriert sind. Werden von `eval_peak_initial()` (UI-Vorschaukurven) sowie als skalarer Fallback genutzt, der in `evaluator.py` über `_make_batched_scalar()` gekapselt wird, wenn ein Modell in `PEAK_MODEL_REGISTRY` existiert, aber keine vektorisierte Implementierung in `BATCHED_MODELS` besitzt — aktuell besitzt jedes registrierte Modell beide Varianten, sodass dieser Fallback-Pfad eher ein Sicherheitsnetz für zukünftige Erweiterungen darstellt als einen heute aktiv genutzten Pfad. |
@@ -149,7 +151,7 @@ Vor dem Aufruf der Engine erstellt `VBFthread._prepare_weights()` die Gewichtema
 2. **`p0` aufbauen** — `build_p0_matrix()` kachelt die Startwerte des Modells über alle N Spektren und skaliert die Amplitude jedes Peaks anhand der beobachteten Daten am jeweiligen `x0` (das Verhältnis wird auf `[0.01, 100]` begrenzt, damit eine schlechte Startschätzung nicht explodieren kann). `apply_noise_threshold()` setzt anschließend Amplitude und FWHM von Peaks auf null, deren Zentrum in einem Bereich unterhalb der Rauschschwelle liegt, und verschafft dem Optimierer so einen sauberen Startpunkt.
 3. **Optimierer ausführen** — `batched_levenberg_marquardt()` (§3) iteriert, bis jedes Spektrum konvergiert ist, als „feststeckend“ markiert wird (§9.2) oder `max_ite` erreicht ist.
 4. **Post-Fit-Bereinigung** — `apply_noise_threshold()` wird erneut auf die optimierten Parameter angewendet, falls ein Peak während der LM-Iterationen in eine Rauschregion abgedriftet ist.
-5. **Ergebnisse erstellen** — `build_results_batch()` wertet die Best-Fit-Kurven und Einzelpeak-Kurven einmalig für den gesamten Batch aus und berechnet R² vektorisiert über alle N Spektren. Gibt einfache Arrays (`p_full`, `success`, `rsquared`, `best_fits`, `Y_peaks`, `param_names`) zurück — keine Einzelobjekte pro Spektrum.
+5. **Ergebnisse erstellen** — `build_results_batch()` wertet die Best-Fit-Kurven und Einzelpeak-Kurven einmalig für den gesamten Batch aus und berechnet $R^2$ vektorisiert über alle N Spektren. Gibt einfache Arrays (`p_full`, `success`, `rsquared`, `best_fits`, `Y_peaks`, `param_names`) zurück — keine Einzelobjekte pro Spektrum.
 
 `VBFthread._write_results()` schreibt diese Arrays anschließend in den `SpectraStore` (`set_fit_results()`) sowie auf das `MapData`-Objekt (`Y_bestfit`, `Y_peaks`).
 
@@ -228,14 +230,14 @@ Alle Peak-Modelle verfügen über vektorisierte Batch-Implementierungen mit **an
 
 | Modell | Parameter | Formel |
 |-------|-----------|---------|
-| `Gaussian` | `ampli`, `fwhm`, `x0` | <i>a</i> &middot; exp(-4 ln(2) &middot; (x-x<sub>0</sub>)<sup>2</sup> / w<sup>2</sup>) |
-| `Lorentzian` | `ampli`, `fwhm`, `x0` | <i>a</i> / [1 + 4(x-x<sub>0</sub>)<sup>2</sup> / w<sup>2</sup>] |
-| `PseudoVoigt` | `ampli`, `fwhm`, `x0`, `alpha` | &alpha; &middot; G + (1-&alpha;) &middot; L |
+| `Gaussian` | `ampli`, `fwhm`, `x0` | $a \cdot \exp\!\left(-4\ln(2) \cdot \frac{(x - x_0)^2}{w^2}\right)$ |
+| `Lorentzian` | `ampli`, `fwhm`, `x0` | $\frac{a}{1 + 4(x - x_0)^2 / w^2}$ |
+| `PseudoVoigt` | `ampli`, `fwhm`, `x0`, `alpha` | $\alpha G + (1 - \alpha) L$ |
 | `GaussianAsym` | `ampli`, `fwhm_l`, `fwhm_r`, `x0` | Stückweise Gauß-Funktion mit linker/rechter FWHM |
 | `LorentzianAsym` | `ampli`, `fwhm_l`, `fwhm_r`, `x0` | Stückweise Lorentz-Funktion mit linker/rechter FWHM |
-| `Fano` | `ampli`, `fwhm`, `x0`, `q` | <i>a</i> &middot; (q + &epsilon;)<sup>2</sup> / (1 + &epsilon;<sup>2</sup>), &epsilon; = 2(x-x<sub>0</sub>)/w |
-| `DecaySingleExp` | `A`, `tau`, `B` | <i>A</i> &middot; e<sup>-x/&tau;</sup> + B |
-| `DecayBiExp` | `A1`, `tau1`, `A2`, `tau2`, `B` | <i>A</i><sub>1</sub> &middot; e<sup>-x/&tau;<sub>1</sub></sup> + <i>A</i><sub>2</sub> &middot; e<sup>-x/&tau;<sub>2</sub></sup> + B |
+| `Fano` | `ampli`, `fwhm`, `x0`, `q` | $a \cdot \frac{(q + \varepsilon)^2}{1 + \varepsilon^2},\ \varepsilon = \frac{2(x - x_0)}{w}$ |
+| `DecaySingleExp` | `A`, `tau`, `B` | $A e^{-x/\tau} + B$ |
+| `DecayBiExp` | `A1`, `tau1`, `A2`, `tau2`, `B` | $A_1 e^{-x/\tau_1} + A_2 e^{-x/\tau_2} + B$ |
 
 ### **7.3. Fallback über numerische Jacobi-Matrix** { #73-numerical-jacobian-fallback }
 
@@ -246,7 +248,7 @@ h = max(|param| * eps, eps)          # Scale step to parameter magnitude
 J[:,:,k] = (f(p+h) - f(p-h)) / 2h  # Central difference
 ```
 
-Dies ist pro Iteration etwa `2K`-mal langsamer als analytische Jacobi-Matrizen, stellt jedoch die Korrektheit für beliebige Modellformen sicher.
+Dies ist pro Iteration etwa $2K$-mal langsamer als analytische Jacobi-Matrizen, stellt jedoch die Korrektheit für beliebige Modellformen sicher.
 
 ---
 
@@ -288,7 +290,7 @@ Das Engine-Verhalten lässt sich über das an `fit_spectra()` übergebene Dictio
 ### **9.1. Wichtige Parameter** { #91-key-parameters }
 
 *   **`max_ite`** (Standard: 200): Die maximale Anzahl an Levenberg-Marquardt-Iterationen. Eine Erhöhung kann extrem schwierigen Spektren zur Konvergenz verhelfen, verlängert aber die Gesamtausführungszeit.
-*   **`xtol`** (Standard: 1e-4): Die relative Toleranz für die Parameterschrittweite \(\delta p\). Wirkt doppelt auf die Post-Clip-Verschiebung: gekoppelt an `ftol` über Taylor-konsistentes `effective_xtol = max(xtol, min(1e-3, 10 * sqrt(max(ftol, 0))))` auf den mittleren relativen Schritt (\(\operatorname{mean}(|\Delta p_{\text{actual}}| / \max(|p|, 1))\)) sowie direkt über den maximalen relativen Schritt (\(\max(|\Delta p_{\text{actual}}| / (\max(\text{xtol}, 10^{-15}) + |p|)) < \text{xtol}\)) bei reinem `xtol` (`ftol <= 0`) und Null-Residuen (`cost <= cost_floor`) für \(\lambda \le 1\).
+*   **`xtol`** (Standard: 1e-4): Die relative Toleranz für die Parameterschrittweite $\delta p$. Wirkt doppelt auf die Post-Clip-Verschiebung: gekoppelt an `ftol` über Taylor-konsistentes `effective_xtol = max(xtol, min(1e-3, 10 * sqrt(max(ftol, 0))))` auf den mittleren relativen Schritt ($\operatorname{mean}(|\Delta p_{\text{actual}}| / \max(|p|, 1))$) sowie direkt über den maximalen relativen Schritt ($\max(|\Delta p_{\text{actual}}| / (\max(\text{xtol}, 10^{-15}) + |p|)) < \text{xtol}$) bei reinem `xtol` (`ftol <= 0`) und Null-Residuen (`cost <= cost_floor`) für $\lambda \le 1$.
 *   **`ftol`** (Standard: 1e-4): Die relative Toleranz für die Kostenfunktion (Summe der quadrierten Residuen). Konvergenz wird erreicht, wenn die relative Kostenabnahme kleiner als `ftol` *und* der mittlere relative Post-Clip-Parameterschritt kleiner als `effective_xtol` ist.
 *   **`fit_negative`** (Standard: `False`): Legt fest, ob negative Intensitätswerte in den Fit einbezogen werden. Bei `False` erhalten negative Punkte das Gewicht null (`VBFthread._prepare_weights()`).
 *   **`coef_noise`** (Standard: `0.0`): Rauschkoeffizienten-Multiplikator. Bei Werten > 0 werden die rauschbasierte Gewichtsmaskierung (`VBFthread._prepare_weights()`) und die Peak-Unterdrückung (`VBFevaluator.apply_noise_threshold()`) aktiviert. Siehe [Abschnitt 10](#10-noise-level-estimation-and-noise-threshold) für eine ausführliche Erklärung.
@@ -302,12 +304,12 @@ Das Engine-Verhalten lässt sich über das an `fit_spectra()` übergebene Dictio
 
 ### **9.3. Dämpfungsschema** { #93-damping-schedule }
 
-Der spektrumweise Dämpfungsfaktor \(\lambda\) wird mit `1e-2` initialisiert und nach jeder Iteration angepasst:
+Der spektrumweise Dämpfungsfaktor $\lambda$ wird mit `1e-2` initialisiert und nach jeder Iteration angepasst:
 
-| Ergebnis | λ-Anpassung | Wirkung |
+| Ergebnis | $\lambda$-Anpassung | Wirkung |
 |---------|-------------|--------|
-| Kosten verbessert | `λ /= 3.0` (Untergrenze `1e-10`) | Stärkeres Vertrauen in die Gauss-Newton-Richtung |
-| Kosten verschlechtert | `λ *= 2.5` (Obergrenze `1e10`) | Verschiebung in Richtung Gradientenabstieg |
+| Kosten verbessert | $\lambda \leftarrow \lambda / 3.0$ (Untergrenze $10^{-10}$) | Stärkeres Vertrauen in die Gauss-Newton-Richtung |
+| Kosten verschlechtert | $\lambda \leftarrow 2.5\lambda$ (Obergrenze $10^{10}$) | Verschiebung in Richtung Gradientenabstieg |
 
 ---
 
@@ -317,7 +319,7 @@ Der Parameter `coef_noise` steuert ein rauschbewusstes Filtersystem, das sowohl 
 
 ### **10.1. Wie der Rauschpegel geschätzt wird** { #101-how-noise-level-is-estimated }
 
-Sowohl der öffentliche Helfer `detect_noise_level()` (`fit_engine/noise.py`, von der UI zur Anzeige des Rauschpegels im Spektren-Viewer genutzt) als auch der interne vektorisierte Schätzer während des Fits (`VBFevaluator.compute_noise_stats()`, `VBFthread._prepare_weights()`) verwenden denselben robusten Schätzer: den Median des Absolutwerts der ersten Differenz, skaliert auf eine gaußäquivalente Standardabweichung σ.
+Sowohl der öffentliche Helfer `detect_noise_level()` (`fit_engine/noise.py`, von der UI zur Anzeige des Rauschpegels im Spektren-Viewer genutzt) als auch der interne vektorisierte Schätzer während des Fits (`VBFevaluator.compute_noise_stats()`, `VBFthread._prepare_weights()`) verwenden denselben robusten Schätzer: den Median des Absolutwerts der ersten Differenz, skaliert auf eine gaußäquivalente Standardabweichung $\sigma$.
 
 ```python
 def detect_noise_level(y: np.ndarray) -> float:
@@ -331,8 +333,8 @@ def detect_noise_level(y: np.ndarray) -> float:
 |------|--------|
 | `np.diff(y)` | Punkt-zu-Punkt-Differenzen — vom Rauschen dominiert, da reale spektrale Strukturen breit sind und sich über einen einzelnen Abtastschritt nur langsam ändern |
 | `np.median(np.abs(dy))` | Median der absoluten Differenzen — robust gegenüber gelegentlichen großen Sprüngen an einer steilen Peak-Flanke, im Gegensatz zu einer gewöhnlichen Standardabweichung |
-| `/ 0.6745` | Rechnet die gaußsche mittlere absolute Abweichung (MAD) in eine äquivalente Standardabweichung um (0,6745 = MAD-zu-σ-Konstante einer Normalverteilung) |
-| `* sqrt(2)` | Die erste Differenz zweier unabhängiger verrauschter Abtastwerte hat die Varianz \(2\sigma^2\); dies skaliert zurück auf das Rauschen σ pro Punkt |
+| `/ 0.6745` | Rechnet die gaußsche mittlere absolute Abweichung (MAD) in eine äquivalente Standardabweichung um (0,6745 = MAD-zu-$\sigma$-Konstante einer Normalverteilung) |
+| `* sqrt(2)` | Die erste Differenz zweier unabhängiger verrauschter Abtastwerte hat die Varianz $2\sigma^2$; dies skaliert zurück auf das Rauschen $\sigma$ pro Punkt |
 
 `VBFevaluator.compute_noise_stats(Y, coef_noise)` wendet dieselbe `diff`/`median`-Logik entlang `axis=1` an, um für die gesamte Karte gleichzeitig einen Rauschpegel pro Spektrum zu schätzen, und berechnet zusätzlich einen gleitenden 5-Punkt-Mittelwert des Signals (`ymean`), mit dem punktweise entschieden wird, ob das *Signal selbst* — und nicht nur das Rauschen — über der Schwelle liegt:
 
@@ -359,7 +361,7 @@ Vor Beginn des Fits wird für jeden Datenpunkt, an dem das geglättete Signal (`
 weights[ymean < noise_level[:, None]] = 0.0   # zero weight → ignored by optimizer
 ```
 
-Die Residuenberechnung des Optimierers \(\mathbf{r} = \mathbf{W} \circ (\mathbf{Y}_{pred} - \mathbf{Y}_{data})\) ignoriert diese maskierten Punkte auf natürliche Weise, sodass sich der Fit ausschließlich auf Bereiche mit aussagekräftigem Signal konzentriert.
+Die Residuenberechnung des Optimierers $\mathbf{r} = \mathbf{W} \circ (\mathbf{Y}_{pred} - \mathbf{Y}_{data})$ ignoriert diese maskierten Punkte auf natürliche Weise, sodass sich der Fit ausschließlich auf Bereiche mit aussagekräftigem Signal konzentriert.
 
 #### **10.2.2. Mechanismus B — Peak-Unterdrückung (`VBFevaluator.apply_noise_threshold`)** { #1022-mechanism-b-peak-suppression-vbfevaluatorapply_noise_threshold }
 
@@ -376,7 +378,7 @@ Bei jedem Peak, dessen **Zentrumsposition** (`x0`) in einen Bereich unterhalb de
 |--------|-------------|
 | Schnellere Konvergenz | Auf null gesetzte Peaks in Rauschbereichen starten bei null und bleiben dort, was die effektive Anzahl aktiver Parameter reduziert |
 | Weniger verschwendete Iterationen | Ohne Rauschmaskierung verbringt der Optimierer viele Iterationen damit, zufälliges Rauschen mit winzigen Geisterpeaks zu fitten |
-| Bessere Startschätzung | Das vorherige Nullsetzen von Peaks in Rauschbereichen bringt \(p_0\) näher an die wahre Lösung, sodass LM in weniger Iterationen konvergiert |
+| Bessere Startschätzung | Das vorherige Nullsetzen von Peaks in Rauschbereichen bringt $p_0$ näher an die wahre Lösung, sodass LM in weniger Iterationen konvergiert |
 
 #### **10.3.2. Präzision** { #1032-precision }
 
@@ -385,7 +387,7 @@ Bei jedem Peak, dessen **Zentrumsposition** (`x0`) in einen Bereich unterhalb de
 | Beseitigt Geisterpeaks | In Karten besitzen manche Pixel schwache oder fehlende Peaks. Ohne Schwellenwert werden Rauschschwankungen als winzige Fehlpeaks gefittet, was Artefakte in Parameterkarten erzeugt |
 | Stabilisiert korrelierte Parameter | Nahe am Rauschboden werden Amplitude, Breite und Position stark korreliert — kleine Rauschstörungen verursachen große Parameterschwankungen. Die Unterdrückung verhindert diese Instabilität |
 | Verhindert Übersprechen (Cross-Talk) | Ein Geisterpeak in einem Rauschbereich kann einem realen Nachbar-Peak Intensität „stehlen“ und dessen gefittete Amplitude verfälschen. Die Unterdrückung unterbindet dies |
-| Aussagekräftigere R²-Werte | Maskierte Rauschbereiche fließen nicht in die R²-Berechnung ein, sodass das berichtete Bestimmtheitsmaß nur die relevanten Signalbereiche widerspiegelt |
+| Aussagekräftigere $R^2$-Werte | Maskierte Rauschbereiche fließen nicht in die $R^2$-Berechnung ein, sodass das berichtete Bestimmtheitsmaß nur die relevanten Signalbereiche widerspiegelt |
 
 ### **10.4. Praktisches Beispiel** { #104-practical-example }
 
@@ -525,10 +527,10 @@ Diese Zeiten werden über `VBFthread.timings_ready` gesendet und auf der Konsole
 
 ### **12.1. Berechnung von R²** { #121-r2-computation }
 
-Das Bestimmtheitsmaß R² zur Bewertung der Anpassungsgüte wird während `build_results_batch()` berechnet:
+Das Bestimmtheitsmaß $R^2$ zur Bewertung der Anpassungsgüte wird während `build_results_batch()` berechnet:
 
 $$
 R^2 = 1 - \frac{\sum_i W_i (y_i - \hat{y}_i)^2}{\sum_i W_i (y_i - \bar{y}_W)^2}, \qquad W_i = w_i^2
 $$
 
-wobei \(\bar{y}_W\) der varianzgewichtete Mittelwert mit \(W_i = w_i^2\) ist — konsistent mit der gewichteten Zielfunktion \(\sum_i (w_i(y_i - \hat{y}_i))^2\) des Optimierers. Dies ist skaleninvariant für kontinuierliche Gewichte und identisch zu \(w_i\) für binäre `{0, 1}`-Masken, sodass maskierte Bereiche (negative Werte, Punkte unter der Rauschschwelle) die berichtete Anpassungsqualität nicht verzerren.
+wobei $\bar{y}_W$ der varianzgewichtete Mittelwert mit $W_i = w_i^2$ ist — konsistent mit der gewichteten Zielfunktion $\sum_i (w_i(y_i - \hat{y}_i))^2$ des Optimierers. Dies ist skaleninvariant für kontinuierliche Gewichte und identisch zu $w_i$ für binäre `{0, 1}`-Masken, sodass maskierte Bereiche (negative Werte, Punkte unter der Rauschschwelle) die berichtete Anpassungsqualität nicht verzerren.

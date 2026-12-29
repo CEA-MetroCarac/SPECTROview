@@ -299,10 +299,10 @@ Visible only when the plot style is `trendline`:
 | Option | Description |
 |---|---|
 | **Polynomial order** | Set the degree of the polynomial fit (1 = linear, 2 = quadratic, …, up to 10). |
-| **Anchor point** | Constrain the fit to pass through a specific point. Choose **Origin (0, 0)** or enter a **custom (X₀, Y₀)**. |
+| **Anchor point** | Constrain the fit to pass through a specific point. Choose **Origin (0, 0)** or enter a **custom $(X_0, Y_0)$**. |
 | **Show 95% confidence band** | Toggle the shaded 95% analytical confidence band around unconstrained fits. |
-| **Show equation box on plot** | Display the fitted equation and R² directly inside the figure canvas. |
-| **Fit equation(s)** | Displays the computed equation and R² value for each hue group in a table. Click **Copy** to export as tab-separated text (paste directly into Excel). |
+| **Show equation box on plot** | Display the fitted equation and $R^2$ directly inside the figure canvas. |
+| **Fit equation(s)** | Displays the computed equation and $R^2$ value for each hue group in a table. Click **Copy** to export as tab-separated text (paste directly into Excel). |
 
 ##### Histogram Settings (`Plot Style & Fitting`)
 
@@ -323,7 +323,7 @@ Visible only when the plot style is `histogram`:
 | `box` | Notched median, Show outliers |
 | `violin` | Show inner quartiles |
 | `kde` | Fill under curve, Bandwidth scale |
-| `ecdf` | Complementary (`1 - F(x)`) |
+| `ecdf` | Complementary ($1 - F(x)$) |
 | `strip` | Jitter |
 | `step` | Alignment (`Pre` / `Mid` / `Post`), Fill under curve |
 | `errorbar` | Explicit `Y error` / `X error` columns, Connect points |
@@ -364,7 +364,7 @@ For statistical plot styles (`point`, `bar`, `box`, and `trendline`), SPECTROvie
 #### 6.1 **Point and Bar Plots**
 
 - **Central Value (Mean):** The primary data point (the circle marker in a `point` plot or the top of the bar in a `bar` plot) represents the **arithmetic mean** of all Y-values for a given X-category.
-- **Error Bars (default 95% CI for `point`/`line`, Std. Dev. for `bar`):** `point` and `line` plots display a **95% Confidence Interval** by default (`± 1.96 × SEM`, where `SEM = Standard Deviation / sqrt(N)`). `bar` plots keep error bars hidden until **Show error bars** is checked and default to **Std. Dev.** All error-bar styles (`point`, `line`, `bar`, `errorbar`) can switch among `95% CI`, `Std. Dev.`, `Std. Error`, and `None` in **Plot Style & Fitting**.
+- **Error Bars (default 95% CI for `point`/`line`, Std. Dev. for `bar`):** `point` and `line` plots display a **95% Confidence Interval** by default ($\pm 1.96 \times \mathrm{SEM}$, where $\mathrm{SEM} = \mathrm{SD} / \sqrt{N}$). `bar` plots keep error bars hidden until **Show error bars** is checked and default to **Std. Dev.** All error-bar styles (`point`, `line`, `bar`, `errorbar`) can switch among `95% CI`, `Std. Dev.`, `Std. Error`, and `None` in **Plot Style & Fitting**.
 
 #### 6.2 **Box Plot**
 
@@ -372,23 +372,27 @@ The `box` plot natively displays the statistical distribution of the dataset bas
 
 - **Box Bounds (Q1 to Q3):** The main body of the box spans from the first quartile (25th percentile) to the third quartile (75th percentile), known as the Interquartile Range (IQR).
 - **Median Line:** The horizontal line inside the box marks the **Median** (50th percentile).
-- **Whiskers:** The whiskers extend to the furthest data points that are still within `1.5 × IQR` of the box edges.
+- **Whiskers:** The whiskers extend to the furthest data points that are still within $1.5 \times \mathrm{IQR}$ of the box edges.
 - **Fliers (Outliers):** Any data points falling beyond the whiskers are explicitly drawn as individual outlier points.
 
 #### 6.3 **Trendline Estimation**
 
 - **Standard Fit (No Anchor):** The trendline is calculated using an Ordinary Least Squares (OLS) linear regression to fit a polynomial of the specified degree:
-  `y = p₀·xᵈ + p₁·xᵈ⁻¹ + ... + p_d`
-  where `d` is the polynomial order.
 
-- **Anchored Fit (Forced through a point (x₀, y₀)):** The coordinate system is shifted so that the anchor point becomes the origin (`x' = x - x₀`, `y' = y - y₀`). A polynomial without a constant term (zero intercept) is then fitted to the shifted variables:
-  - **For Linear order (1):** The slope `m` is directly calculated as:
-    `m = sum(x'_i * y'_i) / sum((x'_i)²)`
-  - **For Higher orders (>1):** The shifted data is fitted with a zero intercept using a linear least squares solver.
+    $$y = p_0 x^d + p_1 x^{d-1} + \dots + p_d$$
+
+    where $d$ is the polynomial order.
+
+- **Anchored Fit (Forced through a point $(x_0, y_0)$):** The coordinate system is shifted so that the anchor point becomes the origin ($x' = x - x_0$, $y' = y - y_0$). A polynomial without a constant term (zero intercept) is then fitted to the shifted variables:
+  - **For Linear order (1):** The slope $m$ is directly calculated as:
+
+    $$m = \frac{\sum x'_i y'_i}{\sum (x'_i)^2}$$
+
+  - **For Higher orders ($>1$):** The shifted data is fitted with a zero intercept using a linear least squares solver.
   The fitted curve is then translated back to the original coordinate space.
 
 #### 6.4 **Trendline Confidence Intervals**
 
 - **Confidence Level:** The shaded band around standard trendlines represents a **95% confidence interval** for the fitted mean response.
-- **Estimation Method:** The interval is computed **analytically** from the regression residuals: the standard error of the estimate `SE = sqrt(Σ(yᵢ − ŷᵢ)² / (N − 2))` is combined with the standard mean-response formula `± 1.96 · SE · sqrt(1/N + (x − x̄)² / Σ(xᵢ − x̄)²)`, so the band widens away from the center of the data. (This replaces an earlier Seaborn-based bootstrap estimate; the Graphs workspace no longer uses Seaborn.)
+- **Estimation Method:** The interval is computed **analytically** from the regression residuals: the standard error of the estimate $\mathrm{SE} = \sqrt{\frac{\sum (y_i - \hat{y}_i)^2}{N - 2}}$ is combined with the standard mean-response formula $\pm 1.96 \cdot \mathrm{SE} \cdot \sqrt{\frac{1}{N} + \frac{(x - \bar{x})^2}{\sum (x_i - \bar{x})^2}}$, so the band widens away from the center of the data. (This replaces an earlier Seaborn-based bootstrap estimate; the Graphs workspace no longer uses Seaborn.)
 - **Anchored Fits:** Confidence intervals are only computed and displayed for standard, unconstrained fits. If an anchor is enabled, the confidence interval band is omitted.

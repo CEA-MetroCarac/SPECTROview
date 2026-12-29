@@ -437,11 +437,11 @@ Der Profil-DataFrame enthält die Spalten `distance` (µm) und `values` (Z-Inten
 
 | Zone | Abstand |
 |---|---|
-| Center | ≤ 35 % des Radius |
+| Center | $\le 35\%$ des Radius |
 | Mid-Radius | 35 – 80 % |
-| Edge | ≥ 80 % |
+| Edge | $\ge 80\%$ |
 
-`Quadrant` klassifiziert nach den Vorzeichen von (X, Y): Q1 (−,−), Q2 (−,+), Q3 (+,+), Q4 (+,−).
+`Quadrant` klassifiziert nach den Vorzeichen von (X, Y): Q1 $(-,-)$, Q2 $(-,+)$, Q3 $(+,+)$, Q4 $(+,-)$.
 
 ---
 

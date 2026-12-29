@@ -73,11 +73,11 @@ These parameters control the behavior of the **Vectorized Batch Fit (`VBF`) engi
 | Parameter | Setting | Default | Range | Description & Behavior |
 |-----------|---------|---------|-------|------------------------|
 | **Maximum Iterations** | `max_ite` | 200 | 10 – 10,000 | The maximum number of Levenberg-Marquardt iterations per spectrum. <br>• **Lower (50–100)**: Faster fitting for previews.<br>• **Higher (200+)**: Better convergence for complex spectra. |
-| **x-tolerance** | `xtol` | 1×10⁻⁴ | 1×10⁻¹⁰ – 1.0 | Relative tolerance for the parameter step size. Convergence requires: <br> mean(|&delta;<i>p</i>| / |<i>p</i>|) &lt; `xtol` |
-| **f-tolerance** | `ftol` | 1×10⁻⁴ | 1×10⁻¹⁰ – 1.0 | Relative tolerance for the cost function. Convergence requires: <br> |cost<sub>n</sub> - cost<sub>n-1</sub>| / |cost<sub>n</sub>| &lt; `ftol` |
+| **x-tolerance** | `xtol` | $1 \times 10^{-4}$ | $1 \times 10^{-10}$ – $1.0$ | Relative tolerance for the parameter step size. Convergence requires: <br> $\operatorname{mean}(\lvert \delta p \rvert / \lvert p \rvert) < \mathrm{xtol}$ |
+| **f-tolerance** | `ftol` | $1 \times 10^{-4}$ | $1 \times 10^{-10}$ – $1.0$ | Relative tolerance for the cost function. Convergence requires: <br> $\lvert \mathrm{cost}_n - \mathrm{cost}_{n-1} \rvert / \lvert \mathrm{cost}_n \rvert < \mathrm{ftol}$ |
 | **Noise Threshold Coefficient** | `coef_noise` | 0.0 | 0.0 – 10.0 | Multiplier for the auto-estimated noise level (`coef_noise` × estimated noise amplitude). Masks noisy data and suppresses ghost peaks.<br>• **0.0**: Disabled (Default)<br>• **0.5–1.0**: Conservative<br>• **1.0–2.0**: Moderate<br>• **3.0+**: Aggressive<br><br>*Note: You can refer to the noise level displayed in the toolbar or activate the "Show noise level" checkbox within the `View Options` of the `SpectraViewer` to see the noise level directly on the spectra plot.* |
-| **Loss Function** | `loss` | `linear` | `linear`, `soft_l1`, `huber` | Robust loss function for outlier resistance (e.g. cosmic ray spikes, sharp artifacts). <br>• **linear**: Standard least squares (default).<br>• **soft_l1**: Smooth L1 approximation $\rho(z) = 2(\sqrt{1+z}-1)$, robust to large spikes without manual masking.<br>• **huber**: Huber loss, quadratic for inliers and linear for residuals exceeding `f_scale`. |
-| **Loss Scale** | `f_scale` | 1.0 | 0.01 – 100.0 | Margin scale between inliers and outliers for robust loss functions. Residuals are scaled as $(r / f\_scale)$ before evaluating $\rho'(z)$. |
+| **Loss Function** | `loss` | `linear` | `linear`, `soft_l1`, `huber` | Robust loss function for outlier resistance (e.g. cosmic ray spikes, sharp artifacts). <br>• **linear**: Standard least squares $\rho(z) = z$ (default).<br>• **soft_l1**: Smooth $L_1$ approximation $\rho(z) = 2(\sqrt{1+z}-1)$, robust to large spikes without manual masking.<br>• **huber**: Huber loss ($\rho(z) = z$ for $z \le 1$, $2\sqrt{z}-1$ otherwise), quadratic for inliers and linear for residuals exceeding `f_scale`. |
+| **Loss Scale** | `f_scale` | 1.0 | 0.01 – 100.0 | Margin scale between inliers and outliers for robust loss functions. Residuals are scaled as $(r / f_{\text{scale}})$ before evaluating $\rho'(z)$. |
 | **Fit Negative Values** | `fit_negative` | Unchecked | - | When checked, negative intensity values (absorption or inverted peaks) are included in the fit. When unchecked, they are assigned zero weight. |
 
 > **Note**: A spectrum is considered converged only when **both** `xtol` and `ftol` criteria are simultaneously satisfied.
@@ -97,7 +97,7 @@ These parameters define **absolute boundary conditions** that are applied global
 
 | Limit | Default | Range | Description & Constraint |
 |-------|---------|-------|--------------------------| 
-| **Max Peak Shift** | 20 | 0 – 10,000 | Maximum allowed displacement of a peak center (`x0`) from its initial value. <br><i>x</i><sub>0</sub> - maxshift &le; <i>x</i><sub>0</sub><sup>fitted</sup> &le; <i>x</i><sub>0</sub> + maxshift |
+| **Max Peak Shift** | 20 | 0 – 10,000 | Maximum allowed displacement of a peak center (`x0`) from its initial value. <br>$x_0 - \mathrm{maxshift} \le x_0^{\mathrm{fitted}} \le x_0 + \mathrm{maxshift}$ |
 | **Min Peak FWHM** | 0.1 | 0.0001 – 10,000 | Minimum allowed Full Width at Half Maximum (`FWHM`). Prevents peaks from collapsing into delta-function artifacts. |
 | **Max Peak FWHM** | 200 | 0.001 – 10,000 | Maximum allowed `FWHM`. Prevents peaks from broadening into flat baselines. |
 | **Default Peak FWHM** | 5.0 | 0.0001 – 10,000 | Initial `FWHM` assigned when adding a new peak by clicking in `SpectraViewer` (e.g. `5.0` for Raman, `0.05` for PL (eV)). |

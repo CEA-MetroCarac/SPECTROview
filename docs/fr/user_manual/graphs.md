@@ -299,10 +299,10 @@ Visibles uniquement lorsque le style de tracé est `trendline` :
 | Option | Description |
 |---|---|
 | **Polynomial order** | Degré de l'ajustement polynomial (1 = linéaire, 2 = quadratique, …, jusqu'à 10). |
-| **Anchor point** | Force la courbe à passer par un point donné. Choisissez **Origin (0, 0)** ou saisissez un point **personnalisé (X₀, Y₀)**. |
+| **Anchor point** | Force la courbe à passer par un point donné. Choisissez **Origin (0, 0)** ou saisissez un point **personnalisé $(X_0, Y_0)$**. |
 | **Show 95% confidence band** | Affiche ou masque la bande d'intervalle de confiance analytique à 95 % autour des ajustements libres. |
-| **Show equation box on plot** | Affiche l'équation ajustée et le coefficient R² directement sur le canevas du graphique. |
-| **Fit equation(s)** | Affiche l'équation calculée et le coefficient R² pour chaque groupe dans un tableau. Cliquez sur **Copy** pour copier au format texte tabulé (collable directement dans Excel). |
+| **Show equation box on plot** | Affiche l'équation ajustée et le coefficient $R^2$ directement sur le canevas du graphique. |
+| **Fit equation(s)** | Affiche l'équation calculée et le coefficient $R^2$ pour chaque groupe dans un tableau. Cliquez sur **Copy** pour copier au format texte tabulé (collable directement dans Excel). |
 
 ##### Paramètres d'histogramme (`Plot Style & Fitting`)
 
@@ -323,7 +323,7 @@ Visibles uniquement lorsque le style de tracé est `histogram` :
 | `box` | Notched median, Show outliers |
 | `violin` | Show inner quartiles |
 | `kde` | Fill under curve, Bandwidth scale |
-| `ecdf` | Complementary (`1 - F(x)`) |
+| `ecdf` | Complementary ($1 - F(x)$) |
 | `strip` | Jitter |
 | `step` | Alignment (`Pre` / `Mid` / `Post`), Fill under curve |
 | `errorbar` | Colonnes explicites `Y error` / `X error`, Connect points |
@@ -364,7 +364,7 @@ Pour les styles de tracé statistiques (`point`, `bar`, `box` et `trendline`), S
 #### 6.1 **Graphiques en points et en barres (`point` et `bar`)**
 
 - **Valeur centrale (Moyenne)** : Le point principal (marqueur circulaire d'un tracé `point` ou sommet de la barre d'un tracé `bar`) représente la **moyenne arithmétique** de toutes les valeurs Y pour une catégorie X donnée.
-- **Barres d'erreur (IC 95 % par défaut pour `point`/`line`, écart-type pour `bar`)** : Les tracés `point` et `line` affichent par défaut un **intervalle de confiance à 95 %** (`± 1.96 × SEM`, où `SEM = Standard Deviation / sqrt(N)`). Les tracés `bar` masquent les barres d'erreur tant que **Show error bars** n'est pas coché et utilisent par défaut **Std. Dev.** Tous ces styles (`point`, `line`, `bar`, `errorbar`) peuvent basculer entre `95% CI`, `Std. Dev.`, `Std. Error` et `None` dans **Plot Style & Fitting**.
+- **Barres d'erreur (IC 95 % par défaut pour `point`/`line`, écart-type pour `bar`)** : Les tracés `point` et `line` affichent par défaut un **intervalle de confiance à 95 %** ($\pm 1.96 \times \mathrm{SEM}$, où $\mathrm{SEM} = \mathrm{SD} / \sqrt{N}$). Les tracés `bar` masquent les barres d'erreur tant que **Show error bars** n'est pas coché et utilisent par défaut **Std. Dev.** Tous ces styles (`point`, `line`, `bar`, `errorbar`) peuvent basculer entre `95% CI`, `Std. Dev.`, `Std. Error` et `None` dans **Plot Style & Fitting**.
 
 #### 6.2 **Boîte à moustaches (`box`)**
 
@@ -372,23 +372,27 @@ Le tracé `box` représente nativement la distribution statistique du jeu de don
 
 - **Limites de la boîte (Q1 à Q3)** : Le corps de la boîte s'étend du premier quartile (25e percentile) au troisième quartile (75e percentile), soit l'écart interquartile (IQR).
 - **Ligne médiane** : Le trait horizontal à l'intérieur de la boîte indique la **médiane** (50e percentile).
-- **Moustaches** : Les moustaches s'étendent jusqu'aux points les plus éloignés situés à moins de `1.5 × IQR` des bords de la boîte.
+- **Moustaches** : Les moustaches s'étendent jusqu'aux points les plus éloignés situés à moins de $1.5 \times \mathrm{IQR}$ des bords de la boîte.
 - **Valeurs aberrantes (Fliers)** : Tous les points situés au-delà des moustaches sont représentés individuellement comme points aberrants.
 
 #### 6.3 **Estimation des courbes de tendance (`trendline`)**
 
 - **Ajustement standard (sans ancrage)** : La courbe de tendance est calculée par régression linéaire aux moindres carrés ordinaires (OLS) sur un polynôme du degré spécifié :
-  `y = p₀·xᵈ + p₁·xᵈ⁻¹ + ... + p_d`
-  où `d` est l'ordre du polynôme.
 
-- **Ajustement ancré (contraint à passer par un point (x₀, y₀))** : Le repère est translaté pour placer le point d'ancrage à l'origine (`x' = x - x₀`, `y' = y - y₀`). Un polynôme sans terme constant (ordonnée à l'origine nulle) est alors ajusté sur les variables translatées :
-  - **Pour un ordre linéaire (1)** : La pente `m` est directement calculée par :
-    `m = sum(x'_i * y'_i) / sum((x'_i)²)`
-  - **Pour des ordres supérieurs (>1)** : Les données translatées sont ajustées sans terme constant par un solveur linéaire aux moindres carrés.
+    $$y = p_0 x^d + p_1 x^{d-1} + \dots + p_d$$
+
+    où $d$ est l'ordre du polynôme.
+
+- **Ajustement ancré (contraint à passer par un point $(x_0, y_0)$)** : Le repère est translaté pour placer le point d'ancrage à l'origine ($x' = x - x_0$, $y' = y - y_0$). Un polynôme sans terme constant (ordonnée à l'origine nulle) est alors ajusté sur les variables translatées :
+  - **Pour un ordre linéaire (1)** : La pente $m$ est directement calculée par :
+
+    $$m = \frac{\sum x'_i y'_i}{\sum (x'_i)^2}$$
+
+  - **Pour des ordres supérieurs ($>1$)** : Les données translatées sont ajustées sans terme constant par un solveur linéaire aux moindres carrés.
   La courbe ajustée est ensuite ramenée dans l'espace de coordonnées d'origine.
 
 #### 6.4 **Intervalles de confiance des courbes de tendance**
 
 - **Niveau de confiance** : La bande ombrée autour des courbes de tendance standard représente l'**intervalle de confiance à 95 %** de la réponse moyenne ajustée.
-- **Méthode d'estimation** : L'intervalle est calculé **analytiquement** à partir des résidus de régression : l'erreur type de l'estimation `SE = sqrt(Σ(yᵢ − ŷᵢ)² / (N − 2))` est combinée à la formule standard de réponse moyenne `± 1.96 · SE · sqrt(1/N + (x − x̄)² / Σ(xᵢ − x̄)²)`, ce qui explique l'élargissement de la bande aux extrémités des données (remplaçant une ancienne estimation par bootstrap sous Seaborn ; l'espace Graphs n'utilise plus Seaborn).
+- **Méthode d'estimation** : L'intervalle est calculé **analytiquement** à partir des résidus de régression : l'erreur type de l'estimation $\mathrm{SE} = \sqrt{\frac{\sum (y_i - \hat{y}_i)^2}{N - 2}}$ est combinée à la formule standard de réponse moyenne $\pm 1.96 \cdot \mathrm{SE} \cdot \sqrt{\frac{1}{N} + \frac{(x - \bar{x})^2}{\sum (x_i - \bar{x})^2}}$, ce qui explique l'élargissement de la bande aux extrémités des données (remplaçant une ancienne estimation par bootstrap sous Seaborn ; l'espace Graphs n'utilise plus Seaborn).
 - **Ajustements ancrés** : Les intervalles de confiance ne sont calculés et affichés que pour les ajustements libres. Lorsqu'un point d'ancrage est activé, la bande de confiance est omise.

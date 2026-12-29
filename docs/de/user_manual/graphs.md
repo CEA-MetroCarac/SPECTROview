@@ -299,10 +299,10 @@ Nur sichtbar, wenn der Plot-Typ **Trendlinie** gewählt ist:
 | Option | Beschreibung |
 |---|---|
 | **Polynomgrad** (Polynomial order) | Legt den Grad der Polynomanpassung fest (1 = linear, 2 = quadratisch, …, bis zu 10). |
-| **Ankerpunkt** (Anchor point) | Erzwingt, dass die Anpassungskurve durch einen bestimmten Punkt verläuft. Wählen Sie **Origin (0, 0)** oder geben Sie einen benutzerdefinierten Punkt **custom (X₀, Y₀)** ein. |
+| **Ankerpunkt** (Anchor point) | Erzwingt, dass die Anpassungskurve durch einen bestimmten Punkt verläuft. Wählen Sie **Origin (0, 0)** oder geben Sie einen benutzerdefinierten Punkt **custom $(X_0, Y_0)$** ein. |
 | **95%-Konfidenzband anzeigen** (Show 95% confidence band) | Schaltet das analytische 95-%-Konfidenzband um freie Fits ein oder aus. |
-| **Gleichungsbox im Plot anzeigen** (Show equation box on plot) | Zeigt Fit-Gleichung und R² direkt in der Zeichenfläche an. |
-| **Fit equation(s)** | Zeigt die berechnete Gleichung und den R²-Wert für jede Farbgruppe in einer Tabelle an. Klicken Sie auf **Kopieren**, um sie als tabulatorgetrennten Text zu exportieren (direkt in Excel einfügbar). |
+| **Gleichungsbox im Plot anzeigen** (Show equation box on plot) | Zeigt Fit-Gleichung und $R^2$ direkt in der Zeichenfläche an. |
+| **Fit equation(s)** | Zeigt die berechnete Gleichung und den $R^2$-Wert für jede Farbgruppe in einer Tabelle an. Klicken Sie auf **Kopieren**, um sie als tabulatorgetrennten Text zu exportieren (direkt in Excel einfügbar). |
 
 ##### Histogramm-Einstellungen (`Plot-Stil & Fitting`) { #histogram-settings-plot-style-fitting }
 
@@ -323,7 +323,7 @@ Nur sichtbar, wenn der Plot-Typ **Histogramm** gewählt ist:
 | `box` | Notched median, Show outliers |
 | `violin` | Show inner quartiles |
 | `kde` | Fill under curve, Bandwidth scale |
-| `ecdf` | Complementary (`1 - F(x)`) |
+| `ecdf` | Complementary ($1 - F(x)$) |
 | `strip` | Jitter |
 | `step` | Alignment (`Pre` / `Mid` / `Post`), Fill under curve |
 | `errorbar` | Explizite Spalten `Y error` / `X error`, Connect points |
@@ -365,7 +365,7 @@ Für statistische Plot-Typen (**Punkte**, **Balken**, **Boxplot** und **Trendlin
 #### 6.1 **Punkt- und Balkendiagramme** { #61-point-and-bar-plots }
 
 - **Zentralwert (Mittelwert):** Der primäre Datenpunkt (der Kreismarker in einem **Punkte**-Plot oder die Oberkante des Balkens in einem **Balken**-Plot) stellt das **arithmetische Mittel** aller Y-Werte für eine gegebene X-Kategorie dar.
-- **Fehlerbalken (standardmäßig 95-%-KI für `point`/`line`, Std. Dev. für `bar`):** `point`- und `line`-Diagramme zeigen standardmäßig das **95-%-Konfidenzintervall** (`± 1.96 × SEM`, wobei `SEM = Standard Deviation / sqrt(N)`). `bar`-Diagramme blenden Fehlerbalken aus, bis **Show error bars** aktiviert wird, und verwenden standardmäßig **Std. Dev.** Alle Fehlerbalken-Stile (`point`, `line`, `bar`, `errorbar`) können unter **Plot-Stil & Fitting** zwischen `95% CI`, `Std. Dev.`, `Std. Error` und `None` wechseln.
+- **Fehlerbalken (standardmäßig 95-%-KI für `point`/`line`, Std. Dev. für `bar`):** `point`- und `line`-Diagramme zeigen standardmäßig das **95-%-Konfidenzintervall** ($\pm 1.96 \times \mathrm{SEM}$, wobei $\mathrm{SEM} = \mathrm{SD} / \sqrt{N}$). `bar`-Diagramme blenden Fehlerbalken aus, bis **Show error bars** aktiviert wird, und verwenden standardmäßig **Std. Dev.** Alle Fehlerbalken-Stile (`point`, `line`, `bar`, `errorbar`) können unter **Plot-Stil & Fitting** zwischen `95% CI`, `Std. Dev.`, `Std. Error` und `None` wechseln.
 
 #### 6.2 **Boxplot** { #62-box-plot }
 
@@ -373,23 +373,27 @@ Der **Boxplot** stellt nativ die statistische Verteilung des Datensatzes auf Bas
 
 - **Box-Grenzen (Q1 bis Q3):** Der Hauptkörper der Box erstreckt sich vom ersten Quartil (25. Perzentil) bis zum dritten Quartil (75. Perzentil), bekannt als Interquartilsabstand (IQR).
 - **Medianlinie:** Die horizontale Linie innerhalb der Box markiert den **Median** (50. Perzentil).
-- **Whisker:** Die Whisker erstrecken sich bis zu den äußersten Datenpunkten, die noch innerhalb von `1.5 × IQR` der Box-Kanten liegen.
+- **Whisker:** Die Whisker erstrecken sich bis zu den äußersten Datenpunkten, die noch innerhalb von $1.5 \times \mathrm{IQR}$ der Box-Kanten liegen.
 - **Ausreißer (Fliers):** Alle Datenpunkte außerhalb der Whisker werden explizit als einzelne Ausreißerpunkte eingezeichnet.
 
 #### 6.3 **Schätzung von Trendlinien** { #63-trendline-estimation }
 
 - **Standard-Fit (ohne Anker):** Die Trendlinie wird mithilfe einer gewöhnlichen linearen Regression nach der Methode der kleinsten Quadrate (OLS) berechnet, um ein Polynom des angegebenen Grades anzupassen:
-  `y = p₀·xᵈ + p₁·xᵈ⁻¹ + ... + p_d`
-  wobei `d` der Polynomgrad ist.
 
-- **Verankerter Fit (durch einen Punkt (x₀, y₀) erzwungen):** Das Koordinatensystem wird so verschoben, dass der Ankerpunkt zum Ursprung wird (`x' = x - x₀`, `y' = y - y₀`). Anschließend wird ein Polynom ohne konstantes Glied (Nulldurchgang) an die verschobenen Variablen angepasst:
-  - **Für linearen Grad (1):** Die Steigung `m` wird direkt berechnet als:
-    `m = sum(x'_i * y'_i) / sum((x'_i)²)`
-  - **Für höhere Grade (>1):** Die verschobenen Daten werden mithilfe eines linearen Kleinste-Quadrate-Lösers ohne Achsenabschnitt angepasst.
+    $$y = p_0 x^d + p_1 x^{d-1} + \dots + p_d$$
+
+    wobei $d$ der Polynomgrad ist.
+
+- **Verankerter Fit (durch einen Punkt $(x_0, y_0)$ erzwungen):** Das Koordinatensystem wird so verschoben, dass der Ankerpunkt zum Ursprung wird ($x' = x - x_0$, $y' = y - y_0$). Anschließend wird ein Polynom ohne konstantes Glied (Nulldurchgang) an die verschobenen Variablen angepasst:
+  - **Für linearen Grad (1):** Die Steigung $m$ wird direkt berechnet als:
+
+    $$m = \frac{\sum x'_i y'_i}{\sum (x'_i)^2}$$
+
+  - **Für höhere Grade ($>1$):** Die verschobenen Daten werden mithilfe eines linearen Kleinste-Quadrate-Lösers ohne Achsenabschnitt angepasst.
   Die angepasste Kurve wird anschließend wieder in den ursprünglichen Koordinatenraum zurückübertragen.
 
 #### 6.4 **Konfidenzintervalle von Trendlinien** { #64-trendline-confidence-intervals }
 
 - **Konfidenzniveau:** Das schattierte Band um Standard-Trendlinien repräsentiert ein **95-%-Konfidenzintervall** für die angepasste mittlere Zielgröße.
-- **Schätzmethode:** Das Intervall wird **analytisch** aus den Regressionsresiduen berechnet: Der Standardfehler der Schätzung `SE = sqrt(Σ(yᵢ − ŷᵢ)² / (N − 2))` wird mit der Standardformel für die mittlere Vorhersage `± 1.96 · SE · sqrt(1/N + (x − x̄)² / Σ(xᵢ − x̄)²)` kombiniert, sodass sich das Band zu den Rändern der Daten hin aufweitet. (Dies ersetzt eine frühere Bootstrap-Schätzung über Seaborn; der Arbeitsbereich **Diagramme** verwendet kein Seaborn mehr.)
+- **Schätzmethode:** Das Intervall wird **analytisch** aus den Regressionsresiduen berechnet: Der Standardfehler der Schätzung $\mathrm{SE} = \sqrt{\frac{\sum (y_i - \hat{y}_i)^2}{N - 2}}$ wird mit der Standardformel für die mittlere Vorhersage $\pm 1.96 \cdot \mathrm{SE} \cdot \sqrt{\frac{1}{N} + \frac{(x - \bar{x})^2}{\sum (x_i - \bar{x})^2}}$ kombiniert, sodass sich das Band zu den Rändern der Daten hin aufweitet. (Dies ersetzt eine frühere Bootstrap-Schätzung über Seaborn; der Arbeitsbereich **Diagramme** verwendet kein Seaborn mehr.)
 - **Verankerte Fits:** Konfidenzintervalle werden ausschließlich für standardmäßige, unbeschränkte Fits berechnet und angezeigt. Ist ein Ankerpunkt aktiviert, entfällt das Konfidenzintervallband.

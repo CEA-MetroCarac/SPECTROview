@@ -73,11 +73,11 @@
 | 参数 | 配置键 | 默认值 | 取值范围 | 说明与行为 |
 |------|--------|--------|----------|------------|
 | **最大迭代次数** (Maximum Iterations) | `max_ite` | 200 | 10 – 10,000 | 每条光谱执行 Levenberg-Marquardt 优化的最大迭代次数。<br>• **较低（50–100）**：拟合速度更快，适合快速预览。<br>• **较高（200+）**：对复杂光谱可获得更佳的收敛效果。 |
-| **自变量收敛容差** (x-tolerance) | `xtol` | 1×10⁻⁴ | 1×10⁻¹⁰ – 1.0 | 参数步长的相对容差。收敛需满足：<br> mean(|&delta;<i>p</i>| / |<i>p</i>|) &lt; `xtol` |
-| **函数收敛容差** (f-tolerance) | `ftol` | 1×10⁻⁴ | 1×10⁻¹⁰ – 1.0 | 代价函数的相对容差。收敛需满足：<br> |cost<sub>n</sub> - cost<sub>n-1</sub>| / |cost<sub>n</sub>| &lt; `ftol` |
+| **自变量收敛容差** (x-tolerance) | `xtol` | $1 \times 10^{-4}$ | $1 \times 10^{-10}$ – $1.0$ | 参数步长的相对容差。收敛需满足：<br> $\operatorname{mean}(\lvert \delta p \rvert / \lvert p \rvert) < \mathrm{xtol}$ |
+| **函数收敛容差** (f-tolerance) | `ftol` | $1 \times 10^{-4}$ | $1 \times 10^{-10}$ – $1.0$ | 代价函数的相对容差。收敛需满足：<br> $\lvert \mathrm{cost}_n - \mathrm{cost}_{n-1} \rvert / \lvert \mathrm{cost}_n \rvert < \mathrm{ftol}$ |
 | **噪声阈值系数** (Noise Threshold Coefficient) | `coef_noise` | 0.0 | 0.0 – 10.0 | 自动估算噪声水平的乘数系数（`coef_noise` × 估算噪声幅值），用于屏蔽高噪声数据并抑制鬼峰。<br>• **0.0**：禁用（默认）<br>• **0.5–1.0**：保守<br>• **1.0–2.0**：适中<br>• **3.0+**：激进<br><br>*说明：您可以参考工具栏中显示的噪声水平，或在 `SpectraViewer` 的 `View Options` 中勾选“**显示噪声水平** (Show noise level)”复选框，直接在光谱图上查看噪声水平。* |
-| **损失函数** (Loss Function) | `loss` | `linear` | `linear`, `soft_l1`, `huber` | 用于提高抗异常值（例如宇宙射线尖峰、尖锐伪影）能力的鲁棒损失函数。<br>• **linear**：标准最小二乘法（默认）。<br>• **soft_l1**：平滑 L1 近似 $\rho(z) = 2(\sqrt{1+z}-1)$，无需手动掩膜即可有效抵抗大幅度尖峰。<br>• **huber**：Huber 损失函数，对内点残差呈二次型增长，对超出 `f_scale` 的残差呈线性增长。 |
-| **损失尺度** (Loss Scale) | `f_scale` | 1.0 | 0.01 – 100.0 | 鲁棒损失函数中划分内点与异常值的边际尺度。在计算 $\rho'(z)$ 之前，残差将按 $(r / f\_scale)$ 进行缩放。 |
+| **损失函数** (Loss Function) | `loss` | `linear` | `linear`, `soft_l1`, `huber` | 用于提高抗异常值（例如宇宙射线尖峰、尖锐伪影）能力的鲁棒损失函数。<br>• **linear**：标准最小二乘法 $\rho(z) = z$（默认）。<br>• **soft_l1**：平滑 $L_1$ 近似 $\rho(z) = 2(\sqrt{1+z}-1)$，无需手动掩膜即可有效抵抗大幅度尖峰。<br>• **huber**：Huber 损失函数（$z \le 1$ 时 $\rho(z) = z$，否则 $2\sqrt{z}-1$），对内点残差呈二次型增长，对超出 `f_scale` 的残差呈线性增长。 |
+| **损失尺度** (Loss Scale) | `f_scale` | 1.0 | 0.01 – 100.0 | 鲁棒损失函数中划分内点与异常值的边际尺度。在计算 $\rho'(z)$ 之前，残差将按 $(r / f_{\text{scale}})$ 进行缩放。 |
 | **拟合负值** (Fit Negative Values) | `fit_negative` | 未勾选 | - | 勾选后，负强度值（吸收峰或倒置峰）将参与拟合；取消勾选时，负强度数据点的权重将被设为零。 |
 
 > **注意**：仅当 `xtol` 和 `ftol` 两个条件**同时**满足时，光谱才被判定为已收敛。
@@ -97,8 +97,8 @@
 
 | 限制参数 | 默认值 | 取值范围 | 说明与约束条件 |
 |----------|--------|----------|----------------|
-| **最大峰位偏移** (Max Peak Shift) | 20 | 0 – 10,000 | 允许峰中心位置（`x0`）相对于其初始值的最大位移量。<br><i>x</i><sub>0</sub> - maxshift &le; <i>x</i><sub>0</sub><sup>fitted</sup> &le; <i>x</i><sub>0</sub> + maxshift |
-| **最小峰半高宽** (Min Peak FWHM) | 0.1 | 0.0001 – 10,000 | 允许的最小半高全宽（`FWHM`），防止峰退化坍缩为脉冲状伪影（δ 函数）。 |
+| **最大峰位偏移** (Max Peak Shift) | 20 | 0 – 10,000 | 允许峰中心位置（`x0`）相对于其初始值的最大位移量。<br>$x_0 - \mathrm{maxshift} \le x_0^{\mathrm{fitted}} \le x_0 + \mathrm{maxshift}$ |
+| **最小峰半高宽** (Min Peak FWHM) | 0.1 | 0.0001 – 10,000 | 允许的最小半高全宽（`FWHM`），防止峰退化坍缩为脉冲状伪影（$\delta$ 函数）。 |
 | **最大峰半高宽** (Max Peak FWHM) | 200 | 0.001 – 10,000 | 允许的最大半高全宽（`FWHM`），防止峰过度展宽为平坦的基线。 |
 | **默认峰半高宽** (Default peak FWHM:) | 5.0 | 0.0001 – 10,000 | 在 `SpectraViewer` 中点击添加新峰时赋予的初始 `FWHM`（例如 Raman 为 `5.0`，PL (eV) 为 `0.05`）。 |
 

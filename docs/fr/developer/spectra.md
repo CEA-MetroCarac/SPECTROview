@@ -107,7 +107,7 @@ Toutes les actions globales (soustraction de ligne de base, collage de pics, ré
 - **Alignement des données et interpolation sur grilles irrégulières** : Lorsque les spectres sélectionnés ont des grilles de nombres d'onde différentes, `_plot_heatmap()` aligne toutes les lignes sur une plage commune via `scipy.interpolate.interp1d`.
 - **Extraction de jetons d'axe Y** : Analyse automatiquement les paramètres numériques encodés dans les noms de fichiers (par exemple `_100C_`, `_250K_`) par expressions régulières, ou se rabat sur l'indexation séquentielle (`0..N-1`).
 - **Interpolation verticale lissée** : Prend en charge l'interpolation 1D cubique/linéaire selon l'axe vertical lorsque `spin_heatmap_interp > 0` (300 points par défaut).
-- **Adaptation dynamique de la barre d'outils** : Activer le mode Heatmap bascule l'état de la barre : les outils 1D standard (`btn_peak`, `btn_baseline`, `btn_yscale_log`, `btn_average`, `btn_eraser`, `btn_norm`, `btn_bestfit` et `shift_panel`) sont masqués via `setVisible(False)`, tandis que les contrôles dédiés (`cbb_heatmap_yaxis`, `le_heatmap_ylabel`, `spin_heatmap_interp`) apparaissent. Décocher ce mode restaure immédiatement les outils 1D. (`btn_yscale_log` est placé en haut de `shift_panel` au-dessus de `btn_average` et `btn_eraser` et reste synchronisé de façon bidirectionnelle avec `cbb_yscale` dans le menu d'options ; `btn_average` active la vue non destructive `_average_mode` / `_plot_average()` reposant sur `compute_average_spectrum_stats()` dans `viewmodel/common/spectral_utils.py`, affichant la courbe moyenne ainsi que les contours `± 1σ` en pointillés et une enveloppe `fill_between` semi-transparente pour `n >= 2`.)
+- **Adaptation dynamique de la barre d'outils** : Activer le mode Heatmap bascule l'état de la barre : les outils 1D standard (`btn_peak`, `btn_baseline`, `btn_yscale_log`, `btn_average`, `btn_eraser`, `btn_norm`, `btn_bestfit` et `shift_panel`) sont masqués via `setVisible(False)`, tandis que les contrôles dédiés (`cbb_heatmap_yaxis`, `le_heatmap_ylabel`, `spin_heatmap_interp`) apparaissent. Décocher ce mode restaure immédiatement les outils 1D. (`btn_yscale_log` est placé en haut de `shift_panel` au-dessus de `btn_average` et `btn_eraser` et reste synchronisé de façon bidirectionnelle avec `cbb_yscale` dans le menu d'options ; `btn_average` active la vue non destructive `_average_mode` / `_plot_average()` reposant sur `compute_average_spectrum_stats()` dans `viewmodel/common/spectral_utils.py`, affichant la courbe moyenne ainsi que les contours $\pm 1\sigma$ en pointillés et une enveloppe `fill_between` semi-transparente pour `n >= 2`.)
 
 ### `VSpectraViewer` — Mode vue 3D interactive (`3D View`)
 
@@ -240,7 +240,7 @@ Le canevas Matplotlib dessine tout ce qui apparaît dans le graphique spectral �
 | Courbes individuelles des pics | `data["y_peaks"]` (liste de tableaux) |
 | Enveloppe du meilleur ajustement | `data["y_bestfit"]` |
 | Résidus | `data["y"] - data["y_bestfit"]` |
-| Annotation R² | `data["fit_r2"][0]` |
+| Annotation $R^2$ | `data["fit_r2"][0]` |
 
 **Modes d'interaction (boutons radio exclusifs) :**
 
@@ -295,7 +295,7 @@ Panneau à séparateur regroupant toute la surface de prétraitement et de confi
 
 **Fichier** : [`v_peak_table.py`](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/lower_tabs/v_peak_table.py)
 
-Tableau interactif où chaque ligne représente un pic. Les colonnes affichent libellé, profil du modèle, centre (x₀), FWHM, amplitude et cases de contraintes. Éditer n'importe quelle cellule émet un signal vers `VMWorkspaceSpectra`, qui met à jour `md.fit_model` et reconstruit immédiatement l'aperçu `Y_peaks`.
+Tableau interactif où chaque ligne représente un pic. Les colonnes affichent libellé, profil du modèle, centre ($x_0$), FWHM, amplitude et cases de contraintes. Éditer n'importe quelle cellule émet un signal vers `VMWorkspaceSpectra`, qui met à jour `md.fit_model` et reconstruit immédiatement l'aperçu `Y_peaks`.
 
 ---
 
@@ -373,7 +373,7 @@ La charge utile (`data_dict`) contient des tableaux pré-extraits indexés par `
 
 `build_fit_results_df()` est entièrement vectorisée — elle lit `md.peak_params` directement (sans boucle Python sur les spectres), applique les libellés personnalisés des pics, calcule les colonnes d'aire, ajoute la colonne **`R2`** par spectre (coefficient de détermination lu directement depuis `md.fit_r2` — la même valeur que celle affichée dans `SpectraViewer`), et renvoie un `pd.DataFrame`. `R2` étant un scalaire par spectre (non rattaché à un pic), le tri des colonnes dans `collect_fit_results()` le place en dernière position. Dans Spectra, les colonnes `X` et `Y` sont retirées avant l'envoi au tableau de résultats.
 
-La **précision décimale** est fixée par `build_fit_results_df(..., decimals=…)`, qui arrondit chaque colonne numérique issue de l'ajustement (paramètres, aires, R²) tout en laissant `X`/`Y` à précision maximale — c'est l'unique point faisant autorité pour l'arrondi. `VMWorkspaceSpectra.results_decimals` (3 par défaut) fournit cette valeur ; le champ *"Fit results decimals"* en haut de l'onglet **Fit Results** la met à jour via `set_results_decimals()` (appliqué au prochain `Collect`). `compute_column_from_expression()` arrondit sa colonne calculée selon la même valeur `results_decimals`. L'API publique `build_fit_results_df` conserve sa valeur par défaut propre de 4.
+La **précision décimale** est fixée par `build_fit_results_df(..., decimals=…)`, qui arrondit chaque colonne numérique issue de l'ajustement (paramètres, aires, $R^2$) tout en laissant `X`/`Y` à précision maximale — c'est l'unique point faisant autorité pour l'arrondi. `VMWorkspaceSpectra.results_decimals` (3 par défaut) fournit cette valeur ; le champ *"Fit results decimals"* en haut de l'onglet **Fit Results** la met à jour via `set_results_decimals()` (appliqué au prochain `Collect`). `compute_column_from_expression()` arrondit sa colonne calculée selon la même valeur `results_decimals`. L'API publique `build_fit_results_df` conserve sa valeur par défaut propre de 4.
 
 ---
 
@@ -432,7 +432,7 @@ Consultez le [guide dédié au moteur VBF](vbf_engine.md). En résumé :
 
 - `_emit_selected_spectra()` doit être appelé après `_on_fit_finished()`. Vérifiez que `store.set_fit_results()` a bien rempli `md.param_names`.
 
-**R² affiche 0.0 malgré un ajustement réussi**
+**$R^2$ affiche 0.0 malgré un ajustement réussi**
 
 - Le moteur d'ajustement fixe `rsquared = 0` lorsque `fit_success` vaut `False`. Vérifiez `md.fit_success[idx]` pour le spectre concerné.
 

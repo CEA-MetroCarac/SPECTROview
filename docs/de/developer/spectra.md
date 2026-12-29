@@ -107,7 +107,7 @@ Alle Sammelaktionen (Basislinienabzug, Peak-Einfügen, Zurücksetzen, Fitting) f
 - **Datenausrichtung & Interpolation unregelmäßiger Matrizen**: Wenn ausgewählte Spektren unterschiedliche oder unregelmäßige Wellenzahlraster besitzen, richtet `_plot_heatmap()` alle Zeilen über `scipy.interpolate.interp1d` auf einen gemeinsamen Spektralbereich aus.
 - **Y-Achsen-Token-Extraktion**: Liest numerische Parameter, die in Dateinamen eingebettet sind (z. B. `_100C_`, `_250K_`), automatisch per Regex-Tokenisierung aus oder fällt auf eine indexbasierte Sortierung (`0..N-1`) zurück.
 - **Glatte vertikale Interpolation**: Unterstützt eine kubische/lineare 1D-Interpolation entlang der vertikalen Achse, wenn `spin_heatmap_interp > 0` gesetzt ist (Standard: 300 Punkte).
-- **Dynamische Anpassung der Symbolleiste**: Das Aktivieren des Heatmap-Modus schaltet den Zustand der Symbolleiste um: Standard-1D-Werkzeuge (`btn_peak`, `btn_baseline`, `btn_yscale_log`, `btn_average`, `btn_eraser`, `btn_norm`, `btn_bestfit` und `shift_panel`) werden über `setVisible(False)` ausgeblendet, während die heatmap-spezifischen Steuerelemente (`cbb_heatmap_yaxis`, `le_heatmap_ylabel`, `spin_heatmap_interp`) sichtbar werden. Durch Deaktivieren des Modus werden die 1D-Werkzeuge sofort wiederhergestellt. (`btn_yscale_log` befindet sich ganz oben in `shift_panel` über `btn_average` und `btn_eraser` und ist bidirektional mit `cbb_yscale` im Optionsmenü synchronisiert; `btn_average` schaltet die zerstörungsfreie Ansicht `_average_mode` / `_plot_average()` auf Basis von `compute_average_spectrum_stats()` in `viewmodel/common/spectral_utils.py` um und zeichnet ab `n >= 2` die Mittelwertkurve samt gestrichelten `± 1σ`-Konturlinien und halbtransparentem `fill_between`-Bereich.)
+- **Dynamische Anpassung der Symbolleiste**: Das Aktivieren des Heatmap-Modus schaltet den Zustand der Symbolleiste um: Standard-1D-Werkzeuge (`btn_peak`, `btn_baseline`, `btn_yscale_log`, `btn_average`, `btn_eraser`, `btn_norm`, `btn_bestfit` und `shift_panel`) werden über `setVisible(False)` ausgeblendet, während die heatmap-spezifischen Steuerelemente (`cbb_heatmap_yaxis`, `le_heatmap_ylabel`, `spin_heatmap_interp`) sichtbar werden. Durch Deaktivieren des Modus werden die 1D-Werkzeuge sofort wiederhergestellt. (`btn_yscale_log` befindet sich ganz oben in `shift_panel` über `btn_average` und `btn_eraser` und ist bidirektional mit `cbb_yscale` im Optionsmenü synchronisiert; `btn_average` schaltet die zerstörungsfreie Ansicht `_average_mode` / `_plot_average()` auf Basis von `compute_average_spectrum_stats()` in `viewmodel/common/spectral_utils.py` um und zeichnet ab `n >= 2` die Mittelwertkurve samt gestrichelten $\pm 1\sigma$-Konturlinien und halbtransparentem `fill_between`-Bereich.)
 
 ### `VSpectraViewer` — Interaktiver 3D-Ansichtsmodus { #vspectraviewer-interactive-3d-view-mode }
 
@@ -242,7 +242,7 @@ Der Matplotlib-Canvas zeichnet alles im Spektralplot Sichtbare. Er erhält ein D
 | Einzelne Peak-Kurven | `data["y_peaks"]` (Liste von Arrays) |
 | Best-Fit-Einhüllende | `data["y_bestfit"]` |
 | Residuen | `data["y"] - data["y_bestfit"]` |
-| R²-Annotation | `data["fit_r2"][0]` |
+| $R^2$-Annotation | `data["fit_r2"][0]` |
 
 **Interaktionsmodi (gegenseitig exklusive Optionsschaltflächen):**
 
@@ -297,7 +297,7 @@ Ein Splitter-Panel, das die vollständige Oberfläche für Vorverarbeitung und F
 
 **Datei**: [`v_peak_table.py`](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/lower_tabs/v_peak_table.py)
 
-Eine interaktive Tabelle, in der jede Zeile einen Peak darstellt. Die Spalten zeigen Beschriftung, Modellprofil, Zentrum (x₀), FWHM, Amplitude und Grenzwert-Umschalter. Das Bearbeiten einer beliebigen Zelle emittiert ein Signal an `VMWorkspaceSpectra`, das `md.fit_model` aktualisiert und umgehend die Vorschau `Y_peaks` neu berechnet.
+Eine interaktive Tabelle, in der jede Zeile einen Peak darstellt. Die Spalten zeigen Beschriftung, Modellprofil, Zentrum ($x_0$), FWHM, Amplitude und Grenzwert-Umschalter. Das Bearbeiten einer beliebigen Zelle emittiert ein Signal an `VMWorkspaceSpectra`, das `md.fit_model` aktualisiert und umgehend die Vorschau `Y_peaks` neu berechnet.
 
 ---
 
@@ -375,7 +375,7 @@ Die Auswahlnutzlast (`data_dict`) enthält vorab extrahierte Arrays unter `"type
 
 `build_fit_results_df()` ist vollständig vektorisiert — die Funktion liest `md.peak_params` direkt aus (keine Python-Schleife über Spektren), wendet benutzerdefinierte Peak-Beschriftungen an, berechnet Flächenspalten, hängt die spektrumspezifische Spalte **`R2`** (Bestimmtheitsmaß, direkt aus `md.fit_r2` gelesen — derselbe Wert, den der SpectraViewer für das ausgewählte Spektrum anzeigt) an und gibt ein `pd.DataFrame` zurück. `R2` ist ein einzelner Skalar pro Spektrum (nicht pro Peak), sodass die Spaltensortierung von `collect_fit_results()` sie am Ende des DataFrames belässt. Im Arbeitsbereich Spectra werden die Spalten `X` und `Y` vor dem Senden an die Ergebnistabelle entfernt.
 
-Die **Dezimalgenauigkeit** wird über `build_fit_results_df(..., decimals=…)` festgelegt, was jede numerische Fit-Spalte (Parameter, Flächen, R²) rundet, während die Koordinaten `X`/`Y` in voller Genauigkeit verbleiben — es ist die einzige Rundungsinstanz, sodass `collect_fit_results()` nachträglich nicht mehr rundet. `VMWorkspaceSpectra.results_decimals` (Standard: 3) liefert diesen Wert; das Drehfeld *"Fit results decimals"* im Tab **Fit-Ergebnisse** (über der Schaltfläche Collect) setzt ihn über `set_results_decimals()` (wirksam beim nächsten Sammelvorgang). `compute_column_from_expression()` rundet seine berechnete Spalte auf dieselbe `results_decimals`-Stellenzahl. Die Methode `build_fit_results_df` der öffentlichen API behält ihren eigenen Standardwert von 4 bei.
+Die **Dezimalgenauigkeit** wird über `build_fit_results_df(..., decimals=…)` festgelegt, was jede numerische Fit-Spalte (Parameter, Flächen, $R^2$) rundet, während die Koordinaten `X`/`Y` in voller Genauigkeit verbleiben — es ist die einzige Rundungsinstanz, sodass `collect_fit_results()` nachträglich nicht mehr rundet. `VMWorkspaceSpectra.results_decimals` (Standard: 3) liefert diesen Wert; das Drehfeld *"Fit results decimals"* im Tab **Fit-Ergebnisse** (über der Schaltfläche Collect) setzt ihn über `set_results_decimals()` (wirksam beim nächsten Sammelvorgang). `compute_column_from_expression()` rundet seine berechnete Spalte auf dieselbe `results_decimals`-Stellenzahl. Die Methode `build_fit_results_df` der öffentlichen API behält ihren eigenen Standardwert von 4 bei.
 
 ---
 
@@ -434,7 +434,7 @@ Siehe den zugehörigen [Leitfaden zur VBF-Engine](vbf_engine.md). Kurz zusammeng
 
 - `_emit_selected_spectra()` muss nach `_on_fit_finished()` aufgerufen werden. Prüfen Sie, ob `store.set_fit_results()` das Feld `md.param_names` befüllt hat.
 
-**R² zeigt trotz erfolgreichem Fit 0.0**
+**$R^2$ zeigt trotz erfolgreichem Fit 0.0**
 
 - Die Fit-Engine setzt `rsquared = 0`, wenn `fit_success` gleich `False` ist. Prüfen Sie `md.fit_success[idx]` für das betreffende Spektrum.
 

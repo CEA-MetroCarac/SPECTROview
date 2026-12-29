@@ -108,7 +108,7 @@ _______
 | ![Copy](../../assets/user_manual/Spectra_Maps/copy.png) | **Copy** : Situé à droite de la barre d'outils à côté de **Export**, copie le graphique dans le presse-papiers sous forme d'image haute qualité. Utilisez `Ctrl + Click` (ou `Cmd + Click` sous macOS) pour copier à la place les données numériques brutes du graphique dans votre presse-papiers. |
 | ![Export](../../assets/user_manual/Spectra_Maps/export.png) | **Exporter la figure** : Situé à l'extrême droite de la barre d'outils à côté de **Copy**, enregistre le spectre, la carte thermique ou le graphique 3D courant en **PNG**, **SVG**, **PDF**, **TIFF** ou **EPS** avec DPI réglable, fond transparent et choix du thème Clair/Sombre. |
 | ![Échelle Y](../../assets/user_manual/Spectra_Maps/log_scale.png) | **Y-Scale (Linear / Log)** : Situé en haut de la barre d'outils verticale de droite, juste au-dessus de **Average Selected Spectra**, bascule l'échelle de l'axe Y du spectre entre **Linear** (par défaut, décoché) et **Log** (coché). Reste synchronisé avec la liste déroulante **Y-scale** dans **More Options**. |
-| ![Moyenne des spectres sélectionnés](../../assets/user_manual/Spectra_Maps/average_spectra.png) | **Average Selected Spectra** : Situé dans la barre d'outils verticale de droite juste en dessous de **Y-Scale**, calcule et affiche la moyenne arithmétique point par point (non destructive) de tous les spectres sélectionnés sous la forme d'une courbe unique mise en évidence (`Average Spectrum (n=…)`) accompagnée des contours supérieur/inférieur en pointillés `± 1σ` et d'une enveloppe statistique semi-transparente (pour 2 spectres ou plus) dans les espaces `Spectra` et `Maps`. Se met à jour dynamiquement dès que la sélection change, avertit proprement lorsqu'aucun spectre n'est sélectionné ou lorsque les axes spectraux ou dimensions sont incompatibles, et restaure la vue multi-spectres d'origine, les couleurs, les décalages en cascade et l'état de sélection lorsqu'il est désactivé.<br>![Exemple de spectre moyen](../../assets/user_manual/Spectra_Maps/ex_average_spectra.png)<br>*Spectre moyen (`n=4`) avec contours supérieur/inférieur en pointillés `± 1σ` et enveloppe statistique semi-transparente.* |
+| ![Moyenne des spectres sélectionnés](../../assets/user_manual/Spectra_Maps/average_spectra.png) | **Average Selected Spectra** : Situé dans la barre d'outils verticale de droite juste en dessous de **Y-Scale**, calcule et affiche la moyenne arithmétique point par point (non destructive) de tous les spectres sélectionnés sous la forme d'une courbe unique mise en évidence (`Average Spectrum (n=…)`) accompagnée des contours supérieur/inférieur en pointillés $\pm 1\sigma$ et d'une enveloppe statistique semi-transparente (pour 2 spectres ou plus) dans les espaces `Spectra` et `Maps`. Se met à jour dynamiquement dès que la sélection change, avertit proprement lorsqu'aucun spectre n'est sélectionné ou lorsque les axes spectraux ou dimensions sont incompatibles, et restaure la vue multi-spectres d'origine, les couleurs, les décalages en cascade et l'état de sélection lorsqu'il est désactivé.<br>![Exemple de spectre moyen](../../assets/user_manual/Spectra_Maps/ex_average_spectra.png)<br>*Spectre moyen (`n=4`) avec contours supérieur/inférieur en pointillés $\pm 1\sigma$ et enveloppe statistique semi-transparente.* |
 | ![Gomme rayons cosmiques](../../assets/user_manual/Spectra_Maps/eraser.png) | **Cosmic Ray Eraser** : Situé dans la barre d'outils verticale de droite sous **Average Selected Spectra**, active le mode de suppression interactive des pics parasites (mutuellement exclusif avec **Zoom**, **Baseline**, **Peaks**, **Average Selected Spectra** et les sélecteurs de plages RVB). Cliquez et glissez horizontalement sur un rayon cosmique (ou cliquez sur un pic isolé) pour le remplacer par interpolation linéaire ajustée au bruit local de la ligne de base — en tenant compte des décalages en cascade et en ciblant la courbe survolée lorsque plusieurs spectres sont superposés. Affiche **Undo** (`Ctrl + Z`) pour annuler le dernier effacement et **Validate** (`✓`) pour enregistrer définitivement les corrections afin qu'elles persistent après **Reinitialize** (même sur des spectres recadrés ou après soustraction de ligne de base) ; décocher l'outil, changer de spectre ou appuyer sur `Esc` annule les modifications non validées. |
 
 #### **3.3. Éditeur de légende par lots**
@@ -251,7 +251,7 @@ Chaque sous-panneau propose des contrôles dédiés :
 - **Palette** *(cartes thermiques 2D dans l'espace Maps)* : Choisissez n'importe quelle palette standard (`viridis`, `plasma`, `inferno`, `jet`, `turbo`, `coolwarm`, `cividis`, `magma`, `Reds`, `Blues`, `Greens`). Dans l'espace **Spectra**, chaque courbe de variation 1D adopte automatiquement la couleur du sélecteur correspondant (Rouge, Bleu ou Vert).
 - **Copy** : Copie la figure du sous-panneau dans le presse-papiers selon **Copied figure size** et **Copied figure theme** (indépendamment de la taille actuelle de la fenêtre SPECTROview). Maintenez **`Ctrl` + Clic** (ou **`Cmd` + Clic** sous macOS) pour copier à la place le jeu de données numériques sous-jacent au format colonnes séparées par des tabulations (série de variation 1D, tableaux de profils 1D simples ou multiples, ou points 2D `(X, Y, Value)` de la carte).
 - **Export** : Enregistre directement la figure du sous-panneau en **PNG**, **SVG**, **PDF**, **TIFF** ou **EPS** avec réglage du DPI, fond transparent et thème clair/sombre.
-- **Badge d'intervalle / état** : Affiche l'intervalle courant $[x_{min}, x_{max}]$ ou l'état de l'ajustement.
+- **Badge d'intervalle / état** : Affiche l'intervalle courant $[x_{\min}, x_{\max}]$ ou l'état de l'ajustement.
 
 ##### **Options d'affichage Live Maps et personnalisation de la légende**
 
@@ -316,14 +316,14 @@ Le moteur `VBF Engine` de **SPECTROview** fournit des implémentations hautement
 
 | Modèle | Paramètres | Formule |
 |-------|-----------|---------|
-| `Gaussian` | `ampli`, `fwhm`, `x0` | <i>a</i> &middot; exp(-4 ln(2) &middot; (x-x<sub>0</sub>)<sup>2</sup> / w<sup>2</sup>) |
-| `Lorentzian` | `ampli`, `fwhm`, `x0` | <i>a</i> / [1 + 4(x-x<sub>0</sub>)<sup>2</sup> / w<sup>2</sup>] |
-| `PseudoVoigt` | `ampli`, `fwhm`, `x0`, `alpha` | &alpha; &middot; G + (1-&alpha;) &middot; L |
+| `Gaussian` | `ampli`, `fwhm`, `x0` | $a \cdot \exp\!\left(-4\ln(2) \cdot \frac{(x - x_0)^2}{w^2}\right)$ |
+| `Lorentzian` | `ampli`, `fwhm`, `x0` | $\frac{a}{1 + 4(x - x_0)^2 / w^2}$ |
+| `PseudoVoigt` | `ampli`, `fwhm`, `x0`, `alpha` | $\alpha G + (1 - \alpha) L$ |
 | `GaussianAsym` | `ampli`, `fwhm_l`, `fwhm_r`, `x0` | Gaussienne par morceaux avec `FWHM` gauche/droite |
 | `LorentzianAsym` | `ampli`, `fwhm_l`, `fwhm_r`, `x0` | Lorentzienne par morceaux avec `FWHM` gauche/droite |
-| `Fano` | `ampli`, `fwhm`, `x0`, `q` | <i>a</i> &middot; (q + &epsilon;)<sup>2</sup> / (1 + &epsilon;<sup>2</sup>), &epsilon; = 2(x-x<sub>0</sub>)/w |
-| `DecaySingleExp` | `A`, `tau`, `B` | <i>A</i> &middot; e<sup>-t/&tau;</sup> + B |
-| `DecayBiExp` | `A1`, `tau1`, `A2`, `tau2`, `B` | <i>A</i><sub>1</sub> &middot; e<sup>-t/&tau;<sub>1</sub></sup> + <i>A</i><sub>2</sub> &middot; e<sup>-t/&tau;<sub>2</sub></sup> + B |
+| `Fano` | `ampli`, `fwhm`, `x0`, `q` | $a \cdot \frac{(q + \varepsilon)^2}{1 + \varepsilon^2},\ \varepsilon = \frac{2(x - x_0)}{w}$ |
+| `DecaySingleExp` | `A`, `tau`, `B` | $A e^{-t/\tau} + B$ |
+| `DecayBiExp` | `A1`, `tau1`, `A2`, `tau2`, `B` | $A_1 e^{-t/\tau_1} + A_2 e^{-t/\tau_2} + B$ |
 
 #### **4.3. Panneau `PeakTable`**
 
@@ -387,7 +387,7 @@ _______
 Une fois l'ajustement terminé sur vos spectres ou vos cartes, il convient d'agréger les meilleurs résultats :
 
 - Rendez-vous dans l'onglet **Fit Results**.
-- Cliquez sur le bouton **Collect**. **SPECTROview** compile instantanément tous les paramètres optimisés dans un tableau unifié. La qualité d'ajustement de chaque spectre (**R2**, le coefficient de détermination) est incluse sous forme de colonne, ce qui vous permet de la filtrer ou de la tracer (par exemple une carte thermique R² dans l'espace `Maps`) exactement comme n'importe quel paramètre ajusté. Cliquez sur n'importe quel en-tête de colonne pour la sélectionner en entier, ou faites glisser sur plusieurs en-têtes pour copier rapidement plusieurs colonnes.
+- Cliquez sur le bouton **Collect**. **SPECTROview** compile instantanément tous les paramètres optimisés dans un tableau unifié. La qualité d'ajustement de chaque spectre (**R2**, le coefficient de détermination) est incluse sous forme de colonne, ce qui vous permet de la filtrer ou de la tracer (par exemple une carte thermique $R^2$ dans l'espace `Maps`) exactement comme n'importe quel paramètre ajusté. Cliquez sur n'importe quel en-tête de colonne pour la sélectionner en entier, ou faites glisser sur plusieurs en-têtes pour copier rapidement plusieurs colonnes.
 
 > **Ajuster la précision décimale** : le nombre de décimales affichées pour les résultats numériques (x0, ampli, fwhm, area, R2, …) est contrôlé par le sélecteur **Fit results decimals** en haut de l'onglet **Fit Results**, juste au-dessus du bouton **Collect** (3 par défaut). Modifiez-le puis cliquez de nouveau sur **Collect** pour reconstruire le tableau avec la nouvelle précision. Ce réglage s'applique également aux colonnes calculées (voir ci-dessous). Les colonnes de coordonnées X/Y conservent toujours leur précision maximale.
 

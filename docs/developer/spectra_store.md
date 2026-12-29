@@ -10,9 +10,9 @@
 
 Before `SpectraStore` (version before 26.24.1), SPECTROview stored each spectrum as an independent Python object. This created performance bottlenecks when working with large hyperspectral maps (thousands of spectra). The tensor-centric redesign stores all spectra for a logical "map" as contiguous NumPy arrays, enabling:
 
-- **Vectorized preprocessing** — range crop and baseline subtraction applied to the entire N×M matrix in a single operation.
+- **Vectorized preprocessing** — range crop and baseline subtraction applied to the entire $N \times M$ matrix in a single operation.
 - **Batch fitting** — the [VBF engine](vbf_engine.md) operates directly on the tensor without Python-level iteration.
-- **O(1) map access** — retrieving a map's data is a single dictionary lookup, regardless of store size.
+- **$O(1)$ map access** — retrieving a map's data is a single dictionary lookup, regardless of store size.
 - **Heterogeneous datasets** — each map owns its own x-axis, so maps with different wavenumber ranges coexist cleanly.
 
 ---
@@ -272,7 +272,7 @@ classDiagram
 
 ### Storage
 
-Each spectrum or map is stored as an independent `MapData` block in `SpectraStore._maps`. There is no global array or shared index. This eliminates range arithmetic and makes deletion O(1) (`del _maps[name]`).
+Each spectrum or map is stored as an independent `MapData` block in `SpectraStore._maps`. There is no global array or shared index. This eliminates range arithmetic and makes deletion $O(1)$ (`del _maps[name]`).
 
 For each `MapData`, the store holds **two array pairs**:
 
@@ -326,7 +326,7 @@ All preprocessing is **non-destructive**. `x0` and `Y0` are always preserved.
 6. **Working Arrays**: The final results are stored in `md.x` and `md.Y`.
 7. **Downstream Usage**: These working arrays are used for all visualization and fitting operations.
 
-`SpectraStore.batch_preprocess()` applies range crop and baseline subtraction to the entire N×M matrix in a single vectorized call. For the Spectra workspace (N=1), this processes one spectrum. For the Maps workspace (N=2500), it processes the entire map tensor in one call.
+`SpectraStore.batch_preprocess()` applies range crop and baseline subtraction to the entire $N \times M$ matrix in a single vectorized call. For the Spectra workspace (N=1), this processes one spectrum. For the Maps workspace (N=2500), it processes the entire map tensor in one call.
 
 ---
 

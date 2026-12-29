@@ -108,7 +108,7 @@ The `SpectraViewer` is the central plotting widget where all spectra selected vi
 | ![Copy](../assets/user_manual/Spectra_Maps/copy.png) | **Copy**: Positioned on the right side of the toolbar next to **Export**, copies the plot to your clipboard as a high-quality image. Use `Ctrl + Click` (or `Cmd + Click` on macOS) to copy the raw numerical plot data to your clipboard instead. |
 | ![Export](../assets/user_manual/Spectra_Maps/export.png) | **Export Figure**: Positioned at the far right of the toolbar next to **Copy**, saves the current spectrum, heatmap, or 3D plot directly to **PNG**, **SVG**, **PDF**, **TIFF**, or **EPS** with configurable DPI, transparent background, and Light/Dark theme. |
 | ![Y-Scale](../assets/user_manual/Spectra_Maps/log_scale.png) | **Y-Scale (Linear / Log)**: Located at the top of the right-side vertical toolbar directly above **Average Selected Spectra**, toggles the spectrum Y-axis between **Linear** (default, unchecked) and **Log** (checked). Stays synchronized with the **Y-scale** dropdown inside **More Options**. |
-| ![Average Selected Spectra](../assets/user_manual/Spectra_Maps/average_spectra.png) | **Average Selected Spectra**: Located on the right-side vertical toolbar directly below **Y-Scale**, calculates and displays the non-destructive point-by-point arithmetic mean of all currently selected spectra as a single highlighted curve (`Average Spectrum (n=…)`) together with dashed upper/lower `± 1σ` contour lines and a semi-transparent shaded statistical envelope (for 2 or more spectra) in both the `Spectra` and `Maps` workspaces. Dynamically updates whenever the selection changes, warns gracefully when no spectra are selected or when spectral axes/dimensions are incompatible, and restores the original multi-spectrum view, colors, waterfall shifts, and selection state when deactivated.<br>![Average Selected Spectra Example](../assets/user_manual/Spectra_Maps/ex_average_spectra.png)<br>*Averaged spectrum (`n=4`) with dashed upper/lower `± 1σ` contour lines and semi-transparent shaded statistical envelope.* |
+| ![Average Selected Spectra](../assets/user_manual/Spectra_Maps/average_spectra.png) | **Average Selected Spectra**: Located on the right-side vertical toolbar directly below **Y-Scale**, calculates and displays the non-destructive point-by-point arithmetic mean of all currently selected spectra as a single highlighted curve (`Average Spectrum (n=…)`) together with dashed upper/lower $\pm 1\sigma$ contour lines and a semi-transparent shaded statistical envelope (for 2 or more spectra) in both the `Spectra` and `Maps` workspaces. Dynamically updates whenever the selection changes, warns gracefully when no spectra are selected or when spectral axes/dimensions are incompatible, and restores the original multi-spectrum view, colors, waterfall shifts, and selection state when deactivated.<br>![Average Selected Spectra Example](../assets/user_manual/Spectra_Maps/ex_average_spectra.png)<br>*Averaged spectrum (`n=4`) with dashed upper/lower $\pm 1\sigma$ contour lines and semi-transparent shaded statistical envelope.* |
 | ![Cosmic Ray Eraser](../assets/user_manual/Spectra_Maps/eraser.png) | **Cosmic Ray Eraser**: Located on the right-side vertical toolbar beneath **Average Selected Spectra**, activates interactive spike-removal mode (mutually exclusive with **Zoom**, **Baseline**, **Peaks**, **Average Selected Spectra**, and RGB range selectors). Click and drag horizontally across a cosmic-ray spike (or click a single-pixel artifact) to replace it via linear interpolation matched to local baseline noise — automatically accounting for waterfall offsets and targeting the hovered curve when multiple spectra are overlaid. Reveals **Undo** (`Ctrl + Z`) to revert the last erasure and **Validate** (`✓`) to permanently commit corrections so they survive **Reinitialize** (even on cropped or baseline-subtracted spectra); unchecking the button, switching spectra, or pressing `Esc` cancels unvalidated edits. |
 
 #### **3.3. Batch Legend Editor**
@@ -247,7 +247,7 @@ Each subpanel provides dedicated controls:
 - **Palette** *(2D heatmaps in Maps Workspace)*: Choose any standard colormap (e.g., `viridis`, `plasma`, `inferno`, `jet`, `turbo`, `coolwarm`, `cividis`, `magma`, `Reds`, `Blues`, `Greens`). In the **Spectra Workspace**, each 1D variation curve is automatically styled in its matching selector color (Red, Blue, or Green).
 - **Copy**: Copy the subpanel figure to the clipboard at the configured **Copied figure size** and **Copied figure theme** (independent of the current SPECTROview window size). Hold **`Ctrl` + Click** (or **`Cmd` + Click** on macOS) to copy the underlying numerical dataset of that plot as tab-separated columns (`1D` variation series, single/multi-`1D` profile tables, or `2D` `(X, Y, Value)` map points) to the clipboard instead.
 - **Export**: Save the subpanel figure directly to **PNG**, **SVG**, **PDF**, **TIFF**, or **EPS** with configurable DPI, transparent background, and Light/Dark theme.
-- **Range / Status Badge**: Displays the current interval range $[x_{min}, x_{max}]$ or fitting status.
+- **Range / Status Badge**: Displays the current interval range $[x_{\min}, x_{\max}]$ or fitting status.
 
 ##### **Live Maps View Options & Legend Customization**
 Whenever one or more selectors are active, two quick controls appear in the top-right corner of the **Live Maps** tab:
@@ -311,14 +311,14 @@ The `Fitting` panel guides you through the process of building a robust model in
 
 | Model | Parameters | Formula |
 |-------|-----------|---------| 
-| `Gaussian` | `ampli`, `fwhm`, `x0` | <i>a</i> &middot; exp(-4 ln(2) &middot; (x-x<sub>0</sub>)<sup>2</sup> / w<sup>2</sup>) |
-| `Lorentzian` | `ampli`, `fwhm`, `x0` | <i>a</i> / [1 + 4(x-x<sub>0</sub>)<sup>2</sup> / w<sup>2</sup>] |
-| `PseudoVoigt` | `ampli`, `fwhm`, `x0`, `alpha` | &alpha; &middot; G + (1-&alpha;) &middot; L |
+| `Gaussian` | `ampli`, `fwhm`, `x0` | $a \cdot \exp\!\left(-4\ln(2) \cdot \frac{(x - x_0)^2}{w^2}\right)$ |
+| `Lorentzian` | `ampli`, `fwhm`, `x0` | $\frac{a}{1 + 4(x - x_0)^2 / w^2}$ |
+| `PseudoVoigt` | `ampli`, `fwhm`, `x0`, `alpha` | $\alpha G + (1 - \alpha) L$ |
 | `GaussianAsym` | `ampli`, `fwhm_l`, `fwhm_r`, `x0` | Piecewise Gaussian with left/right `FWHM` |
 | `LorentzianAsym` | `ampli`, `fwhm_l`, `fwhm_r`, `x0` | Piecewise Lorentzian with left/right `FWHM` |
-| `Fano` | `ampli`, `fwhm`, `x0`, `q` | <i>a</i> &middot; (q + &epsilon;)<sup>2</sup> / (1 + &epsilon;<sup>2</sup>), &epsilon; = 2(x-x<sub>0</sub>)/w |
-| `DecaySingleExp` | `A`, `tau`, `B` | <i>A</i> &middot; e<sup>-t/&tau;</sup> + B |
-| `DecayBiExp` | `A1`, `tau1`, `A2`, `tau2`, `B` | <i>A</i><sub>1</sub> &middot; e<sup>-t/&tau;<sub>1</sub></sup> + <i>A</i><sub>2</sub> &middot; e<sup>-t/&tau;<sub>2</sub></sup> + B |
+| `Fano` | `ampli`, `fwhm`, `x0`, `q` | $a \cdot \frac{(q + \varepsilon)^2}{1 + \varepsilon^2},\ \varepsilon = \frac{2(x - x_0)}{w}$ |
+| `DecaySingleExp` | `A`, `tau`, `B` | $A e^{-t/\tau} + B$ |
+| `DecayBiExp` | `A1`, `tau1`, `A2`, `tau2`, `B` | $A_1 e^{-t/\tau_1} + A_2 e^{-t/\tau_2} + B$ |
 
 #### **4.3. `PeakTable` Panel**
 
@@ -382,7 +382,7 @@ _______
 Once fitting is complete across your spectra or maps, you need to aggregate the best-fit results:
 
 - Navigate to the **Fit Results** tab.
-- Click the **Collect** button. **SPECTROview** will instantly aggregate all best-fit parameters into a unified data table. Each spectrum's fit quality (**R2**, the coefficient of determination) is included as a column, so you can filter or plot it (e.g. an R² heatmap in the `Maps` workspace) just like any fitted parameter. You can click any column header to select the entire column, or drag across headers to select multiple columns for quick clipboard copying.
+- Click the **Collect** button. **SPECTROview** will instantly aggregate all best-fit parameters into a unified data table. Each spectrum's fit quality (**R2**, the coefficient of determination) is included as a column, so you can filter or plot it (e.g. an $R^2$ heatmap in the `Maps` workspace) just like any fitted parameter. You can click any column header to select the entire column, or drag across headers to select multiple columns for quick clipboard copying.
 
 > **Adjusting decimal precision**: the number of decimal places shown for the numeric results (x0, ampli, fwhm, area, R2, …) is controlled by the **Fit results decimals** spinbox at the top of the **Fit Results** tab, just above the **Collect** button (default 3). Change it, then click **Collect** again to rebuild the table at the new precision. It also applies to computed columns (see below). The X/Y coordinate columns always keep full precision.
 

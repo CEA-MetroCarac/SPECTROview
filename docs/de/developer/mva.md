@@ -41,11 +41,11 @@ Die PCA ist ein Verfahren zur Dimensionsreduktion, das Spektren so in ein neues 
   - *Ladungen*: Visualisiert den spektralen Beitrag zu jeder Hauptkomponente, mit dem Prozentsatz der erklärten Varianz in der Legende.
   - *Heatmap*: Räumlicher 2D-Score-Plot für eine auswählbare Komponente, wenn `(x, y)`-Koordinaten in den Spektrennamen kodiert sind.
   - *Scores*: Stellt ein 2D-Streudiagramm der auf die Hauptkomponenten projizierten Spektren mit interaktiver Achsenauswahl bereit.
-  - *Residuen*: L2-Rekonstruktionsfehler pro Spektrum zur Beurteilung der Modellqualität.
+  - *Residuen*: $L_2$-Rekonstruktionsfehler pro Spektrum zur Beurteilung der Modellqualität.
 
 ### **2. Nicht-negative Matrixfaktorisierung (NMF)** { #2-non-negative-matrix-factorization-nmf }
 
-Die NMF faktorisiert die Datenmatrix in zwei nicht-negative Matrizen (üblicherweise W und H). Dies ist für spektroskopische Daten besonders nützlich, da es additive, nicht-negative Komponenten liefert, die häufig physikalischen Reinkomponenten (*Endmembers*) entsprechen.
+Die NMF faktorisiert die Datenmatrix in zwei nicht-negative Matrizen (üblicherweise $W$ und $H$). Dies ist für spektroskopische Daten besonders nützlich, da es additive, nicht-negative Komponenten liefert, die häufig physikalischen Reinkomponenten (*Endmembers*) entsprechen.
 
 - **Implementierungsdetails**: Verwendet die multiplikativen Aktualisierungsregeln nach Lee & Seung. Dabei werden die Matrizen iterativ aktualisiert, um die Frobenius-Norm des Rekonstruktionsfehlers zu minimieren.
 - **Parameter**:
@@ -58,7 +58,7 @@ Die NMF faktorisiert die Datenmatrix in zwei nicht-negative Matrizen (üblicherw
   - *Ladungen*: Zeigt die nicht-negativen spektralen Komponenten (Endmembers) an.
   - *Heatmap*: Räumliche 2D-Häufigkeitskarte für eine auswählbare NMF-Komponente, sofern `(x, y)`-Koordinaten in den Spektrennamen vorhanden sind.
   - *Scores*: Bietet ein 2D-Streudiagramm der Konzentrationen bzw. Anteile dieser Komponenten im gesamten Datensatz.
-  - *Residuen*: L2-Rekonstruktionsfehler pro Spektrum.
+  - *Residuen*: $L_2$-Rekonstruktionsfehler pro Spektrum.
 
 > **Warum besitzt NMF keinen Scree-Plot?**  
 > Im Gegensatz zur PCA, die orthogonale Komponenten strikt nach der maximal erklärten Varianz ordnet, ermittelt die NMF nicht-orthogonale, additive Komponenten (Endmembers), die sich überlagern. Da NMF-Komponenten weder orthogonal sind noch sequenziell nach Varianz geordnet werden, lässt sich für jede einzelne Komponente kein isolierter Prozentsatz der „erklärten Varianz“ berechnen. Zur Bewertung eines NMF-Modells sollten Sie den Plot **Residuen** zur Beurteilung der Rekonstruktionsqualität sowie die **Ladungen** heranziehen, um sicherzustellen, dass die Komponenten physikalisch sinnvollen Spektren entsprechen.
@@ -92,7 +92,7 @@ Jeder Tab enthält eine unten platzierte, an das Theme angepasste Steuerleiste (
 1. **Auswahl**: Die MVA arbeitet ausschließlich mit den *aktiven* (angehakten) Spektren im Arbeitsbereich von `SPECTROview`.
 2. **Vorverarbeitung**: `VMMVA` bezieht die Daten direkt aus `SpectraStore` (`md.Y` bei vorverarbeiteten Daten, mit Rückfall auf `md.Y0` für Rohdaten) und arbeitet somit auf Daten, die bereits vom Benutzer konfigurierte Vorverarbeitungsschritte (`baseline`-Subtraktion, Zuschneiden, X-Korrektur) durchlaufen haben.
 3. **Interpolation**: Weisen die ausgewählten Spektren unterschiedliche Wellenzahlachsen auf, werden sie automatisch auf ein gemeinsames Raster (das Raster des ersten aktiven Spektrums) interpoliert, um eine konsistente Datenmatrix aufzubauen.
-4. **Export**: Die Ergebnisse (Scores bei PCA, W-Matrix bei NMF) können zur weiteren Visualisierung und zum Vergleich direkt in den Arbeitsbereich **Diagramme** exportiert werden.
+4. **Export**: Die Ergebnisse (Scores bei PCA, $W$-Matrix bei NMF) können zur weiteren Visualisierung und zum Vergleich direkt in den Arbeitsbereich **Diagramme** exportiert werden.
 
 ## **Zitierung und Referenzen** { #citations-and-references }
 

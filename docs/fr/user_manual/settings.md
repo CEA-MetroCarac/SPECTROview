@@ -73,11 +73,11 @@ Ces paramètres contrôlent le comportement du **moteur Vectorized Batch Fit (`V
 | Paramètre | Clé | Défaut | Plage | Description et comportement |
 |-----------|-----|--------|-------|------------------------------|
 | **Maximum Iterations** | `max_ite` | 200 | 10 – 10 000 | Nombre maximal d'itérations de Levenberg-Marquardt par spectre.<br>• **Faible (50–100)** : Ajustement plus rapide pour les aperçus.<br>• **Élevé (200+)** : Meilleure convergence pour les spectres complexes. |
-| **x-tolerance** | `xtol` | 1×10⁻⁴ | 1×10⁻¹⁰ – 1.0 | Tolérance relative sur le pas des paramètres. La convergence requiert :<br> mean(|&delta;<i>p</i>| / |<i>p</i>|) &lt; `xtol` |
-| **f-tolerance** | `ftol` | 1×10⁻⁴ | 1×10⁻¹⁰ – 1.0 | Tolérance relative sur la fonction de coût. La convergence requiert :<br> |cost<sub>n</sub> - cost<sub>n-1</sub>| / |cost<sub>n</sub>| &lt; `ftol` |
+| **x-tolerance** | `xtol` | $1 \times 10^{-4}$ | $1 \times 10^{-10}$ – $1.0$ | Tolérance relative sur le pas des paramètres. La convergence requiert :<br> $\operatorname{mean}(\lvert \delta p \rvert / \lvert p \rvert) < \mathrm{xtol}$ |
+| **f-tolerance** | `ftol` | $1 \times 10^{-4}$ | $1 \times 10^{-10}$ – $1.0$ | Tolérance relative sur la fonction de coût. La convergence requiert :<br> $\lvert \mathrm{cost}_n - \mathrm{cost}_{n-1} \rvert / \lvert \mathrm{cost}_n \rvert < \mathrm{ftol}$ |
 | **Noise Threshold Coefficient** | `coef_noise` | 0.0 | 0.0 – 10.0 | Multiplicateur du niveau de bruit estimé automatiquement (`coef_noise` × amplitude de bruit estimée). Masque les données bruitées et supprime les pics fantômes.<br>• **0.0** : Désactivé (par défaut)<br>• **0.5–1.0** : Conservateur<br>• **1.0–2.0** : Modéré<br>• **3.0+** : Agressif<br><br>*Remarque : Vous pouvez consulter le niveau de bruit affiché dans la barre d'outils ou activer la case « Show noise level » dans les `View Options` de `SpectraViewer` pour visualiser ce seuil directement sur le tracé.* |
-| **Loss Function** | `loss` | `linear` | `linear`, `soft_l1`, `huber` | Fonction de perte robuste pour résister aux points aberrants (rayons cosmiques, artefacts aigus).<br>• **linear** : Moindres carrés standard (par défaut).<br>• **soft_l1** : Approximation L1 lisse $\rho(z) = 2(\sqrt{1+z}-1)$, robuste aux pics parasites intenses sans masquage manuel.<br>• **huber** : Perte de Huber, quadratique pour les points valides et linéaire au-delà de `f_scale`. |
-| **Loss Scale** | `f_scale` | 1.0 | 0.01 – 100.0 | Échelle de marge séparant les points valides des points aberrants pour les fonctions robustes. Les résidus sont mis à l'échelle comme $(r / f\_scale)$ avant d'évaluer $\rho'(z)$. |
+| **Loss Function** | `loss` | `linear` | `linear`, `soft_l1`, `huber` | Fonction de perte robuste pour résister aux points aberrants (rayons cosmiques, artefacts aigus).<br>• **linear** : Moindres carrés standard $\rho(z) = z$ (par défaut).<br>• **soft_l1** : Approximation $L_1$ lisse $\rho(z) = 2(\sqrt{1+z}-1)$, robuste aux pics parasites intenses sans masquage manuel.<br>• **huber** : Perte de Huber ($\rho(z) = z$ pour $z \le 1$, $2\sqrt{z}-1$ sinon), quadratique pour les points valides et linéaire au-delà de `f_scale`. |
+| **Loss Scale** | `f_scale` | 1.0 | 0.01 – 100.0 | Échelle de marge séparant les points valides des points aberrants pour les fonctions robustes. Les résidus sont mis à l'échelle comme $(r / f_{\text{scale}})$ avant d'évaluer $\rho'(z)$. |
 | **Fit Negative Values** | `fit_negative` | Décochée | - | Lorsqu'elle est cochée, les intensités négatives (pics d'absorption ou inversés) participent à l'ajustement. Lorsqu'elle est décochée, un poids nul leur est attribué. |
 
 > **Remarque** : Un spectre n'est considéré comme convergé que lorsque les deux critères `xtol` et `ftol` sont satisfaits **simultanément**.
@@ -97,7 +97,7 @@ Ces paramètres définissent des **conditions aux limites absolues** appliquées
 
 | Limite | Défaut | Plage | Description et contrainte |
 |-------|---------|-------|--------------------------|
-| **Max Peak Shift** | 20 | 0 – 10 000 | Déplacement maximal autorisé pour le centre d'un pic (`x0`) par rapport à sa valeur initiale.<br><i>x</i><sub>0</sub> - maxshift &le; <i>x</i><sub>0</sub><sup>fitted</sup> &le; <i>x</i><sub>0</sub> + maxshift |
+| **Max Peak Shift** | 20 | 0 – 10 000 | Déplacement maximal autorisé pour le centre d'un pic (`x0`) par rapport à sa valeur initiale.<br>$x_0 - \mathrm{maxshift} \le x_0^{\mathrm{fitted}} \le x_0 + \mathrm{maxshift}$ |
 | **Min Peak FWHM** | 0.1 | 0.0001 – 10 000 | Largeur à mi-hauteur minimale autorisée (`FWHM`). Empêche les pics de s'effondrer en fonctions de Dirac. |
 | **Max Peak FWHM** | 200 | 0.001 – 10 000 | Largeur à mi-hauteur maximale autorisée (`FWHM`). Empêche les pics de s'étaler en lignes de base plates. |
 | **Default Peak FWHM** | 5.0 | 0.0001 – 10 000 | `FWHM` initiale attribuée lors de l'ajout d'un pic par clic dans `SpectraViewer` (ex. `5.0` pour Raman, `0.05` pour PL (eV)). |

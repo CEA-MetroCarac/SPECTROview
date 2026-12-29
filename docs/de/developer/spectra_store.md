@@ -10,9 +10,9 @@
 
 Vor der Einführung von `SpectraStore` (in Versionen vor 26.24.1) speicherte SPECTROview jedes Spektrum als eigenständiges Python-Objekt. Bei großen hyperspektralen Karten mit tausenden Spektren führte dies zu Leistungsengpässen. Durch das tensorzentrierte Redesign werden alle Spektren einer logischen „Karte“ als zusammenhängende NumPy-Arrays abgelegt. Dies ermöglicht:
 
-- **Vektorisierte Vorverarbeitung** — Bereichszuschnitt und Basislinien-Subtraktion werden in einem einzigen Schritt auf die gesamte N×M-Matrix angewendet.
+- **Vektorisierte Vorverarbeitung** — Bereichszuschnitt und Basislinien-Subtraktion werden in einem einzigen Schritt auf die gesamte $N \times M$-Matrix angewendet.
 - **Batch-Fitting** — die [VBF-Engine](vbf_engine.md) arbeitet direkt auf dem Tensor, ohne auf Python-Ebene zu iterieren.
-- **Kartenzugriff in O(1)** — der Abruf der Daten einer Karte erfolgt unabhängig von der Speichergröße über einen einzigen Dictionary-Lookup.
+- **Kartenzugriff in $O(1)$** — der Abruf der Daten einer Karte erfolgt unabhängig von der Speichergröße über einen einzigen Dictionary-Lookup.
 - **Heterogene Datensätze** — jede Karte besitzt ihre eigene X-Achse, sodass Karten mit unterschiedlichen Wellenzahlbereichen sauber nebeneinander existieren können.
 
 ---
@@ -272,7 +272,7 @@ classDiagram
 
 ### Speicherung { #storage }
 
-Jedes Spektrum und jede Karte wird als eigenständiger `MapData`-Block in `SpectraStore._maps` gespeichert. Es gibt weder ein globales Array noch einen gemeinsam genutzten Index. Dadurch entfällt jegliche Indexbereichs-Arithmetik, und das Löschen erfolgt in O(1) (`del _maps[name]`).
+Jedes Spektrum und jede Karte wird als eigenständiger `MapData`-Block in `SpectraStore._maps` gespeichert. Es gibt weder ein globales Array noch einen gemeinsam genutzten Index. Dadurch entfällt jegliche Indexbereichs-Arithmetik, und das Löschen erfolgt in $O(1)$ (`del _maps[name]`).
 
 Für jedes `MapData`-Objekt hält der Datenspeicher **zwei Array-Paare** vor:
 
@@ -326,7 +326,7 @@ Die gesamte Vorverarbeitung arbeitet **nicht-destruktiv**. `x0` und `Y0` bleiben
 6. **Arbeits-Arrays**: Die Endergebnisse werden in `md.x` und `md.Y` abgelegt.
 7. **Weiterverwendung**: Diese Arbeits-Arrays dienen als Grundlage für alle Visualisierungs- und Fit-Operationen.
 
-`SpectraStore.batch_preprocess()` wendet Bereichszuschnitt und Basislinien-Subtraktion in einem einzigen vektorisierten Aufruf auf die gesamte N×M-Matrix an. Im Arbeitsbereich Spektren (N=1) wird dabei ein einzelnes Spektrum verarbeitet; im Arbeitsbereich Karten (N=2500) wird der gesamte Kartentensor in einem einzigen Aufruf verarbeitet.
+`SpectraStore.batch_preprocess()` wendet Bereichszuschnitt und Basislinien-Subtraktion in einem einzigen vektorisierten Aufruf auf die gesamte $N \times M$-Matrix an. Im Arbeitsbereich Spektren (N=1) wird dabei ein einzelnes Spektrum verarbeitet; im Arbeitsbereich Karten (N=2500) wird der gesamte Kartentensor in einem einzigen Aufruf verarbeitet.
 
 ---
 

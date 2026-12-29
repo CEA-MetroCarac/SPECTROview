@@ -107,7 +107,7 @@ All bulk actions (baseline subtract, peak paste, reinit, fit) follow this patter
 - **Data Alignment & Ragged Matrix Interpolation**: When selected spectra possess differing or ragged wavenumber grids, `_plot_heatmap()` aligns all rows onto a common spectral range via `scipy.interpolate.interp1d`.
 - **Y-Axis Token Extraction**: Automatically parses numeric parameters embedded in filenames (e.g. `_100C_`, `_250K_`) using regex tokenization, or defaults to index-based ordering (`0..N-1`).
 - **Smooth Vertical Interpolation**: Supports 1D cubic/linear interpolation along the vertical axis when `spin_heatmap_interp > 0` (default 300 points).
-- **Dynamic Toolbar Adaptation**: Activating heatmap mode toggles toolbar state: standard 1D tools (`btn_peak`, `btn_baseline`, `btn_yscale_log`, `btn_average`, `btn_eraser`, `btn_norm`, `btn_bestfit`, and `shift_panel`) are hidden via `setVisible(False)`, while heatmap-specific controls (`cbb_heatmap_yaxis`, `le_heatmap_ylabel`, `spin_heatmap_interp`) become visible. Unchecking the mode restores the 1D tools immediately. (`btn_yscale_log` sits at the top of `shift_panel` above `btn_average` and `btn_eraser` and stays bidirectionally synchronized with `cbb_yscale` in the options menu; `btn_average` toggles the non-destructive `_average_mode` / `_plot_average()` overlay backed by `compute_average_spectrum_stats()` in `viewmodel/common/spectral_utils.py`, rendering the mean curve plus dashed `± 1σ` contour lines and a semi-transparent `fill_between` envelope for `n >= 2`.)
+- **Dynamic Toolbar Adaptation**: Activating heatmap mode toggles toolbar state: standard 1D tools (`btn_peak`, `btn_baseline`, `btn_yscale_log`, `btn_average`, `btn_eraser`, `btn_norm`, `btn_bestfit`, and `shift_panel`) are hidden via `setVisible(False)`, while heatmap-specific controls (`cbb_heatmap_yaxis`, `le_heatmap_ylabel`, `spin_heatmap_interp`) become visible. Unchecking the mode restores the 1D tools immediately. (`btn_yscale_log` sits at the top of `shift_panel` above `btn_average` and `btn_eraser` and stays bidirectionally synchronized with `cbb_yscale` in the options menu; `btn_average` toggles the non-destructive `_average_mode` / `_plot_average()` overlay backed by `compute_average_spectrum_stats()` in `viewmodel/common/spectral_utils.py`, rendering the mean curve plus dashed $\pm 1\sigma$ contour lines and a semi-transparent `fill_between` envelope for `n >= 2`.)
 
 ### `VSpectraViewer` — Interactive 3D View Mode
 
@@ -240,7 +240,7 @@ The Matplotlib canvas renders everything visible in the spectrum plot. It receiv
 | Individual peak curves | `data["y_peaks"]` (list of arrays) |
 | Best-fit envelope | `data["y_bestfit"]` |
 | Residuals | `data["y"] - data["y_bestfit"]` |
-| R² annotation | `data["fit_r2"][0]` |
+| $R^2$ annotation | `data["fit_r2"][0]` |
 
 **Interaction modes (radio button exclusive):**
 
@@ -295,7 +295,7 @@ A splitter panel containing the full preprocessing and fitting control surface:
 
 **File**: [`v_peak_table.py`](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/lower_tabs/v_peak_table.py)
 
-An interactive table where each row represents one peak. Columns show label, model shape, center (x₀), FWHM, amplitude, and bound toggles. Editing any cell emits a signal to `VMWorkspaceSpectra`, which updates `md.fit_model` and immediately reconstructs the Y_peaks preview.
+An interactive table where each row represents one peak. Columns show label, model shape, center ($x_0$), FWHM, amplitude, and bound toggles. Editing any cell emits a signal to `VMWorkspaceSpectra`, which updates `md.fit_model` and immediately reconstructs the Y_peaks preview.
 
 ---
 
@@ -373,7 +373,7 @@ The selection payload (`data_dict`) contains pre-extracted arrays keyed by `"typ
 
 `build_fit_results_df()` is fully vectorized — it reads `md.peak_params` directly (no Python loop over spectra), applies user peak labels, computes area columns, appends the per-spectrum **`R2`** column (coefficient of determination, read straight from `md.fit_r2` — the same value the SpectraViewer shows for the selected spectrum), and returns a `pd.DataFrame`. `R2` is a single scalar per spectrum (not per-peak), so `collect_fit_results()`'s column sort leaves it at the end of the frame. In the Spectra workspace, `X` and `Y` columns are dropped before emitting to the results table.
 
-**Decimal precision** is set by `build_fit_results_df(..., decimals=…)`, which rounds every numeric fit column (parameters, areas, R²) while leaving the `X`/`Y` coordinates at full precision — it's the single rounding authority, so `collect_fit_results()` no longer rounds afterwards. `VMWorkspaceSpectra.results_decimals` (default 3) supplies the value; the **Fit Results** tab's *"Fit results decimals"* spinbox (above the Collect button) sets it through `set_results_decimals()` (applied on the next Collect). `compute_column_from_expression()` rounds its computed column to the same `results_decimals`. The public API's `build_fit_results_df` keeps its own default of 4.
+**Decimal precision** is set by `build_fit_results_df(..., decimals=…)`, which rounds every numeric fit column (parameters, areas, $R^2$) while leaving the `X`/`Y` coordinates at full precision — it's the single rounding authority, so `collect_fit_results()` no longer rounds afterwards. `VMWorkspaceSpectra.results_decimals` (default 3) supplies the value; the **Fit Results** tab's *"Fit results decimals"* spinbox (above the Collect button) sets it through `set_results_decimals()` (applied on the next Collect). `compute_column_from_expression()` rounds its computed column to the same `results_decimals`. The public API's `build_fit_results_df` keeps its own default of 4.
 
 ---
 
@@ -432,7 +432,7 @@ See the dedicated [VBF Engine guide](vbf_engine.md). In short:
 
 - `_emit_selected_spectra()` must be called after `_on_fit_finished()`. Check that `store.set_fit_results()` populated `md.param_names`.
 
-**R² shows 0.0 despite successful fit**
+**$R^2$ shows 0.0 despite successful fit**
 
 - The fit engine sets `rsquared = 0` if `fit_success` is False. Check `md.fit_success[idx]` for the spectrum in question.
 

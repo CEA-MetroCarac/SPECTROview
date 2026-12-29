@@ -107,7 +107,7 @@ self.btn_reinit.clicked.connect(lambda: self._apply_with_ctrl(vm.reinit_spectra)
 - **数据对齐与非规则网格插值**：当所选光谱拥有不同的或非对齐的波数网格时，`_plot_heatmap()` 会通过 `scipy.interpolate.interp1d` 将所有光谱行对齐到公共的光谱范围内。
 - **Y 轴字段提取**：使用正则表达式自动解析文件名中嵌入的数值参数（例如 `_100C_`、`_250K_`），若未匹配到则默认回退为按索引顺序排列（`0..N-1`）。
 - **平滑垂直插值**：当 `spin_heatmap_interp > 0`（默认 300 点）时，支持沿垂直轴执行一维三次或线性插值。
-- **动态工具栏适配**：激活热图模式会切换工具栏控件的可见状态：标准一维工具（`btn_peak`、`btn_baseline`、`btn_yscale_log`、`btn_average`、`btn_eraser`、`btn_norm`、`btn_bestfit` 以及 `shift_panel`）通过 `setVisible(False)` 隐藏，同时显示热图专属控件（`cbb_heatmap_yaxis`、`le_heatmap_ylabel`、`spin_heatmap_interp`）。取消勾选该模式后，一维工具会立即恢复显示。（`btn_yscale_log` 位于 `shift_panel` 顶部、`btn_average` 与 `btn_eraser` 上方，并与选项菜单中的 `cbb_yscale` 保持双向同步；`btn_average` 控制基于 `viewmodel/common/spectral_utils.py` 中 `compute_average_spectrum_stats()` 的无损 `_average_mode` / `_plot_average()` 平均显示模式，并在 `n >= 2` 时绘制虚线 `± 1σ` 轮廓线及半透明 `fill_between` 统计包络带。）
+- **动态工具栏适配**：激活热图模式会切换工具栏控件的可见状态：标准一维工具（`btn_peak`、`btn_baseline`、`btn_yscale_log`、`btn_average`、`btn_eraser`、`btn_norm`、`btn_bestfit` 以及 `shift_panel`）通过 `setVisible(False)` 隐藏，同时显示热图专属控件（`cbb_heatmap_yaxis`、`le_heatmap_ylabel`、`spin_heatmap_interp`）。取消勾选该模式后，一维工具会立即恢复显示。（`btn_yscale_log` 位于 `shift_panel` 顶部、`btn_average` 与 `btn_eraser` 上方，并与选项菜单中的 `cbb_yscale` 保持双向同步；`btn_average` 控制基于 `viewmodel/common/spectral_utils.py` 中 `compute_average_spectrum_stats()` 的无损 `_average_mode` / `_plot_average()` 平均显示模式，并在 `n >= 2` 时绘制虚线 $\pm 1\sigma$ 轮廓线及半透明 `fill_between` 统计包络带。）
 
 ### `VSpectraViewer` — 交互式 3D 视图模式 { #vspectraviewer-interactive-3d-view-mode }
 
@@ -242,7 +242,7 @@ Matplotlib 画布负责绘制光谱图中的所有可见元素。它接收来自
 | 单峰拟合曲线 | `data["y_peaks"]`（数组列表） |
 | 最佳拟合包络线 | `data["y_bestfit"]` |
 | 残差 | `data["y"] - data["y_bestfit"]` |
-| R² 决定系数标注 | `data["fit_r2"][0]` |
+| $R^2$ 决定系数标注 | `data["fit_r2"][0]` |
 
 **交互模式（单选按钮互斥）：**
 
@@ -297,7 +297,7 @@ Matplotlib 画布负责绘制光谱图中的所有可见元素。它接收来自
 
 **文件**：[`v_peak_table.py`](https://github.com/CEA-MetroCarac/SPECTROview/blob/main/spectroview/view/components/lower_tabs/v_peak_table.py)
 
-一个交互式表格，其中每一行代表一个峰。各列依次显示标签、峰型模型、中心位置（x₀）、半高全宽（FWHM）、振幅以及约束开关。编辑任意单元格都会向 `VMWorkspaceSpectra` 发射信号，由其更新 `md.fit_model` 并立即重绘 `Y_peaks` 预览曲线。
+一个交互式表格，其中每一行代表一个峰。各列依次显示标签、峰型模型、中心位置（$x_0$）、半高全宽（FWHM）、振幅以及约束开关。编辑任意单元格都会向 `VMWorkspaceSpectra` 发射信号，由其更新 `md.fit_model` 并立即重绘 `Y_peaks` 预览曲线。
 
 ---
 
@@ -375,7 +375,7 @@ WDF 文件可能会返回多个条目（时间序列）。所有条目都会分�
 
 `build_fit_results_df()` 完全向量化——它直接读取 `md.peak_params`（不遍历光谱执行 Python 循环），应用用户自定义的峰标签，计算各峰的面积列，并附加逐条光谱的 **`R2`** 列（决定系数，直接读取自 `md.fit_r2`，即 SpectraViewer 为所选光谱显示的同一数值），最终返回一个 `pd.DataFrame`。由于 `R2` 是每条光谱唯一的标量（而非逐峰属性），`collect_fit_results()` 的列排序逻辑会将其保留在表格末尾。在 Spectra 工作区中，发送到结果表之前会先移除 `X` 和 `Y` 列。
 
-**小数精度**由 `build_fit_results_df(..., decimals=…)` 控制，它会对所有拟合数值列（参数、面积、R²）进行四舍五入，同时保持 `X`/`Y` 坐标的完整精度——它是唯一的舍入权威入口，因此 `collect_fit_results()` 后续不再二次舍入。`VMWorkspaceSpectra.results_decimals`（默认为 3）提供该数值；**拟合结果** (Fit Results) 标签页（Collect 按钮上方）中的 *"Fit results decimals"* 微调框可通过 `set_results_decimals()` 修改该值（在下次点击 Collect 时生效）。`compute_column_from_expression()` 也会使用相同的 `results_decimals` 对计算列进行舍入。公共 API 中的 `build_fit_results_df` 则保持其自身的默认值 4。
+**小数精度**由 `build_fit_results_df(..., decimals=…)` 控制，它会对所有拟合数值列（参数、面积、$R^2$）进行四舍五入，同时保持 `X`/`Y` 坐标的完整精度——它是唯一的舍入权威入口，因此 `collect_fit_results()` 后续不再二次舍入。`VMWorkspaceSpectra.results_decimals`（默认为 3）提供该数值；**拟合结果** (Fit Results) 标签页（Collect 按钮上方）中的 *"Fit results decimals"* 微调框可通过 `set_results_decimals()` 修改该值（在下次点击 Collect 时生效）。`compute_column_from_expression()` 也会使用相同的 `results_decimals` 对计算列进行舍入。公共 API 中的 `build_fit_results_df` 则保持其自身的默认值 4。
 
 ---
 
@@ -434,7 +434,7 @@ WDF 文件可能会返回多个条目（时间序列）。所有条目都会分�
 
 - 在 `_on_fit_finished()` 之后必须调用 `_emit_selected_spectra()`。请检查 `store.set_fit_results()` 是否已正确填充 `md.param_names`。
 
-**拟合成功但 R² 显示为 0.0**
+**拟合成功但 $R^2$ 显示为 0.0**
 
 - 当 `fit_success` 为 `False` 时，拟合引擎会将 `rsquared` 设为 `0`。请检查对应光谱的 `md.fit_success[idx]`。
 

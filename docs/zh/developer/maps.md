@@ -436,11 +436,11 @@ vm.send_selected_spectra_to_spectra_workspace()
 
 | Zone | 距离范围 |
 |------|----------|
-| Center | ≤ 半径的 35 % |
+| Center | $\le$ 半径的 35% |
 | Mid-Radius | 35 – 80 % |
-| Edge | ≥ 80 % |
+| Edge | $\ge 80\%$ |
 
-`Quadrant` 按 `(X, Y)` 坐标正负号划分象限：Q1 (−,−)、Q2 (−,+)、Q3 (+,+)、Q4 (+,−)。
+`Quadrant` 按 `(X, Y)` 坐标正负号划分象限：Q1 $(-,-)$、Q2 $(-,+)$、Q3 $(+,+)$、Q4 $(+,-)$。
 
 ---
 

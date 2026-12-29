@@ -437,11 +437,11 @@ Le DataFrame de profil possède les colonnes `distance` (µm) et `values` (inten
 
 | Zone | Distance |
 |------|----------|
-| Center | ≤ 35 % du rayon |
+| Center | $\le 35\%$ du rayon |
 | Mid-Radius | 35 – 80 % |
-| Edge | ≥ 80 % |
+| Edge | $\ge 80\%$ |
 
-`Quadrant` classe selon le signe de `(X, Y)` : Q1 (−,−), Q2 (−,+), Q3 (+,+), Q4 (+,−).
+`Quadrant` classe selon le signe de `(X, Y)` : Q1 $(-,-)$, Q2 $(-,+)$, Q3 $(+,+)$, Q4 $(+,-)$.
 
 ---
 

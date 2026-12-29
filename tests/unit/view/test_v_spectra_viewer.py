@@ -2280,8 +2280,11 @@ def test_average_button_properties_visibility_and_theme(viewer):
 
 
 def test_average_spectrum_tensor_and_tensor_list_math(viewer):
-    """Verify exact mean, ±1σ contours/fill, norm scaling, log clamping, N=1, reversed X, and NaNs."""
-    from spectroview.viewmodel.common.spectral_utils import compute_average_spectrum_stats
+    """Verify exact mean, min/max contours/fill, norm scaling, log clamping, N=1, reversed X, and NaNs."""
+    from spectroview.viewmodel.common.spectral_utils import (
+        compute_average_spectrum_minmax,
+        compute_average_spectrum_stats,
+    )
 
     # Uniform 2D tensor with 2, 3, and 10 spectra
     x = np.linspace(100.0, 500.0, 21)
@@ -2302,7 +2305,8 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
             viewer.btn_average.setChecked(True)
 
         mean_expected = np.mean(Y, axis=0, dtype=np.float64)
-        std_expected = np.std(Y, axis=0, dtype=np.float64)
+        min_expected = np.min(Y, axis=0)
+        max_expected = np.max(Y, axis=0)
 
         assert len(viewer.ax.lines) == 3
         assert len(viewer.ax.collections) == 1
@@ -2310,8 +2314,8 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
         line_mean, line_upper, line_lower = viewer.ax.lines
         np.testing.assert_allclose(line_mean.get_xdata(), x)
         np.testing.assert_allclose(line_mean.get_ydata(), mean_expected)
-        np.testing.assert_allclose(line_upper.get_ydata(), mean_expected + std_expected)
-        np.testing.assert_allclose(line_lower.get_ydata(), mean_expected - std_expected)
+        np.testing.assert_allclose(line_upper.get_ydata(), max_expected)
+        np.testing.assert_allclose(line_lower.get_ydata(), min_expected)
         assert line_upper.get_linestyle() == ":"
         assert line_lower.get_linestyle() == ":"
         assert line_mean.get_color().upper() == "#0066CC"
@@ -2320,11 +2324,11 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
         assert legend is not None
         assert [t.get_text() for t in legend.get_texts()] == [
             f"Average Spectrum (n={count})",
-            "± 1σ envelope",
+            "Min–Max envelope",
         ]
         assert not viewer.btn_legend.isChecked()
 
-    # Normalization scales mean, upper, and lower contours by the same divisor
+    # Normalization scales mean, min, and max contours by the same divisor
     Y_norm_test = np.vstack([np.linspace(10.0, 20.0, 21), np.linspace(30.0, 60.0, 21)])
     viewer.set_plot_data({
         "type": "tensor",
@@ -2339,15 +2343,16 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
     })
     viewer.btn_norm.setChecked(True)
     mean_raw = np.mean(Y_norm_test, axis=0)
-    std_raw = np.std(Y_norm_test, axis=0)
+    min_raw = np.min(Y_norm_test, axis=0)
+    max_raw = np.max(Y_norm_test, axis=0)
     scale = 1.0 / float(np.max(mean_raw))
     np.testing.assert_allclose(viewer.ax.lines[0].get_ydata(), mean_raw * scale)
-    np.testing.assert_allclose(viewer.ax.lines[1].get_ydata(), (mean_raw + std_raw) * scale)
-    np.testing.assert_allclose(viewer.ax.lines[2].get_ydata(), (mean_raw - std_raw) * scale)
+    np.testing.assert_allclose(viewer.ax.lines[1].get_ydata(), max_raw * scale)
+    np.testing.assert_allclose(viewer.ax.lines[2].get_ydata(), min_raw * scale)
     viewer.btn_norm.setChecked(False)
 
     # Log Y-scale clamps non-positive lower contour safely
-    Y_log_test = np.vstack([np.full(21, 0.5), np.full(21, 10.0)])
+    Y_log_test = np.vstack([np.full(21, -2.0), np.full(21, 10.0)])
     viewer.set_plot_data({
         "type": "tensor",
         "x": x.copy(),
@@ -2384,11 +2389,21 @@ def test_average_spectrum_tensor_and_tensor_list_math(viewer):
         "Average Spectrum (n=1)"
     ]
 
-    # Reversed X-axis alignment & NaN handling in stats helper
+    # Reversed X-axis alignment & NaN handling in min/max and stats helpers
     y_a = np.array([1.0, 2.0, np.nan, 4.0])
     y_b = np.array([3.0, 4.0, 6.0, 8.0])
     x_a = np.array([10.0, 20.0, 30.0, 40.0])
     x_b_rev = x_a[::-1].copy()
+    x_mm, y_mm_avg, y_min, y_max, n_mm, err_mm = compute_average_spectrum_minmax(
+        [x_a, x_b_rev], [y_a, y_b[::-1]]
+    )
+    assert err_mm is None
+    assert n_mm == 2
+    np.testing.assert_allclose(x_mm, x_a)
+    np.testing.assert_allclose(y_mm_avg, np.array([2.0, 3.0, 6.0, 6.0]))
+    np.testing.assert_allclose(y_min, np.array([1.0, 2.0, 6.0, 4.0]))
+    np.testing.assert_allclose(y_max, np.array([3.0, 4.0, 6.0, 8.0]))
+
     x_avg, y_avg, y_std, n_cnt, err = compute_average_spectrum_stats(
         [x_a, x_b_rev], [y_a, y_b[::-1]]
     )
@@ -2603,7 +2618,7 @@ def test_average_spectrum_preserves_original_data_and_restores_state(viewer, mon
 
 
 def test_average_envelope_option_toggle_persistence_and_sync(qapp, settings):
-    """Verify 'Show average ±1σ envelope' defaults on, stays compact, toggles contours, persists, and syncs."""
+    """Verify 'Show average min/max envelope' defaults on, stays compact, toggles contours, persists, and syncs."""
     from spectroview.view.components.spectra_viewer.v_spectra_viewer import VSpectraViewer
 
     viewer1 = VSpectraViewer()
@@ -2672,6 +2687,48 @@ def test_average_envelope_option_toggle_persistence_and_sync(qapp, settings):
     finally:
         viewer1.close()
         viewer2.close()
+
+
+def test_average_ctrl_click_copy_exports_min_max_columns(viewer, monkeypatch):
+    """Verify Ctrl+Click Copy in Average Mode exports X, Average Y, Min Y, and Max Y columns."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    import spectroview.view.components.spectra_viewer.v_spectra_viewer as viewer_mod
+
+    captured = []
+    monkeypatch.setattr(viewer_mod, "copy_df_to_clb", lambda df: captured.append(df))
+    monkeypatch.setattr(
+        QApplication, "keyboardModifiers", staticmethod(lambda: Qt.ControlModifier)
+    )
+
+    x = np.array([100.0, 200.0, 300.0])
+    Y = np.array([[10.0, 20.0, 30.0], [30.0, 60.0, 50.0]])
+    viewer.set_plot_data({
+        "type": "tensor",
+        "x": x,
+        "y": Y,
+        "x0": x.copy(),
+        "y0": Y.copy(),
+        "colors": [None, None],
+        "labels": ["A", "B"],
+        "fnames": ["a.txt", "b.txt"],
+        "proxies": [],
+    })
+    viewer.btn_average.setChecked(True)
+    viewer._emit_copy()
+
+    assert len(captured) == 1
+    df = captured[0]
+    assert list(df.columns) == [
+        "X values",
+        "Average Y values",
+        "Min Y values",
+        "Max Y values",
+    ]
+    np.testing.assert_allclose(df["X values"].to_numpy(), x)
+    np.testing.assert_allclose(df["Average Y values"].to_numpy(), [20.0, 40.0, 40.0])
+    np.testing.assert_allclose(df["Min Y values"].to_numpy(), [10.0, 20.0, 30.0])
+    np.testing.assert_allclose(df["Max Y values"].to_numpy(), [30.0, 60.0, 50.0])
 
 
 

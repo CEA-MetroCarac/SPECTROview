@@ -24,7 +24,7 @@ from spectroview.view.components.spectra_viewer.common import (
 )
 from spectroview.viewmodel.common.spectral_utils import (
     compute_average_spectrum,
-    compute_average_spectrum_stats,
+    compute_average_spectrum_minmax,
 )
 
 
@@ -741,7 +741,7 @@ class SpectraPlot1DMixin:
         self._legend_obj = None
         self._legend_bbox = None
 
-        x_avg, y_avg, y_std, n_spectra, err = compute_average_spectrum_stats(
+        x_avg, y_avg, y_min, y_max, n_spectra, err = compute_average_spectrum_minmax(
             self._tensor_data.get("x"), self._tensor_data.get("y")
         )
         if err is not None or x_avg is None or y_avg is None:
@@ -767,7 +767,7 @@ class SpectraPlot1DMixin:
 
         self._last_avg_error_sig = None
         self._last_average_xy = (x_avg, y_avg)
-        self._last_average_stats = (x_avg, y_avg, y_std, n_spectra)
+        self._last_average_stats = (x_avg, y_avg, y_min, y_max, n_spectra)
         self.lbl_r2.setText("R²=0")
         try:
             coef_noise = _m_settings.QSettings("CEA-Leti", "SPECTROview").value(
@@ -800,16 +800,19 @@ class SpectraPlot1DMixin:
             if norm_val != 0.0 and np.isfinite(norm_val):
                 scale = 1.0 / norm_val
                 y_plot = y_avg * scale
-                y_std_plot = y_std * abs(scale)
+                s_min = y_min * scale
+                s_max = y_max * scale
+                y_lower_plot = np.minimum(s_min, s_max)
+                y_upper_plot = np.maximum(s_min, s_max)
             else:
                 y_plot = y_avg
-                y_std_plot = y_std
+                y_lower_plot = y_min
+                y_upper_plot = y_max
         else:
             y_plot = y_avg
-            y_std_plot = y_std
+            y_lower_plot = y_min
+            y_upper_plot = y_max
 
-        y_upper_plot = y_plot + y_std_plot
-        y_lower_plot = y_plot - y_std_plot
         is_log = combo_data_or_text(self.cbb_yscale) == "Log"
         if is_log:
             pos = y_plot[np.isfinite(y_plot) & (y_plot > 0)]
@@ -849,7 +852,7 @@ class SpectraPlot1DMixin:
             not hasattr(self, "act_average_envelope")
             or self.act_average_envelope.isChecked()
         )
-        if show_envelope and n_spectra >= 2 and y_std is not None:
+        if show_envelope and n_spectra >= 2 and y_min is not None and y_max is not None:
             self.ax.fill_between(
                 x_avg,
                 y_lower_draw,
@@ -857,7 +860,7 @@ class SpectraPlot1DMixin:
                 color=avg_color,
                 alpha=0.20,
                 linewidth=0,
-                label=tr("± 1σ envelope"),
+                label=tr("Min–Max envelope"),
                 zorder=2,
             )
             contour_lw = max(base_lw * 1.1, 1.0)

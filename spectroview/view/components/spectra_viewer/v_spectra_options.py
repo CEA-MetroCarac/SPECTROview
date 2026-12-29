@@ -318,13 +318,13 @@ class SpectraOptionsMenuMixin:
         self.act_average_envelope, self.chk_average_envelope = self._bind_menu_checkbox(
             right_col,
             menu,
-            "Show average ±1σ envelope",
+            "Show average min/max envelope",
             True,
             lambda _v: self._emit_view_options(),
         )
         bind_tooltip(
             self.chk_average_envelope,
-            "Show dotted ±1σ contour lines and shaded band around the averaged spectrum",
+            "Show dotted min/max contour lines and shaded band around the averaged spectrum",
         )
         right_layout.addWidget(self.chk_average_envelope)
 

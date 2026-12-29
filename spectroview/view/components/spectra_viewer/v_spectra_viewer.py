@@ -260,7 +260,7 @@ class VSpectraViewer(
         self.btn_average.setFixedSize(22, 22)
         bind_tooltip(
             self.btn_average,
-            "Average Selected Spectra — display the point-by-point mean and ±1σ spread of selected spectra",
+            "Average Selected Spectra — display the point-by-point mean and min/max envelope of selected spectra",
         )
         self.btn_average.toggled.connect(self._toggle_average_mode)
         layout.addWidget(self.btn_average, 0, Qt.AlignHCenter)
@@ -838,15 +838,20 @@ class VSpectraViewer(
                 import pandas as pd
 
                 stats = getattr(self, "_last_average_stats", None)
-                if stats is not None and stats[3] >= 2 and stats[2] is not None:
-                    x_avg, y_avg, y_std, _n_spectra = stats
+                if (
+                    stats is not None
+                    and len(stats) == 5
+                    and stats[4] >= 2
+                    and stats[2] is not None
+                    and stats[3] is not None
+                ):
+                    x_avg, y_avg, y_min, y_max, _n_spectra = stats
                     copy_df_to_clb(
                         pd.DataFrame({
                             "X values": x_avg,
                             "Average Y values": y_avg,
-                            "Std Y values": y_std,
-                            "Upper Contour (Mean+1SD)": y_avg + y_std,
-                            "Lower Contour (Mean-1SD)": y_avg - y_std,
+                            "Min Y values": y_min,
+                            "Max Y values": y_max,
                         })
                     )
                 else:

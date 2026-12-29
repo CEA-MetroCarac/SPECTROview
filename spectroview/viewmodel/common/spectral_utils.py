@@ -21,21 +21,16 @@ def closest_index(array, value):
     return int(diff.argmin())
 
 
-def compute_average_spectrum_stats(
+def _align_spectra_matrix(
     x, Y
-) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, int, str | None]:
-    """Compute point-by-point arithmetic mean and std (ddof=0) of selected spectra.
+) -> tuple[np.ndarray | None, np.ndarray | None, int, str | None]:
+    """Validate and align uniform 2D tensors or lists of 1D spectra into a matrix.
 
-    Supports both uniform 2D tensors (``Maps`` workspace) and lists of 1D
-    spectra (``Spectra`` workspace), including reversed X-axis storage order.
-    Always returns fresh float64 copies so source arrays are never mutated.
-
-    Returns ``(x_avg, y_avg, y_std, count, error_code)`` where ``error_code`` is
-    ``None`` on success or one of ``"empty"``, ``"incompatible_dimensions"``,
-    or ``"incompatible_axes"``.
+    Handles reversed X-axis storage order without mutating input arrays.
+    Returns ``(x_ref, Y_mat, count, error_code)``.
     """
     if x is None or Y is None:
-        return None, None, None, 0, "empty"
+        return None, None, 0, "empty"
 
     if not isinstance(x, (list, tuple)) and not isinstance(Y, (list, tuple)):
         x_arr = np.asarray(x, dtype=np.float64)
@@ -43,7 +38,7 @@ def compute_average_spectrum_stats(
         if (Y_arr.ndim == 1 and Y_arr.size == 0) or (
             Y_arr.ndim == 2 and Y_arr.shape[0] == 0
         ):
-            return None, None, None, 0, "empty"
+            return None, None, 0, "empty"
         if (
             x_arr.ndim != 1
             or x_arr.size == 0
@@ -51,42 +46,28 @@ def compute_average_spectrum_stats(
             or Y_arr.shape[1] != x_arr.size
         ):
             n = int(Y_arr.shape[0]) if Y_arr.ndim >= 1 else 0
-            return None, None, None, n, "incompatible_dimensions"
+            return None, None, n, "incompatible_dimensions"
         if not np.all(np.isfinite(x_arr)):
-            return None, None, None, int(Y_arr.shape[0]), "incompatible_axes"
-
-        y_avg = np.mean(Y_arr, axis=0, dtype=np.float64)
-        if np.isnan(y_avg).any():
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", category=RuntimeWarning)
-                y_avg = np.nanmean(Y_arr, axis=0, dtype=np.float64)
-                y_std = np.nanstd(Y_arr, axis=0, dtype=np.float64)
-        else:
-            y_std = np.std(Y_arr, axis=0, dtype=np.float64)
-        y_avg = np.asarray(y_avg, dtype=np.float64)
-        y_std = np.asarray(y_std, dtype=np.float64)
-        if not np.any(np.isfinite(y_avg)):
-            return None, None, None, int(Y_arr.shape[0]), "incompatible_dimensions"
-        y_std = np.where(np.isfinite(y_avg) & ~np.isfinite(y_std), 0.0, y_std)
-        return x_arr.copy(), y_avg, y_std, int(Y_arr.shape[0]), None
+            return None, None, int(Y_arr.shape[0]), "incompatible_axes"
+        return x_arr.copy(), np.asarray(Y_arr, dtype=np.float64), int(Y_arr.shape[0]), None
 
     y_seq = list(Y) if isinstance(Y, (list, tuple)) else list(np.asarray(Y))
     n_specs = len(y_seq)
     if n_specs == 0:
-        return None, None, None, 0, "empty"
+        return None, None, 0, "empty"
     if isinstance(x, (list, tuple)) and len(x) != n_specs:
-        return None, None, None, n_specs, "incompatible_dimensions"
+        return None, None, n_specs, "incompatible_dimensions"
 
     x_ref = np.asarray(x[0] if isinstance(x, (list, tuple)) else x, dtype=np.float64)
     y0 = np.asarray(y_seq[0], dtype=np.float64)
     if x_ref.ndim != 1 or y0.ndim != 1 or x_ref.size == 0 or x_ref.size != y0.size:
-        return None, None, None, n_specs, "incompatible_dimensions"
+        return None, None, n_specs, "incompatible_dimensions"
     if not np.all(np.isfinite(x_ref)):
-        return None, None, None, n_specs, "incompatible_axes"
+        return None, None, n_specs, "incompatible_axes"
     if n_specs == 1:
         if not np.any(np.isfinite(y0)):
-            return None, None, None, 1, "incompatible_dimensions"
-        return x_ref.copy(), y0.copy(), np.zeros_like(y0, dtype=np.float64), 1, None
+            return None, None, 1, "incompatible_dimensions"
+        return x_ref.copy(), y0.reshape(1, -1).copy(), 1, None
 
     if x_ref.size >= 2:
         diffs = np.abs(np.diff(x_ref))
@@ -102,17 +83,80 @@ def compute_average_spectrum_stats(
         xi = np.asarray(x[i] if isinstance(x, (list, tuple)) else x, dtype=np.float64)
         yi = np.asarray(y_seq[i], dtype=np.float64)
         if xi.ndim != 1 or yi.ndim != 1 or xi.size != yi.size or xi.size != x_ref.size:
-            return None, None, None, n_specs, "incompatible_dimensions"
+            return None, None, n_specs, "incompatible_dimensions"
         if not np.all(np.isfinite(xi)):
-            return None, None, None, n_specs, "incompatible_axes"
+            return None, None, n_specs, "incompatible_axes"
         if np.allclose(xi, x_ref, rtol=rtol, atol=atol):
             aligned_ys.append(yi)
         elif x_ref.size >= 2 and np.allclose(xi[::-1], x_ref, rtol=rtol, atol=atol):
             aligned_ys.append(yi[::-1])
         else:
-            return None, None, None, n_specs, "incompatible_axes"
+            return None, None, n_specs, "incompatible_axes"
 
-    Y_mat = np.vstack(aligned_ys)
+    return x_ref.copy(), np.vstack(aligned_ys), n_specs, None
+
+
+def compute_average_spectrum_minmax(
+    x, Y
+) -> tuple[
+    np.ndarray | None,
+    np.ndarray | None,
+    np.ndarray | None,
+    np.ndarray | None,
+    int,
+    str | None,
+]:
+    """Compute point-by-point arithmetic mean, min, and max of selected spectra.
+
+    Supports both uniform 2D tensors (``Maps`` workspace) and lists of 1D
+    spectra (``Spectra`` workspace), including reversed X-axis storage order.
+    Always returns fresh float64 copies so source arrays are never mutated.
+
+    Returns ``(x_avg, y_avg, y_min, y_max, count, error_code)`` where
+    ``error_code`` is ``None`` on success or one of ``"empty"``,
+    ``"incompatible_dimensions"``, or ``"incompatible_axes"``.
+    """
+    x_ref, Y_mat, n_specs, err = _align_spectra_matrix(x, Y)
+    if err is not None or x_ref is None or Y_mat is None:
+        return None, None, None, None, n_specs, err
+
+    y_avg = np.mean(Y_mat, axis=0, dtype=np.float64)
+    if np.isnan(y_avg).any():
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            y_avg = np.nanmean(Y_mat, axis=0, dtype=np.float64)
+            y_min = np.nanmin(Y_mat, axis=0)
+            y_max = np.nanmax(Y_mat, axis=0)
+    else:
+        y_min = np.min(Y_mat, axis=0)
+        y_max = np.max(Y_mat, axis=0)
+    y_avg = np.asarray(y_avg, dtype=np.float64)
+    y_min = np.asarray(y_min, dtype=np.float64)
+    y_max = np.asarray(y_max, dtype=np.float64)
+    if not np.any(np.isfinite(y_avg)):
+        return None, None, None, None, n_specs, "incompatible_dimensions"
+    y_min = np.where(np.isfinite(y_avg) & ~np.isfinite(y_min), y_avg, y_min)
+    y_max = np.where(np.isfinite(y_avg) & ~np.isfinite(y_max), y_avg, y_max)
+    return x_ref, y_avg, y_min, y_max, n_specs, None
+
+
+def compute_average_spectrum_stats(
+    x, Y
+) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, int, str | None]:
+    """Compute point-by-point arithmetic mean and std (ddof=0) of selected spectra.
+
+    Supports both uniform 2D tensors (``Maps`` workspace) and lists of 1D
+    spectra (``Spectra`` workspace), including reversed X-axis storage order.
+    Always returns fresh float64 copies so source arrays are never mutated.
+
+    Returns ``(x_avg, y_avg, y_std, count, error_code)`` where ``error_code`` is
+    ``None`` on success or one of ``"empty"``, ``"incompatible_dimensions"``,
+    or ``"incompatible_axes"``.
+    """
+    x_ref, Y_mat, n_specs, err = _align_spectra_matrix(x, Y)
+    if err is not None or x_ref is None or Y_mat is None:
+        return None, None, None, n_specs, err
+
     y_avg = np.mean(Y_mat, axis=0, dtype=np.float64)
     if np.isnan(y_avg).any():
         with warnings.catch_warnings():
@@ -126,7 +170,7 @@ def compute_average_spectrum_stats(
     if not np.any(np.isfinite(y_avg)):
         return None, None, None, n_specs, "incompatible_dimensions"
     y_std = np.where(np.isfinite(y_avg) & ~np.isfinite(y_std), 0.0, y_std)
-    return x_ref.copy(), y_avg, y_std, n_specs, None
+    return x_ref, y_avg, y_std, n_specs, None
 
 
 def compute_average_spectrum(

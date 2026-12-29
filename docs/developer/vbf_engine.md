@@ -115,14 +115,14 @@ sequenceDiagram
     participant TFT as VBFthread
     participant TE as VBFengine
     participant EV as VBFevaluator
-    participant OPT as optimizer
+    participant OPTIM as optimizer
 
     VM->>TFT: start()
     TFT->>TFT: _prepare_weights() — negative-value & noise masking
     TFT->>TE: fit_spectra(x, Y, fit_model, weights, fit_params)
     TE->>EV: from_fit_model()
     TE->>EV: build_p0_matrix() + apply_noise_threshold() (pre-fit)
-    TE->>OPT: batched_levenberg_marquardt()
+    TE->>OPTIM: batched_levenberg_marquardt()
     TE->>EV: apply_noise_threshold() (post-fit cleanup)
     TE->>EV: build_results_batch()
     TE-->>TFT: p_full, success, r², best_fits, Y_peaks

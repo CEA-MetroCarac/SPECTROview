@@ -664,3 +664,37 @@ def test_docs_no_stale_model_or_plot_style_counts():
         assert "plot_graphs(configs=" not in mcp_tools_path.read_text(encoding="utf-8"), (
             f"Found stale plot_graphs(configs= in {mcp_tools_path.relative_to(REPO_ROOT)}"
         )
+
+
+def test_mermaid_sequence_diagrams_avoid_reserved_keywords():
+    """Mermaid v11 lexes sequenceDiagram keywords case-insensitively (e.g. OPT == opt)."""
+    reserved = {
+        "opt", "alt", "else", "end", "loop", "par", "and", "rect", "note",
+        "box", "critical", "break", "option", "actor", "participant",
+        "activate", "deactivate", "autonumber", "create", "destroy",
+        "title", "link", "links", "properties", "details", "as", "over",
+        "of", "right", "left",
+    }
+    fence_re = re.compile(r"```mermaid\r?\n(.*?)```", re.S)
+    part_re = re.compile(r"^\s*(?:participant|actor)\s+([A-Za-z0-9_]+)\b")
+    msg_re = re.compile(r"^\s*([A-Za-z0-9_]+)\s*[-x=)(<>]+(?:\+|-)?\s*([A-Za-z0-9_]+)\s*:")
+
+    violations: list[str] = []
+    for md_path in sorted(DOCS_DIR.rglob("*.md")):
+        text = md_path.read_text(encoding="utf-8")
+        for idx, match in enumerate(fence_re.finditer(text), start=1):
+            lines = match.group(1).splitlines()
+            if not lines or not lines[0].strip().startswith("sequenceDiagram"):
+                continue
+            rel = md_path.relative_to(REPO_ROOT).as_posix()
+            for ln, line in enumerate(lines, start=1):
+                mp = part_re.match(line)
+                if mp and mp.group(1).lower() in reserved:
+                    violations.append(f"{rel} mermaid#{idx} L{ln}: participant '{mp.group(1)}'")
+                mm = msg_re.match(line)
+                if mm:
+                    for side in (mm.group(1), mm.group(2)):
+                        if side.lower() in reserved:
+                            violations.append(f"{rel} mermaid#{idx} L{ln}: actor '{side}'")
+
+    assert not violations, "Reserved Mermaid sequenceDiagram keyword(s) used:\n" + "\n".join(violations)

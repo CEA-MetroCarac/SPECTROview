@@ -200,6 +200,8 @@ send_df_to_graphs         = Signal(str, object)   # transmet un DataFrame à Gra
 | **Persistance** | `save_work()`, `load_work()`, `_load_legacy_spectra()` |
 | **Affichage** | `save_spectra_data()`, `copy_spectrum_data_to_clipboard()` |
 
+**Édition du tableau des résultats d'ajustement (`VFitResults`)** : `VFitResults.df_table` utilise `VDataframeTable` adossé à `m_dataframe_table.py` (`DataFrameTableModel`, `TableEditPolicy.fit_results()`, `DataFrameUndoStack`). Les colonnes d'identité (`Filename`, `X`, `Y`, `Quadrant`, `Zone`) restent verrouillées, les colonnes de paramètres ajustés sont protégées par défaut (déverrouillables via **Unlock Fit Values**), et les colonnes personnalisées sont modifiables. Les modifications sont propagées via `fit_results_modified` vers `VMWorkspaceSpectra.sync_edited_fit_results()` sans réinitialiser le tableau et prennent en charge la localisation bidirectionnelle des spectres (`locate_spectra_requested`).
+
 #### Méthodes modèles (Template Method)
 
 Le ViewModel emploie le **patron Template Method** afin de permettre à la [sous-classe Maps](maps.md#surcharges-de-methodes-modeles) de personnaliser les opérations globales sans dupliquer la logique :

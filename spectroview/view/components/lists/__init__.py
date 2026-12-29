@@ -2,6 +2,9 @@
 
 from spectroview.view.components.lists.v_dataframe_table import (
     DataFrameTableModel,
+    DataFrameUndoStack,
+    TableEditPolicy,
+    VDataframeDialog,
     VDataframeTable,
 )
 from spectroview.view.components.lists.v_map_list import VMapsList
@@ -17,10 +20,13 @@ from spectroview.view.components.lists.v_spectra_list import (
 
 __all__ = [
     "DataFrameTableModel",
+    "DataFrameUndoStack",
     "MetadataTooltipManager",
     "MetadataTooltipPopup",
     "SpectraListModel",
     "SpectrumItemDelegate",
+    "TableEditPolicy",
+    "VDataframeDialog",
     "VDataframeTable",
     "VMapsList",
     "VSpectraList",

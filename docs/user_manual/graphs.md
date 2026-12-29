@@ -23,6 +23,15 @@ The four available utility buttons allow you to:
 - **Save**: Export the dataset to Excel or CSV.
 - **Refresh**: Dynamically reload the CSV/Excel file if it has been modified externally and automatically update all existing graphs created from that dataset.
 
+#### **Interactive DataFrame Editor**
+
+Clicking **View** opens the selected DataFrame in a non-modal, Excel-like editor window with active workspace filters pre-applied as a non-destructive view mask:
+
+- Edit cells inline, copy/paste TSV ranges from Excel (`Ctrl+C`, `Ctrl+Shift+C` with headers, `Ctrl+V`), clear (`Delete`), fill values, or run math transforms (`x * 1000`, `np.log10(x)`).
+- Insert, duplicate, delete, or rename rows and columns; renaming a column automatically updates axis bindings on open graphs.
+- Sort by one or multiple columns, search (`Ctrl+F`), jump to rows/columns (`Ctrl+G`), view live selection statistics (Count, Mean, SD, Min, Max, NaN), and revert edits with delta **Undo/Redo** (`Ctrl+Z` / `Ctrl+Y`).
+- Keep **Auto-update plots** enabled to refresh dependent graphs live after edits, or click **Save View as New DataFrame** to persist a filtered subset.
+
 ________
 
 

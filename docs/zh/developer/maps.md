@@ -525,3 +525,5 @@ gzip.compress(buf.getvalue(), compresslevel=1)  # level=1: 70× faster, ~5% larg
 - 对于包含 1,000 个波数的 50×50 图谱（2,500 条光谱），`MapData.Y0`（`float32`）约占 10 MB；对于包含 1,000 个波数的 25,000 条光谱图谱，`Y0` 约占 100 MB，且拟合过程还会额外分配数组（`Y_bestfit` 以及每个峰对应一个 `Y_peaks` 条目）。请对不再需要的图谱调用 `remove_map()` 释放内存。
 
 有关数据模型相关的故障排查（预处理未生效、内存管理等），请参阅 [SpectraStore：故障排查](spectra_store.md#troubleshooting)。
+
+**全尺寸地图表格查看器**：`VWorkspaceMaps._on_view_map_requested()` 打开非模态 `VDataframeDialog`（`TableEditPolicy.read_only()`），展示完整高光谱矩阵（已移除旧版 `50×50` 截断），数据来自 `VMWorkspaceMaps.get_map_table_dataframe(processed=...)`，提供 **已处理** (Processed) / **Raw** 切换、两列冻结坐标（`X`、`Y`）、零拷贝排序/筛选、向量化选区统计与光谱定位（`select_map_rows_by_indices()`）。在 `VFitResults` 中直接编辑会调用 `sync_edited_fit_results()`，使 `VMapViewer._griddata_cache` 失效并刷新热力图。

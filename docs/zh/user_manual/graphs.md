@@ -23,6 +23,15 @@ _______
 - **保存** (Save)：将数据集导出为 Excel 或 CSV 文件。
 - **Refresh**：当 CSV/Excel 文件在外部被修改时，动态重新加载该文件，并自动更新由该数据集创建的全部现有图表。
 
+#### **交互式 DataFrame 编辑器** { #interactive-dataframe-editor }
+
+点击 **View** 将在非模态的类 Excel 编辑器窗口中打开所选 DataFrame，并将工作区中已启用的筛选条件作为非破坏性视图掩码预加载：
+
+- 支持单元格原地编辑、Excel TSV 区域复制/粘贴（`Ctrl+C`、带表头 `Ctrl+Shift+C`、`Ctrl+V`）、清空（`Delete`）、批量填充以及数学变换（`x * 1000`、`np.log10(x)`）。
+- 支持插入、复制、删除和重命名行/列；重命名列会自动同步更新已打开图表的坐标轴绑定。
+- 支持单列/多列排序、查找（`Ctrl+F`）、行/列跳转（`Ctrl+G`）、实时选区统计（Count、Mean、SD、Min、Max、NaN）以及增量 **撤销/重做**（`Ctrl+Z` / `Ctrl+Y`）。
+- 保持 **自动更新图表** (Auto-update plots) 开启可在编辑后自动刷新关联图表，也可点击 **将当前视图另存为新 DataFrame** (Save View as New DataFrame) 保存筛选子集。
+
 ________
 
 

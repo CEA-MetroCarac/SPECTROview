@@ -2,12 +2,21 @@
 
 import os
 
-from PySide6.QtCore import Qt, QUrl
+import pandas as pd
+from PySide6.QtCore import QTimer, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QVBoxLayout
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QInputDialog,
+    QPushButton,
+)
 
-from spectroview.i18n import set_combo_by_data_or_text, tr, tr_plural
-from spectroview.view.components.lists.v_dataframe_table import VDataframeTable
+from spectroview.i18n import bind_text, bind_tooltip, set_combo_by_data_or_text, tr, tr_plural
+from spectroview.view.components.lists.v_dataframe_table import (
+    TableEditPolicy,
+    VDataframeDialog,
+)
 
 
 class GraphsDataFramesMixin:
@@ -32,7 +41,7 @@ class GraphsDataFramesMixin:
             self.vm.select_dataframe(df_name)
 
     def _on_view_df(self):
-        """View DataFrame in table, or open source file if Ctrl is held."""
+        """Open canonical DataFrame in a non-modal Excel-like editor, or source file on Ctrl+Click."""
         current_item = self.df_listbox.currentItem()
         if not current_item:
             self._show_notification(
@@ -71,48 +80,140 @@ class GraphsDataFramesMixin:
 
         df = self.vm.get_dataframe(df_name)
 
-        if df is None or df.empty:
+        if df is None:
             self._show_notification(
                 tr("Selected DataFrame is empty."), notification_type="warning"
             )
             return
 
         filters = self.v_data_filter.get_filters()
-        active_filters = [f for f in filters if f.get("state", False)]
+        active_exprs = [
+            f["expression"]
+            for f in filters
+            if f.get("state", False) and str(f.get("expression", "")).strip()
+        ]
 
-        if active_filters:
-            df = self.vm.apply_filters(df_name, filters)
-            if df is None or df.empty:
-                self._show_notification(
-                    tr("No data after applying filters."), notification_type="warning"
-                )
+        existing = self._df_editor_dialogs.get(df_name)
+        if existing is not None:
+            if active_exprs:
+                existing.df_table.set_filter_expressions(active_exprs)
+            existing.show()
+            existing.raise_()
+            existing.activateWindow()
+            return existing
+
+        dialog = VDataframeDialog(
+            parent=self,
+            title=tr("DataFrame: {name}", name=df_name),
+            policy=TableEditPolicy.full_edit(),
+            allow_plot_columns=True,
+            allow_save_subset=True,
+            fill_colors=False,
+        )
+
+        # Live plot synchronization controls mounted cleanly in dialog toolbar
+        cb_auto_refresh = QCheckBox(dialog)
+        bind_text(cb_auto_refresh, "Auto-update plots")
+        cb_auto_refresh.setChecked(True)
+        bind_tooltip(
+            cb_auto_refresh,
+            "Automatically refresh open graphs linked to this DataFrame after edits",
+        )
+        btn_refresh_plots = QPushButton(dialog)
+        bind_text(btn_refresh_plots, "Refresh Plots")
+        bind_tooltip(
+            btn_refresh_plots, "Immediately refresh all open graphs using this DataFrame"
+        )
+        dialog.df_table.toolbar_extra_layout.addWidget(cb_auto_refresh)
+        dialog.df_table.toolbar_extra_layout.addWidget(btn_refresh_plots)
+
+        # Parented debounce timer so batch edits trigger one smooth re-render
+        refresh_timer = QTimer(dialog)
+        refresh_timer.setSingleShot(True)
+        refresh_timer.setInterval(150)
+
+        def _do_refresh_plots(name: str = df_name):
+            if name not in self.vm.dataframes:
                 return
+            current_gid = self.cbb_graph_list.currentData()
+            self._refresh_graphs_for_dataframe(name)
+            if current_gid is not None:
+                gm = self.vm.get_graph(current_gid)
+                if gm and gm.df_name == name:
+                    self._sync_gui_from_graph(gm)
 
-        dialog = QDialog(self)
-        title = tr("DataFrame: {name}", name=df_name)
-        if active_filters:
-            title += " " + tr_plural(
-                "(with {count} filter)",
-                "(with {count} filters)",
-                len(active_filters),
+        refresh_timer.timeout.connect(_do_refresh_plots)
+        btn_refresh_plots.clicked.connect(_do_refresh_plots)
+
+        def _on_data_edited(*_args, name: str = df_name, dlg: VDataframeDialog = dialog):
+            if dlg.df_table.model is None:
+                return
+            self.vm.update_dataframe(name, dlg.df_table.model._df)
+            if cb_auto_refresh.isChecked():
+                refresh_timer.start()
+
+        def _on_schema_edited(info: dict, name: str = df_name, dlg: VDataframeDialog = dialog):
+            if dlg.df_table.model is None:
+                return
+            renamed = info.get("renamed") or None
+            self.vm.update_dataframe(
+                name, dlg.df_table.model._df, renamed_columns=renamed
             )
-        dialog.setWindowTitle(title)
-        dialog.resize(800, 600)
+            if cb_auto_refresh.isChecked():
+                refresh_timer.start()
 
-        layout = QVBoxLayout()
-        layout.setContentsMargins(4, 4, 4, 4)
+        def _on_plot_columns(cols: list, name: str = df_name):
+            if not cols:
+                return
+            if len(cols) == 1:
+                cfg = {"df_name": name, "plot_style": "histogram", "x": cols[0], "y": []}
+            else:
+                cfg = {
+                    "df_name": name,
+                    "plot_style": "scatter",
+                    "x": cols[0],
+                    "y": list(cols[1:]),
+                }
+            self.create_plot_from_config(name, cfg)
 
-        table_view = VDataframeTable(layout)
-        table_view.show(df, fill_colors=False)
+        def _on_save_subset(subset_df: pd.DataFrame, name: str = df_name):
+            new_name, ok = QInputDialog.getText(
+                dialog,
+                tr("Save View as New DataFrame"),
+                tr("DataFrame name:"),
+                text=f"{name}_view",
+            )
+            if ok and new_name.strip():
+                self.vm.add_dataframe(new_name.strip(), subset_df)
 
-        dialog.setLayout(layout)
-        dialog.exec()
+        def _on_closed(_result: int = 0, name: str = df_name):
+            refresh_timer.stop()
+            dlg_ref = self._df_editor_dialogs.pop(name, None)
+            if dlg_ref is not None:
+                dlg_ref.deleteLater()
+
+        dialog.df_table.data_modified.connect(_on_data_edited)
+        dialog.df_table.schema_modified.connect(_on_schema_edited)
+        dialog.df_table.plot_columns_requested.connect(_on_plot_columns)
+        dialog.df_table.save_subset_requested.connect(_on_save_subset)
+        dialog.finished.connect(_on_closed)
+
+        self._df_editor_dialogs[df_name] = dialog
+        dialog.set_dataframe(df)
+        if active_exprs:
+            dialog.df_table.set_filter_expressions(active_exprs)
+        dialog.show()
+        return dialog
 
     def _on_remove_df(self):
         """Remove DataFrame."""
         current_item = self.df_listbox.currentItem()
         if current_item:
             df_name = current_item.text()
+            dlg = self._df_editor_dialogs.pop(df_name, None)
+            if dlg is not None:
+                dlg.close()
+                dlg.deleteLater()
             self.vm.remove_dataframe(df_name)
 
     def _on_save_df(self):
@@ -141,6 +242,9 @@ class GraphsDataFramesMixin:
         success = self.vm.refresh_dataframe(df_name)
 
         if success:
+            open_dlg = self._df_editor_dialogs.get(df_name)
+            if open_dlg is not None:
+                open_dlg.set_dataframe(self.vm.get_dataframe(df_name), preserve_view_state=True)
             updated_count, failed_graphs = self._refresh_graphs_for_dataframe(df_name)
 
             if current_graph_id:

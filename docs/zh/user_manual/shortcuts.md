@@ -114,3 +114,20 @@ ________
 |--------|------|
 | `Enter` | 发送消息 |
 | `Shift + Enter` | 插入换行符 |
+
+#### **DataFrame 查看器与编辑器快捷键** { #dataframe-viewer-editor-shortcuts }
+
+| 快捷键 | 操作 |
+|--------|------|
+| `Ctrl + C` | 复制所选单元格或区域（TSV） |
+| `Ctrl + Shift + C` | 连同列标题复制所选区域 |
+| `Ctrl + V` | 粘贴 TSV 数据（矩形区域或单值广播填充） |
+| `Ctrl + Z` | 撤销上一次表格编辑 |
+| `Ctrl + Y` / `Ctrl + Shift + Z` | 重做上一次撤销的编辑 |
+| `Ctrl + F` | 在表格中查找值（子串或正则表达式） |
+| `Ctrl + G` | 跳转到行号、列名或最近波数列 |
+| `F2` | 原地编辑当前单元格 |
+| `Delete` / `Backspace` | 清空所选可编辑单元格 |
+| `Enter` / `Shift + Enter` | 向下 / 向上移动一行 |
+| `Ctrl + Arrow` | 跳转到下一个数据 / NaN 边界或表格边缘 |
+| `Ctrl + Home` / `Ctrl + End` | 跳转到第一个 / 最后一个单元格 |

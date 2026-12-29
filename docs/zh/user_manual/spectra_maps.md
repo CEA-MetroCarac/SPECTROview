@@ -389,6 +389,11 @@ _______
    <i>汇总拟合结果界面与汇总后的数据表。</i>
 </div>
 
+#### **交互式拟合结果表与地图数据表** { #interactive-fit-results-map-data-tables }
+
+- **全尺寸地图数据查看器**：点击 **View selected map** 可打开非模态只读窗口，完整显示整个高光谱矩阵（不再限制为 `50×50`），支持冻结 `X`/`Y` 列、**已处理** (Processed) / **Raw** 切换、查找（`Ctrl+F`）、按波数跳转（`Ctrl+G`）、排序/筛选、实时选区统计及 **在查看器中选中光谱** (Select Spectrum in Viewer)。
+- **受保护的拟合结果表**：标识列（`Filename`、`X`、`Y`）保持锁定，自定义元数据列可直接编辑。如需清理拟合值，可在工具栏点击 **解锁拟合值** (Unlock Fit Values)，并通过右键菜单执行 **在查看器中选中光谱** 或 **在 Graphs 中绘制所选列** (Plot Selected Columns in Graphs)。
+
 #### **5.1. 拆分文件名特征** { #51-splitting-filename-features }
 
 此工具可自动提取嵌入在文件名中的元数据信息。例如，若您的文件命名为 `Sample1_ProcessA_Temp25`，该工具可按下划线（`_`）拆分文件名，并将提取出的字段分别填入数据集的新增列中（参见上方演示视频）。

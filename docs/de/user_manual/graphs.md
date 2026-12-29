@@ -23,6 +23,15 @@ Die vier verfügbaren Funktionsschaltflächen ermöglichen es Ihnen:
 - **Speichern** (Save): Den Datensatz als Excel- oder CSV-Datei zu exportieren.
 - **Refresh**: Die CSV-/Excel-Datei dynamisch neu zu laden, falls sie extern geändert wurde, und alle aus diesem Datensatz erstellten Diagramme automatisch aktualisieren.
 
+#### **Interaktiver DataFrame-Editor** { #interactive-dataframe-editor }
+
+Ein Klick auf **View** öffnet das ausgewählte DataFrame in einem nicht-modalen, Excel-ähnlichen Editorfenster, wobei aktive Workspace-Filter als zerstörungsfreie Ansichtsmaske vorab angewendet werden:
+
+- Bearbeiten Sie Zellen direkt, kopieren/fügen Sie TSV-Bereiche aus Excel ein (`Ctrl+C`, `Ctrl+Shift+C` mit Kopfzeilen, `Ctrl+V`), löschen Sie Werte (`Delete`), füllen Sie Bereiche oder wenden Sie mathematische Transformationen an (`x * 1000`, `np.log10(x)`).
+- Zeilen und Spalten einfügen, duplizieren, löschen oder umbenennen; beim Umbenennen werden Achsenbindungen geöffneter Diagramme automatisch aktualisiert.
+- Nach einer oder mehreren Spalten sortieren, suchen (`Ctrl+F`), zu Zeilen/Spalten springen (`Ctrl+G`), Live-Statistiken ablesen (Count, Mean, SD, Min, Max, NaN) und Änderungen über **Rückgängig/Wiederholen** (`Ctrl+Z` / `Ctrl+Y`) rückgängig machen.
+- Lassen Sie **Diagramme auto-aktualisieren** (Auto-update plots) aktiviert, um verknüpfte Diagramme sofort zu aktualisieren, oder nutzen Sie **Ansicht als neuen DataFrame speichern** (Save View as New DataFrame).
+
 ________
 
 

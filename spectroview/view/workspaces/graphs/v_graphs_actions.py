@@ -412,6 +412,10 @@ class GraphsActionsMixin:
 
     def clear_workspace(self):
         """Clear workspace."""
+        for dlg in list(getattr(self, "_df_editor_dialogs", {}).values()):
+            dlg.close()
+        if hasattr(self, "_df_editor_dialogs"):
+            self._df_editor_dialogs.clear()
         self._teardown_all_graph_windows()
         self._sync_active_graph_toolbar()
         self.df_listbox.clear()

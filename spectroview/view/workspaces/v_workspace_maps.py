@@ -3,11 +3,19 @@ import matplotlib.pyplot as plt
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QVBoxLayout, QHBoxLayout, QFrame, QDialog, QFileDialog, QMessageBox
+    QComboBox,
+    QFrame,
+    QFileDialog,
+    QHBoxLayout,
+    QInputDialog,
+    QMessageBox,
+    QVBoxLayout,
 )
 
 from spectroview.i18n import (
+    bind_combo_items,
     bind_plural_text,
+    bind_tooltip,
     combo_data_or_text,
     set_combo_by_data_or_text,
     tr,
@@ -16,7 +24,10 @@ from spectroview.i18n import (
 from spectroview.view.workspaces.v_workspace_spectra import VWorkspaceSpectra
 from spectroview.view.components.lists.v_map_list import VMapsList
 from spectroview.view.components.map_viewer import VMapViewer, VMapViewerDialog
-from spectroview.view.components.lists.v_dataframe_table import VDataframeTable
+from spectroview.view.components.lists.v_dataframe_table import (
+    TableEditPolicy,
+    VDataframeDialog,
+)
 from spectroview.viewmodel.maps.vm_workspace_maps import VMWorkspaceMaps
 from spectroview.viewmodel.common.spectral_utils import parse_coords_from_fname
 
@@ -40,6 +51,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         
         # Track additional viewer dialogs
         self.viewer_dialogs = []  # List of VMapViewerDialog instances
+        self._map_df_dialogs: dict[str, VDataframeDialog] = {}
         self.next_viewer_number = 2  # Counter for dialog titles
         
         # Centralized map type - all viewers reference this
@@ -170,6 +182,8 @@ class VWorkspaceMaps(VWorkspaceSpectra):
             if hasattr(dialog, 'map_viewer'):
                 if hasattr(dialog.map_viewer, 'apply_global_theme'):
                     dialog.map_viewer.apply_global_theme(theme)
+        for df_dlg in getattr(self, '_map_df_dialogs', {}).values():
+            df_dlg.apply_theme(theme)
     
     def _on_spectra_list_changed(self, spectra: list):
         """Handle spectra list update from ViewModel (no-op: selection is heatmap-driven)."""
@@ -220,6 +234,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
 
         # Update parameter lists when fit results change (e.g., computed columns added)
         self.vm.fit_results_updated.connect(self._on_fit_results_updated)
+        self.vm.fit_results_edited.connect(self._on_fit_results_edited)
 
         # ── Multi-Map Live Maps connections ──
         self.vm_live_maps.multi_profile_data_ready.connect(self.v_live_maps.update_multi_profile_data)
@@ -542,6 +557,43 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         self._sync_live_maps()
         self._sync_selected_points_to_live_maps(initial_points)
         self._sync_mva_context()
+
+        # Refresh any open non-modal Map Data table dialogs (zero-copy)
+        for mname, df_dlg in list(self._map_df_dialogs.items()):
+            if mname not in self.vm.maps:
+                df_dlg.close()
+                continue
+            mode_cb = getattr(df_dlg, "_mode_combo", None)
+            processed = combo_data_or_text(mode_cb) != "raw" if mode_cb is not None else True
+            updated_df = self.vm.get_map_table_dataframe(mname, processed=processed)
+            df_dlg.set_dataframe(updated_df, preserve_view_state=True)
+
+    def _on_fit_results_edited(self, df_fit_results):
+        """Sync direct Fit Results edits to MapViewer heatmaps without resetting the table."""
+        df_safe = df_fit_results if df_fit_results is not None else pd.DataFrame()
+        self.v_map_viewer.df_fit_results = df_safe
+        self.v_map_viewer._update_parameter_lists()
+        self.v_map_viewer.plot_heatmap()
+        for dialog in self.viewer_dialogs:
+            dialog.map_viewer.df_fit_results = df_safe
+            dialog.map_viewer._update_parameter_lists()
+            dialog.map_viewer.plot_heatmap()
+        self._sync_live_maps()
+
+    def _on_locate_fit_result_rows(self, row_indices: list):
+        """Override: highlight spectrum row(s) from Fit Results in VMapViewer and VSpectraViewer."""
+        df = getattr(self.vm, "df_fit_results", None)
+        if df is None or df.empty or "X" not in df.columns or "Y" not in df.columns:
+            super()._on_locate_fit_result_rows(row_indices)
+            return
+        pts: list[tuple[float, float]] = []
+        for r in row_indices:
+            if 0 <= int(r) < len(df):
+                pts.append((float(df.iloc[int(r)]["X"]), float(df.iloc[int(r)]["Y"])))
+        if not pts:
+            return
+        self.v_map_viewer.set_selected_points(pts)
+        self._on_map_viewer_selection(pts)
     
     def _on_fit_results_updated(self, df_fit_results):
         """Update map viewer parameter lists when fit results change.
@@ -577,36 +629,85 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         return {}
     
     def _on_view_map_requested(self):
-        """Display the current map's DataFrame in a table dialog."""
-        df = self.vm.get_current_map_dataframe()
+        """Display the full hyperspectral map DataFrame in a non-modal read-only dialog."""
+        map_name = self.vm.current_map_name
+        if not map_name:
+            return
+        existing = self._map_df_dialogs.get(map_name)
+        if existing is not None:
+            existing.show()
+            existing.raise_()
+            existing.activateWindow()
+            return existing
+
+        df = self.vm.get_map_table_dataframe(map_name, processed=True)
         if df is None:
             return
-        
-        # Limit to first 50 rows and 50 columns to avoid freezing with large datasets
-        max_rows = 50
-        max_cols = 50
-        df_limited = df.iloc[:max_rows, :max_cols]
-        
-        # Create dialog to show the DataFrame
-        dialog = QDialog(self)
-        title = tr("Map Data: {name}", name=self.vm.current_map_name)
-        if len(df) > max_rows or len(df.columns) > max_cols:
-            title += tr(
-                " (showing {shown_rows} of {total_rows} rows, {shown_cols} of {total_cols} columns)",
-                shown_rows=len(df_limited),
-                total_rows=len(df),
-                shown_cols=len(df_limited.columns),
-                total_cols=len(df.columns),
+
+        dialog = VDataframeDialog(
+            parent=self,
+            title=tr("Map Data: {name}", name=map_name),
+            policy=TableEditPolicy.read_only(),
+            frozen_columns=2,
+            allow_locate_rows=True,
+            allow_save_subset=True,
+            fill_colors=False,
+        )
+        mode_cb = QComboBox(dialog)
+        bind_combo_items(
+            mode_cb,
+            [(tr("Processed"), "processed"), (tr("Raw"), "raw")],
+        )
+        bind_tooltip(
+            mode_cb, "Switch between processed (x, Y) and raw immutable (x0, Y0) map data"
+        )
+        dialog._mode_combo = mode_cb
+        dialog.df_table.toolbar_extra_layout.addWidget(mode_cb)
+
+        def _on_mode_changed(_idx: int, mname: str = map_name, dlg: VDataframeDialog = dialog):
+            is_proc = combo_data_or_text(dlg._mode_combo) != "raw"
+            refreshed = self.vm.get_map_table_dataframe(mname, processed=is_proc)
+            if refreshed is not None:
+                dlg.set_dataframe(refreshed, preserve_view_state=True)
+
+        mode_cb.currentIndexChanged.connect(_on_mode_changed)
+
+        def _on_locate_rows(row_indices: list, mname: str = map_name):
+            pts = self.vm.select_map_rows_by_indices(mname, row_indices)
+            if pts:
+                old_state = self.v_map_viewer.blockSignals(True)
+                try:
+                    self.v_map_viewer.set_selected_points(pts)
+                finally:
+                    self.v_map_viewer.blockSignals(old_state)
+                for vd in self.viewer_dialogs:
+                    vd.set_selected_points(pts)
+                self._sync_selected_points_to_live_maps(pts)
+
+        dialog.df_table.locate_rows_requested.connect(_on_locate_rows)
+
+        def _on_save_subset(subset_df: pd.DataFrame, mname: str = map_name):
+            name, ok = QInputDialog.getText(
+                dialog,
+                tr("Save View as New DataFrame"),
+                tr("DataFrame name:"),
+                text=f"{mname}_subset",
             )
-        dialog.setWindowTitle(title)
-        dialog.resize(800, 600)
-        
-        layout = QVBoxLayout(dialog)
-        layout.setContentsMargins(4, 4, 4, 4)
-        table = VDataframeTable(layout)
-        table.show(df_limited, fill_colors=False)  # Don't color-code map data
-        
-        dialog.exec()
+            if ok and name.strip():
+                self._send_df_to_graphs(name.strip(), subset_df, force_replace=False)
+
+        dialog.df_table.save_subset_requested.connect(_on_save_subset)
+
+        def _on_closed(_result: int = 0, mname: str = map_name):
+            dlg_ref = self._map_df_dialogs.pop(mname, None)
+            if dlg_ref is not None:
+                dlg_ref.deleteLater()
+
+        dialog.finished.connect(_on_closed)
+        self._map_df_dialogs[map_name] = dialog
+        dialog.set_dataframe(df)
+        dialog.show()
+        return dialog
     
     def _on_save_map_requested(self):
         """Save all selected maps as CSV files in a chosen directory."""
@@ -694,6 +795,9 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         for dialog in list(self.viewer_dialogs):  # Copy list to avoid modification during iteration
             dialog.close()
         self.viewer_dialogs.clear()
+        for df_dlg in list(self._map_df_dialogs.values()):
+            df_dlg.close()
+        self._map_df_dialogs.clear()
         self.next_viewer_number = 2
         
         # Reset MVA map reference and cached results

@@ -31,6 +31,7 @@ class VMWorkspaceGraphs(QObject, GraphUndoMixin):
     # ───── ViewModel → View signals ─────
     dataframes_changed = Signal(list)
     dataframe_columns_changed = Signal(list)
+    dataframe_data_changed = Signal(str)
     graphs_changed = Signal(list)
     # Emitted for *property* changes as well as graph-list changes so AI context stays synced.
     graph_state_changed = Signal()
@@ -177,6 +178,51 @@ class VMWorkspaceGraphs(QObject, GraphUndoMixin):
     def get_dataframe(self, df_name: str) -> Optional[pd.DataFrame]:
         """Get a DataFrame by name."""
         return self.dataframes.get(df_name)
+
+    def update_dataframe(
+        self,
+        df_name: str,
+        df: pd.DataFrame,
+        *,
+        renamed_columns: Optional[Dict[str, str]] = None,
+    ) -> List[int]:
+        """Replace stored DataFrame after an in-app edit and migrate dependent graph refs.
+
+        Returns the list of graph IDs whose axis column bindings were migrated.
+        """
+        if df_name not in self.dataframes:
+            return []
+
+        self.dataframes[df_name] = df
+        migrated_ids: List[int] = []
+
+        if renamed_columns:
+            for gid, graph in self.graphs.items():
+                if graph.df_name != df_name:
+                    continue
+                changed = False
+                for attr in ("x", "z", "y2", "y3", "x2", "xerr_col", "yerr_col"):
+                    val = getattr(graph, attr, None)
+                    if isinstance(val, str) and val in renamed_columns:
+                        setattr(graph, attr, renamed_columns[val])
+                        changed = True
+                if isinstance(graph.y, list):
+                    new_y = [renamed_columns.get(col, col) for col in graph.y]
+                    if new_y != graph.y:
+                        graph.y = new_y
+                        changed = True
+                elif isinstance(graph.y, str) and graph.y in renamed_columns:
+                    graph.y = renamed_columns[graph.y]
+                    changed = True
+                if changed:
+                    migrated_ids.append(gid)
+            if migrated_ids:
+                self.graph_state_changed.emit()
+
+        if self.selected_df_name == df_name:
+            self.dataframe_columns_changed.emit(list(df.columns))
+        self.dataframe_data_changed.emit(df_name)
+        return migrated_ids
 
     def refresh_dataframe(self, df_name: str) -> bool:
         """Refresh DataFrame from source file."""

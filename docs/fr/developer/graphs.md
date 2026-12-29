@@ -215,6 +215,8 @@ Chaque axe secondaire peut utiliser une colonne distincte et dispose de son prop
 
 Le chemin source de chaque DataFrame chargé est mémorisé dans `self.dataframe_sources`. Le bouton « Refresh » relit le fichier sur disque via `VMWorkspaceGraphs.refresh_dataframe()` et ré-affiche automatiquement chaque graphique existant référençant ce DataFrame (`VWorkspaceGraphs._refresh_graphs_for_dataframe()`), en préservant les filtres, le style, la position de la légende, la barre d'outils active et tout dialogue Customize ouvert, tout en ignorant (avec avertissement) les graphiques dont les colonnes ou filtres ne sont plus valides. Cela facilite les flux itératifs lorsque des outils externes modifient les données.
 
+**Éditeur interactif de DataFrame (`VDataframeDialog`)** : `GraphsDataFramesMixin._on_view_df()` ouvre un `VDataframeDialog` non modal avec `TableEditPolicy.full_edit()` directement sur le `VMWorkspaceGraphs.dataframes[df_name]` canonique (les filtres actifs de `VDataFilter` sont appliqués comme masque `_view_rows` non destructif). Les modifications valident les types, enregistrent des deltas compacts dans `DataFrameUndoStack`, migrent les colonnes renommées dans les `MGraph` dépendants via `VMWorkspaceGraphs.update_dataframe(renamed_columns=...)` et déclenchent `_refresh_graphs_for_dataframe()` avec anti-rebond lorsque **Auto-update plots** est activé.
+
 ### **Injection programmatique**
 
 Les autres espaces peuvent injecter directement des DataFrames :

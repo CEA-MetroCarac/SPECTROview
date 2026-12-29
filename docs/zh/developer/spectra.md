@@ -202,6 +202,8 @@ send_df_to_graphs       = Signal(str, object)   # forward DataFrame to Graphs
 | **持久化** | `save_work()`, `load_work()`, `_load_legacy_spectra()` |
 | **显示与导出** | `save_spectra_data()`, `copy_spectrum_data_to_clipboard()` |
 
+**拟合结果表编辑（`VFitResults`）**：`VFitResults.df_table` 使用基于 `m_dataframe_table.py`（`DataFrameTableModel`、`TableEditPolicy.fit_results()`、`DataFrameUndoStack`）的 `VDataframeTable`。标识列（`Filename`、`X`、`Y`、`Quadrant`、`Zone`）保持锁定，拟合参数与指标列默认受保护（可通过 **解锁拟合值** (Unlock Fit Values) 切换），自定义元数据列可自由编辑。修改通过 `fit_results_modified` 同步至 `VMWorkspaceSpectra.sync_edited_fit_results()` 而不会重置表格，并支持通过 `locate_spectra_requested` 双向定位光谱。
+
 #### 模板方法钩子 { #template-method-hooks }
 
 该 ViewModel 采用**模板方法模式（Template Method pattern）**，使 [Maps 子类](maps.md#template-method-overrides) 能够定制批量操作行为，而无需重复实现操作逻辑：

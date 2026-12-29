@@ -117,3 +117,20 @@ Sous macOS, utilisez `Cmd` à la place de `Ctrl`.
 |-----------|--------|
 | `Enter` | Envoyer le message |
 | `Shift + Enter` | Insérer un saut de ligne |
+
+#### **Raccourcis de la visionneuse / éditeur DataFrame**
+
+| Raccourci | Action |
+|-----------|--------|
+| `Ctrl + C` | Copier la sélection (TSV) |
+| `Ctrl + Shift + C` | Copier la sélection avec les en-têtes |
+| `Ctrl + V` | Coller des données TSV (plage rectangulaire ou diffusion) |
+| `Ctrl + Z` | Annuler la dernière modification du tableau |
+| `Ctrl + Y` / `Ctrl + Shift + Z` | Rétablir la modification annulée |
+| `Ctrl + F` | Rechercher une valeur dans le tableau (texte ou regex) |
+| `Ctrl + G` | Aller à une ligne, colonne ou nombre d'onde le plus proche |
+| `F2` | Modifier la cellule active |
+| `Delete` / `Backspace` | Effacer les cellules sélectionnées modifiables |
+| `Enter` / `Shift + Enter` | Descendre / monter d'une ligne |
+| `Ctrl + Arrow` | Sauter à la prochaine limite de données / NaN |
+| `Ctrl + Home` / `Ctrl + End` | Aller à la première / dernière cellule |

@@ -396,6 +396,11 @@ Une fois l'ajustement terminé sur vos spectres ou vos cartes, il convient d'agr
    <i>Interface Collect Fit Results et tableau agrégé des résultats.</i>
 </div>
 
+#### **Tableaux interactifs Fit Results et Map Data**
+
+- **Visionneuse de carte en taille réelle** : Cliquer sur **View selected map** ouvre une fenêtre non modale en lecture seule affichant toute la matrice hyperspectrale (sans limite `50×50`) avec les colonnes `X`/`Y` figées, un sélecteur **Processed / Raw**, la recherche (`Ctrl+F`), le saut vers un nombre d'onde (`Ctrl+G`), le tri/filtrage, les statistiques en direct et **Select Spectrum in Viewer**.
+- **Tableau Fit Results protégé** : Les colonnes d'identité (`Filename`, `X`, `Y`) restent verrouillées tandis que les colonnes personnalisées sont modifiables. Activez **Unlock Fit Values** dans la barre d'outils du tableau pour corriger des paramètres ajustés, et faites un clic droit pour **Select Spectrum in Viewer** ou **Plot Selected Columns in Graphs**.
+
 #### **5.1. Extraction de champs depuis les noms de fichiers**
 
 Cet outil extrait automatiquement les métadonnées encodées dans vos noms de fichiers. Par exemple, si vos fichiers se nomment `Sample1_ProcessA_Temp25`, l'outil découpe le nom selon les tirets bas (`_`) et affecte les valeurs extraites dans de nouvelles colonnes distinctes de votre jeu de données (voir la vidéo ci-dessus).

@@ -199,7 +199,8 @@ spectroview/
 │   │   │   ├── __init__.py
 │   │   │   ├── v_spectra_list.py      # Liste des spectres avec cases à cocher
 │   │   │   ├── v_map_list.py          # Panneau des cartes chargées (sélection à deux niveaux)
-│   │   │   ├── v_dataframe_table.py   # Visionneuse générique de DataFrame
+│   │   │   ├── m_dataframe_table.py   # Modèle de tableau DataFrame, politiques d'édition & undo delta
+│   │   │   ├── v_dataframe_table.py   # Visionneuse/éditeur DataFrame virtualisé & dialogue
 │   │   │   └── v_metadata_tooltip.py  # Constructeur d'infobulles de métadonnées
 │   │   ├── spectra_viewer/            # Paquet du visualiseur de spectres (1D, Heatmap, 3D, interactions)
 │   │   │   ├── __init__.py            # Exports du paquet (VSpectraViewer, FastLine3DCollection, etc.)

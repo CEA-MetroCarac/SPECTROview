@@ -324,6 +324,11 @@ class SpectraResultsMixin:
             finally:
                 QApplication.restoreOverrideCursor()
 
+    def sync_edited_fit_results(self, df: pd.DataFrame | None):
+        """Accept direct table edits into ``df_fit_results`` without resetting the table."""
+        self.df_fit_results = df
+        self.fit_results_edited.emit(self.df_fit_results)
+
     def send_results_to_graphs(self, df_name: str, force_replace: bool = False):
         """Send fit results DataFrame to Graphs workspace."""
         if self.df_fit_results is None or self.df_fit_results.empty:

@@ -117,3 +117,20 @@ Verwenden Sie unter macOS `Cmd` anstelle von `Ctrl`.
 |--------------|--------|
 | `Enter` | Nachricht senden |
 | `Shift + Enter` | Zeilenumbruch einfügen |
+
+#### **DataFrame-Viewer- & Editor-Tastenkürzel** { #dataframe-viewer-editor-shortcuts }
+
+| Tastenkürzel | Aktion |
+|--------------|--------| 
+| `Ctrl + C` | Ausgewählte Zelle(n) oder Bereich kopieren (TSV) |
+| `Ctrl + Shift + C` | Auswahl mit Spaltenköpfen kopieren |
+| `Ctrl + V` | TSV-Daten einfügen (Rechteck oder Einzelwert auf Bereich) |
+| `Ctrl + Z` | Letzte Tabellenänderung rückgängig machen |
+| `Ctrl + Y` / `Ctrl + Shift + Z` | Rückgängig gemachte Änderung wiederholen |
+| `Ctrl + F` | Wert in Tabelle suchen (Text oder Regex) |
+| `Ctrl + G` | Zu Zeile, Spalte oder nächster Wellenzahl springen |
+| `F2` | Aktuelle Zelle inline bearbeiten |
+| `Delete` / `Backspace` | Ausgewählte bearbeitbare Zellen löschen |
+| `Enter` / `Shift + Enter` | Eine Zeile nach unten / oben bewegen |
+| `Ctrl + Arrow` | Zur nächsten Daten-/NaN-Grenze springen |
+| `Ctrl + Home` / `Ctrl + End` | Zur ersten / letzten Zelle springen |

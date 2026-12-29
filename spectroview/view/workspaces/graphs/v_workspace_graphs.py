@@ -54,6 +54,9 @@ class VWorkspaceGraphs(
         # Singleton customize dialog
         self._customize_dialog = None
 
+        # Non-modal interactive DataFrame editor dialogs keyed by df_name
+        self._df_editor_dialogs = {}
+
         self.init_ui()
         self.setup_connections()
         on_language_changed(self, self._retranslate_workspace)

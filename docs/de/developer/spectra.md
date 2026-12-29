@@ -202,6 +202,8 @@ send_df_to_graphs       = Signal(str, object)   # forward DataFrame to Graphs
 | **Persistenz** | `save_work()`, `load_work()`, `_load_legacy_spectra()` |
 | **Anzeige** | `save_spectra_data()`, `copy_spectrum_data_to_clipboard()` |
 
+**Bearbeitung der Fit-Ergebnistabelle (`VFitResults`)**: `VFitResults.df_table` nutzt `VDataframeTable` mit `m_dataframe_table.py` (`DataFrameTableModel`, `TableEditPolicy.fit_results()`, `DataFrameUndoStack`). Identitätsspalten (`Filename`, `X`, `Y`, `Quadrant`, `Zone`) bleiben gesperrt, angepasste Parameterspalten sind standardmäßig geschützt (umschaltbar über **Fit-Werte entsperren** (Unlock Fit Values)), und benutzerdefinierte Metadatenspalten sind frei bearbeitbar. Änderungen werden über `fit_results_modified` an `VMWorkspaceSpectra.sync_edited_fit_results()` übergeben, ohne die Tabelle zurückzusetzen, und unterstützen die Spektrenauswahl über `locate_spectra_requested`.
+
 #### Template-Method-Hooks { #template-method-hooks }
 
 Das ViewModel verwendet das **Template-Method-Muster**, damit die [Maps-Unterklasse](maps.md#template-method-overrides) Sammeloperationen anpassen kann, ohne die Operationslogik zu duplizieren:

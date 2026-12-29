@@ -215,6 +215,8 @@ Jede Nebenachse kann eine eigene Datenspalte verwenden und besitzt eine eigene B
 
 Der Quelldateipfad jedes geladenen DataFrames wird in `self.dataframe_sources` gespeichert. Die Schaltfläche „Refresh“ liest die Datei über `VMWorkspaceGraphs.refresh_dataframe()` erneut von der Festplatte ein und rendert automatisch jedes vorhandene Diagramm neu, das dieses DataFrame referenziert (`VWorkspaceGraphs._refresh_graphs_for_dataframe()`). Dabei bleiben Filter, Stil, Legendenposition, aktive Werkzeugleiste und ein geöffneter Customize-Dialog erhalten, während Diagramme mit nicht mehr gültigen Spalten oder Filtern mit einer Warnung übersprungen werden. Dies ermöglicht iterative Workflows, wenn externe Werkzeuge die Daten aktualisieren.
 
+**Interaktiver DataFrame-Editor (`VDataframeDialog`)**: `GraphsDataFramesMixin._on_view_df()` öffnet einen nicht-modalen `VDataframeDialog` mit `TableEditPolicy.full_edit()` direkt auf dem kanonischen `VMWorkspaceGraphs.dataframes[df_name]` (aktive `VDataFilter`-Regeln wirken als zerstörungsfreie `_view_rows`-Maske statt als abgekoppelte Kopie). Änderungen prüfen Datentypen, speichern kompakte Deltas in `DataFrameUndoStack`, migrieren umbenannte Spalten in abhängigen `MGraph`-Objekten über `VMWorkspaceGraphs.update_dataframe(renamed_columns=...)` und aktualisieren Diagramme entprellt über `_refresh_graphs_for_dataframe()`, sobald **Diagramme auto-aktualisieren** (Auto-update plots) aktiv ist.
+
 ### **Programmatische Injektion** { #programmatic-injection }
 
 Andere Arbeitsbereiche können DataFrames direkt injizieren:

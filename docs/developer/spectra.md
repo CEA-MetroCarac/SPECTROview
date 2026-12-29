@@ -200,6 +200,8 @@ send_df_to_graphs       = Signal(str, object)   # forward DataFrame to Graphs
 | **Persistence** | `save_work()`, `load_work()`, `_load_legacy_spectra()` |
 | **Display** | `save_spectra_data()`, `copy_spectrum_data_to_clipboard()` |
 
+**Fit Results Table Editing (`VFitResults`)**: `VFitResults.df_table` uses `VDataframeTable` backed by `m_dataframe_table.py` (`DataFrameTableModel`, `TableEditPolicy.fit_results()`, `DataFrameUndoStack`). Identity columns (`Filename`, `X`, `Y`, `Quadrant`, `Zone`) stay locked, fitted parameter and metric columns default to protected (toggleable via **Unlock Fit Values**), and user-added or custom metadata columns are freely editable. Edits propagate via `fit_results_modified` to `VMWorkspaceSpectra.sync_edited_fit_results()` without resetting the table, update the expression completer, and support bi-directional spectrum selection via `locate_spectra_requested`.
+
 #### Template Method Hooks
 
 The ViewModel uses the **Template Method pattern** to allow the [Maps subclass](maps.md#template-method-overrides) to customize bulk operations without duplicating the operation logic:

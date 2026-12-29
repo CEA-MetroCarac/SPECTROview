@@ -22,8 +22,9 @@ On-demand orientation. Detailed diagrams and narrative are in `docs/developer/in
 |---|---|---|---|
 | **View** | `v_` | `view/`, `view/components/` | ViewModel, components, theme |
 | **ViewModel** | `vm_` | `viewmodel/` | Model, `fit_engine`, `application` (never View) |
-| **Model** | `m_`/unprefixed | `model/` | Standard library, numpy, pandas, scipy (never View or ViewModel) |
+| **Model** | `m_` (preferred) / unprefixed | `model/`, or Qt item-view model adapters (`QAbstractTableModel`/`QAbstractListModel`) co-located inside `view/components/` | Standard library, numpy, pandas, scipy (never View widgets or ViewModel) |
 
+- Always apply the MVVM file prefix strictly by module role: use `m_` for Model modules — including Qt item-view model adapters co-located in `view/components/` (e.g., `lists/m_dataframe_table.py` paired with `lists/v_dataframe_table.py`) — `v_` for Views/widgets/dialogs, and `vm_` for ViewModels.
 - Private members: `_leading_underscore`
 - Qt event handlers: `_on_<event>`
 - Signals: past-tense naming (e.g. `spectra_list_changed`, `fit_progress_updated`)

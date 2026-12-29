@@ -200,6 +200,8 @@ send_df_to_graphs       = Signal(str, object)   # forward DataFrame to Graphs
 | **Постоянное хранение** | `save_work()`, `load_work()`, `_load_legacy_spectra()` |
 | **Отображение** | `save_spectra_data()`, `copy_spectrum_data_to_clipboard()` |
 
+**Редактирование таблицы результатов аппроксимации (`VFitResults`)**: `VFitResults.df_table` использует `VDataframeTable` на базе `m_dataframe_table.py` (`DataFrameTableModel`, `TableEditPolicy.fit_results()`, `DataFrameUndoStack`). Столбцы идентификаторов (`Filename`, `X`, `Y`, `Quadrant`, `Zone`) заблокированы, столбцы параметров аппроксимации по умолчанию защищены (переключаются кнопкой **Разблокировать параметры аппроксимации** (Unlock Fit Values)), а пользовательские столбцы свободно редактируются. Правки передаются через `fit_results_modified` в `VMWorkspaceSpectra.sync_edited_fit_results()` без сброса таблицы и поддерживают переход к спектру через `locate_spectra_requested`.
+
 #### Хуки шаблонного метода (Template Method) { #template-method-hooks }
 
 ViewModel использует **паттерн «Шаблонный метод» (Template Method)**, позволяя [подклассу Maps](maps.md#template-method-overrides) настраивать массовые операции без дублирования их алгоритмической логики:

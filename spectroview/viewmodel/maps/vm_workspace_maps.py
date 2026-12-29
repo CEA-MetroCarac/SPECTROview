@@ -388,6 +388,82 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
         self.spectra_list_changed.emit(spectra_info)
         self.count_changed.emit(len(spectra_info))
 
+    def get_map_table_dataframe(
+        self, map_name: str | None = None, *, processed: bool = True
+    ) -> pd.DataFrame | None:
+        """Build a zero-copy ``[X, Y, <wavenumbers...>]`` DataFrame for table inspection.
+
+        Args:
+            map_name: Target map name (defaults to ``current_map_name``).
+            processed: When True, view processed ``(md.x_axis, md.y_matrix)``;
+                otherwise view raw immutable ``(md.x0, md.Y0)``.
+        """
+        target = map_name or self.current_map_name
+        if not target:
+            return None
+        md = self.store.get_map_data(target)
+        if md is not None:
+            x_axis = md.x_axis if processed else md.x0
+            y_mat = md.y_matrix if processed else md.Y0
+            if x_axis is None or y_mat is None:
+                return None
+            coords = (
+                md.coords
+                if md.coords is not None
+                else np.zeros((y_mat.shape[0], 2), dtype=np.float64)
+            )
+            is_active = getattr(md, "is_active", None)
+            if is_active is not None and len(is_active) == y_mat.shape[0] and not np.all(is_active):
+                active_mask = np.asarray(is_active, dtype=bool)
+                y_view = y_mat[active_mask]
+                coords_view = coords[active_mask]
+            else:
+                # Zero-copy view directly over md.Y0 / md.Y (protected by READ_ONLY table policy)
+                y_view = y_mat
+                coords_view = coords
+            col_names = [str(float(w)) for w in x_axis]
+            df = pd.DataFrame(y_view, columns=col_names, copy=False)
+            df.insert(0, "Y", coords_view[:, 1])
+            df.insert(0, "X", coords_view[:, 0])
+            return df
+        return self.get_current_map_dataframe()
+
+    def select_map_rows_by_indices(
+        self, map_name: str | None, row_indices: list[int]
+    ) -> list[tuple[float, float]]:
+        """Select spectra in *map_name* corresponding to active-table source row indices."""
+        target = map_name or self.current_map_name
+        if not target or not row_indices:
+            return []
+        md = self.store.get_map_data(target)
+        if md is None:
+            return []
+        is_active = getattr(md, "is_active", None)
+        if is_active is not None and len(is_active) == md.n_spectra and not np.all(is_active):
+            active_positions = np.nonzero(np.asarray(is_active, dtype=bool))[0]
+        else:
+            active_positions = np.arange(md.n_spectra, dtype=np.int64)
+
+        fnames: list[str] = []
+        pts: list[tuple[float, float]] = []
+        for r in row_indices:
+            if 0 <= int(r) < len(active_positions):
+                idx = int(active_positions[int(r)])
+                fnames.append(md.fnames[idx])
+                if md.coords is not None and idx < len(md.coords):
+                    pts.append((float(md.coords[idx, 0]), float(md.coords[idx, 1])))
+        if not fnames:
+            return []
+        self.selected_fnames = fnames
+        self._emit_selected_spectra()
+        return pts
+
+    def sync_edited_fit_results(self, df: pd.DataFrame | None):
+        """Override: sync direct Fit Results edits and invalidate active map heatmap cache."""
+        super().sync_edited_fit_results(df)
+        if self.current_map_name:
+            self.clear_map_cache_requested.emit(self.current_map_name)
+
     def get_current_map_dataframe(self) -> pd.DataFrame | None:
         """Get the DataFrame of the currently selected map (filtered by checked spectra)."""
         if not self.current_map_name or self.current_map_name not in self.maps:

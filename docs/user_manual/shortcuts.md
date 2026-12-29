@@ -115,3 +115,20 @@ On macOS, use `Cmd` in place of `Ctrl`.
 |----------|--------|
 | `Enter` | Send message |
 | `Shift + Enter` | Insert a newline |
+
+#### **DataFrame Viewer & Editor Shortcuts**
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl + C` | Copy selected cell(s) or range (TSV) |
+| `Ctrl + Shift + C` | Copy selection with column headers |
+| `Ctrl + V` | Paste TSV data (rectangular or 1-to-many broadcast) |
+| `Ctrl + Z` | Undo last table edit |
+| `Ctrl + Y` / `Ctrl + Shift + Z` | Redo last undone table edit |
+| `Ctrl + F` | Find value in table (substring or regex) |
+| `Ctrl + G` | Go to 1-based row, column name, or nearest wavenumber |
+| `F2` | Edit current cell inline |
+| `Delete` / `Backspace` | Clear selected editable cells |
+| `Enter` / `Shift + Enter` | Move selection down / up one row |
+| `Ctrl + Arrow` | Jump to next data / NaN boundary or table edge |
+| `Ctrl + Home` / `Ctrl + End` | Jump to first / last cell |

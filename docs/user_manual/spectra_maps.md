@@ -391,6 +391,11 @@ Once fitting is complete across your spectra or maps, you need to aggregate the 
    <i>The Collect Fit Results interface and aggregated data table.</i>
 </div>
 
+#### **Interactive Fit Results & Map Data Tables**
+
+- **Full-Scale Map Data Viewer**: Clicking **View selected map** opens a non-modal read-only window displaying the entire hyperspectral matrix (no `50×50` limit) with frozen `X`/`Y` columns, a **Processed / Raw** toggle, search (`Ctrl+F`), wavenumber jump (`Ctrl+G`), sorting/filtering, live selection statistics, and **Select Spectrum in Viewer**.
+- **Protected Fit Results Table**: In the **Fit Results** tab, identity columns (`Filename`, `X`, `Y`) remain locked while custom metadata columns are freely editable. Use **Unlock Fit Values** in the table toolbar if you need to clean or clear fitted parameters, and right-click rows to **Select Spectrum in Viewer** or **Plot Selected Columns in Graphs**.
+
 #### **5.1. Splitting Filename Features**
 This tool allows you to automatically extract metadata embedded in your filenames. For example, if your files are named `Sample1_ProcessA_Temp25`, the tool can split the filename by underscores (`_`) and assign the extracted values into distinct new columns in your dataset (see the video above).
 

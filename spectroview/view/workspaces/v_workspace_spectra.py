@@ -381,6 +381,9 @@ class VWorkspaceSpectra(QWidget):
         self.v_fit_results.results_decimals_changed.connect(vm.set_results_decimals)
         self.v_fit_results.save_results_requested.connect(vm.save_fit_results)
         self.v_fit_results.send_to_viz_requested.connect(vm.send_results_to_graphs)
+        self.v_fit_results.fit_results_modified.connect(vm.sync_edited_fit_results)
+        self.v_fit_results.locate_spectra_requested.connect(self._on_locate_fit_result_rows)
+        self.v_fit_results.plot_columns_requested.connect(self._on_plot_fit_result_columns)
         
         # ViewModel → View for fit results
         vm.fit_results_updated.connect(self._update_fit_results)
@@ -577,6 +580,39 @@ class VWorkspaceSpectra(QWidget):
             self.cb_check_all.setChecked(True)
             self.cb_check_all.blockSignals(False)
     
+
+    def _on_locate_fit_result_rows(self, row_indices: list):
+        """Select spectrum row(s) referenced from Fit Results in the Spectra viewer."""
+        df = getattr(self.vm, "df_fit_results", None)
+        if df is None or df.empty or "Filename" not in df.columns:
+            return
+        fnames = [
+            str(df.iloc[r]["Filename"])
+            for r in row_indices
+            if 0 <= int(r) < len(df)
+        ]
+        if fnames:
+            self.vm.set_selected_fnames(fnames)
+
+    def _on_plot_fit_result_columns(self, columns: list):
+        """Send Fit Results to Graphs and create a quick plot for the selected columns."""
+        df = getattr(self.vm, "df_fit_results", None)
+        if df is None or df.empty or not columns:
+            return
+        parent_window = self.window()
+        if not hasattr(parent_window, "v_graphs_workspace"):
+            return
+        df_name = self.v_fit_results.ent_send_df_to_viz.text().strip() or "best_fit_results"
+        graphs_ws = parent_window.v_graphs_workspace
+        graphs_ws.vm.add_dataframe(df_name, df.copy(), force_replace=True)
+        if len(columns) == 1:
+            cfg = {"df_name": df_name, "plot_style": "histogram", "x": columns[0], "y": []}
+        else:
+            cfg = {"df_name": df_name, "plot_style": "scatter", "x": columns[0], "y": list(columns[1:])}
+        if hasattr(graphs_ws, "create_plot_from_config"):
+            graphs_ws.create_plot_from_config(df_name, cfg)
+        if hasattr(parent_window, "tabWidget"):
+            parent_window.tabWidget.setCurrentWidget(graphs_ws)
 
     def _send_df_to_graphs(self, df_name: str, df: pd.DataFrame, force_replace: bool = False):
         """Forward DataFrame to Graphs workspace"""

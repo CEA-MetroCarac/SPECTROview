@@ -52,6 +52,7 @@ class VMWorkspaceSpectra(
 
     # Fit results signals
     fit_results_updated = Signal(object)  # pd.DataFrame
+    fit_results_edited = Signal(object)  # pd.DataFrame edited directly in table
     split_parts_updated = Signal(list)  # list[str] for combobox
     send_df_to_graphs = Signal(
         str, object, bool

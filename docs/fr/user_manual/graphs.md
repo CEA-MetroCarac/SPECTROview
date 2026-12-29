@@ -23,6 +23,15 @@ Les quatre boutons utilitaires disponibles vous permettent de :
 - **Save** : Exporter le jeu de données au format Excel ou CSV.
 - **Refresh** : Recharger dynamiquement le fichier CSV/Excel s'il a été modifié à l'extérieur et mettre à jour automatiquement tous les graphiques existants créés à partir de ce jeu de données.
 
+#### **Éditeur interactif de DataFrame**
+
+Cliquer sur **View** ouvre le DataFrame sélectionné dans une fenêtre non modale de type Excel avec les filtres actifs appliqués en masque non destructif :
+
+- Modifiez les cellules en ligne, copiez/collez des plages TSV depuis Excel (`Ctrl+C`, `Ctrl+Shift+C` avec en-têtes, `Ctrl+V`), effacez (`Delete`), remplissez des valeurs ou appliquez des transformations mathématiques (`x * 1000`, `np.log10(x)`).
+- Insérez, dupliquez, supprimez ou renommez des lignes et des colonnes ; le renommage met automatiquement à jour les axes des graphiques ouverts.
+- Triez sur une ou plusieurs colonnes, recherchez (`Ctrl+F`), sautez à une ligne/colonne (`Ctrl+G`), consultez les statistiques en direct (Count, Mean, SD, Min, Max, NaN) et annulez/rétablissez avec **Undo/Redo** (`Ctrl+Z` / `Ctrl+Y`).
+- Laissez **Auto-update plots** activé pour actualiser automatiquement les graphiques dépendants, ou utilisez **Save View as New DataFrame** pour sauvegarder un sous-ensemble filtré.
+
 ________
 
 

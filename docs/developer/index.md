@@ -199,7 +199,8 @@ spectroview/
 │   │   │   ├── __init__.py
 │   │   │   ├── v_spectra_list.py      # Spectrum list with checkboxes
 │   │   │   ├── v_map_list.py          # Loaded maps list panel (Two-Tier Selection)
-│   │   │   ├── v_dataframe_table.py   # Generic DataFrame viewer
+│   │   │   ├── m_dataframe_table.py   # DataFrame table model, edit policies & delta undo
+│   │   │   ├── v_dataframe_table.py   # Virtualized DataFrame viewer/editor & dialog
 │   │   │   └── v_metadata_tooltip.py  # Metadata tooltip popup builder
 │   │   ├── spectra_viewer/            # Spectra viewer package (1D, Heatmap, 3D, interactions)
 │   │   │   ├── __init__.py            # Package exports (VSpectraViewer, FastLine3DCollection, etc.)

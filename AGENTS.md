@@ -22,6 +22,7 @@ The application strictly enforces Model-View-ViewModel separation across all wor
   - **Never imports View classes.**
 - **`spectroview/view/`**: PySide6/Qt widget layer organized into subpackages (`workspaces/` with `v_workspace_spectra.py`, `v_workspace_maps.py`, and `graphs/`; `components/` with `common/`, `customize_graph/`, `graphs/`, `lists/`, `lower_tabs/`, `map_viewer/`, `rgb_live_maps/`, `spectra_viewer/`, plus `v_settings.py` compat shim; and `theme/`).
   - Views connect to ViewModel signals and trigger ViewModel methods on user events.
+  - **MVVM File-Naming Rule**: Always prefix modules strictly by role — `m_` for Models (including Qt item-view model adapters such as `view/components/lists/m_dataframe_table.py` paired with `v_dataframe_table.py`), `v_` for Views/widgets/dialogs, and `vm_` for ViewModels.
 - **`spectroview/fit_engine/`**: Tensor-based batched Levenberg-Marquardt optimizer (`vbf_engine.py`, `optimizer.py`, `models.py`, `vbf_thread.py`). Fits $N$ spectra simultaneously as `(N, M[, K])` tensors without per-spectrum Python loops.
 - **`spectroview/api/`**: Public programmatic API (`spectra.py`, `2dmap.py`, `graphs.py`, `fitting.py`, `preprocessing.py`, `io.py`, `settings.py`). Backward compatibility is strictly maintained.
 - **`spectroview/application/`**: Clean application service facade and thread-safe queued dispatch boundary.

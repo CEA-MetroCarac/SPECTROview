@@ -215,6 +215,8 @@ notify = Signal(str)                        # Floating notification
 
 Путь к исходному файлу каждого загруженного DataFrame хранится в `self.dataframe_sources`. Кнопка «Refresh» перечитывает файл с диска через `VMWorkspaceGraphs.refresh_dataframe()` и автоматически перерисовывает все существующие графики, использующие этот DataFrame (`VWorkspaceGraphs._refresh_graphs_for_dataframe()`), сохраняя фильтры, оформление, положение легенды, привязку активной панели инструментов и открытый диалог Customize; графики с недоступными столбцами или некорректными фильтрами пропускаются с предупреждением. Это обеспечивает итеративный рабочий процесс, когда внешние инструменты модифицируют данные.
 
+**Интерактивный редактор DataFrame (`VDataframeDialog`)**: `GraphsDataFramesMixin._on_view_df()` открывает немодальный `VDataframeDialog` с политикой `TableEditPolicy.full_edit()` непосредственно для канонического `VMWorkspaceGraphs.dataframes[df_name]` (активные фильтры `VDataFilter` применяются как неразрушающая маска `_view_rows` вместо отдельной копии). Правки проверяют типы данных, сохраняют компактные дельты в `DataFrameUndoStack`, переносят переименованные столбцы в зависимых `MGraph` через `VMWorkspaceGraphs.update_dataframe(renamed_columns=...)` и запускают отложенное обновление графиков `_refresh_graphs_for_dataframe()` при включённом флажке **Автообновление графиков** (Auto-update plots).
+
 ### **Программная передача данных** { #programmatic-injection }
 
 Другие рабочие области могут напрямую передавать DataFrame:

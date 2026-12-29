@@ -215,6 +215,8 @@ MDI 区域中的每个图表都是一个 `VGraph` 实例。它持有一个 Matpl
 
 每个已加载 DataFrame 的源文件路径均记录在 `self.dataframe_sources` 中。"Refresh" 按钮通过 `VMWorkspaceGraphs.refresh_dataframe()` 从磁盘重新读取文件，并自动重新渲染引用该 DataFrame 的所有现有图表（`VWorkspaceGraphs._refresh_graphs_for_dataframe()`），保留筛选条件、样式、图例位置、活动工具栏绑定以及已打开的 Customize 对话框；对于必需列或筛选条件已失效的图表，则跳过刷新并发出警告。这方便了外部工具修改数据后的迭代分析工作流。
 
+**交互式 DataFrame 编辑器（`VDataframeDialog`）**：`GraphsDataFramesMixin._on_view_df()` 直接基于规范的 `VMWorkspaceGraphs.dataframes[df_name]` 打开非模态 `VDataframeDialog`（`TableEditPolicy.full_edit()`），并将活动 `VDataFilter` 规则作为非破坏性 `_view_rows` 掩码应用。编辑操作严格校验数据类型，将轻量增量记录至 `DataFrameUndoStack`，通过 `VMWorkspaceGraphs.update_dataframe(renamed_columns=...)` 自动迁移关联 `MGraph` 的重命名列引用，并在启用 **自动更新图表** (Auto-update plots) 时通过防抖触发 `_refresh_graphs_for_dataframe()`。
+
 ### **编程式注入** { #programmatic-injection }
 
 其他工作区可以直接注入 DataFrame：

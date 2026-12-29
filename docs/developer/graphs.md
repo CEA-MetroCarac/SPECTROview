@@ -234,6 +234,8 @@ Each secondary axis can use a different column and has its own label, min/max li
 
 Every loaded DataFrame's source file path is stored in `self.dataframe_sources`. The "Refresh" button re-reads the file from disk via `VMWorkspaceGraphs.refresh_dataframe()` and automatically re-renders every existing graph referencing that DataFrame (`VWorkspaceGraphs._refresh_graphs_for_dataframe()`), preserving filters, styling, legend position, active toolbar wiring, and any open Customize dialog while skipping and warning on graphs whose required columns or filters are no longer valid. This enables iterative workflows where external tools modify the data.
 
+**Interactive DataFrame Editor (`VDataframeDialog`)**: `GraphsDataFramesMixin._on_view_df()` opens a non-modal `VDataframeDialog` configured with `TableEditPolicy.full_edit()` directly over the canonical `VMWorkspaceGraphs.dataframes[df_name]` (active `VDataFilter` rules are applied as a non-destructive `_view_rows` mask instead of a detached copy). Edits enforce dtype validation, record compact deltas in `DataFrameUndoStack`, migrate renamed column references on dependent `MGraph`s via `VMWorkspaceGraphs.update_dataframe(renamed_columns=...)`, and trigger a debounced `_refresh_graphs_for_dataframe()` when **Auto-update plots** is enabled.
+
 ### **Programmatic Injection**
 
 Other workspaces can inject DataFrames directly:

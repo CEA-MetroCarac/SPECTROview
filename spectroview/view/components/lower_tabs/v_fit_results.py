@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QSplitter,
@@ -14,9 +15,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from spectroview.i18n import bind_placeholder, bind_text, bind_tooltip
+from spectroview.i18n import bind_placeholder, bind_text, bind_tooltip, tr
 from spectroview.view.components.common.customized_widgets import ExpressionLineEdit
-from spectroview.view.components.lists.v_dataframe_table import VDataframeTable
+from spectroview.view.components.lists.v_dataframe_table import (
+    TableEditPolicy,
+    VDataframeTable,
+)
 from spectroview.view.theme import Icons, current_tokens
 
 
@@ -31,6 +35,9 @@ class VFitResults(QWidget):
     save_results_requested = Signal()
     send_to_viz_requested = Signal(str, bool)  # (dataframe_name, force_replace)
     results_decimals_changed = Signal(int)  # decimals for the collected results table
+    fit_results_modified = Signal(object)  # updated pd.DataFrame after direct edit
+    locate_spectra_requested = Signal(list)  # source row indices
+    plot_columns_requested = Signal(list)  # selected column names
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -76,7 +83,7 @@ class VFitResults(QWidget):
             self.btn_collect,
             "Collect fit parameters from all fitted spectra into the results table.",
         )
-        self.btn_collect.clicked.connect(self.collect_results_requested.emit)
+        self.btn_collect.clicked.connect(self._on_collect_clicked)
         left_layout.addWidget(self.btn_collect)
 
         # Row 2: Split filename controls
@@ -202,8 +209,21 @@ class VFitResults(QWidget):
         right_layout = QVBoxLayout(right_panel)
         right_layout.setContentsMargins(3, 0, 0, 0)
 
-        # VDataframeTable (virtualized table with built-in scrolling)
-        self.df_table = VDataframeTable(right_layout)
+        # VDataframeTable (virtualized table with schema-protected editing & live stats)
+        self.df_table = VDataframeTable(
+            right_layout,
+            parent=right_panel,
+            policy=TableEditPolicy.fit_results(),
+            show_toolbar=False,
+            show_status_bar=True,
+            allow_locate_rows=True,
+            allow_plot_columns=True,
+        )
+        self.df_table.data_modified.connect(self._on_table_edited)
+        self.df_table.schema_modified.connect(self._on_table_schema_changed)
+        self.df_table.dataframe_replaced.connect(self._on_table_edited)
+        self.df_table.locate_rows_requested.connect(self.locate_spectra_requested.emit)
+        self.df_table.plot_columns_requested.connect(self.plot_columns_requested.emit)
 
         # Add panels to splitter
         splitter = QSplitter(Qt.Horizontal)
@@ -212,6 +232,33 @@ class VFitResults(QWidget):
         splitter.setSizes([380, 620])
 
         main_layout.addWidget(splitter)
+
+    def _on_collect_clicked(self):
+        """Warn before overwriting manual edits when re-collecting fit results."""
+        if self.df_table.has_modifications():
+            reply = QMessageBox.question(
+                self,
+                tr("Overwrite Manual Edits"),
+                tr("Re-collecting fit results will overwrite manual edits in the table. Continue?"),
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if reply != QMessageBox.Yes:
+                return
+        self.collect_results_requested.emit()
+
+    def _on_table_edited(self, *_args):
+        """Propagate direct table edits to the ViewModel and refresh autocomplete."""
+        if self.df_table.model is not None:
+            df = self.df_table.model._df
+            self.completer.setModel(QStringListModel(list(df.columns)))
+            self.fit_results_modified.emit(df)
+
+    def _on_table_schema_changed(self, info: dict):
+        cols = info.get("columns", [])
+        self.completer.setModel(QStringListModel(list(cols)))
+        if self.df_table.model is not None:
+            self.fit_results_modified.emit(self.df_table.model._df)
 
     def _on_add_column(self):
         """Emit signal with column name and selected part index."""
@@ -244,9 +291,23 @@ class VFitResults(QWidget):
         self.cbb_split_fname.clear()
         self.cbb_split_fname.addItems(parts)
 
-    def show_results(self, df):
-        """Display results dataframe in table."""
-        self.df_table.show(df, fill_colors=True)
+    def show_results(self, df, *, preserve_view_state: bool = False):
+        """Display results dataframe in table using schema-protected editing policy."""
+        prev_unlocked = (
+            self.df_table.model.policy.unlock_protected
+            if (preserve_view_state and self.df_table.model is not None)
+            else False
+        )
+        cols = df.columns if df is not None else ()
+        policy = TableEditPolicy.fit_results(
+            df_columns=cols, unlock_protected=prev_unlocked
+        )
+        self.df_table.set_dataframe(
+            df,
+            fill_colors=True,
+            policy=policy,
+            preserve_view_state=preserve_view_state,
+        )
 
         # Update autocomplete with column names
         if df is not None and not df.empty:
@@ -273,3 +334,5 @@ class VFitResults(QWidget):
         self.btn_compute.setIcon(Icons.calc(color=c))
         self.btn_send.setIcon(Icons.send(color=c))
         self.btn_save.setIcon(Icons.save(color=c))
+        if hasattr(self, "df_table"):
+            self.df_table.apply_theme(theme)

@@ -391,6 +391,11 @@ Sobald das Fitting für alle Ihre Spektren oder Karten abgeschlossen ist, fassen
   <i>Die Oberfläche zum Sammeln der Fit-Ergebnisse und die zusammengefasste Datentabelle.</i>
 </div>
 
+#### **Interaktive Fit-Ergebnis- und Kartendatentabellen** { #interactive-fit-results-map-data-tables }
+
+- **Vollständiger Kartendaten-Viewer**: Ein Klick auf **View selected map** öffnet ein nicht-modales, schreibgeschütztes Fenster mit der gesamten hyperspektralen Matrix (ohne `50×50`-Grenze), fixierten `X`/`Y`-Spalten, Umschalter **Verarbeitet** (Processed) / **Raw**, Suche (`Ctrl+F`), Wellenzahlsprung (`Ctrl+G`), Sortierung/Filterung, Live-Statistiken und **Spektrum im Viewer auswählen** (Select Spectrum in Viewer).
+- **Geschützte Fit-Ergebnistabelle**: Identitätsspalten (`Filename`, `X`, `Y`) bleiben gesperrt, während benutzerdefinierte Metadatenspalten direkt bearbeitbar sind. Nutzen Sie **Fit-Werte entsperren** (Unlock Fit Values) in der Werkzeugleiste, um Fit-Parameter zu bereinigen, sowie das Kontextmenü für **Spektrum im Viewer auswählen** oder **Ausgewählte Spalten in Graphs zeichnen** (Plot Selected Columns in Graphs).
+
 #### **5.1. Merkmale aus Dateinamen extrahieren** { #51-splitting-filename-features }
 
 Dieses Werkzeug extrahiert automatisch Metadaten, die in Ihren Dateinamen kodiert sind. Heißt Ihre Datei beispielsweise `Sample1_ProcessA_Temp25`, zerlegt das Werkzeug den Dateinamen anhand der Unterstriche (`_`) und ordnet die extrahierten Werte neuen Spalten Ihres Datensatzes zu (siehe obiges Video).

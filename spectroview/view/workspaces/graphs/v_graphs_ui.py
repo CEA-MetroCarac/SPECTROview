@@ -578,6 +578,9 @@ class GraphsUIMixin:
             if hasattr(gw, 'apply_global_theme'):
                 gw.apply_global_theme(theme)
 
+        for dlg in getattr(self, '_df_editor_dialogs', {}).values():
+            dlg.apply_theme(theme)
+
     def _setup_keyboard_shortcuts(self):
         """Undo/redo/copy-figure/paste-style/customize accelerators scoped to self.mdi_area."""
         undo_sc = QShortcut(QKeySequence("Ctrl+Z"), self.mdi_area)

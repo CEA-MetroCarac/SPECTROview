@@ -420,6 +420,8 @@ The profile DataFrame has columns `distance` (µm) and `values` (Z intensity). T
 
 ## Fit Results with Spatial Columns
 
+**Full-Scale Map Table Viewer**: `VWorkspaceMaps._on_view_map_requested()` opens a non-modal `VDataframeDialog` (`TableEditPolicy.read_only()`) over the complete hyperspectral matrix (the legacy `50×50` truncation has been removed), backed by `VMWorkspaceMaps.get_map_table_dataframe(processed=...)` with a **Processed / Raw** toggle, two frozen coordinate columns (`X`, `Y`), zero-copy sorting/filtering, live vectorized selection statistics, and spectrum highlighting (`select_map_rows_by_indices()`). Direct edits in `VFitResults` trigger `sync_edited_fit_results()`, invalidating `VMapViewer._griddata_cache` and refreshing heatmaps without resetting the table.
+
 `collect_fit_results()` overrides the parent to add spatial and zone columns:
 
 ```python

@@ -102,16 +102,18 @@ $env:QT_QPA_PLATFORM="offscreen" # PowerShell
   `_on_fit_finished()` resetting `_is_fitting`). `tests/integration/test_vbf_thread_integration.py`
   instead calls `VBFthread.run()` directly (fully synchronous, no threading at all).
 - **QSettings never touches the real user registry/plist**: `tests/conftest.py`'s
-  autouse `_isolate_qsettings` fixture monkeypatches the `QSettings` name inside
-  `spectroview.model.m_settings`, `spectroview.settings.m_settings`, and
-  `spectroview.settings.secrets` to route every `QSettings(org, app)` construction
-  through an explicit `QSettings(IniFormat, UserScope, org, app)` call pointed at a
-  per-test temp directory. (Plain `QSettings.setDefaultFormat(IniFormat)` does **not**
-  affect the 2-arg convenience constructor on this platform -- verified empirically;
-  relying on it silently falls back to the native registry.) `tests/performance/conftest.py`
-  has its own **module**-scoped variant of the same isolation, since the per-test
-  one is function-scoped and would defeat the point of fitting each benchmark map
-  only once per module.
+  stack-backed autouse fixtures (`_isolate_qsettings_session`,
+  `_isolate_qsettings_module`, and `_isolate_qsettings`) monkeypatch the
+  `QSettings` name inside `spectroview.model.m_settings`,
+  `spectroview.settings.m_settings`, and `spectroview.settings.secrets` to route
+  every `QSettings(org, app)` construction through an explicit
+  `QSettings(IniFormat, UserScope, org, app)` call pointed at isolated temp
+  directories for the session, each module, and each test function. (Plain
+  `QSettings.setDefaultFormat(IniFormat)` does **not** affect the 2-arg
+  convenience constructor on this platform -- verified empirically; relying on
+  it silently falls back to the native registry.) Module-scoped fixtures
+  (including `tests/performance/` benchmarks and shared `Main()` windows)
+  therefore stay isolated without leaking into each other or the host store.
 - **Qt cleanup is scoped and generational**: only tests that request `qapp` flush
   deferred Qt deletions. Newly-created widget cycles are collected from generation
   0 after each GUI test, with a full collection every 50 GUI tests. Running two

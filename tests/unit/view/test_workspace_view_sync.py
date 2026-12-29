@@ -10,6 +10,8 @@ def _shared_main_window(qapp):
     original_prewarm = getattr(main_mod.Main, "_prewarm_ai_chat", None)
     main_mod.Main._prewarm_ai_chat = lambda self: None
     window = main_mod.Main()
+    window._initial_settings_format = window.settings.settings.format()
+    window._initial_settings_file = window.settings.settings.fileName()
 
     # Reconnect to route save_view_options dynamically through current window.settings
     try:
@@ -56,11 +58,34 @@ def main_window(_shared_main_window):
     return _shared_main_window
 
 
-def test_fresh_main_window_defaults_to_modern_gray(main_window):
+def test_shared_main_window_uses_isolated_qsettings(_shared_main_window):
+    """Confirm module-scoped Main() fixtures never touch the host OS QSettings store."""
+    from PySide6.QtCore import QSettings
+
+    assert _shared_main_window._initial_settings_format == QSettings.IniFormat
+    assert "qsettings_module" in _shared_main_window._initial_settings_file
+
+
+def test_fresh_main_window_defaults_to_modern_gray(qapp, monkeypatch):
     """Confirm a fresh Main instance initializes with Modern Gray by default."""
-    assert main_window.theme_mgr.current_theme == "gray"
-    assert main_window.settings.get_theme() == "gray"
-    assert main_window.menu_bar._current_theme == "gray"
+    from PySide6.QtCore import QEvent, QSettings
+    import spectroview.main as main_mod
+    from spectroview.view.theme import ThemeManager
+
+    monkeypatch.setattr(main_mod.Main, "_prewarm_ai_chat", lambda self: None)
+    prev_instance = ThemeManager._instance
+    win = main_mod.Main()
+    try:
+        assert win.settings.settings.format() == QSettings.IniFormat
+        assert win.theme_mgr.current_theme == "gray"
+        assert win.settings.get_theme() == "gray"
+        assert win.menu_bar._current_theme == "gray"
+    finally:
+        win.close()
+        win.deleteLater()
+        qapp.sendPostedEvents(None, QEvent.DeferredDelete)
+        qapp.processEvents()
+        ThemeManager._instance = prev_instance
 
 
 def test_maps_workspace_view_options_saved_to_settings(main_window):

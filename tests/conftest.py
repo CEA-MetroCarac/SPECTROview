@@ -40,6 +40,70 @@ from spectroview.fit_engine.models import BATCHED_MODELS
 # Qt / settings isolation
 # ═══════════════════════════════════════════════════════════════════════════
 
+_qsettings_ini_stack: list[Path] = []
+
+
+def _apply_qsettings_ini_dir(ini_dir: Path) -> None:
+    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(ini_dir))
+    QSettings.setPath(QSettings.IniFormat, QSettings.SystemScope, str(ini_dir))
+
+
+def _push_qsettings_ini_dir(ini_dir: Path) -> None:
+    _qsettings_ini_stack.append(ini_dir)
+    _apply_qsettings_ini_dir(ini_dir)
+
+
+def _pop_qsettings_ini_dir() -> None:
+    if _qsettings_ini_stack:
+        _qsettings_ini_stack.pop()
+    if _qsettings_ini_stack:
+        _apply_qsettings_ini_dir(_qsettings_ini_stack[-1])
+
+
+def _isolated_qsettings(organization, application, *args, **kwargs):
+    return QSettings(QSettings.IniFormat, QSettings.UserScope, organization, application)
+
+
+def _patch_qsettings_targets(mp) -> None:
+    import spectroview.model.m_settings as m_settings_module
+    import spectroview.settings.m_settings as settings_m_settings
+    import spectroview.settings.secrets as settings_secrets
+
+    # Patching m_settings and secrets: every persisted setting in the
+    # app now goes through isolated INI files.
+    mp.setattr(m_settings_module, "QSettings", _isolated_qsettings, raising=False)
+    mp.setattr(settings_m_settings, "QSettings", _isolated_qsettings, raising=False)
+    mp.setattr(settings_secrets, "QSettings", _isolated_qsettings, raising=False)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _isolate_qsettings_session(tmp_path_factory):
+    """Keep QSettings patched to isolated INI storage across the entire session."""
+    ini_dir = tmp_path_factory.mktemp("qsettings_session")
+    _push_qsettings_ini_dir(ini_dir)
+    mp = pytest.MonkeyPatch()
+    _patch_qsettings_targets(mp)
+    try:
+        yield
+    finally:
+        mp.undo()
+        _pop_qsettings_ini_dir()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _isolate_qsettings_module(tmp_path_factory):
+    """Give each test module a pristine INI store for module-scoped fixtures."""
+    ini_dir = tmp_path_factory.mktemp("qsettings_module")
+    _push_qsettings_ini_dir(ini_dir)
+    from spectroview.i18n.manager import TranslationManager
+
+    TranslationManager.instance().set_language("en", persist=False)
+    try:
+        yield
+    finally:
+        _pop_qsettings_ini_dir()
+
+
 @pytest.fixture(autouse=True)
 def _isolate_qsettings(tmp_path, monkeypatch):
     """Redirect every QSettings(org, app) pair to a throwaway, per-test INI file.
@@ -51,38 +115,28 @@ def _isolate_qsettings(tmp_path, monkeypatch):
     (the real Windows registry) regardless. Only the fully-explicit
     QSettings(format, scope, organization, application) constructor honors a
     non-native format. So instead of relying on the default-format switch, we
-    monkeypatch the `QSettings` name inside m_settings.py itself to a factory
-    that always goes through the explicit form. Function-scoped (not
-    session-scoped) so settings written by one test (e.g. save_fit_settings)
-    can never leak into another test's "defaults" expectations.
+    monkeypatch the `QSettings` name inside m_settings.py and secrets.py to a
+    factory that always goes through the explicit form. Function-scoped (not
+    only session/module-scoped) so settings written by one test (e.g.
+    save_fit_settings) can never leak into another test's "defaults"
+    expectations.
     """
     ini_dir = tmp_path / "qsettings"
     ini_dir.mkdir()
-    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(ini_dir))
-    QSettings.setPath(QSettings.IniFormat, QSettings.SystemScope, str(ini_dir))
-
-    import spectroview.model.m_settings as m_settings_module
-    import spectroview.settings.m_settings as settings_m_settings
-    import spectroview.settings.secrets as settings_secrets
-
-    def _isolated_qsettings(organization, application, *args, **kwargs):
-        return QSettings(QSettings.IniFormat, QSettings.UserScope, organization, application)
-
-    # Patching m_settings and secrets: every persisted setting in the
-    # app now goes through isolated INI files.
-    monkeypatch.setattr(m_settings_module, "QSettings", _isolated_qsettings, raising=False)
-    monkeypatch.setattr(settings_m_settings, "QSettings", _isolated_qsettings, raising=False)
-    monkeypatch.setattr(settings_secrets, "QSettings", _isolated_qsettings, raising=False)
+    _push_qsettings_ini_dir(ini_dir)
+    _patch_qsettings_targets(monkeypatch)
 
     from spectroview.i18n.manager import TranslationManager
     from spectroview.i18n.bindings import reset_for_tests
 
     TranslationManager.instance().set_language("en", persist=False)
 
-    yield
-
-    TranslationManager.instance().set_language("en", persist=False)
-    reset_for_tests()
+    try:
+        yield
+    finally:
+        TranslationManager.instance().set_language("en", persist=False)
+        reset_for_tests()
+        _pop_qsettings_ini_dir()
 
 
 @pytest.fixture(scope="session")

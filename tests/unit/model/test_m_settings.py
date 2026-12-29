@@ -3,6 +3,9 @@
 Relies on the session-wide _isolate_qsettings autouse fixture (tests/conftest.py)
 so these round-trips never touch the real user registry/plist.
 """
+import pytest
+from PySide6.QtCore import QSettings
+
 from spectroview.model.m_settings import BUILTIN_PEAK_PROFILES, MSettings
 
 
@@ -539,6 +542,29 @@ class TestPeakProfiles:
         assert settings.import_config(str(cfg_path)) is True
         assert settings.is_skill_enabled("demo-skill") is False
         assert settings.is_skill_enabled("other-skill") is False
+
+
+@pytest.fixture(scope="module")
+def _module_scoped_settings():
+    return MSettings()
+
+
+class TestQSettingsScopeIsolation:
+    def test_module_scoped_settings_is_isolated_from_function_settings(
+        self, _module_scoped_settings, settings
+    ):
+        assert _module_scoped_settings.settings.format() == QSettings.IniFormat
+        assert settings.settings.format() == QSettings.IniFormat
+        assert _module_scoped_settings.get_theme() == "gray"
+        assert _module_scoped_settings.get_working_folder() == ""
+
+        _module_scoped_settings.set_theme("dark")
+        assert _module_scoped_settings.get_theme() == "dark"
+        assert settings.get_theme() == "gray"
+
+        settings.set_theme("light")
+        assert settings.get_theme() == "light"
+        assert _module_scoped_settings.get_theme() == "dark"
 
 
 

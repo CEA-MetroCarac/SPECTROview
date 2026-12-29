@@ -11,10 +11,9 @@ expensive full-map fit runs only once per file across every test in that
 module) so that both an accuracy/stability check and a same-process
 reproducibility check can be made without re-paying the load+fit cost.
 
-QSettings isolation here is deliberately independent from the per-test
-autouse fixture in tests/conftest.py (that one is function-scoped and would
-force this module-scoped fixture to re-run per test, defeating the point of
-caching); this fixture isolates once per module instead.
+Root `tests/conftest.py` provides autouse session- and module-scoped
+`QSettings` isolation, so module-scoped benchmark fixtures run against a
+pristine, isolated INI store without per-test re-runs.
 """
 import json
 import time
@@ -26,24 +25,6 @@ import pytest
 from spectroview.model.io.m_io import load_map_file
 from spectroview.viewmodel.spectra.vm_workspace_spectra import VMWorkspaceSpectra
 from spectroview.fit_engine.vbf_thread import VBFthread
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _isolate_qsettings_for_module(tmp_path_factory):
-    from PySide6.QtCore import QSettings
-    import spectroview.model.m_settings as m_settings_module
-
-    mp = pytest.MonkeyPatch()
-    ini_dir = tmp_path_factory.mktemp("perf_qsettings")
-    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(ini_dir))
-    QSettings.setPath(QSettings.IniFormat, QSettings.SystemScope, str(ini_dir))
-
-    def _isolated_qsettings(organization, application, *args, **kwargs):
-        return QSettings(QSettings.IniFormat, QSettings.UserScope, organization, application)
-
-    mp.setattr(m_settings_module, "QSettings", _isolated_qsettings)
-    yield
-    mp.undo()
 
 
 def _get_xy_from_map(df: pd.DataFrame):

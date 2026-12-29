@@ -2731,7 +2731,3 @@ def test_average_ctrl_click_copy_exports_min_max_columns(viewer, monkeypatch):
     np.testing.assert_allclose(df["Max Y values"].to_numpy(), [30.0, 60.0, 50.0])
 
 
-
-
-
-

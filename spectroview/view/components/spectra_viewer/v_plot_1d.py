@@ -745,7 +745,6 @@ class SpectraPlot1DMixin:
             self._tensor_data.get("x"), self._tensor_data.get("y")
         )
         if err is not None or x_avg is None or y_avg is None:
-            self._last_average_xy = None
             self._last_average_stats = None
             self.lbl_r2.setText("R²=0")
             self.lbl_noise.setText(tr("Noise={value}", value="0"))
@@ -766,7 +765,6 @@ class SpectraPlot1DMixin:
             return
 
         self._last_avg_error_sig = None
-        self._last_average_xy = (x_avg, y_avg)
         self._last_average_stats = (x_avg, y_avg, y_min, y_max, n_spectra)
         self.lbl_r2.setText("R²=0")
         try:
@@ -864,24 +862,16 @@ class SpectraPlot1DMixin:
                 zorder=2,
             )
             contour_lw = max(base_lw * 1.1, 1.0)
-            self.ax.plot(
-                x_avg,
-                y_upper_draw,
-                color=avg_color,
-                lw=contour_lw,
-                ls=":",
-                alpha=0.85,
-                zorder=3,
-            )
-            self.ax.plot(
-                x_avg,
-                y_lower_draw,
-                color=avg_color,
-                lw=contour_lw,
-                ls=":",
-                alpha=0.85,
-                zorder=3,
-            )
+            for y_contour in (y_upper_draw, y_lower_draw):
+                self.ax.plot(
+                    x_avg,
+                    y_contour,
+                    color=avg_color,
+                    lw=contour_lw,
+                    ls=":",
+                    alpha=0.85,
+                    zorder=3,
+                )
 
         if self.act_raw.isChecked():
             x0_avg, y0_avg, _, err0 = compute_average_spectrum(

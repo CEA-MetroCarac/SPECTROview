@@ -164,7 +164,6 @@ class VSpectraViewer(
         self._average_mode = False
         self._avg_show_legend = True
         self._last_avg_error_sig = None
-        self._last_average_xy = None
         self._last_average_stats = None
 
         # ── Spectral Range Selector state & manager ──
@@ -621,12 +620,21 @@ class VSpectraViewer(
             self._avg_show_legend = bool(checked)
         self._emit_view_options()
 
+    def _clear_average_state(self, *, deactivate: bool = False):
+        """Reset cached average-spectrum state and optionally exit Average Mode."""
+        self._last_avg_error_sig = None
+        self._last_average_stats = None
+        if deactivate:
+            if hasattr(self, "btn_average") and self.btn_average.isChecked():
+                self.btn_average.blockSignals(True)
+                self.btn_average.setChecked(False)
+                self.btn_average.blockSignals(False)
+            self._average_mode = False
+
     def _toggle_average_mode(self, checked: bool):
         """Activate or deactivate point-by-point averaging of currently selected spectra."""
         self._average_mode = bool(checked)
-        self._last_avg_error_sig = None
-        self._last_average_xy = None
-        self._last_average_stats = None
+        self._clear_average_state()
         if checked:
             self._avg_show_legend = True
             if getattr(self, "_erase_mode", False):
@@ -676,7 +684,6 @@ class VSpectraViewer(
         if self._range_drag_bg is not None or self._suspended_range_layout is not None:
             self._end_range_drag_blit()
         if not self._tensor_data:
-            self._last_average_xy = None
             self._last_average_stats = None
             self._ensure_axes_projection(bool(getattr(self, "_3d_mode", False)))
             self.ax.clear()
@@ -778,13 +785,7 @@ class VSpectraViewer(
             if getattr(self, "_erase_mode", False):
                 self.btn_eraser.setChecked(False)
             if getattr(self, "_average_mode", False):
-                self.btn_average.blockSignals(True)
-                self.btn_average.setChecked(False)
-                self.btn_average.blockSignals(False)
-                self._average_mode = False
-                self._last_avg_error_sig = None
-                self._last_average_xy = None
-                self._last_average_stats = None
+                self._clear_average_state(deactivate=True)
 
         if is_3d:
             self.btn_zoom.blockSignals(True)
@@ -831,21 +832,12 @@ class VSpectraViewer(
         modifiers = QApplication.keyboardModifiers() & Qt.ControlModifier
 
         if modifiers:
-            if (
-                getattr(self, "_average_mode", False)
-                and self._last_average_xy is not None
-            ):
+            stats = getattr(self, "_last_average_stats", None)
+            if getattr(self, "_average_mode", False) and stats is not None:
                 import pandas as pd
 
-                stats = getattr(self, "_last_average_stats", None)
-                if (
-                    stats is not None
-                    and len(stats) == 5
-                    and stats[4] >= 2
-                    and stats[2] is not None
-                    and stats[3] is not None
-                ):
-                    x_avg, y_avg, y_min, y_max, _n_spectra = stats
+                x_avg, y_avg, y_min, y_max, n_spectra = stats
+                if n_spectra >= 2 and y_min is not None and y_max is not None:
                     copy_df_to_clb(
                         pd.DataFrame({
                             "X values": x_avg,
@@ -855,7 +847,6 @@ class VSpectraViewer(
                         })
                     )
                 else:
-                    x_avg, y_avg = self._last_average_xy
                     copy_df_to_clb(
                         pd.DataFrame({"X values": x_avg, "Average Y values": y_avg})
                     )

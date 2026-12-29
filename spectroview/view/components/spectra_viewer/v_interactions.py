@@ -499,14 +499,7 @@ class SpectraInteractionMixin:
 
         if checked:
             if getattr(self, "_average_mode", False):
-                if hasattr(self, "btn_average") and self.btn_average.isChecked():
-                    self.btn_average.blockSignals(True)
-                    self.btn_average.setChecked(False)
-                    self.btn_average.blockSignals(False)
-                self._average_mode = False
-                self._last_avg_error_sig = None
-                self._last_average_xy = None
-                self._last_average_stats = None
+                self._clear_average_state(deactivate=True)
                 if self._tensor_data:
                     self._plot()
             self._pre_erase_tool_btn = next(

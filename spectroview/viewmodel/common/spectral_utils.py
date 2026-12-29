@@ -96,6 +96,19 @@ def _align_spectra_matrix(
     return x_ref.copy(), np.vstack(aligned_ys), n_specs, None
 
 
+def _nan_safe_reduce_mean(
+    Y_mat: np.ndarray,
+) -> tuple[np.ndarray, bool]:
+    """Return ``(y_avg, had_nan)`` across axis 0 with RuntimeWarnings suppressed."""
+    y_avg = np.mean(Y_mat, axis=0, dtype=np.float64)
+    had_nan = bool(np.isnan(y_avg).any())
+    if had_nan:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            y_avg = np.nanmean(Y_mat, axis=0, dtype=np.float64)
+    return np.asarray(y_avg, dtype=np.float64), had_nan
+
+
 def compute_average_spectrum_minmax(
     x, Y
 ) -> tuple[
@@ -120,21 +133,19 @@ def compute_average_spectrum_minmax(
     if err is not None or x_ref is None or Y_mat is None:
         return None, None, None, None, n_specs, err
 
-    y_avg = np.mean(Y_mat, axis=0, dtype=np.float64)
-    if np.isnan(y_avg).any():
+    y_avg, had_nan = _nan_safe_reduce_mean(Y_mat)
+    if not np.any(np.isfinite(y_avg)):
+        return None, None, None, None, n_specs, "incompatible_dimensions"
+    if had_nan:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=RuntimeWarning)
-            y_avg = np.nanmean(Y_mat, axis=0, dtype=np.float64)
             y_min = np.nanmin(Y_mat, axis=0)
             y_max = np.nanmax(Y_mat, axis=0)
     else:
         y_min = np.min(Y_mat, axis=0)
         y_max = np.max(Y_mat, axis=0)
-    y_avg = np.asarray(y_avg, dtype=np.float64)
     y_min = np.asarray(y_min, dtype=np.float64)
     y_max = np.asarray(y_max, dtype=np.float64)
-    if not np.any(np.isfinite(y_avg)):
-        return None, None, None, None, n_specs, "incompatible_dimensions"
     y_min = np.where(np.isfinite(y_avg) & ~np.isfinite(y_min), y_avg, y_min)
     y_max = np.where(np.isfinite(y_avg) & ~np.isfinite(y_max), y_avg, y_max)
     return x_ref, y_avg, y_min, y_max, n_specs, None
@@ -157,18 +168,16 @@ def compute_average_spectrum_stats(
     if err is not None or x_ref is None or Y_mat is None:
         return None, None, None, n_specs, err
 
-    y_avg = np.mean(Y_mat, axis=0, dtype=np.float64)
-    if np.isnan(y_avg).any():
+    y_avg, had_nan = _nan_safe_reduce_mean(Y_mat)
+    if not np.any(np.isfinite(y_avg)):
+        return None, None, None, n_specs, "incompatible_dimensions"
+    if had_nan:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=RuntimeWarning)
-            y_avg = np.nanmean(Y_mat, axis=0, dtype=np.float64)
             y_std = np.nanstd(Y_mat, axis=0, dtype=np.float64)
     else:
         y_std = np.std(Y_mat, axis=0, dtype=np.float64)
-    y_avg = np.asarray(y_avg, dtype=np.float64)
     y_std = np.asarray(y_std, dtype=np.float64)
-    if not np.any(np.isfinite(y_avg)):
-        return None, None, None, n_specs, "incompatible_dimensions"
     y_std = np.where(np.isfinite(y_avg) & ~np.isfinite(y_std), 0.0, y_std)
     return x_ref, y_avg, y_std, n_specs, None
 
@@ -177,8 +186,14 @@ def compute_average_spectrum(
     x, Y
 ) -> tuple[np.ndarray | None, np.ndarray | None, int, str | None]:
     """Compute the point-by-point arithmetic mean of selected spectra."""
-    x_avg, y_avg, _y_std, count, err = compute_average_spectrum_stats(x, Y)
-    return x_avg, y_avg, count, err
+    x_ref, Y_mat, n_specs, err = _align_spectra_matrix(x, Y)
+    if err is not None or x_ref is None or Y_mat is None:
+        return None, None, n_specs, err
+
+    y_avg, _had_nan = _nan_safe_reduce_mean(Y_mat)
+    if not np.any(np.isfinite(y_avg)):
+        return None, None, n_specs, "incompatible_dimensions"
+    return x_ref, y_avg, n_specs, None
 
 
 def erase_cosmic_ray_region(

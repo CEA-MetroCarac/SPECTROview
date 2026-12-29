@@ -496,3 +496,220 @@ class TestPriority1Optimizations:
         assert np.isfinite(p_canc).all()
         assert np.isfinite(c_canc).all()
 
+
+class TestNumericalHardeningAndSciPyParity:
+    @pytest.mark.parametrize("xtol", [1e-3, 1e-4, 1e-6, 1e-8])
+    def test_pure_xtol_convergence_matches_scipy_least_squares(self, xtol):
+        from scipy.optimize import least_squares
+        from spectroview.fit_engine.models import BATCHED_MODELS
+
+        rng = np.random.default_rng(123)
+        x = np.linspace(450.0, 550.0, 200)
+        efn, jfn, _ = BATCHED_MODELS["Lorentzian"]
+
+        def eval2(x_in, p, out=None):
+            y = efn(x_in, p[:, :3]) + efn(x_in, p[:, 3:])
+            if out is not None:
+                out[:] = y
+                return out
+            return y
+
+        def jac2(x_in, p, out=None):
+            J = np.empty((p.shape[0], len(x_in), 6)) if out is None else out
+            jfn(x_in, p[:, :3], out=J[:, :, :3])
+            jfn(x_in, p[:, 3:], out=J[:, :, 3:])
+            return J
+
+        true_p = np.array([[100.0, 7.0, 497.0, 65.0, 8.0, 504.0]])
+        Y = eval2(x, true_p) + rng.normal(0.0, 1.5, size=(1, len(x)))
+        p0 = np.array([[85.0, 9.0, 495.0, 75.0, 9.5, 506.0]])
+        lo = np.array([0.0, 0.5, 470.0, 0.0, 0.5, 480.0])
+        hi = np.array([1e4, 50.0, 520.0, 1e4, 50.0, 530.0])
+
+        res_sp = least_squares(
+            lambda p: eval2(x, p[None, :])[0] - Y[0],
+            p0[0], jac=lambda p: jac2(x, p[None, :])[0],
+            bounds=(lo, hi), xtol=1e-12, ftol=1e-12, gtol=1e-12,
+        )
+        p_vbf, s_vbf, c_vbf = batched_levenberg_marquardt(
+            x=x, Y_data=Y, evaluate_fn=eval2, jacobian_fn=jac2,
+            p0=p0, lower_bounds=lo, upper_bounds=hi,
+            max_iter=300, xtol=xtol, ftol=0.0,
+        )
+        assert s_vbf[0]
+        # Relative error against exact optimum should track requested xtol tightly
+        rel_err = np.max(np.abs(p_vbf[0] - res_sp.x) / np.maximum(np.abs(res_sp.x), 1.0))
+        assert rel_err < max(xtol * 50.0, 1e-4)
+
+    def test_exact_interpolation_zero_cost_converges_early(self):
+        from spectroview.fit_engine.models import BATCHED_MODELS
+
+        x = np.array([497.0, 500.0, 503.0])
+        efn, jfn, _ = BATCHED_MODELS["Lorentzian"]
+        true_p = np.array([[100.0, 6.0, 500.2]])
+        Y = efn(x, true_p)
+        p0 = np.array([[80.0, 7.5, 499.6]])
+        lo = np.array([0.0, 0.5, 490.0])
+        hi = np.array([1e4, 50.0, 510.0])
+
+        calls = {"n": 0}
+
+        def counting_eval(x_in, p, out=None):
+            calls["n"] += 1
+            return efn(x_in, p, out=out)
+
+        p_opt, success, cost = batched_levenberg_marquardt(
+            x=x, Y_data=Y, evaluate_fn=counting_eval, jacobian_fn=jfn,
+            p0=p0, lower_bounds=lo, upper_bounds=hi,
+            max_iter=200, xtol=1e-5, ftol=1e-5,
+        )
+        assert success[0]
+        assert cost[0] < 1e-18
+        assert calls["n"] < 50
+        np.testing.assert_allclose(p_opt[0], true_p[0], rtol=1e-6, atol=1e-6)
+
+    def test_inf_trial_cost_is_rejected(self):
+        x = np.linspace(0.0, 10.0, 20)
+
+        def eval_inf_on_step(x_in, p):
+            out = np.tile(p[:, 0:1], (1, len(x_in)))
+            out[np.abs(p[:, 0]) > 1.5] = np.inf
+            return out
+
+        def jac_const(x_in, p):
+            return np.ones((p.shape[0], len(x_in), 1))
+
+        # Start at p=2.0 (cost=+inf) where LM step jumps to p=5.0 (still +inf).
+        Y = np.full((1, len(x)), 10.0)
+        p0 = np.array([[2.0]])
+        p_opt, success, cost = batched_levenberg_marquardt(
+            x=x, Y_data=Y, evaluate_fn=eval_inf_on_step, jacobian_fn=jac_const,
+            p0=p0, lower_bounds=np.array([-10.0]), upper_bounds=np.array([10.0]),
+            max_iter=20,
+        )
+        assert not success[0]
+        assert np.array_equal(p_opt[0], p0[0])
+
+    def test_masked_nan_channel_and_unmasked_nan_row_isolation(self):
+        x, evaluate_fn, jacobian_fn = _linear_problem()
+        true_p = np.array([[3.0, -2.0], [1.5, 4.0], [2.0, 1.0]])
+        Y = evaluate_fn(x, true_p)
+        # Row 0: masked NaN (weight=0.0) must NOT trigger 0.0*NaN poisoning
+        Y[0, 5] = np.nan
+        weights = np.ones_like(Y)
+        weights[0, 5] = 0.0
+        # Row 1: unmasked NaN must return success=False without hurting rows 0 or 2
+        Y[1, 10] = np.nan
+
+        p0 = np.tile([0.0, 0.0], (3, 1))
+        lo, hi = np.array([-50.0, -50.0]), np.array([50.0, 50.0])
+        p_opt, success, cost = batched_levenberg_marquardt(
+            x=x, Y_data=Y, evaluate_fn=evaluate_fn, jacobian_fn=jacobian_fn,
+            p0=p0, lower_bounds=lo, upper_bounds=hi, weights=weights,
+        )
+        assert success[0] and success[2]
+        assert not success[1]
+        assert np.isnan(cost[1])
+        np.testing.assert_allclose(p_opt[0], true_p[0], atol=1e-4)
+        np.testing.assert_allclose(p_opt[2], true_p[2], atol=1e-4)
+
+    def test_normal_eq_sym_vecdot_and_cholesky_parity_and_fallback(self):
+        from spectroview.fit_engine.optimizer import (
+            _batched_solve,
+            _normal_eq_sym_vecdot,
+            _vec_cholesky_solve_inplace,
+        )
+
+        rng = np.random.default_rng(99)
+        for Nr, M, K in ((64, 150, 3), (80, 120, 6), (64, 80, 7)):
+            J_knm = rng.normal(size=(K, Nr, M))
+            r = rng.normal(size=(Nr, M))
+            JTJ_vd = np.empty((Nr, K, K))
+            JTr_vd = np.empty((Nr, K))
+            _normal_eq_sym_vecdot(J_knm, r, JTJ_vd, JTr_vd)
+
+            Jr = J_knm.transpose(1, 2, 0)
+            JTr_mm = Jr.transpose(0, 2, 1)
+            np.testing.assert_allclose(JTJ_vd, JTr_mm @ Jr, rtol=1e-12, atol=1e-12)
+            np.testing.assert_allclose(JTr_vd, (JTr_mm @ r[:, :, None])[:, :, 0], rtol=1e-12, atol=1e-12)
+
+            A_spd = JTJ_vd + 0.1 * np.eye(K)[None, :, :]
+            rhs = -JTr_vd
+            x_cho = np.empty_like(rhs)
+            assert _vec_cholesky_solve_inplace(A_spd.copy(), rhs, x_cho) is True
+            x_lap = _batched_solve(A_spd, rhs)
+            np.testing.assert_allclose(x_cho, x_lap, rtol=1e-12, atol=1e-12)
+
+        # Non-SPD / singular matrix must trigger False fallback cleanly
+        A_bad = np.broadcast_to(np.eye(3), (64, 3, 3)).copy()
+        A_bad[17] = 0.0
+        assert _vec_cholesky_solve_inplace(A_bad, np.ones((64, 3)), np.empty((64, 3))) is False
+
+    @pytest.mark.parametrize("loss", ["linear", "soft_l1", "huber"])
+    @pytest.mark.parametrize("use_weights", [False, True])
+    @pytest.mark.parametrize("ftol", [1e-4, 0.0])
+    def test_single_core_matches_batch_core_exactly(self, loss, use_weights, ftol):
+        from spectroview.fit_engine.models import BATCHED_MODELS
+
+        rng = np.random.default_rng(2026)
+        x = np.linspace(470.0, 530.0, 120)
+        efn, jfn, _ = BATCHED_MODELS["PseudoVoigt"]
+        true_p = np.array([[85.0, 9.0, 501.3, 0.4]])
+        Y1 = efn(x, true_p) + rng.normal(0.0, 1.2, size=(1, len(x)))
+        if loss != "linear":
+            Y1[0, 30] += 40.0  # outlier spike
+        p0 = np.array([[65.0, 11.5, 499.5, 0.7]])
+        lo = np.array([0.0, 0.5, 480.0, 0.0])
+        hi = np.array([1e4, 50.0, 520.0, 1.0])
+        w1 = np.ones_like(Y1)
+        if use_weights:
+            w1[0, :15] = 0.0
+            w1[0, 50:70] = 0.5
+        weights_arg = w1 if use_weights else None
+
+        # N=1 routes to _lm_single_core; N=2 tiled routes to _lm_batch_core
+        p_s, s_s, c_s = batched_levenberg_marquardt(
+            x=x, Y_data=Y1, evaluate_fn=efn, jacobian_fn=jfn,
+            p0=p0, lower_bounds=lo, upper_bounds=hi,
+            weights=weights_arg, max_iter=200, xtol=1e-6, ftol=ftol,
+            loss=loss, f_scale=2.0,
+        )
+        p_b, s_b, c_b = batched_levenberg_marquardt(
+            x=x, Y_data=np.tile(Y1, (2, 1)), evaluate_fn=efn, jacobian_fn=jfn,
+            p0=np.tile(p0, (2, 1)), lower_bounds=lo, upper_bounds=hi,
+            weights=np.tile(w1, (2, 1)) if use_weights else None,
+            max_iter=200, xtol=1e-6, ftol=ftol,
+            loss=loss, f_scale=2.0,
+        )
+        np.testing.assert_allclose(p_s[0], p_b[0], rtol=1e-13, atol=1e-13)
+        assert s_s[0] == s_b[0]
+        np.testing.assert_allclose(c_s[0], c_b[0], rtol=1e-13, atol=1e-13)
+
+    def test_single_core_zero_params_and_non_out_callbacks(self):
+        x = np.linspace(0.0, 5.0, 20)
+        Y = np.full((1, 20), 3.0)
+        p_s, s_s, c_s = batched_levenberg_marquardt(
+            x=x,
+            Y_data=Y,
+            evaluate_fn=lambda x_in, p: np.full((p.shape[0], len(x_in)), 1.0),
+            jacobian_fn=lambda x_in, p: np.empty((p.shape[0], len(x_in), 0)),
+            p0=np.empty((1, 0)),
+            lower_bounds=np.empty(0),
+            upper_bounds=np.empty(0),
+        )
+        assert p_s.shape == (1, 0)
+        assert bool(s_s[0]) is True
+        np.testing.assert_allclose(c_s[0], 20.0 * 4.0)
+
+        # Verify _has_neg_x handles interior negative values even when endpoints are >= 0
+        from spectroview.fit_engine.models import _has_neg_x, _width_sign
+        x_mid_neg = np.array([1.0, 0.5, -0.1, 2.0, 3.0])
+        assert _has_neg_x(x_mid_neg) is True
+        x_pos = np.array([0.0, 1.0, 2.0, 3.0])
+        assert _has_neg_x(x_pos) is False
+        assert _has_neg_x(x_pos) is False  # cache hit
+        assert _width_sign(np.array([[2.0]]), 1e-15) == 1.0
+        assert _width_sign(np.array([[-2.0]]), 1e-15) == -1.0
+        assert _width_sign(np.array([[0.0]]), 1e-15) == 0.0
+
+

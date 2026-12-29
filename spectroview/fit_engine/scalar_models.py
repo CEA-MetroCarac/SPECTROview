@@ -59,14 +59,22 @@ def fano(x, ampli, fwhm, x0, q=1.0):
 def decay_single_exp(x, A, tau, B):
     """Single exponential decay: A * exp(-x/tau) + B"""
     tau_safe = np.maximum(np.abs(tau), 1e-30)
-    return A * np.exp(-x / tau_safe) + B
+    arg = -x / tau_safe
+    if np.any(x < 0):
+        arg = np.minimum(arg, 700.0)
+    return A * np.exp(arg) + B
 
 
 def decay_bi_exp(x, A1, tau1, A2, tau2, B):
     """Bi-exponential decay: A1*exp(-x/tau1) + A2*exp(-x/tau2) + B"""
     tau1_safe = np.maximum(np.abs(tau1), 1e-30)
     tau2_safe = np.maximum(np.abs(tau2), 1e-30)
-    return A1 * np.exp(-x / tau1_safe) + A2 * np.exp(-x / tau2_safe) + B
+    arg1 = -x / tau1_safe
+    arg2 = -x / tau2_safe
+    if np.any(x < 0):
+        arg1 = np.minimum(arg1, 700.0)
+        arg2 = np.minimum(arg2, 700.0)
+    return A1 * np.exp(arg1) + A2 * np.exp(arg2) + B
 
 
 # ═══════════════════════════════════════════════════════════════════════════

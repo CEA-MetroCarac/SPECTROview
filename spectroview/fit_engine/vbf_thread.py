@@ -52,7 +52,7 @@ class VBFthread(QThread):
                 map_boundaries = task["map_boundaries"]  # [(name, start, end), ...]
                 md_list = []
                 Y_list = []
-                x = None
+                x_list = []
 
                 for name, start, end in map_boundaries:
                     md = self.store.get_map_data(name)
@@ -62,11 +62,16 @@ class VBFthread(QThread):
                     x_arr = md.x if md.x is not None else md.x0
                     y_arr = md.Y if md.Y is not None else md.Y0
                     Y_list.append(y_arr)
-                    if x is None:
-                        x = x_arr
+                    x_list.append((x_arr, y_arr.shape[0]))
 
-                if not Y_list or x is None:
+                if not Y_list or not x_list:
                     continue
+
+                x_ref = x_list[0][0]
+                if all(xa is x_ref or np.array_equal(xa, x_ref) for xa, _ in x_list[1:]):
+                    x = x_ref
+                else:
+                    x = np.vstack([np.broadcast_to(xa, (n_rows, len(xa))) for xa, n_rows in x_list])
 
                 Y_sub = np.vstack(Y_list)
                 N = Y_sub.shape[0]
@@ -108,7 +113,8 @@ class VBFthread(QThread):
                         x_arr = md.x if md.x is not None else md.x0
                         m_len = len(x_arr)
                         if m_len not in groups:
-                            groups[m_len] = {"x": x_arr, "Y_list": [], "valid_names": [], "md_list": []}
+                            groups[m_len] = {"x_list": [], "Y_list": [], "valid_names": [], "md_list": []}
+                        groups[m_len]["x_list"].append(x_arr)
                         groups[m_len]["Y_list"].append(md.Y[0] if md.Y is not None else md.Y0[0])
                         groups[m_len]["valid_names"].append(name)
                         groups[m_len]["md_list"].append(md)
@@ -116,7 +122,12 @@ class VBFthread(QThread):
                 for m_len, grp in groups.items():
                     if self._is_cancelled: break
                     
-                    x = grp["x"]
+                    x_list = grp["x_list"]
+                    x_ref = x_list[0]
+                    if all(xa is x_ref or np.array_equal(xa, x_ref) for xa in x_list[1:]):
+                        x = x_ref
+                    else:
+                        x = np.vstack(x_list)
                     Y_sub = np.vstack(grp["Y_list"])
                     N = len(grp["valid_names"])
                     
@@ -184,9 +195,14 @@ class VBFthread(QThread):
         return compute_fit_weights(Y_sub, fit_params)
 
     def _execute_fit(self, x, Y_sub, fit_model, weights, total_spectra, current_processed, t_start):
+        last_reported = [-1]
+
         def on_progress(current, total):
-            elapsed = time.perf_counter() - t_start
             overall_current = current_processed + current
+            if overall_current == last_reported[0]:
+                return
+            last_reported[0] = overall_current
+            elapsed = time.perf_counter() - t_start
             pct = int(100 * overall_current / max(total_spectra, 1))
             self.progress_changed.emit(overall_current, total_spectra, pct, elapsed, overall_current)
 

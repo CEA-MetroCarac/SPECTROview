@@ -158,6 +158,12 @@ class VBFevaluator:
     def __init__(self):
         self._peaks = []            # list of (model_name, param_slice, eval_fn, jac_fn, has_jac)
         self._peak_out_flags = []   # parallel list of (eval_supports_out, jac_supports_out)
+        self._peak_jac_routes = []  # parallel list of selective free-param Jacobian routes
+        self._max_partial_k = 0
+        self._jac_partial_scratch = None
+        self._p_full_buf = None
+        self._homogeneous_all_free = False
+        self._homo_eval_scratch = None
         self._param_names = []      # full prefixed names e.g. "m01_ampli"
         self._param_values = []     # initial values (all params)
         self._param_lower = []      # lower bounds
@@ -232,8 +238,12 @@ class VBFevaluator:
                     ev._param_vary.append(bool(vary))
 
                 end = len(ev._param_names)
-                eval_out = "out" in inspect.signature(eval_fn).parameters
-                jac_out = jac_fn is not None and "out" in inspect.signature(jac_fn).parameters
+                if model_name in BATCHED_MODELS:
+                    eval_out = True
+                    jac_out = True
+                else:
+                    eval_out = "out" in inspect.signature(eval_fn).parameters
+                    jac_out = jac_fn is not None and "out" in inspect.signature(jac_fn).parameters
                 ev._peaks.append((model_name, slice(start, end), eval_fn, jac_fn, has_analytical_jac))
                 ev._peak_out_flags.append((eval_out, jac_out))
 
@@ -247,6 +257,30 @@ class VBFevaluator:
             len(ev._fixed_idx) == 0
             and not ev._exprs
             and np.array_equal(ev._free_idx, np.arange(ev._n_total))
+        )
+
+        # Precompute per-peak Jacobian routing for partially-fixed models
+        free_pos = {int(g): f for f, g in enumerate(ev._free_idx)}
+        for _, slc, _, _, _ in ev._peaks:
+            k_p = slc.stop - slc.start
+            local_free = [j for j in range(k_p) if (slc.start + j) in free_pos]
+            if not local_free:
+                ev._peak_jac_routes.append(("none_free", None))
+            elif len(local_free) == k_p:
+                targets = [free_pos[slc.start + j] for j in range(k_p)]
+                ev._peak_jac_routes.append(("all_free", slice(targets[0], targets[-1] + 1)))
+            else:
+                targets = [free_pos[slc.start + j] for j in local_free]
+                ev._max_partial_k = max(ev._max_partial_k, k_p)
+                ev._peak_jac_routes.append(
+                    ("partial_free", (np.array(local_free, dtype=np.intp), np.array(targets, dtype=np.intp), k_p))
+                )
+
+        ev._homogeneous_all_free = (
+            ev._all_free_identity
+            and len(ev._peaks) >= 2
+            and len({m for m, *_ in ev._peaks}) == 1
+            and ev._peaks[0][0] in BATCHED_MODELS
         )
         if ev._exprs:
             ev._compile_exprs()
@@ -417,6 +451,30 @@ class VBFevaluator:
                 return out
             return res
 
+        # Fuse small-batch homogeneous all-free multi-peak evaluations into one kernel call
+        if (
+            self._homogeneous_all_free
+            and is_all_free_2d
+            and hasattr(x, "ndim")
+            and x.ndim == 1
+            and N > 0
+            and N * M * n_peaks <= 32_768
+        ):
+            k_p = self._n_total // n_peaks
+            n_np = N * n_peaks
+            buf = self._homo_eval_scratch
+            if buf is None or buf.shape[0] < n_np or buf.shape[1] != M:
+                buf = np.empty((n_np, M), dtype=np.float64)
+                self._homo_eval_scratch = buf
+            scratch_np = buf[:n_np]
+            _, _, eval_fn0, _, _ = self._peaks[0]
+            p_flat = np.ascontiguousarray(p_free).reshape(n_np, k_p)
+            eval_fn0(x, p_flat, out=scratch_np)
+            if out is not None:
+                np.sum(scratch_np.reshape(N, n_peaks, M), axis=1, out=out)
+                return out
+            return np.sum(scratch_np.reshape(N, n_peaks, M), axis=1)
+
         _, slc0, eval_fn0, _, _ = self._peaks[0]
         eval_out0, _ = self._peak_out_flags[0]
         if out is not None:
@@ -446,6 +504,8 @@ class VBFevaluator:
 
         return Y
 
+    evaluate._supports_out = True
+
     def jacobian(self, x, p_free, out=None):
         """Compute Jacobian w.r.t. free parameters.
 
@@ -470,6 +530,62 @@ class VBFevaluator:
                 else:
                     J[:, :, slc] = numerical_jacobian(eval_fn, x, p_peak)
             return J
+
+        # Selective fixed-parameter routing (no expressions, 2D batch): skips
+        # all-fixed peaks and writes all-free peaks directly into `out`.
+        if not getattr(self, '_exprs', []) and p_free.ndim == 2:
+            N = p_free.shape[0]
+            n_free = self.n_params_free
+            J_out = (
+                np.empty((n_free, N, M), dtype=np.float64).transpose(1, 2, 0)
+                if out is None
+                else out
+            )
+            if N == 0 or n_free == 0:
+                return J_out
+
+            p_buf = self._p_full_buf
+            if p_buf is None or p_buf.shape[0] < N:
+                p_buf = np.empty((N, self._n_total), dtype=np.float64)
+                p_buf[:, self._fixed_idx] = self._fixed_values
+                self._p_full_buf = p_buf
+            p_full = p_buf[:N]
+            p_full[:, self._free_idx] = p_free
+
+            for (
+                (_, slc, eval_fn, jac_fn, has_jac),
+                (_, jac_out),
+                (route_mode, route_info),
+            ) in zip(self._peaks, self._peak_out_flags, self._peak_jac_routes):
+                if route_mode == "none_free":
+                    continue
+                p_peak = p_full[:, slc]
+                if route_mode == "all_free":
+                    target_view = J_out[:, :, route_info]
+                    if has_jac and jac_fn is not None:
+                        if jac_out:
+                            jac_fn(x, p_peak, out=target_view)
+                        else:
+                            target_view[:] = jac_fn(x, p_peak)
+                    else:
+                        target_view[:] = numerical_jacobian(eval_fn, x, p_peak)
+                else:
+                    local_free, free_targets, k_p = route_info
+                    sc = self._jac_partial_scratch
+                    if sc is None or sc.shape[1] < N or sc.shape[2] != M:
+                        sc = np.empty((self._max_partial_k, N, M), dtype=np.float64)
+                        self._jac_partial_scratch = sc
+                    j_sc = sc[:k_p, :N, :].transpose(1, 2, 0)
+                    if has_jac and jac_fn is not None:
+                        if jac_out:
+                            jac_fn(x, p_peak, out=j_sc)
+                        else:
+                            j_sc[:] = jac_fn(x, p_peak)
+                    else:
+                        j_sc[:] = numerical_jacobian(eval_fn, x, p_peak)
+                    for loc_j, tgt_j in zip(local_free, free_targets):
+                        J_out[:, :, tgt_j] = j_sc[:, :, loc_j]
+            return J_out
 
         p_full = self._to_full(p_free)
         N = p_full.shape[0]
@@ -512,6 +628,8 @@ class VBFevaluator:
             return out
         return J_true
 
+    jacobian._supports_out = True
+
     # ── Result construction ──────────────────────────────────────────────
 
     def build_results_batch(
@@ -549,22 +667,11 @@ class VBFevaluator:
         # ── Build full parameter matrix once ──
         p_full = self._to_full(p_opt)  # (N, K_total)
 
-        # ── Evaluate each peak once; best_fit is their sum (avoids a second
-        #    pass over every peak that a separate evaluate() call would cost) ──
+        # ── Evaluate each peak once and compute scale-invariant R² in L3-sized chunks ──
         M = x.shape[-1] if hasattr(x, "shape") else len(x)
-        if not return_peaks:
-            Y_peaks = []
-            best_fits = np.zeros((N, M), dtype=np.float64)
-            scratch = None
-            for (_, slc, eval_fn, _, _), (eval_out, _) in zip(self._peaks, self._peak_out_flags):
-                if eval_out:
-                    if scratch is None:
-                        scratch = np.empty((N, M), dtype=np.float64)
-                    eval_fn(x, p_full[:, slc], out=scratch)
-                    best_fits += scratch
-                else:
-                    best_fits += eval_fn(x, p_full[:, slc])
-        else:
+        n_peaks = len(self._peaks)
+        w_is_ones = weights is None or bool(np.all(weights == 1.0))
+        if return_peaks:
             Y_peaks = [eval_fn(x, p_full[:, slc]) for _, slc, eval_fn, _, _ in self._peaks]
             if not Y_peaks:
                 best_fits = np.zeros((N, M), dtype=np.float64)
@@ -574,31 +681,74 @@ class VBFevaluator:
                 best_fits = Y_peaks[0].copy()
                 for Y_p in Y_peaks[1:]:
                     best_fits += Y_p
-
-        # ── Vectorized R² (single scratch buffer) ──
-        diff = Y_data - best_fits
-        if weights is not None and not np.all(weights == 1.0):
-            diff *= weights
-            diff *= diff
-            ss_res = np.sum(diff, axis=1)  # (N,)
-            w_sum = weights.sum(axis=1)
-            np.multiply(weights, Y_data, out=diff)
-            y_mean = np.where(
-                w_sum > 0,
-                np.sum(diff, axis=1) / np.maximum(w_sum, 1e-30),
-                0.0,
-            )
-            np.subtract(Y_data, y_mean[:, None], out=diff)
-            diff *= diff
-            diff *= weights
-            ss_tot = np.sum(diff, axis=1)
         else:
-            diff *= diff
-            ss_res = np.sum(diff, axis=1)
-            y_mean = Y_data.mean(axis=1)
-            np.subtract(Y_data, y_mean[:, None], out=diff)
-            diff *= diff
-            ss_tot = np.sum(diff, axis=1)
+            Y_peaks = []
+            best_fits = (
+                np.empty((N, M), dtype=np.float64)
+                if n_peaks > 0
+                else np.zeros((N, M), dtype=np.float64)
+            )
+
+        ss_res = np.empty(N, dtype=np.float64)
+        ss_tot = np.empty(N, dtype=np.float64)
+        if N > 0:
+            chunk = 1024 if N * M > 524_288 else N
+            buf_n = min(N, chunk)
+            diff_buf = np.empty((buf_n, M), dtype=np.float64)
+            peak_buf = (
+                np.empty((buf_n, M), dtype=np.float64)
+                if (not return_peaks and n_peaks > 1)
+                else None
+            )
+            x_is_2d = hasattr(x, "ndim") and x.ndim == 2
+
+            for s in range(0, N, chunk):
+                e = min(s + chunk, N)
+                nc = e - s
+                xs = x[s:e] if x_is_2d else x
+                Ys = Y_data[s:e]
+                bf_s = best_fits[s:e]
+
+                if not return_peaks and n_peaks > 0:
+                    _, slc0, eval_fn0, _, _ = self._peaks[0]
+                    eval_out0, _ = self._peak_out_flags[0]
+                    if eval_out0:
+                        eval_fn0(xs, p_full[s:e, slc0], out=bf_s)
+                    else:
+                        bf_s[:] = eval_fn0(xs, p_full[s:e, slc0])
+                    for idx_p in range(1, n_peaks):
+                        _, slc, eval_fn, _, _ = self._peaks[idx_p]
+                        eval_out, _ = self._peak_out_flags[idx_p]
+                        if eval_out:
+                            pb = peak_buf[:nc]
+                            eval_fn(xs, p_full[s:e, slc], out=pb)
+                            bf_s += pb
+                        else:
+                            bf_s += eval_fn(xs, p_full[s:e, slc])
+
+                diff = diff_buf[:nc]
+                np.subtract(Ys, bf_s, out=diff)
+                if not w_is_ones:
+                    ws = weights[s:e]
+                    diff *= ws
+                    np.vecdot(diff, diff, axis=-1, out=ss_res[s:e])
+                    # Use variance weights W = w^2 consistently so R^2 is scale-invariant.
+                    w_sum = np.vecdot(ws, ws, axis=-1)
+                    np.multiply(ws, Ys, out=diff)
+                    wy_sum = np.vecdot(ws, diff, axis=-1)
+                    y_mean = np.where(
+                        w_sum > 0,
+                        wy_sum / np.maximum(w_sum, 1e-30),
+                        0.0,
+                    )
+                    np.subtract(Ys, y_mean[:, None], out=diff)
+                    diff *= ws
+                    np.vecdot(diff, diff, axis=-1, out=ss_tot[s:e])
+                else:
+                    np.vecdot(diff, diff, axis=-1, out=ss_res[s:e])
+                    y_mean = Ys.mean(axis=1)
+                    np.subtract(Ys, y_mean[:, None], out=diff)
+                    np.vecdot(diff, diff, axis=-1, out=ss_tot[s:e])
 
         rsquared = np.where(ss_tot > 0, 1.0 - ss_res / np.maximum(ss_tot, 1e-30), 0.0)
 
@@ -622,13 +772,22 @@ class VBFevaluator:
                             x0_val = self._param_values[slc.start + local_j]
                             break
 
+                    fano_factor = 1.0
+                    if model_name == "Fano":
+                        for local_q, pname_q in enumerate(peak_pnames):
+                            if pname_q.endswith("_q"):
+                                q_val = float(self._param_values[slc.start + local_q])
+                                fano_factor = q_val * q_val + 1.0
+                                break
+
                     if x.ndim == 1:
                         # [NORMAL CASE - 99% of datasets] 
                         # All spectra share the exact same X-axis. This means the index `closest` 
                         # for `x0` is identical for all spectra. We can compute the window bounds 
                         # once and slice the entire 2D Y matrix in a single, highly vectorized 
                         # Numpy operation, making this practically instantaneous.
-                        if x0_val is None or x0_val < x[0] or x0_val > x[-1]:
+                        x_lo, x_hi = (x[0], x[-1]) if x[0] <= x[-1] else (x[-1], x[0])
+                        if x0_val is None or x0_val < x_lo or x0_val > x_hi:
                             continue
                         
                         closest = np.argmin(np.abs(x - x0_val))
@@ -638,11 +797,12 @@ class VBFevaluator:
                         if Y.shape[1] > closest:
                             window = np.maximum(np.abs(Y[:, low:high]), 1e-6)
                             data_amp = np.max(window, axis=1) # shape: (N,)
+                            target_amp = data_amp / fano_factor
                             model_amp = max(abs(p0_base[free_i]), 1e-6)
-                            ratio = data_amp / model_amp
+                            ratio = target_amp / model_amp
                             
                             mask = (ratio > 0.01) & (ratio < 100)
-                            p0_matrix[mask, free_i] = data_amp[mask]
+                            p0_matrix[mask, free_i] = target_amp[mask]
                     else:
                         # [EDGE CASE - Uncalibrated/Raw datasets]
                         # Every single spectrum has its own unique X-axis calibration (x is a 2D matrix).
@@ -653,7 +813,8 @@ class VBFevaluator:
                         for n in range(N):
                             x_n = x[n]
                             y = Y[n]
-                            if x0_val is None or x0_val < x_n[0] or x0_val > x_n[-1]:
+                            x_lo, x_hi = (x_n[0], x_n[-1]) if x_n[0] <= x_n[-1] else (x_n[-1], x_n[0])
+                            if x0_val is None or x0_val < x_lo or x0_val > x_hi:
                                 continue
                                 
                             closest = np.argmin(np.abs(x_n - x0_val))
@@ -663,10 +824,11 @@ class VBFevaluator:
                             if len(y) > closest:
                                 window = np.maximum(np.abs(y[low:high]), 1e-6)
                                 data_amp = float(np.max(window))
+                                target_amp = data_amp / fano_factor
                                 model_amp = max(abs(p0_base[free_i]), 1e-6)
-                                ratio = data_amp / model_amp
+                                ratio = target_amp / model_amp
                                 if 0.01 < ratio < 100:
-                                    p0_matrix[n, free_i] = data_amp
+                                    p0_matrix[n, free_i] = target_amp
 
         return p0_matrix
 

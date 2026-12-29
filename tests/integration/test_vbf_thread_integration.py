@@ -168,6 +168,53 @@ class TestGroupedSingleSpectraBatch:
         assert store.get_map_data("short").fit_success[0]
         assert store.get_map_data("long").fit_success[0]
 
+    def test_same_length_different_x_axes_stack_as_2d_matrix(self):
+        fm = {
+            "fit_params": {"max_ite": 200, "xtol": 1e-5, "ftol": 1e-5},
+            "peak_models": {"0": {"Lorentzian": {
+                "ampli": {"value": 80.0, "min": 0.0, "max": 1e6, "vary": True, "expr": None},
+                "fwhm": {"value": 8.0, "min": 0.1, "max": 100.0, "vary": True, "expr": None},
+                "x0": {"value": 405.0, "min": 300.0, "max": 520.0, "vary": True, "expr": None},
+            }}},
+        }
+        x_a = np.linspace(300.0, 500.0, 150)
+        x_b = np.linspace(315.0, 515.0, 150)
+        y_a = 100.0 / (1.0 + 4.0 * ((x_a - 400.0) / 6.0) ** 2)
+        y_b = 100.0 / (1.0 + 4.0 * ((x_b - 418.0) / 6.0) ** 2)
+
+        # 1) grouped_2d_maps branch
+        store_grp = SpectraStore()
+        store_grp.add_map("mA", x_a, y_a[None, :].astype(np.float32), np.zeros((1, 2)), ["mA"])
+        store_grp.add_map("mB", x_b, y_b[None, :].astype(np.float32), np.zeros((1, 2)), ["mB"])
+        for name in ("mA", "mB"):
+            md = store_grp.get_map_data(name)
+            md.Y = md.Y0.astype(np.float64).copy()
+            md.x = md.x0.copy()
+
+        VBFthread(store_grp, [{
+            "grouped_2d_maps": ["mA", "mB"],
+            "map_boundaries": [("mA", 0, 1), ("mB", 1, 2)],
+            "indices": np.arange(2),
+            "fit_model": fm,
+        }]).run()
+        ma, mb = store_grp.get_map_data("mA"), store_grp.get_map_data("mB")
+        idx_x0 = ma.param_names.index("P1_x0")
+        assert ma.fit_success[0] and mb.fit_success[0]
+        assert ma.peak_params[0, idx_x0] == pytest.approx(400.0, abs=0.1)
+        assert mb.peak_params[0, idx_x0] == pytest.approx(418.0, abs=0.1)
+
+        # 2) map_names branch on the same shifted pair
+        store_sp = SpectraStore()
+        store_sp.add_map("mA", x_a, y_a[None, :].astype(np.float32), np.zeros((1, 2)), ["mA"])
+        store_sp.add_map("mB", x_b, y_b[None, :].astype(np.float32), np.zeros((1, 2)), ["mB"])
+        for name in ("mA", "mB"):
+            md = store_sp.get_map_data(name)
+            md.Y = md.Y0.astype(np.float64).copy()
+            md.x = md.x0.copy()
+        VBFthread(store_sp, [{"map_names": ["mA", "mB"], "indices": np.arange(2), "fit_model": fm}]).run()
+        assert store_sp.get_map_data("mA").peak_params[0, idx_x0] == pytest.approx(400.0, abs=0.1)
+        assert store_sp.get_map_data("mB").peak_params[0, idx_x0] == pytest.approx(418.0, abs=0.1)
+
 
 class TestSignalsAndErrorHandling:
     def test_progress_and_timings_signals_emitted(self):

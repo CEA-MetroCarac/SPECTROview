@@ -254,3 +254,48 @@ class TestFusedPseudoVoigtAndOutBuffers:
             np.testing.assert_allclose(j_out, jac_fn(x_in, params))
             assert np.all(j_full[:, :, 0] == -999.0)
             assert np.all(j_full[:, :, -1] == -999.0)
+
+
+class TestNegativeWidthJacobiansAndPreTriggerDecays:
+    @pytest.mark.parametrize("shape", ALL_SHAPES)
+    def test_negative_width_jacobian_matches_finite_difference(self, shape, x_axis, decay_x_axis):
+        x = _axis_for(shape, decay_x_axis, x_axis)
+        width_keys = [k for k in _SAMPLE_PARAMS[shape] if k in ("fwhm", "fwhm_l", "fwhm_r", "tau", "tau1", "tau2")]
+        if not width_keys:
+            pytest.skip(f"{shape} has no width-like parameter")
+        neg_overrides = {k: -_SAMPLE_PARAMS[shape][k] for k in width_keys}
+        params = _params_row(shape, neg_overrides)
+
+        eval_fn, jac_fn, _ = BATCHED_MODELS[shape]
+        J_analytical = jac_fn(x, params)
+        J_numerical = numerical_jacobian(eval_fn, x, params, eps=1e-6)
+        assert np.isfinite(J_analytical).all()
+        np.testing.assert_allclose(J_analytical, J_numerical, rtol=1e-4, atol=1e-5)
+
+    @pytest.mark.parametrize("shape", ["DecaySingleExp", "DecayBiExp"])
+    @pytest.mark.parametrize("tau_val", [0.05, 0.0, -0.05])
+    def test_decay_pre_trigger_negative_x_has_no_overflow(self, shape, tau_val):
+        import warnings
+
+        x_pre = np.linspace(-80.0, 200.0, 300)
+        tau_keys = [k for k in _SAMPLE_PARAMS[shape] if k.startswith("tau")]
+        overrides = {k: tau_val for k in tau_keys}
+        params = _params_row(shape, overrides)
+
+        eval_fn, jac_fn, canonical = BATCHED_MODELS[shape]
+        scalar_fn, _ = PEAK_MODEL_REGISTRY[shape]
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            y_b = eval_fn(x_pre, params)
+            J_b = jac_fn(x_pre, params)
+            y_s = scalar_fn(x_pre, *params[0])
+
+        assert np.isfinite(y_b).all()
+        assert np.isfinite(J_b).all()
+        assert np.isfinite(y_s).all()
+        np.testing.assert_allclose(y_b[0], y_s, rtol=1e-12, atol=1e-12)
+        if tau_val == 0.0:
+            # Clamped derivative w.r.t. tau must be exactly 0.0
+            for j, name in enumerate(canonical):
+                if name.startswith("tau"):
+                    assert np.all(J_b[0, :, j] == 0.0)

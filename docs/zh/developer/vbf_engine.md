@@ -16,8 +16,8 @@
 
 1.  **整体同步优化**：同时对全部 \(N\) 条光谱执行联合优化。参数矩阵、数据数组和残差均作为大型二维或三维张量进行统一运算。
 2.  **向量化运算（BLAS/LAPACK）**：通过将拟合问题张量化，核心计算被下沉至高度优化的 C/Fortran 底层数值库：
-    - 法方程（\(J^T J\) 与 \(J^T r\)）的矩阵乘法与转置均通过 `np.matmul` 完成，并调度至批量 BLAS `gemm` 调用。（早期版本曾使用 `np.einsum`，但 `einsum` 对该缩并模式无法调度至 BLAS，实测慢 13–20× —— 参见 §2。）
-    - 所有光谱的线性方程组直接针对 `(Na, K, K)` 张量通过**批量 `np.linalg.solve`**（`np.linalg.solve(A, b[..., None])[..., 0]`）求解，在单次 LAPACK 批量调用中完成全部独立方程组求解而无需 Python 循环；仅在触发奇异矩阵 `LinAlgError` 时回退至逐矩阵 Cholesky/`np.linalg.solve`/`0.0` 处理。参见 §2 中的 `_batched_solve()`。
+    - 法方程（\(J^T J\) 与 \(J^T r\)）组装采用混合向量化策略：对于 \(1 \le K \le 7\) 且 \(N_r \ge 16\) 使用对称 C 连续 `np.vecdot` 切片（`_normal_eq_sym_vecdot`，绕过 NumPy 在小 \(K\) 下 3D `matmul` 不调度 BLAS 的路径），单光谱拟合（\(N = 1\)）在 `_lm_single_core` 中使用 2D BLAS `np.dot`，\(K \ge 8\) 使用批量 BLAS `np.matmul`（`J.transpose(0, 2, 1) @ J`）。（早期版本曾使用 `np.einsum`，但 `einsum` 对该缩并模式无法调度至 BLAS，实测慢 13–20× —— 参见 §2。）
+    - 线性方程组采用**混合 SPD 求解器**：当 \(1 \le K \le 9\) 且 \(N_a \ge 6K^2\) 时使用原位向量化 Cholesky 分解（`_vec_cholesky_solve_inplace`），否则或遇病态主元时自动回退至**批量 `np.linalg.solve`**（`np.linalg.solve(A, b[..., None])[..., 0]`），在单次 LAPACK 批量调用中求解全部独立方程组；仅在奇异矩阵 `LinAlgError` 时逐矩阵回退至 SciPy Cholesky/`np.linalg.solve`/`0.0`。参见 §2 中的 `_batched_solve()`。
 3.  **解析雅可比矩阵**：引擎不采用数值微分估算导数，而是为每一种已注册的峰型（`Gaussian`、`Lorentzian`、`PseudoVoigt`、`GaussianAsym`、`LorentzianAsym`、`Fano`、`DecaySingleExp`、`DecayBiExp`）提供精确的解析导数公式，从而彻底消除了 \(2K\) 次额外函数求值。
 4.  **无空间传播依赖**：与早期采用螺旋遍历、按邻域顺序依次传递初值猜测的二维图谱拟合策略（强制顺序执行）不同，`VBF Engine` 通过幅值缩放对所有像素进行独立初始化，从而实现纯粹并行的张量数学计算。
 5.  **可变长度 X 轴支持**：当各条光谱不共享统一的 X 轴时，`x` 会作为 `(N, M)` 矩阵而非 `(M,)` 向量传入，所有批量模型函数与雅可比函数均依据 `x.ndim` 自动分支，实现按行而非按列的广播计算。
@@ -30,15 +30,15 @@
 
 以下优化项专门针对 `fit_engine/` 中的数值计算核心。预处理层面的优化（范围裁剪、针对整幅二维图谱张量的基线评估）位于 `SpectraStore.batch_preprocess()` 中，详见 [spectra_store.md](spectra_store.md)。
 
-1. **使用 `np.matmul` 替代 `np.einsum` 组装批量法方程**（在典型 N/M/K 规模下实测，计算 \(J^TJ\) 快 13–20×，计算 \(J^Tr\) 快 3–4×）：`np.einsum('nmk,nml->nkl', J, J)` 针对此类缩并模式不会分派至 BLAS，而是回退至通用归约循环；数学上完全等价的 `J.transpose(0, 2, 1) @ J` 则会直接调度至批量 BLAS `gemm` 调用。
+1. **混合向量化法方程组装与零分配代价计算**（替代 `np.einsum`，\(J^TJ\) 快 13–20×，小 \(K\) 下额外提速 2.2–3.4×）：`np.einsum('nmk,nml->nkl', J, J)` 不会分派至 BLAS，而是回退至通用归约循环。当 \(1 \le K \le 7\) 且 \(N_r \ge 16\) 时，`_normal_eq_sym_vecdot()` 利用 \(J^TJ\) 对称性在 C 连续 `(K, Nr, M)` 切片上执行 `np.vecdot`（绕过 NumPy 2.x 小 \(K\) 3D `matmul` 的非 BLAS 路径）；单光谱拟合（\(N = 1\)）使用 2D BLAS `np.dot`；较大模型（\(K \ge 8\)）使用批量 BLAS `J.transpose(0, 2, 1) @ J`；线性最小二乘代价使用零分配的 `np.vecdot(r, r, axis=-1)`。
 2. **跳过被拒绝步长的冗余雅可比与法方程重算**：当一次 LM 试探步被拒绝时，对应光谱的参数保持不变，因此其雅可比矩阵以及 \(J^TJ\)/\(J^Tr\) 依然完全有效，重试前仅需调整阻尼因子。`optimizer.py` 会按光谱缓存 \(J^TJ\)/\(J^Tr\)（`JTJ_cache`、`JTr_cache`），并仅对*上一步*被接受的光谱（通过布尔数组 `dirty` 追踪）重新计算，而非在每次迭代中对所有活跃光谱全部重算。这是数学上完全精确的优化而非近似——经验证相比全量重算引入的额外数值漂移为零。在收敛较慢的二维图谱上（许多光谱需要在递增阻尼下于同一点反复试探），约 30% 的活跃光谱迭代属于被拒绝的试探步，因此该机制可直接省去两项最耗时操作约 30% 的计算量。
 3. **受保护的 `np.nan_to_num` 调用**：`np.nan_to_num` 即使在数组完全正常时也会执行三次完整的全数组扫描（`isnan`/`isposinf`/`isneginf`）以及花式索引赋值——而绝大多数迭代中数组都是正常的。`optimizer._finite_or_clean()` 先通过单次融合遍历检查 `np.isfinite(arr).all()`，仅当确实存在非有限值时才执行清理操作，在常见正常路径上提速约 10×。
-4. **无临时分配的原位模型与雅可比计算核**：`models.py` 中的每个函数均只计算一次重复出现的量（`1/w²`、`1/w³`、`dx²` 等）并加以复用，用单次 `(N,1)` 倒数计算配合广播乘法（`inv_wl = 1.0 / wl`、`inv_wr = 1.0 / wr`）替代重复的 `(N,M)` 规模除法运算，并从第一步算术运算起就直接写入预分配的 `out=` 缓冲区（`np.subtract(..., out=out)`）。全部 8 个解析雅可比函数（`batched_*_jac`）均将偏导数直接原位写入 `J[:, :, k]` 切片视图，并利用代数恒等式 \(\frac{\partial f}{\partial w} = \frac{x - x_0}{w} \frac{\partial f}{\partial x_0}\)（`J[:, :, 1] = dx * J[:, :, 2] * inv_w`），每次迭代每个峰可消除 3–6 次 `(N, M)` 堆内存临时分配。`scalar_models.py` 中的标量参考模型采用完全一致的 `1e-15` 宽度下限与 `1e-30` 寿命钳位，以确保与 `BATCHED_MODELS` 之间达到机器精度级一致（\(\le 10^{-13}\)）。
+4. **无临时分配的原位模型与雅可比计算核**：`models.py` 中的每个函数均只计算一次重复出现的量（`1/w²`、`1/w³`、`dx²` 等）并加以复用，用单次 `(N,1)` 倒数计算配合广播乘法（`inv_wl = 1.0 / wl`、`inv_wr = 1.0 / wr`）替代重复的 `(N,M)` 规模除法运算，并从第一步算术运算起就直接写入预分配的 `out=` 缓冲区（`np.subtract(..., out=out)`）。全部 8 个解析雅可比函数（`batched_*_jac`）均将偏导数直接原位写入 `J[:, :, k]` 切片视图，应用带符号的链式宽度/寿命导数（`_width_sign`，钳位平台区内为零）并利用代数恒等式 \(\frac{\partial f}{\partial w} = \operatorname{sign}(w)\frac{x - x_0}{w} \frac{\partial f}{\partial x_0}\)，每次迭代每个峰可消除 3–6 次 `(N, M)` 堆内存临时分配。`DecaySingleExp` 与 `DecayBiExp`（及对应标量参考实现）针对预触发负时间坐标（`x < 0`）通过缓存检查 `_has_neg_x(x)` 应用 `_EXP_MAX = 700.0` 截断保护以防止指数上溢。`scalar_models.py` 中的标量参考模型采用一致的 `1e-15` 宽度下限、`1e-30` 寿命钳位和 `_EXP_MAX = 700.0`，确保与 `BATCHED_MODELS` 达到机器精度级一致（\(\le 10^{-13}\)）。
 5. **共享噪声基底统计量、二维记忆化缓存与 O(N) 峰位索引查找**：`apply_noise_threshold()` 在拟合前（用于生成干净的初始猜测）和拟合后（用于清理漂移进噪声区的峰——参见 §5.2 与 §10）各运行一次。两次调用均复用 `VBFevaluator.compute_noise_stats()` 缓存的统计信息；同时 `noise.py` 会缓存 1 条防篡改的二维数组指纹（`_array_2d_fingerprint`），使紧邻调用的 `compute_fit_weights(Y, fit_params)` 与 `compute_noise_stats(Y, coef_noise)` 无需对同一矩阵重复计算两次 `mad_noise(Y)` 和 `moving_average_5(Y)`。峰位到网格的索引查找采用 O(1) 等距算术计算、O(N log M) `np.searchsorted` 或 256 分块回退策略，避免分配 `(N, M)` 规模的距离矩阵。
-6. **批量线性求解器（`_batched_solve()`）**：无论批量大小或参数个数如何，均通过单次 NumPy 批量调用 `np.linalg.solve(A, b[..., None])[..., 0]` 求解所有活跃的 `(Na, K, K)` 法方程组；仅在遇到奇异矩阵 `LinAlgError` 时，才对单矩阵回退使用 SciPy `cho_solve` / `np.linalg.solve` / `0.0`。
-7. **基于边界裁剪后平均位移的收敛判据**：收敛检查基于边界裁剪后的实际参数位移（`p_trial_active - p_improved_old`）计算 `mean(|dp_actual| / |p|) < xtol`，而非使用未受约束的 `dp` 或 `max()`，从而避免缓慢漂移的峰翼或卡在边界上的参数拖延整条光谱直至达到 `max_iter`。
-8. **向量化结果回写**：`build_results_batch()` 复用单个 `(N, M)` 残差缓冲区同时计算所有光谱的最优拟合曲线与 R²，并在 `weights` 为全 1 均匀权重时跳过冗余乘法——全程无任何逐光谱 Python 循环。
-9. **零权重早退与均匀权重快速路径**：被判定为纯噪声的光谱（所有权重均为零）会被立即标记为已收敛；而当 `weights` 为 `None` 或均匀 `1.0` 时，系统会直接绕过每次迭代中对残差和雅可比矩阵的 `(N, M)` 权重乘法。
+6. **混合 SPD 线性求解器与单光谱快速路径（`_vec_cholesky_solve_inplace()`、`_batched_solve()`、`_lm_single_core()`）**：当 \(1 \le K \le 9\) 且 \(N_a \ge 6K^2\) 时，法方程组通过原位向量化 SPD Cholesky 分解（`_vec_cholesky_solve_inplace()`）求解；一旦出现主元 \(\le 10^{-30}\) 或非有限值，自动回退至批量 LAPACK `np.linalg.solve(A, b[..., None])[..., 0]`（`_batched_solve()`），仅在奇异矩阵 `LinAlgError` 时逐矩阵回退至 SciPy `cho_solve` / `np.linalg.solve` / `0.0`。单光谱拟合（\(N = 1\)）通过 `_lm_single_core()` 消除每轮 NumPy 布尔归约并使用 2D BLAS `np.dot` 组装 `(K, K)` 系统。
+7. **基于泰勒一致性 `effective_xtol` 的边界裁剪后收敛判据**：`ftol` 判定将相对代价下降与边界裁剪后平均位移相结合，受 `effective_xtol = max(xtol, min(1e-3, 10 * sqrt(max(ftol, 0))))` 约束，避免边界固定或缓慢漂移峰翼拖延至 `max_iter`；惰性 `xtol` 检查（`lam <= 1.0` 时判定 `dp_max_rel < xtol`）同时覆盖纯 `xtol`（`ftol <= 0`）与机器零残差（`cost <= cost_floor`）拟合，且非有限试探代价会被拒绝（`np.isfinite(cost_trial) & (cost_trial <= cost)`）。
+8. **L3 分块向量化回写与选择性求值器路由**：`build_results_batch()` 在 `N * M > 524_288` 时按 `1024` 行分块执行，利用无分配的 `np.vecdot` 计算最优拟合曲线、加权 R² 和各峰分曲线，并对全 `1.0` 权重跳过冗余乘法。在 `VBFevaluator` 中，`jacobian()` 对各峰按自由参数状态选择性路由（`none_free` 跳过，`all_free` 直写 `J_out`，`partial_free` 复用紧凑暂存区），`evaluate()` 将小批量同质全自由多峰（`N * M * n_peaks <= 32_768`）融合为单次核调用。
+9. **零权重/非有限行预过滤与均匀权重快速路径**：在分配优化器缓冲区之前，`batched_levenberg_marquardt()` 会清理零权重通道中的非有限值（防止 `0.0 * NaN` 污染），并预过滤纯噪声行（全零权重，`success=True, cost=0.0`）及未掩蔽的非有限行（`success=False, cost=NaN`）。`weights` 为 `None` 或均匀 `1.0` 时直接跳过每轮 `(N, M)` 权重乘法。
 10. **转置 `(K, N, M)` 雅可比内存布局与零拷贝全批次快速路径**：`batched_levenberg_marquardt()` 按 `(K, N, M)` 物理内存布局分配 `J_buf_base`，并将其暴露为逻辑形状 `(Nr, M, K)` 的视图 `J_r_buf = J_buf_base[:, :n_recompute, :].transpose(1, 2, 0)`。这样既能保证雅可比求值期间每个参数切片 `J[:, :, k]` 都是 100% C 连续的 `(Nr, M)` 数组，又能确保在 BLAS `dgemm` 调用 `JT_r @ J_r` 和 `JT_r @ scaled_r_r[:, :, None]` 时缩并轴 `M` 的步长为 8 字节。在所有光谱均处于活跃状态的早期迭代中（`n_active == N`、`n_recompute == N`），优化器采用零拷贝视图并通过 `np.matmul(..., out=...)` 将法方程结果直接写入 `JTJ_cache` 与 `JTr_cache`，无需花式索引聚集拷贝。
 11. **面向表达式约束的前向模式对偶数（`_DualVar`）解析链式求导**：`VBFevaluator` 在 `from_fit_model()` 中对参数表达式仅执行一次拓扑排序与字节码编译，随后利用向量化前向模式自动微分（`_DualVar`）结合批量 BLAS 矩阵乘法（`J_full @ J_expr`）在单次遍历内计算精确的解析链式导数 `J_expr`，替代原有的 \(K_{\text{free}}\) 遍有限差分与 `np.einsum`（在含表达式约束的模型上提速约 3×）。
 12. **自适应 L3 缓存分块批处理**：当拟合超大规模高光谱二维图谱时（\(N \cdot M \cdot K > 2{,}097{,}152\)，或 \(N \ge 2{,}048\) 且 \(N \cdot M \cdot K > 1{,}048{,}576\)），`batched_levenberg_marquardt()` 会自动将批次划分为契合 L3 缓存的子批次（`chunk_n` 目标工作集约为 ~4 MB），避免 DRAM 带宽饱和，使峰值内存占用降低高达 79% 并加速大图谱拟合。
@@ -97,10 +97,10 @@ graph TD
 
 | 模块 | 类 / 函数 | 职责 |
 |--------|-----------------|----------------|
-| `vbf_thread.py` | `VBFthread` | `QThread` 封装类。将任务分组为单图谱、超大批量（`grouped_2d_maps`）或按长度分组（`map_names`）三种模式；构建权重矩阵；调用 `VBFengine.fit_spectra()`；将结果回写至 `SpectraStore`。发射 `progress_changed` 与 `timings_ready` 信号。在 macOS 上设置 8 MB 线程栈空间以防止 LAPACK 段错误。 |
+| `vbf_thread.py` | `VBFthread` | `QThread` 封装类。将任务分组为单图谱、超大批量（`grouped_2d_maps`）或按长度分组（`map_names`，当等长图谱/光谱具有不同 X 轴网格时堆叠为 2D `(N, M)` 矩阵）三种模式；构建权重矩阵；调用 `VBFengine.fit_spectra()`；将结果回写至 `SpectraStore`。对重复的 `progress_changed` 信号去重并发射 `timings_ready`。在 macOS 上设置 8 MB 线程栈以防止 LAPACK 段错误。 |
 | `vbf_engine.py` | `VBFengine` | 单次拟合调用的公共 API 编排器。负责构建求值器、构建 `p0` 并应用噪声阈值、运行优化器、再次应用噪声阈值，以及构建结果数组。在 `self.timings` 中记录各阶段耗时。 |
-| `evaluator.py` | `VBFevaluator` | 连接字典格式的 `fit_model` 与扁平张量 API 的桥梁。解析峰定义、管理自由/固定参数索引、计算约束表达式、路由至对应的批量模型函数，并生成返回的结果数组（参数、R²、最优拟合曲线、各峰分曲线）——不生成中间 `FitResult` 对象。 |
-| `optimizer.py` | `batched_levenberg_marquardt()` | 纯数值优化器。使用批量 `np.matmul` 组装法方程以同时求解 N 个独立最小二乘问题，并通过 `JᵀJ`/`Jᵀr` 缓存跳过被拒绝试探步的重复计算（§2）。采用带单矩阵奇异回退的批量 `np.linalg.solve`，通过 `out=` 复用 `eval_buf`/`J_buf`，跳过均匀权重乘法，并检查边界裁剪后的 `dp` 收敛性。与 GUI 完全解耦。 |
+| `evaluator.py` | `VBFevaluator` | 连接字典格式的 `fit_model` 与扁平张量 API 的桥梁。解析峰定义、管理自由/固定参数索引、按峰选择性路由雅可比计算、融合小批量同质多峰求值、计算约束表达式，并生成 L3 分块结果数组（参数、R²、最优拟合曲线、各峰分曲线）——不生成中间 `FitResult` 对象。 |
+| `optimizer.py` | `batched_levenberg_marquardt()` | 纯数值优化器。使用混合法方程组装（`_normal_eq_sym_vecdot`、2D `np.dot`、`np.matmul`）、拒绝步长 `JᵀJ`/`Jᵀr` 缓存（§2）、混合 SPD Cholesky / 批量 LAPACK 求解（`_vec_cholesky_solve_inplace`、`_batched_solve`）、面向 `N == 1` 的标量簿记路径 `_lm_single_core`、零权重/非有限行预过滤、`eval_buf`/`J_buf` 原位复用及泰勒一致性裁剪后收敛判据。与 GUI 完全解耦。 |
 | `models.py` | `batched_*()` 函数 | 向量化峰型函数及其解析雅可比矩阵。包含 `BATCHED_MODELS` 注册表，以及面向未提供解析导数模型的 `numerical_jacobian()` 回退函数。 |
 | `scalar_models.py` | 标量峰函数 | 单光谱参考实现及其注册表 `PEAK_MODEL_REGISTRY`。供 `eval_peak_initial()`（UI 预览曲线）使用，同时当某个模型仅存在于 `PEAK_MODEL_REGISTRY` 而尚未在 `BATCHED_MODELS` 中实现批量版本时，由 `evaluator.py` 中的 `_make_batched_scalar()` 封装作为标量回退路径——目前所有已注册模型均同时具备两种实现，因此该回退路径主要作为面向未来扩展的安全保障，而非当前常规执行路径。 |
 
@@ -137,8 +137,8 @@ sequenceDiagram
 
 | 存在的任务键 | 使用场景 | 执行行为 |
 |---|---|---|
-| `grouped_2d_maps` | 使用共享模型执行“将模型应用到所有二维图谱” | 通过 `np.vstack` 将每幅二维图谱的 `Y` 拼接为单个矩阵，作为单一超大批次执行拟合，然后按行区间将结果分发回写至各个 `MapData`。 |
-| `map_names` | 在**光谱** (Spectra) 工作区中批量拟合多条独立光谱（各自拥有独立模型） | 按 X 轴长度对光谱分组（光谱必须具有相同长度才能堆叠为同一矩阵），并将每个等长分组作为一个批次进行拟合。 |
+| `grouped_2d_maps` | 使用共享模型执行“将模型应用到所有二维图谱” | 通过 `np.vstack` 将每幅二维图谱的 `Y` 拼接为单个矩阵（等长但坐标不同的 `x` 网格会堆叠为 2D `(N, M)` 数组而非仅复用首个网格），作为单一超大批次执行拟合，然后按行区间回写至各 `MapData`。 |
+| `map_names` | 在**光谱** (Spectra) 工作区中批量拟合多条独立光谱（各自拥有独立模型） | 按 X 轴长度对光谱分组（将等长但坐标不同的 `x` 网格堆叠为 2D `(N, M)` 数组），并将每个等长分组作为一个批次进行拟合。 |
 | `map_name` + `indices` | 拟合单幅二维图谱（最常见场景） | 提取 `Y[indices]`，构建权重矩阵，并调用一次 `fit_spectra()`。 |
 
 在调用引擎之前，`VBFthread._prepare_weights()` 会依据 `fit_negative` 与 `coef_noise` 构建权重矩阵（参见 §9 与 §10 —— 此处的基于噪声掩蔽与 `VBFevaluator.compute_noise_stats()` 采用完全相同的公式）。
@@ -288,8 +288,8 @@ graph TD
 ### **9.1. 关键参数** { #91-key-parameters }
 
 *   **`max_ite`**（默认值：200）：Levenberg-Marquardt 的最大迭代次数。增大该值有助于极其困难的光谱收敛，但会增加总执行时间。
-*   **`xtol`**（默认值：1e-4）：参数步长 \(\delta p\) 的相对容差。当所有活跃参数在边界裁剪后的相对变化量**均值**（\(\operatorname{mean}(|\Delta p_{\text{actual}}| / |p|)\)）小于 `xtol` 时，即判定为收敛。以边界裁剪后的实际位移作为判据可确保受限于边界的参数能够干净利落地收敛而不会拖延至 `max_ite`；采用均值判据则可避免单个缓慢振荡的参数拖累整条光谱的收敛判定。
-*   **`ftol`**（默认值：1e-4）：代价函数（残差平方和）的相对容差。若代价函数的相对变化小于 `ftol`，则认为该光谱已收敛。
+*   **`xtol`**（默认值：1e-4）：参数步长 \(\delta p\) 的相对容差。以两种方式作用于边界裁剪后位移：与 `ftol` 配对时通过泰勒一致的 `effective_xtol = max(xtol, min(1e-3, 10 * sqrt(max(ftol, 0))))` 约束平均相对位移（\(\operatorname{mean}(|\Delta p_{\text{actual}}| / \max(|p|, 1))\)）；在纯 `xtol`（`ftol <= 0`）或机器零残差（`cost <= cost_floor`）拟合且 \(\lambda \le 1\) 时直接检查最大相对位移（\(\max(|\Delta p_{\text{actual}}| / (\max(\text{xtol}, 10^{-15}) + |p|)) < \text{xtol}\)）。
+*   **`ftol`**（默认值：1e-4）：代价函数（残差平方和）的相对容差。当代价函数的相对下降低于 `ftol` *且*裁剪后的平均相对参数步长低于 `effective_xtol` 时判定收敛。
 *   **`fit_negative`**（默认值：`False`）：是否在拟合中包含负强度值。为 `False` 时，负值数据点将被赋予零权重（`VBFthread._prepare_weights()`）。
 *   **`coef_noise`**（默认值：`0.0`）：噪声系数乘子。当 > 0 时，将激活基于噪声的权重掩蔽（`VBFthread._prepare_weights()`）与峰抑制（`VBFevaluator.apply_noise_threshold()`）。详细说明请参阅[第 10 节](#10-noise-level-estimation-and-noise-threshold)。
 *   **`fit_outliers`** — **历史遗留键，当前引擎已不再读取。** 早期保存的 `fit_model` JSON 文件中可能仍包含该键，但 `fit_engine/`（乃至整个代码库）已不再检查它，会被静默忽略；保留在旧文件中不会产生任何影响。
@@ -528,7 +528,7 @@ Step 5 - write_back:   0.089s
 拟合优度指标 R² 在 `build_results_batch()` 中计算：
 
 $$
-R^2 = 1 - \frac{\sum_i w_i (y_i - \hat{y}_i)^2}{\sum_i w_i (y_i - \bar{y}_w)^2}
+R^2 = 1 - \frac{\sum_i W_i (y_i - \hat{y}_i)^2}{\sum_i W_i (y_i - \bar{y}_W)^2}, \qquad W_i = w_i^2
 $$
 
-其中 \(\bar{y}_w\) 为加权平均值。当存在权重时，仅非零权重数据点会同时参与分子与分母的求和计算，从而确保被掩蔽的区域（负值点、噪声基底以下的数据点）不会人为拉高或拉低所报告的拟合质量。
+其中 \(\bar{y}_W\) 为基于方差权重 \(W_i = w_i^2\) 计算的加权平均值，与优化器的加权最小二乘目标 \(\sum_i (w_i(y_i - \hat{y}_i))^2\) 严格一致。该公式对连续权重具有尺度不变性，且对二值 `{0, 1}` 掩码与 \(w_i\) 完全相同，确保被掩蔽的区域不会人为扭曲拟合优度。

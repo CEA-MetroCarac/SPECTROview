@@ -488,3 +488,114 @@ class TestEvaluatorZeroCopyAndThresholdLookup:
 
         np.testing.assert_allclose(J_ana, J_fd, rtol=1e-8, atol=1e-8)
 
+
+class TestEvaluatorAccuracyAndFastPaths:
+    def test_weighted_r_squared_is_scale_invariant(self):
+        x = np.linspace(300.0, 700.0, 80)
+        peak = _lorentzian_peak(value=100.0, x0=500.0)
+        ev = VBFevaluator.from_fit_model({"peak_models": {"0": peak}})
+        p_opt = ev.initial_params[None, :]
+        rng = np.random.default_rng(7)
+        Y_data = ev.evaluate(x, p_opt) + rng.normal(0.0, 5.0, size=(1, len(x)))
+        w = rng.uniform(0.1, 2.0, size=(1, len(x)))
+
+        _, _, r2_1, _, _ = ev.build_results_batch(p_opt, x, Y_data, np.array([True]), w, True)
+        _, _, r2_5, _, _ = ev.build_results_batch(p_opt, x, Y_data, np.array([True]), 5.0 * w, True)
+        np.testing.assert_allclose(r2_1, r2_5, rtol=1e-13, atol=1e-13)
+
+        # Binary mask still excludes zero-weight points exactly
+        wb = np.ones_like(Y_data)
+        wb[0, :5] = 0.0
+        Y_bad = Y_data.copy()
+        Y_bad[0, :5] += 1e6
+        _, _, r2_bin, _, _ = ev.build_results_batch(p_opt, x, Y_bad, np.array([True]), wb, True)
+        _, _, r2_sub, _, _ = ev.build_results_batch(
+            p_opt, x[5:], Y_data[:, 5:], np.array([True]), None, True
+        )
+        np.testing.assert_allclose(r2_bin, r2_sub, rtol=1e-12, atol=1e-12)
+
+    def test_build_p0_matrix_descending_x_and_fano_scaling(self):
+        x_asc = np.linspace(300.0, 700.0, 401)
+        x_desc = x_asc[::-1].copy()
+        true_ampli = 5000.0
+        y_asc = true_ampli / (1.0 + 4.0 * ((x_asc - 500.0) / 6.0) ** 2)
+        y_desc = y_asc[::-1].copy()
+
+        ev_lor = VBFevaluator.from_fit_model({"peak_models": {"0": _lorentzian_peak(value=100.0, x0=500.0)}})
+        p0_asc = ev_lor.build_p0_matrix(x_asc, y_asc[None, :])
+        p0_desc = ev_lor.build_p0_matrix(x_desc, y_desc[None, :])
+        np.testing.assert_allclose(p0_desc, p0_asc, rtol=1e-12, atol=1e-12)
+
+        # 2D descending per-spectrum x-axis
+        p0_desc_2d = ev_lor.build_p0_matrix(np.vstack([x_desc, x_desc]), np.vstack([y_desc, y_desc]))
+        np.testing.assert_allclose(p0_desc_2d[0], p0_asc[0], rtol=1e-12, atol=1e-12)
+
+        # Fano peak height is ampli * (q^2 + 1); build_p0_matrix must divide by (q^2 + 1)
+        from spectroview.fit_engine.models import batched_fano
+        q = 3.0
+        fano_ampli = 100.0
+        y_fano = batched_fano(x_asc, np.array([[fano_ampli, 6.0, 500.0, q]]))
+        ev_fano = VBFevaluator.from_fit_model({"peak_models": {"0": {"Fano": {
+            "ampli": {"value": 80.0, "min": 0.0, "max": 1e5, "vary": True},
+            "fwhm": {"value": 6.0, "min": 0.1, "max": 100.0, "vary": True},
+            "x0": {"value": 500.0, "min": 450.0, "max": 550.0, "vary": True},
+            "q": {"value": q, "min": -50.0, "max": 50.0, "vary": True},
+        }}}})
+        p0_fano = ev_fano.build_p0_matrix(x_asc, y_fano)
+        assert p0_fano[0, 0] == pytest.approx(fano_ampli, rel=0.1)
+
+    def test_selective_fixed_jacobian_and_homogeneous_multipeak_fusion(self):
+        x = np.linspace(350.0, 650.0, 120)
+        # Mixed peak routing: Peak 0 partial-free, Peak 1 all-free, Peak 2 all-fixed
+        p0_def = {
+            "Lorentzian": {
+                "ampli": {"value": 100.0, "vary": True},
+                "fwhm": {"value": 6.0, "vary": True},
+                "x0": {"value": 420.0, "vary": False},
+            }
+        }
+        p1_def = _lorentzian_peak(value=90.0, x0=500.0)
+        p2_def = {
+            "Lorentzian": {
+                "ampli": {"value": 50.0, "vary": False},
+                "fwhm": {"value": 8.0, "vary": False},
+                "x0": {"value": 580.0, "vary": False},
+            }
+        }
+        ev_fix = VBFevaluator.from_fit_model({"peak_models": {"0": p0_def, "1": p1_def, "2": p2_def}})
+        assert [r[0] for r in ev_fix._peak_jac_routes] == ["partial_free", "all_free", "none_free"]
+        p_free = np.tile(ev_fix.initial_params, (4, 1))
+        j_out = np.empty((ev_fix.n_params_free, 4, len(x))).transpose(1, 2, 0)
+        ev_fix.jacobian(x, p_free, out=j_out)
+
+        from spectroview.fit_engine.models import batched_lorentzian_jac
+        p_full = ev_fix._to_full(p_free)
+        j_ref = np.concatenate([
+            batched_lorentzian_jac(x, p_full[:, 0:3]),
+            batched_lorentzian_jac(x, p_full[:, 3:6]),
+            batched_lorentzian_jac(x, p_full[:, 6:9]),
+        ], axis=2)[:, :, ev_fix._free_idx]
+        np.testing.assert_allclose(j_out, j_ref, rtol=1e-13, atol=1e-13)
+
+        # Homogeneous small-batch multi-peak evaluate fusion (N*M*P <= 32768)
+        ev_homo = VBFevaluator.from_fit_model({
+            "peak_models": {
+                "0": _lorentzian_peak(value=100.0, x0=440.0),
+                "1": _lorentzian_peak(value=80.0, x0=500.0),
+                "2": _lorentzian_peak(value=60.0, x0=560.0),
+            }
+        })
+        assert ev_homo._homogeneous_all_free is True
+        p_h = np.vstack([ev_homo.initial_params, ev_homo.initial_params * 1.1])
+        y_buf = np.empty((2, len(x)))
+        y_fused = ev_homo.evaluate(x, p_h, out=y_buf)
+        assert y_fused is y_buf
+        from spectroview.fit_engine.models import batched_lorentzian
+        y_ref = (
+            batched_lorentzian(x, p_h[:, 0:3])
+            + batched_lorentzian(x, p_h[:, 3:6])
+            + batched_lorentzian(x, p_h[:, 6:9])
+        )
+        np.testing.assert_allclose(y_fused, y_ref, rtol=1e-13, atol=1e-13)
+        np.testing.assert_allclose(ev_homo.evaluate(x, p_h), y_ref, rtol=1e-13, atol=1e-13)
+

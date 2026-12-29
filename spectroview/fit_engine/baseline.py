@@ -67,7 +67,7 @@ def eval_baseline(x: np.ndarray, y: np.ndarray, config: dict) -> np.ndarray:
             return y_at_points[0] * np.ones_like(x)
         else:
             pts_x = x[bl_point_indices]
-            if set(pts_x.tolist()).issubset(set(x.tolist())) and len(pts_x) == len(x):
+            if len(pts_x) == len(x) and set(pts_x.tolist()).issubset(set(x.tolist())):
                 d = dict(zip(pts_x, y_at_points))
                 return np.array([d[xi] for xi in x])
             else:
@@ -213,7 +213,7 @@ def eval_baseline_batch(x: np.ndarray, Y: np.ndarray, config: dict) -> np.ndarra
                 return np.tile(y_at_points[:, 0:1], (1, len(x))).astype(out_dtype, copy=False)
             else:
                 pts_x = x[bl_point_indices]
-                if set(pts_x.tolist()).issubset(set(x.tolist())) and len(pts_x) == len(x):
+                if len(pts_x) == len(x) and set(pts_x.tolist()).issubset(set(x.tolist())):
                     return y_at_points.astype(out_dtype, copy=False)
                 else:
                     return _interp_linear_extrap(x, pts_x, y_at_points).astype(out_dtype, copy=False)

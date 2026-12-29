@@ -9,6 +9,10 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QFileDialog
 
+from spectroview.fit_engine.baseline import (
+    eval_baseline_batch,
+    has_defined_baseline,
+)
 from spectroview.i18n import tr, tr_plural
 from spectroview.model.io.m_io import (
     load_l6s_spectrum,
@@ -294,9 +298,21 @@ class VMWorkspaceSpectra(
                 md.range_max = data["range_max"]
                 if data["is_subtracted"]:
                     md.is_baseline_subtracted = True
-                self.store.batch_preprocess(
-                    name, md.baseline_config, md.range_min, md.range_max
-                )
+                    self.store.batch_preprocess(
+                        name, md.baseline_config, md.range_min, md.range_max
+                    )
+                else:
+                    md.is_baseline_subtracted = False
+                    if md.range_min is not None or md.range_max is not None:
+                        self.store.batch_preprocess(
+                            name, None, md.range_min, md.range_max
+                        )
+                    if has_defined_baseline(md.baseline_config):
+                        md.Y_baseline = eval_baseline_batch(
+                            md.x_axis, md.y_matrix, md.baseline_config
+                        )
+                if md.fit_model and md.fit_model.get("peak_models"):
+                    self._reconstruct_y_peaks(md)
             added += 1
         if added:
             self._emit_list_update()

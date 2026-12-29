@@ -299,9 +299,11 @@ Das Panel `Fitting` führt Sie in vier logischen Schritten zum Aufbau eines robu
 
   *(Hinweis: Die Benutzeroberfläche bietet diese vier automatischen Algorithmen. Die Python-API und MCP-Tools unterstützen zusätzlich `sonneveld_vesser` sowie jeden `pybaselines`-Methodennamen.)*
 
+  *(Das Subtrahieren der Basislinie ist optional: Ein Klick auf **Subtrahieren** (Subtract) zieht die Basislinie vom Spektrum ab, sodass Peaks bei null beginnen. Ohne Subtraktion bleibt das Originalspektrum unverändert, hinzugefügte Peak-Komponenten starten direkt auf der Basislinienkurve, und das Fit-Modell berücksichtigt die Basislinie gemäß `Gemessenes Spektrum = Basislinie + Summe der Peaks`. Beide Arbeitsabläufe liefern äquivalente Peak-Parameter.)*
+
 **Schritt 4: Peak-Definition**:
 
-- Fügen Sie Peaks direkt im `SpectraViewer` per Linksklick hinzu (stellen Sie sicher, dass die Umschalt-Schaltfläche **Peak** aktiv ist). Ihre Startwerte lassen sich anschließend interaktiv durch Ziehen mit der Maus anpassen.
+- Fügen Sie Peaks direkt im `SpectraViewer` per Linksklick hinzu (stellen Sie sicher, dass die Umschalt-Schaltfläche **Peak** aktiv ist). Ihre Startwerte lassen sich anschließend interaktiv durch Ziehen mit der Maus anpassen. Wenn eine Basislinie ohne Subtraktion definiert ist, werden neu hinzugefügte Peaks relativ zur Basislinie initialisiert und direkt darauf dargestellt.
 - Jeder dem Plot hinzugefügte Peak erscheint sofort in der **`PeakTable`**.
 - Unterstützte Peak-Profile umfassen: `Lorentzian`, `Gaussian`, `PseudoVoigt`, `LorentzianAsym`, `GaussianAsym`, `Fano`, `DecaySingleExp` und `DecayBiExp`.
 - Verwenden Sie die Auswahlliste **Peak-Profil** (Peak profile:) in der Gruppe `Peaks`, um direkt zwischen den Voreinstellungen für globale Peak-Grenzen (z. B. Raman, PL (eV), PL (nm), XRD) zu wechseln, oder klicken Sie auf das Zahnrad-Symbol daneben, um direkt zum Abschnitt **Globale Peak-Grenzen** (Global Peak Limits) in den **Fit-Einstellungen** (Fit Settings) zu springen.

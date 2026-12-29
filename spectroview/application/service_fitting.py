@@ -736,6 +736,11 @@ class ApplicationFittingMixin:
         reset_preprocessing: bool = False,
     ) -> Dict[str, Any]:
         def mutate():
+            from spectroview.fit_engine.baseline import (
+                eval_baseline_batch,
+                get_active_baseline,
+                has_defined_baseline,
+            )
             from spectroview.model.spectra.peak_model import initialize_peak_params
 
             target_workspace, vm = self._require_spectral_vm(workspace)
@@ -755,6 +760,49 @@ class ApplicationFittingMixin:
             x_ref = np.asarray(ref_md.x_axis, dtype=float)
             y_ref = np.asarray(ref_md.y_matrix[0], dtype=float) if ref_md.y_matrix is not None and len(ref_md.y_matrix) else np.array([1.0])
 
+            bl_dict: Optional[Dict[str, Any]] = None
+            x_init, y_init = x_ref, y_ref
+            bl_init_arr: Optional[np.ndarray] = None
+            if baseline is not None:
+                bl_mode = _BASELINE_MODE_CANONICAL.get(str(baseline.get("mode", "")).strip().lower())
+                if bl_mode is None:
+                    raise ApplicationAPIError(
+                        "INVALID_BASELINE_MODE",
+                        f"Unsupported baseline mode {baseline.get('mode')!r}.",
+                    )
+                bl_dict = copy.deepcopy(baseline)
+                bl_dict["mode"] = bl_mode
+                bl_dict.setdefault("is_subtracted", True)
+                raw_x = np.asarray(ref_md.x0 if ref_md.x0 is not None else ref_md.x_axis, dtype=float)
+                raw_y = np.asarray(
+                    ref_md.Y0[0] if ref_md.Y0 is not None and len(ref_md.Y0) else y_ref,
+                    dtype=float,
+                )
+                if range_min is not None and range_max is not None:
+                    lo, hi = float(min(range_min, range_max)), float(max(range_min, range_max))
+                    mask = (raw_x >= lo) & (raw_x <= hi)
+                    if int(np.count_nonzero(mask)) >= 2:
+                        raw_x, raw_y = raw_x[mask], raw_y[mask]
+                if bl_mode == "Linear" and not bl_dict.get("points"):
+                    bl_dict["points"] = _auto_linear_baseline_points(raw_x, raw_y)
+                    bl_dict.setdefault("attached", True)
+                if has_defined_baseline(bl_dict):
+                    x_init, y_init = raw_x, raw_y
+                    try:
+                        bl_init_arr = eval_baseline_batch(
+                            raw_x, raw_y[None, :], bl_dict
+                        )[0]
+                    except Exception:
+                        bl_init_arr = None
+            else:
+                bl_init_arr = get_active_baseline(ref_md, 0)
+
+            y_net_init = (
+                y_init - np.asarray(bl_init_arr, dtype=float)
+                if (bl_init_arr is not None and len(bl_init_arr) == len(y_init))
+                else y_init
+            )
+
             default_fwhm = (fit_params or {}).get("default_fwhm")
             peak_models: Dict[str, Dict[str, Any]] = {}
             peak_labels: List[str] = []
@@ -772,8 +820,8 @@ class ApplicationFittingMixin:
                 if pspec.get("amplitude") is not None:
                     ampli = float(pspec["amplitude"])
                 else:
-                    nearest = int(np.argmin(np.abs(x_ref - x0))) if len(x_ref) else 0
-                    ampli = float(max(y_ref[nearest], 1e-3)) if len(y_ref) else 1.0
+                    nearest = int(np.argmin(np.abs(x_init - x0))) if len(x_init) else 0
+                    ampli = float(max(y_net_init[nearest], 1e-3)) if len(y_net_init) else 1.0
                 min_fwhm = float(pspec.get("min_fwhm", 0.5))
                 max_fwhm = float(pspec.get("max_fwhm", 100.0))
                 max_shift = float(pspec.get("max_shift", 50.0))
@@ -791,7 +839,7 @@ class ApplicationFittingMixin:
                     minfwhm=min_fwhm,
                     maxfwhm=max_fwhm,
                     maxshift=max_shift,
-                    y_arr=y_ref,
+                    y_arr=np.maximum(y_net_init, 0.0) if bl_init_arr is not None else y_init,
                     default_fwhm=pspec.get("fwhm") if pspec.get("fwhm") is not None else default_fwhm,
                 )
                 expected = set(_expected_params_for_model(model_name))
@@ -840,29 +888,7 @@ class ApplicationFittingMixin:
             if range_min is not None and range_max is not None:
                 fit_model["range_min"] = float(min(range_min, range_max))
                 fit_model["range_max"] = float(max(range_min, range_max))
-            if baseline is not None:
-                bl_mode = _BASELINE_MODE_CANONICAL.get(str(baseline.get("mode", "")).strip().lower())
-                if bl_mode is None:
-                    raise ApplicationAPIError(
-                        "INVALID_BASELINE_MODE",
-                        f"Unsupported baseline mode {baseline.get('mode')!r}.",
-                    )
-                bl_dict = copy.deepcopy(baseline)
-                bl_dict["mode"] = bl_mode
-                bl_dict.setdefault("is_subtracted", True)
-                if bl_mode == "Linear" and not bl_dict.get("points"):
-                    raw_x = np.asarray(ref_md.x0 if ref_md.x0 is not None else ref_md.x_axis, dtype=float)
-                    raw_y = np.asarray(
-                        ref_md.Y0[0] if ref_md.Y0 is not None and len(ref_md.Y0) else y_ref,
-                        dtype=float,
-                    )
-                    if range_min is not None and range_max is not None:
-                        lo, hi = float(min(range_min, range_max)), float(max(range_min, range_max))
-                        mask = (raw_x >= lo) & (raw_x <= hi)
-                        if int(np.count_nonzero(mask)) >= 2:
-                            raw_x, raw_y = raw_x[mask], raw_y[mask]
-                    bl_dict["points"] = _auto_linear_baseline_points(raw_x, raw_y)
-                    bl_dict.setdefault("attached", True)
+            if bl_dict is not None:
                 fit_model["baseline"] = bl_dict
 
             should_reset = bool(
@@ -1301,19 +1327,19 @@ class ApplicationFittingMixin:
                             "low_r2_count": int((gs < low_r2_threshold).sum()) if len(gs) else 0,
                         }
 
+            from spectroview.fit_engine.baseline import has_defined_baseline
+
             warnings: List[str] = []
-            unsubtracted_maps: List[str] = []
+            incomplete_bl_maps: List[str] = []
             for name in vm.store.map_names:
                 md = vm.store.get_map_data(name)
                 if md is None or md.baseline_config is None:
                     continue
-                sub_flag = getattr(md, "is_baseline_subtracted", False)
-                is_sub = bool(np.any(sub_flag)) if isinstance(sub_flag, np.ndarray) else bool(sub_flag)
-                if not is_sub:
-                    unsubtracted_maps.append(str(name))
-            if unsubtracted_maps:
+                if not has_defined_baseline(md.baseline_config) and md.baseline_config.get("mode") in ("Linear", "Polynomial"):
+                    incomplete_bl_maps.append(str(name))
+            if incomplete_bl_maps:
                 warnings.append(
-                    f"Baseline is configured on {unsubtracted_maps} but NOT subtracted before fitting; pass is_subtracted=true."
+                    f"Manual baseline on {incomplete_bl_maps} has no anchor points defined."
                 )
             if failed_active > 0:
                 warnings.append(f"{failed_active} active spectrum/spectra failed to converge.")

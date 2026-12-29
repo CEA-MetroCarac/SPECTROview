@@ -11,7 +11,10 @@ from typing import Any, Callable, Dict, List, Optional, Union
 import numpy as np
 
 from spectroview.api.exceptions import FitError, FitModelError, TemplateError
-from spectroview.fit_engine.baseline import eval_baseline_batch
+from spectroview.fit_engine.baseline import (
+    eval_baseline_batch,
+    has_defined_baseline,
+)
 from spectroview.fit_engine.vbf_engine import VBFengine
 from spectroview.fit_engine.weights import compute_fit_weights
 
@@ -98,6 +101,7 @@ def fit_batch(
     f_scale: Optional[float] = None,
     progress_callback: Optional[Callable[[int, int], None]] = None,
     cancel_check: Optional[Callable[[], bool]] = None,
+    Y_baseline: Optional[np.ndarray] = None,
 ) -> Dict[str, Any]:
     """Fit multiple spectra simultaneously using the vectorized batch-fit engine.
 
@@ -120,6 +124,9 @@ def fit_batch(
             Overrides fit_params['f_scale'] if specified.
         progress_callback: optional callable(current, total) called during fitting.
         cancel_check: optional callable() -> bool; return True to abort mid-fit.
+        Y_baseline: Optional active unsubtracted baseline array, shape (N, M) or (M,).
+            When provided, fits ``Y = Y_baseline + sum(peaks)`` without mutating ``Y``
+            and returns ``best_fits = sum(peaks) + Y_baseline``.
 
     Returns:
         dict with keys: 'params' (N,K), 'success' (N,), 'r_squared' (N,),
@@ -144,13 +151,19 @@ def fit_batch(
         params["f_scale"] = f_scale
 
     if weights is None and auto_weights:
-        weights = compute_fit_weights(Y, params)
+        Y_for_weights = (
+            np.asarray(Y, dtype=np.float64) - np.asarray(Y_baseline, dtype=np.float64)
+            if Y_baseline is not None
+            else Y
+        )
+        weights = compute_fit_weights(Y_for_weights, params)
 
     try:
         engine = VBFengine()
         p_full, success, rsquared, best_fits, Y_peaks, param_names = engine.fit_spectra(
             x, Y, fit_model, weights=weights, fit_params=params,
             progress_callback=progress_callback, cancel_check=cancel_check,
+            Y_baseline=Y_baseline,
         )
     except Exception as e:
         raise FitError(f"Batch fit failed: {e}") from e
@@ -175,8 +188,9 @@ def apply_fit_model(
 
     Replicates what the GUI does when you click "Apply Fit Model" or run a
     batch fit from a JSON template: crop to `fit_model['range_min']`/
-    `['range_max']` if present, subtract `fit_model['baseline']` if it is set
-    and marked `is_subtracted`, then fit.
+    `['range_max']` if present, handle `fit_model['baseline']` (subtracting
+    it from `Y` when `is_subtracted` is True, or passing it as an unsubtracted
+    model component when `is_subtracted` is False), then fit.
 
     Args:
         x: Wavenumber axis, shape (M,).
@@ -208,11 +222,21 @@ def apply_fit_model(
         Y_proc = Y_proc[:, mask]
 
     baseline_cfg = fit_model.get("baseline")
-    if baseline_cfg and baseline_cfg.get("mode") and baseline_cfg.get("is_subtracted", True):
+    y_bl_unsub = None
+    if has_defined_baseline(baseline_cfg):
         Y_baseline = eval_baseline_batch(x_proc, Y_proc, baseline_cfg)
-        Y_proc = Y_proc - Y_baseline
+        if baseline_cfg.get("is_subtracted", True):
+            Y_proc = Y_proc - Y_baseline
+        else:
+            y_bl_unsub = Y_baseline
 
-    result = fit_batch(x_proc, Y_proc, fit_model, fit_params=(fit_params or fit_model.get("fit_params")))
+    result = fit_batch(
+        x_proc,
+        Y_proc,
+        fit_model,
+        fit_params=(fit_params or fit_model.get("fit_params")),
+        Y_baseline=y_bl_unsub,
+    )
     result["x"] = x_proc
     result["Y"] = Y_proc
     return result

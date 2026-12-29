@@ -9,7 +9,11 @@ import re
 import numpy as np
 from PySide6.QtWidgets import QFileDialog
 
-from spectroview.fit_engine.baseline import eval_baseline_batch
+from spectroview.fit_engine.baseline import (
+    eval_baseline_batch,
+    get_active_baseline,
+    has_defined_baseline,
+)
 from spectroview.fit_engine.evaluator import eval_peak_initial
 from spectroview.fit_engine.vbf_thread import VBFthread
 from spectroview.i18n import tr
@@ -17,6 +21,9 @@ from spectroview.model.spectra.peak_model import initialize_peak_params
 from spectroview.viewmodel.common.spectral_utils import (
     build_clean_fit_model,
     closest_index,
+    fano_display_amplitude,
+    fano_internal_amplitude,
+    interp_monotonic_1d,
 )
 
 
@@ -60,6 +67,14 @@ class SpectraFittingMixin:
                 except Exception as e:
                     print(f"Error updating parameter {p_name} from fit: {e}")
 
+    def _get_selected_spec_index(self, md) -> int:
+        """Return the local row index for the primary selected spectrum in *md*."""
+        if md is not None and self.selected_fnames:
+            fname_idx = md.get_fname_index(self.selected_fnames[0])
+            if fname_idx is not None:
+                return fname_idx
+        return 0
+
     def _reconstruct_y_peaks(self, md, indices=None, include_bestfit: bool = False):
         """Reconstruct md.Y_peaks lazily (and optionally md.Y_bestfit) from current fit_model."""
         if not md or not md.fit_model or not md.fit_model.get("peak_models"):
@@ -87,10 +102,9 @@ class SpectraFittingMixin:
                 for p_model in peak_models:
                     total_curve += eval_peak_initial(x_arr, p_model).astype(np.float32)
                 total_peaks = np.tile(total_curve, (n_rows, 1))
-            is_sub = md.is_baseline_subtracted
-            is_sub_all = is_sub.all() if isinstance(is_sub, np.ndarray) else bool(is_sub)
-            if not is_sub_all and md.Y_baseline is not None:
-                md.Y_bestfit = (total_peaks + md.Y_baseline).astype(np.float32)
+            active_bl = get_active_baseline(md)
+            if active_bl is not None:
+                md.Y_bestfit = (total_peaks + active_bl).astype(np.float32)
             else:
                 md.Y_bestfit = total_peaks.astype(np.float32)
 
@@ -170,16 +184,19 @@ class SpectraFittingMixin:
         peak_shape = self._current_peak_shape or "Lorentzian"
 
         # Determine which spectrum index to use
-        spec_idx = 0
-        if self.selected_fnames:
-            fname_idx = md.get_fname_index(self.selected_fnames[0])
-            if fname_idx is not None:
-                spec_idx = fname_idx
+        spec_idx = self._get_selected_spec_index(md)
 
-        # Determine y value
+        # Determine peak height relative to active unsubtracted baseline
         idx = closest_index(md.x_axis, x)
         y_arr = md.y_matrix[spec_idx]
-        y_val = float(y_arr[idx])
+        bl_row = get_active_baseline(md, spec_idx)
+        if bl_row is not None:
+            y_net_arr = np.asarray(y_arr, dtype=np.float64) - np.asarray(bl_row, dtype=np.float64)
+            y_val = float(y_net_arr[idx])
+            y_init_arr = np.maximum(y_net_arr, 0.0)
+        else:
+            y_val = float(y_arr[idx])
+            y_init_arr = y_arr
         if y_val <= 0:
             y_val = 1e-10
 
@@ -197,8 +214,14 @@ class SpectraFittingMixin:
 
         peak_model = {}
         self._initialize_peak_params(
-            peak_model, peak_shape, x, y_val, minfwhm, maxfwhm, maxshift, y_arr, default_fwhm
+            peak_model, peak_shape, x, y_val, minfwhm, maxfwhm, maxshift, y_init_arr, default_fwhm
         )
+        if "ampli" in peak_model and y_val <= 1e-6:
+            peak_model["ampli"]["max"] = max(
+                float(peak_model["ampli"]["max"]),
+                float(np.nanmax(np.abs(y_arr))) * 1e6,
+                1e6,
+            )
 
         while len(md.fit_model["peak_labels"]) <= next_idx:
             md.fit_model["peak_labels"].append(
@@ -277,6 +300,7 @@ class SpectraFittingMixin:
 
         for md in mds:
             if md:
+                self._clear_fit_state(md)
                 md.fit_model = deepcopy(self._peaks_clipboard)
                 self._reconstruct_y_peaks(md)
                 self._on_map_data_changed(md, "paste_peaks")
@@ -379,7 +403,7 @@ class SpectraFittingMixin:
 
         # 3. Apply baseline config
         bl_info = fit_model.get("baseline")
-        if bl_info and bl_info.get("mode"):
+        if has_defined_baseline(bl_info):
             md.baseline_config = deepcopy(bl_info)
             x_arr = md.x_axis
             y_arr = md.y_matrix
@@ -405,6 +429,14 @@ class SpectraFittingMixin:
                     )
                     md.Y_baseline[indices] = 0.0
                     md.is_baseline_subtracted[indices] = True
+        elif bl_info and bl_info.get("mode"):
+            md.baseline_config = deepcopy(bl_info)
+            if indices is None:
+                md.Y_baseline = None
+        else:
+            if indices is None:
+                md.baseline_config = None
+                md.Y_baseline = None
 
         # 4. Attach fit model dictionary
         md.fit_model = deepcopy(fit_model)
@@ -701,6 +733,9 @@ class SpectraFittingMixin:
                 "value", old_params.get("A1", {}).get("value", 1.0)
             ),
         )
+        if old_shape == "Fano" and "ampli" in old_params:
+            old_q = float(old_params.get("q", {}).get("value", 50.0))
+            ampli = fano_display_amplitude(float(ampli), old_q)
         fit_settings = self.settings.load_fit_settings()
         maxshift = fit_settings.get("maxshift", 20.0)
         maxfwhm = fit_settings.get("maxfwhm", 200.0)
@@ -709,15 +744,18 @@ class SpectraFittingMixin:
 
         new_params = {}
 
-        spec_idx = 0
-        if self.selected_fnames:
-            fname_idx = md.get_fname_index(self.selected_fnames[0])
-            if fname_idx is not None:
-                spec_idx = fname_idx
-
+        spec_idx = self._get_selected_spec_index(md)
         y_arr = md.y_matrix[spec_idx]
+        bl_row = get_active_baseline(md, spec_idx)
+        if bl_row is not None:
+            y_init_arr = np.maximum(
+                np.asarray(y_arr, dtype=np.float64) - np.asarray(bl_row, dtype=np.float64),
+                0.0,
+            )
+        else:
+            y_init_arr = y_arr
         self._initialize_peak_params(
-            new_params, model_name, x0, ampli, minfwhm, maxfwhm, maxshift, y_arr, default_fwhm
+            new_params, model_name, x0, ampli, minfwhm, maxfwhm, maxshift, y_init_arr, default_fwhm
         )
 
         md.fit_model["peak_models"][str(index)] = {model_name: new_params}
@@ -776,9 +814,21 @@ class SpectraFittingMixin:
 
         if closest_k is not None:
             shape = list(md.fit_model["peak_models"][closest_k].keys())[0]
-            md.fit_model["peak_models"][closest_k][shape]["x0"]["value"] = x
-            if "ampli" in md.fit_model["peak_models"][closest_k][shape]:
-                md.fit_model["peak_models"][closest_k][shape]["ampli"]["value"] = y
+            params = md.fit_model["peak_models"][closest_k][shape]
+            params["x0"]["value"] = x
+            if "ampli" in params:
+                spec_idx = self._get_selected_spec_index(md)
+                bl_row = get_active_baseline(md, spec_idx)
+                base_at_x = (
+                    float(interp_monotonic_1d(x, md.x_axis, bl_row))
+                    if (bl_row is not None and md.x_axis is not None and len(md.x_axis) > 0)
+                    else 0.0
+                )
+                net_y = max(float(y) - base_at_x, 1e-10)
+                if shape == "Fano":
+                    q_val = float(params.get("q", {}).get("value", 50.0))
+                    net_y = fano_internal_amplitude(net_y, q_val)
+                params["ampli"]["value"] = net_y
 
     def finalize_peak_drag(self):
         """Finalize peak drag operation - ensure model is synchronized."""

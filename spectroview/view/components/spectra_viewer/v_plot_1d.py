@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from spectroview.settings import m_settings as _m_settings
 
+from spectroview.fit_engine.baseline import has_defined_baseline
 from spectroview.fit_engine.evaluator import eval_peak_initial
 from spectroview.fit_engine.noise import detect_noise_level
 from spectroview.i18n import combo_data_or_text, tr
@@ -25,6 +26,7 @@ from spectroview.view.components.spectra_viewer.common import (
 from spectroview.viewmodel.common.spectral_utils import (
     compute_average_spectrum,
     compute_average_spectrum_minmax,
+    interp_monotonic_1d,
 )
 
 
@@ -288,15 +290,29 @@ class SpectraPlot1DMixin:
 
             # ── Baseline curve ──
             y_base = self._get_tensor_item("y_baseline", spec_idx, is_tensor_list)
-            if y_base is not None and not is_sub:
-                self.ax.plot(
-                    x + x_offset, y_base + y_offset, "g--", lw=1.5, label=tr("baseline")
-                )
-
-            # ── Baseline anchor points ──
             bl_config = self._get_tensor_item(
                 "baseline_config", spec_idx, is_tensor_list
             )
+            bl_empty_manual = (
+                isinstance(bl_config, dict)
+                and bl_config.get("mode") in ("Linear", "Polynomial")
+                and not has_defined_baseline(bl_config)
+            )
+            active_y_base = (
+                y_base
+                if (y_base is not None and not is_sub and not bl_empty_manual)
+                else None
+            )
+            if active_y_base is not None:
+                self.ax.plot(
+                    x + x_offset,
+                    active_y_base + y_offset,
+                    "g--",
+                    lw=1.5,
+                    label=tr("baseline"),
+                )
+
+            # ── Baseline anchor points ──
             if bl_config and bl_config.get("points") and not is_sub:
                 self._draw_tensor_baseline_points(
                     bl_config, x, y_raw, x_offset, y_offset, fg_color
@@ -309,7 +325,7 @@ class SpectraPlot1DMixin:
                     is_tensor_list,
                     x,
                     y_raw,
-                    y_base,
+                    active_y_base,
                     x_offset,
                     y_offset,
                     lw,
@@ -427,12 +443,22 @@ class SpectraPlot1DMixin:
             sorted_keys = sorted(
                 fit_model["peak_models"].keys(), key=lambda k: int(k)
             )
+            y_base_fine = (
+                interp_monotonic_1d(x_fine, x, y_base)
+                if y_base is not None
+                else None
+            )
 
-            y_fit_fine = np.zeros_like(x_fine)
+            y_peaks_sum_fine = np.zeros_like(x_fine)
             for i, k in enumerate(sorted_keys):
                 p_model = fit_model["peak_models"][k]
                 y_peak_fine = eval_peak_initial(x_fine, p_model)
-                y_fit_fine += y_peak_fine
+                y_peaks_sum_fine += y_peak_fine
+                y_peak_display = (
+                    y_peak_fine + y_base_fine
+                    if y_base_fine is not None
+                    else y_peak_fine
+                )
 
                 curr_kwargs = dict(color_kwargs)
                 if "color" not in curr_kwargs:
@@ -440,16 +466,21 @@ class SpectraPlot1DMixin:
 
                 (peak_line,) = self.ax.plot(
                     x_fine + x_offset,
-                    y_peak_fine + y_offset,
+                    y_peak_display + y_offset,
                     lw=(lw * 0.6),
                     **curr_kwargs,
                 )
 
                 if fill_peak_area:
+                    y_fill_base = (
+                        y_base_fine + y_offset
+                        if y_base_fine is not None
+                        else y_offset
+                    )
                     self._fill_peak_curve(
                         x_fine + x_offset,
-                        y_peak_fine + y_offset,
-                        y_offset,
+                        y_peak_display + y_offset,
+                        y_fill_base,
                         peak_line.get_color(),
                     )
 
@@ -470,37 +501,50 @@ class SpectraPlot1DMixin:
                     x_offset,
                     y_offset,
                     fg_color,
+                    y_display_arr=y_peak_display,
                 )
 
-            # Add interpolated baseline for smooth composite curve
-            if y_base is not None:
-                y_base_fine = np.interp(x_fine, x, y_base)
-                y_fit_fine += y_base_fine
-
-            # Plot smooth composite bestfit
+            # Composite bestfit = sum(peaks) + active unsubtracted baseline
+            y_fit_fine = (
+                y_peaks_sum_fine + y_base_fine
+                if y_base_fine is not None
+                else y_peaks_sum_fine
+            )
             self.ax.plot(
                 x_fine + x_offset, y_fit_fine + y_offset, lw=(lw * 0.6), color=fg_color
             )
 
         elif y_peaks is not None:
             # ── Fallback: discrete peak curves ──
+            y_base_arr = np.asarray(y_base, dtype=float) if y_base is not None else None
             for i, y_peak in enumerate(y_peaks):
+                y_peak_arr = np.asarray(y_peak, dtype=float)
+                y_peak_display = (
+                    y_peak_arr + y_base_arr
+                    if y_base_arr is not None
+                    else y_peak_arr
+                )
                 curr_kwargs = dict(color_kwargs)
                 if "color" not in curr_kwargs:
                     curr_kwargs["color"] = f"C{(i + 1) % 10}"
 
                 (peak_line,) = self.ax.plot(
                     x + x_offset,
-                    y_peak + y_offset,
+                    y_peak_display + y_offset,
                     lw=(lw * 0.6),
                     **curr_kwargs,
                 )
 
                 if fill_peak_area:
+                    y_fill_base = (
+                        y_base_arr + y_offset
+                        if y_base_arr is not None
+                        else y_offset
+                    )
                     self._fill_peak_curve(
                         x + x_offset,
-                        np.asarray(y_peak, dtype=float) + y_offset,
-                        y_offset,
+                        y_peak_display + y_offset,
+                        y_fill_base,
                         peak_line.get_color(),
                     )
 
@@ -531,7 +575,14 @@ class SpectraPlot1DMixin:
                 self._fitted_lines.append((peak_line, peak_info))
 
                 self._annotate_peak_label(
-                    x, y_peak, peak_label, peak_line, x_offset, y_offset, fg_color
+                    x,
+                    y_peak_arr,
+                    peak_label,
+                    peak_line,
+                    x_offset,
+                    y_offset,
+                    fg_color,
+                    y_display_arr=y_peak_display,
                 )
 
         # Composite bestfit curve (fallback from y_bestfit data)
@@ -565,7 +616,15 @@ class SpectraPlot1DMixin:
         return peak_info
 
     def _annotate_peak_label(
-        self, x_arr, y_arr, peak_label, peak_line, x_offset, y_offset, fg_color
+        self,
+        x_arr,
+        y_arr,
+        peak_label,
+        peak_line,
+        x_offset,
+        y_offset,
+        fg_color,
+        y_display_arr=None,
     ):
         """Draw a text label at the peak maximum if the option is enabled."""
         if not (
@@ -574,7 +633,9 @@ class SpectraPlot1DMixin:
         ):
             return
         idx = np.argmax(np.abs(y_arr))
-        px, py = x_arr[idx], y_arr[idx]
+        px = x_arr[idx]
+        py_intrinsic = y_arr[idx]
+        py = y_display_arr[idx] if y_display_arr is not None else py_intrinsic
         txt_color = (
             fg_color
             if not self.act_bestfit_colorful.isChecked()
@@ -587,7 +648,7 @@ class SpectraPlot1DMixin:
             color=txt_color,
             fontsize=9,
             ha="center",
-            va="bottom" if py >= 0 else "top",
+            va="bottom" if py_intrinsic >= 0 else "top",
         )
 
     def _draw_noise_level(self, y_data, spec_idx, y_offset):

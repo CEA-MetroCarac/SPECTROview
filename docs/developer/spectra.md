@@ -350,18 +350,18 @@ The selection payload (`data_dict`) contains pre-extracted arrays keyed by `"typ
 
 ### Baseline Workflow
 
-1. User sets mode in `VFitModelBuilder` → `set_baseline_settings()` stores config in `md.baseline_config`.
-2. User clicks on spectrum → `add_baseline_point(x)` adds anchor to `md.baseline_config["points"]`.
-3. `preview_baseline()` evaluates and stores `md.Y_baseline` for rendering (does not subtract).
-4. `subtract_baseline()` runs `batch_preprocess()` on the map — subtracts `Y_baseline` from `Y`, sets `md.is_baseline_subtracted = True`.
-5. `delete_baseline()` restores `Y` by running `batch_preprocess()` with an empty baseline config (crop only), resets `is_baseline_subtracted`.
+1. User sets mode in `VFitModelBuilder` → `set_baseline_settings()` stores config in `md.baseline_config` and evaluates `md.Y_baseline` when defined (manual modes require at least one anchor point via `has_defined_baseline()`).
+2. User clicks on spectrum → `add_baseline_point(x)` adds anchor to `md.baseline_config["points"]`, re-evaluates `md.Y_baseline`, and synchronizes free peak amplitudes relative to the updated baseline.
+3. `preview_baseline()` evaluates and stores `md.Y_baseline` for rendering without subtracting, and keeps existing free peak amplitudes synchronized.
+4. *(Optional)* `subtract_baseline()` subtracts `Y_baseline` from `Y` (and shifts any existing `Y_bestfit` down by the same amount), clears `Y_baseline`, and sets `md.is_baseline_subtracted = True`. When not subtracted, `get_active_baseline()` supplies the baseline directly to `VBFthread` / `VBFengine` so fitting optimizes `Measured = Baseline + Sum of Peaks`.
+5. `delete_baseline()` restores `Y` (preserving any crop range), resets `baseline_config`, `Y_baseline`, and `is_baseline_subtracted`, and adjusts existing free peak amplitudes back to the raw spectrum reference.
 
 ### Peak Editing Workflow
 
-1. User Ctrl+clicks peak mode on viewer → `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`.
-2. ViewModel reads y-value at x from `md.Y[spec_idx, idx]`, initializes `peak_model` dict with auto-estimated `x0`, `ampli`, `fwhm`, `bounds`.
+1. User clicks in peak mode on viewer → `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`.
+2. ViewModel reads the active spectrum row's y-value at `x`, subtracts any active unsubtracted baseline (`get_active_baseline(md, spec_idx)`), and initializes `peak_model` with auto-estimated `x0`, `ampli`, `fwhm`, and `bounds`.
 3. Peak dict is appended to `md.fit_model["peak_models"]` under the next integer key.
-4. `eval_peak_initial()` evaluates the model curve and appends it to `md.Y_peaks`.
+4. `LazyPeakArray` exposes individual peak curves; `VSpectraViewer` renders each peak curve (and its shaded fill) directly on top of the active unsubtracted baseline curve when present (using `interp_monotonic_1d()` for ascending or descending axes).
 5. `_emit_selected_spectra()` triggers viewer redraw, showing the new peak curve instantly.
 
 ### Fit Results Collection

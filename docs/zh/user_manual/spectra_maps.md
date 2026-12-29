@@ -298,9 +298,11 @@ _______
 
   *（注：图形界面内置上述四种自动算法；Python API 与 MCP 工具此外还支持 `sonneveld_vesser` 及任意 `pybaselines` 方法名称。）*
 
+  *（基线扣除是可选操作：点击**扣除** (Subtract) 会从光谱中减去基线，使各峰从零线开始；若不扣除，则保留原始光谱强度，新添加的峰分量直接从基线曲线上起绘，并在拟合模型中按 `实测光谱 = 基线 + 峰分量之和` 独立计入基线。两种流程得到的物理峰参数等价。）*
+
 **第 4 步：峰定义**：
 
-- 在确保**峰**切换按钮开启的前提下，直接在 `SpectraViewer` 中左键点击添加峰，并可通过鼠标拖动交互式调整峰的初始猜测参数。
+- 在确保**峰**切换按钮开启的前提下，直接在 `SpectraViewer` 中左键点击添加峰，并可通过鼠标拖动交互式调整峰的初始猜测参数。当基线已定义但未扣除时，新添加的峰会相对于基线高度初始化并直接绘制在基线之上。
 - 添加到图中的每个峰都会立即显示在 **`PeakTable`** 中。
 - 支持的峰型轮廓包括：`Lorentzian`、`Gaussian`、`PseudoVoigt`、`LorentzianAsym`、`GaussianAsym`、`Fano`、`DecaySingleExp` 和 `DecayBiExp`。
 - 使用 `Peaks` 分组中的**峰位配置方案** (Peak profile:) 下拉框可直接切换全局峰限制预设（如 Raman、PL (eV)、PL (nm)、XRD），或点击其旁的齿轮按钮直接跳转到**拟合设置** (Fit Settings) 中的**全局峰限制** (Global Peak Limits) 区域。

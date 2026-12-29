@@ -143,15 +143,15 @@ sequenceDiagram
 | `map_names` | 在**光谱** (Spectra) 工作区中批量拟合多条独立光谱（各自拥有独立模型） | 按 X 轴长度对光谱分组（将等长但坐标不同的 `x` 网格堆叠为 2D `(N, M)` 数组），并将每个等长分组作为一个批次进行拟合。 |
 | `map_name` + `indices` | 拟合单幅二维图谱（最常见场景） | 提取 `Y[indices]`，构建权重矩阵，并调用一次 `fit_spectra()`。 |
 
-在调用引擎之前，`VBFthread._prepare_weights()` 会依据 `fit_negative` 与 `coef_noise` 构建权重矩阵（参见 §9 与 §10 —— 此处的基于噪声掩蔽与 `VBFevaluator.compute_noise_stats()` 采用完全相同的公式）。
+在调用引擎之前，`VBFthread._prepare_weights()` 会依据 `fit_negative` 与 `coef_noise` 构建权重矩阵（参见 §9 与 §10 —— 此处的基于噪声掩蔽与 `VBFevaluator.compute_noise_stats()` 采用完全相同的公式）。当基线已定义但未预先扣除时，`VBFthread` 会通过 `get_active_baseline()`（`fit_engine/baseline.py`）获取该基线，在 `Y - Y_baseline` 上计算权重，并将 `Y_baseline=` 传递给 `VBFengine.fit_spectra()`。
 
 ### **5.2. `VBFengine.fit_spectra()` — 数值核心** { #52-vbfenginefit_spectra-the-numerical-core }
 
 1. **构建求值器** — `VBFevaluator.from_fit_model(fit_model)` 将 `peak_models` 解析为扁平参数布局（§6）。若所有参数均已固定（`n_params_free == 0`），引擎将直接短路并立即返回。
-2. **构建 `p0`** — `build_p0_matrix()` 将模型初始参数平铺复制到全部 N 条光谱上，并根据各峰位 `x0` 处的观测数据对峰幅值进行缩放（缩放比值钳位在 `[0.01, 100]` 区间内，以防不良初始猜测导致数值发散）。随后 `apply_noise_threshold()` 将中心位于噪声阈值以下区域的峰的幅值与半高宽（FWHM）置零，为优化器提供干净的起点。
+2. **构建 `p0`** — `build_p0_matrix()` 将模型初始参数平铺复制到全部 N 条光谱上，并根据各峰位 `x0` 处的观测数据对峰幅值进行缩放（缩放比值钳位在 `[0.01, 100]` 区间内，以防不良初始猜测导致数值发散）。若传入了 `Y_baseline`，全部拟合阶段都会在 `Y_fit = Y - Y_baseline` 上执行（不修改原始 `Y`），确保与预先扣除基线的光谱完全等价。随后 `apply_noise_threshold()` 将中心位于噪声阈值以下区域的峰的幅值与半高宽（FWHM）置零，为优化器提供干净的起点。
 3. **运行优化器** — `batched_levenberg_marquardt()`（§3）持续迭代，直至所有光谱均已收敛、被标记为“停滞（stuck）”（§9.2）或达到最大迭代次数 `max_ite`。
 4. **拟合后清理** — 对优化后的参数再次运行 `apply_noise_threshold()`，以清除在 LM 迭代过程中可能漂移至噪声区域内的峰。
-5. **构建结果** — `build_results_batch()` 为整个批次一次性求值最优拟合曲线与各峰分曲线，并向量化计算全部 N 条光谱的 $R^2$。返回纯数组结果（`p_full`、`success`、`rsquared`、`best_fits`、`Y_peaks`、`param_names`）——而非逐光谱对象。
+5. **构建结果** — `build_results_batch()` 为整个批次一次性求值最优拟合曲线与各峰分曲线，并向量化计算全部 N 条光谱的 $R^2$。若传入了 `Y_baseline`，则会将其加回 `best_fits`，使 `Y_bestfit = sum(peaks) + Y_baseline`。返回纯数组结果（`p_full`、`success`、`rsquared`、`best_fits`、`Y_peaks`、`param_names`）——而非逐光谱对象。
 
 随后 `VBFthread._write_results()` 将这些数组写入 `SpectraStore`（`set_fit_results()`）以及 `MapData` 对象（`Y_bestfit`、`Y_peaks`）。
 

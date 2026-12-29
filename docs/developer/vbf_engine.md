@@ -140,15 +140,15 @@ For each task, `VBFthread` picks one of three branches inside a single loop over
 | `map_names` | Spectra workspace batch-fitting many single spectra, each with its own model | Groups spectra by x-axis length (stacking distinct same-length `x` grids as a 2D `(N, M)` array) and fits each length-group as one batch. |
 | `map_name` + `indices` | Fitting one map (the common case) | Extracts `Y[indices]`, builds weights, calls `fit_spectra()` once. |
 
-Before calling into the engine, `VBFthread._prepare_weights()` builds the weights matrix from `fit_negative` and `coef_noise` (see §9 and §10 — the noise-based masking here uses the same formula as `VBFevaluator.compute_noise_stats()`).
+Before calling into the engine, `VBFthread._prepare_weights()` builds the weights matrix from `fit_negative` and `coef_noise` (see §9 and §10 — the noise-based masking here uses the same formula as `VBFevaluator.compute_noise_stats()`). When a baseline is defined without prior subtraction, `VBFthread` fetches it via `get_active_baseline()` (`fit_engine/baseline.py`), derives weights on `Y - Y_baseline`, and forwards `Y_baseline=` to `VBFengine.fit_spectra()`.
 
 ### **5.2. `VBFengine.fit_spectra()` — The Numerical Core**
 
 1. **Build the evaluator** — `VBFevaluator.from_fit_model(fit_model)` parses `peak_models` into the flat parameter layout (§6). If every parameter is fixed (`n_params_free == 0`), the engine short-circuits and returns immediately.
-2. **Build `p0`** — `build_p0_matrix()` tiles the model's initial values across all N spectra and rescales each peak's amplitude to the observed data at that peak's `x0` (the ratio is clamped to `[0.01, 100]` so a bad guess can't explode). `apply_noise_threshold()` then zeroes amplitude/FWHM for peaks whose center sits in a below-noise-floor region, giving the optimizer a clean starting point.
+2. **Build `p0`** — `build_p0_matrix()` tiles the model's initial values across all N spectra and rescales each peak's amplitude to the observed data at that peak's `x0` (the ratio is clamped to `[0.01, 100]` so a bad guess can't explode). When `Y_baseline` is provided, all fitting stages operate on `Y_fit = Y - Y_baseline` (without mutating `Y`), ensuring exact equivalence with pre-subtracted spectra. `apply_noise_threshold()` then zeroes amplitude/FWHM for peaks whose center sits in a below-noise-floor region, giving the optimizer a clean starting point.
 3. **Run the optimizer** — `batched_levenberg_marquardt()` (§3) iterates until every spectrum has converged, is marked "stuck" (§9.2), or `max_ite` is reached.
 4. **Post-fit cleanup** — `apply_noise_threshold()` runs again on the optimized parameters, in case any peak drifted into a noise region during the LM iterations.
-5. **Build results** — `build_results_batch()` evaluates the best-fit curves and per-peak curves once for the whole batch and computes $R^2$ vectorized across all N spectra. Returns plain arrays (`p_full`, `success`, `rsquared`, `best_fits`, `Y_peaks`, `param_names`) — not per-spectrum objects.
+5. **Build results** — `build_results_batch()` evaluates the best-fit curves and per-peak curves once for the whole batch and computes $R^2$ vectorized across all N spectra. When `Y_baseline` is provided, it is added back to `best_fits` so `Y_bestfit = sum(peaks) + Y_baseline`. Returns plain arrays (`p_full`, `success`, `rsquared`, `best_fits`, `Y_peaks`, `param_names`) — not per-spectrum objects.
 
 `VBFthread._write_results()` then writes those arrays into the `SpectraStore` (`set_fit_results()`) and onto the `MapData` object (`Y_bestfit`, `Y_peaks`).
 

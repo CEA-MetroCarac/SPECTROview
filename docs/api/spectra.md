@@ -162,7 +162,7 @@ parameter_names      = results["param_names"]   # e.g. ['P1_x0', 'P1_fwhm', ...]
 
 By default, `fit_batch` derives fit weights from `fit_params` exactly as the GUI does before every fit — negative-intensity points are excluded (unless `fit_params["fit_negative"]` is `True`), and points below a noise floor set by `fit_params["coef_noise"]` are excluded. Pass `auto_weights=False` to fit every point with equal weight, or pass your own `weights` array.
 
-For a raw spectrum matrix that still needs the crop/baseline steps from a fit model applied first, use `fitting.apply_fit_model(x, Y, fit_model)`, which combines all three steps (crop, baseline, fit) in one call and also returns the actually-fitted `x`/`Y`.
+For a raw spectrum matrix that still needs the crop/baseline steps from a fit model applied first, use `fitting.apply_fit_model(x, Y, fit_model)`, which combines all three steps (crop, baseline, fit) in one call and also returns the actually-fitted `x`/`Y`. When `fit_model["baseline"]["is_subtracted"]` is `False`, `Y` is left unsubtracted and the evaluated baseline is forwarded directly via `fitting.fit_batch(..., Y_baseline=...)` (matching `SpectraWorkspace.fit()`, where calling `ws.subtract_baseline()` before fitting is optional).
 
 ### Step 3: Export Results
 

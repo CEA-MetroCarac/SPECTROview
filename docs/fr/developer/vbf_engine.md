@@ -143,15 +143,15 @@ Pour chaque tâche, `VBFthread` choisit l'une des trois branches au sein d'une u
 | `map_names` | Ajustement par lots dans Spectra de spectres isolés ayant chacun son propre modèle | Regroupe les spectres par longueur d'axe X (en empilant les grilles `x` distinctes de même longueur en matrice 2D `(N, M)`) et ajuste chaque groupe de même longueur en un lot. |
 | `map_name` + `indices` | Ajustement d'une carte unique (cas courant) | Extrait `Y[indices]`, calcule les poids et appelle une fois `fit_spectra()`. |
 
-Avant d'appeler le moteur, `VBFthread._prepare_weights()` construit la matrice de pondération d'après `fit_negative` et `coef_noise` (voir §9 et §10).
+Avant d'appeler le moteur, `VBFthread._prepare_weights()` construit la matrice de pondération d'après `fit_negative` et `coef_noise` (voir §9 et §10). Lorsqu'une ligne de base est définie sans être soustraite au préalable, `VBFthread` la récupère via `get_active_baseline()` (`fit_engine/baseline.py`), calcule les poids sur `Y - Y_baseline` et transmet `Y_baseline=` à `VBFengine.fit_spectra()`.
 
 ### **5.2. `VBFengine.fit_spectra()` — Le cœur numérique**
 
 1. **Construction de l'évaluateur** — `VBFevaluator.from_fit_model(fit_model)` traduit `peak_models` vers l'agencement plat (§6). Si tous les paramètres sont fixés (`n_params_free == 0`), le moteur court-circuite et retourne aussitôt.
-2. **Construction de `p0`** — `build_p0_matrix()` duplique les valeurs initiales sur les N spectres et met à l'échelle l'amplitude de chaque pic d'après l'intensité observée en `x0` (rapport borné à `[0.01, 100]` pour éviter toute divergence initiale). `apply_noise_threshold()` met ensuite à zéro l'amplitude/FWHM des pics centrés sous le plancher de bruit.
+2. **Construction de `p0`** — `build_p0_matrix()` duplique les valeurs initiales sur les N spectres et met à l'échelle l'amplitude de chaque pic d'après l'intensité observée en `x0` (rapport borné à `[0.01, 100]` pour éviter toute divergence initiale). Lorsque `Y_baseline` est fourni, toutes les étapes d'ajustement s'exécutent sur `Y_fit = Y - Y_baseline` (sans modifier `Y`), garantissant une équivalence exacte avec des spectres préalablement soustraits. `apply_noise_threshold()` met ensuite à zéro l'amplitude/FWHM des pics centrés sous le plancher de bruit.
 3. **Optimisation** — `batched_levenberg_marquardt()` (§3) itère jusqu'à ce que chaque spectre converge, soit déclaré bloqué (§9.2) ou atteigne `max_ite`.
 4. **Nettoyage post-ajustement** — `apply_noise_threshold()` ré-examine les paramètres optimisés si un pic a dérivé vers une zone bruitée durant les itérations LM.
-5. **Construction des résultats** — `build_results_batch()` évalue en une passe les courbes totales et individuelles des pics et calcule $R^2$ vectoriellement sur les N spectres, renvoyant des tableaux simples (`p_full`, `success`, `rsquared`, `best_fits`, `Y_peaks`, `param_names`).
+5. **Construction des résultats** — `build_results_batch()` évalue en une passe les courbes totales et individuelles des pics et calcule $R^2$ vectoriellement sur les N spectres. Lorsque `Y_baseline` est fourni, il est rajouté à `best_fits` afin que `Y_bestfit = sum(peaks) + Y_baseline`. Renvoie des tableaux simples (`p_full`, `success`, `rsquared`, `best_fits`, `Y_peaks`, `param_names`).
 
 `VBFthread._write_results()` écrit ensuite ces tableaux dans `SpectraStore` (`set_fit_results()`) et sur l'objet `MapData` (`Y_bestfit`, `Y_peaks`).
 

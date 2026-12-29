@@ -162,7 +162,7 @@ parameter_names      = results["param_names"]   # e.g. ['P1_x0', 'P1_fwhm', ...]
 
 默认情况下，`fit_batch` 会在每次拟合前参照 GUI 的逻辑从 `fit_params` 自动推导拟合权重——负强度数据点将被排除（除非 `fit_params["fit_negative"]` 为 `True`），低于 `fit_params["coef_noise"]` 所设噪声阈值的数据点同样会被排除。传入 `auto_weights=False` 可对所有数据点以等权重进行拟合，或者也可传入自定义的 `weights` 数组。
 
-对于仍需先应用拟合模型中裁剪和基线步骤的原始光谱矩阵，请使用 `fitting.apply_fit_model(x, Y, fit_model)`；该函数在单次调用中依次完成全部三个步骤（裁剪、基线、拟合），并同时返回实际参与拟合的 `x`/`Y`。
+对于仍需先应用拟合模型中裁剪和基线步骤的原始光谱矩阵，请使用 `fitting.apply_fit_model(x, Y, fit_model)`；该函数在单次调用中依次完成全部三个步骤（裁剪、基线、拟合），并同时返回实际参与拟合的 `x`/`Y`。当 `fit_model["baseline"]["is_subtracted"]` 为 `False` 时，`Y` 会保持未扣除状态，并将计算得到的基线直接通过 `fitting.fit_batch(..., Y_baseline=...)` 传入（与 `SpectraWorkspace.fit()` 一致，拟合前是否调用 `ws.subtract_baseline()` 为可选项）。
 
 ### 第 3 步：导出结果 { #step-3-export-results }
 

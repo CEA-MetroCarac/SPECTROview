@@ -350,18 +350,18 @@ La charge utile (`data_dict`) contient des tableaux pré-extraits indexés par `
 
 ### Flux de ligne de base
 
-1. L'utilisateur choisit le mode dans `VFitModelBuilder` → `set_baseline_settings()` enregistre la configuration dans `md.baseline_config`.
-2. L'utilisateur clique sur le spectre → `add_baseline_point(x)` ajoute un point d'ancrage dans `md.baseline_config["points"]`.
-3. `preview_baseline()` évalue et stocke `md.Y_baseline` pour l'affichage (sans soustraire).
-4. `subtract_baseline()` exécute `batch_preprocess()` sur la carte — soustrait `Y_baseline` de `Y` et positionne `md.is_baseline_subtracted = True`.
-5. `delete_baseline()` restaure `Y` en appelant `batch_preprocess()` avec une configuration vide (recadrage seul) et réinitialise `is_baseline_subtracted`.
+1. L'utilisateur choisit le mode dans `VFitModelBuilder` → `set_baseline_settings()` enregistre la configuration dans `md.baseline_config` et évalue `md.Y_baseline` lorsqu'elle est définie (les modes manuels exigent au moins un point d'ancrage via `has_defined_baseline()`).
+2. L'utilisateur clique sur le spectre → `add_baseline_point(x)` ajoute un point d'ancrage dans `md.baseline_config["points"]`, ré-évalue `md.Y_baseline` et synchronise les amplitudes des pics libres par rapport à la nouvelle ligne de base.
+3. `preview_baseline()` évalue et stocke `md.Y_baseline` pour l'affichage sans soustraire, tout en maintenant les amplitudes des pics libres synchronisées.
+4. *(Facultatif)* `subtract_baseline()` soustrait `Y_baseline` de `Y` (ainsi que de `Y_bestfit` le cas échéant), efface `Y_baseline` et positionne `md.is_baseline_subtracted = True`. Sans soustraction, `get_active_baseline()` transmet directement la ligne de base à `VBFthread` / `VBFengine` pour ajuster `Spectre mesuré = Ligne de base + Somme des pics`.
+5. `delete_baseline()` restaure `Y` (en conservant la plage recadrée), réinitialise `baseline_config`, `Y_baseline` et `is_baseline_subtracted`, et réajuste les amplitudes des pics libres par rapport au spectre brut.
 
 ### Flux d'édition des pics
 
 1. L'utilisateur clique en mode pic sur le visualiseur → `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`.
-2. Le ViewModel lit l'ordonnée en x dans `md.Y[spec_idx, idx]`, initialise le dictionnaire `peak_model` avec estimation automatique de `x0`, `ampli`, `fwhm` et `bounds`.
+2. Le ViewModel lit l'ordonnée en `x` du spectre actif, retranche toute ligne de base active non soustraite (`get_active_baseline(md, spec_idx)`), et initialise le dictionnaire `peak_model` avec estimation automatique de `x0`, `ampli`, `fwhm` et `bounds`.
 3. Le dictionnaire du pic est ajouté à `md.fit_model["peak_models"]` sous la prochaine clé entière.
-4. `eval_peak_initial()` évalue la courbe du modèle et l'ajoute à `md.Y_peaks`.
+4. `LazyPeakArray` expose chaque courbe de pic ; `VSpectraViewer` trace chaque pic (et sa zone remplie) directement au-dessus de la ligne de base active non soustraite lorsqu'elle existe (via `interp_monotonic_1d()` pour les axes croissants ou décroissants).
 5. `_emit_selected_spectra()` redessine le visualiseur, affichant instantanément la nouvelle courbe de pic.
 
 ### Collecte des résultats d'ajustement

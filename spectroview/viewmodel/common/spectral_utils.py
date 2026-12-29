@@ -21,6 +21,15 @@ def closest_index(array, value):
     return int(diff.argmin())
 
 
+def interp_monotonic_1d(x_target, x_src, y_src):
+    """1D linear interpolation supporting both ascending and descending x_src."""
+    x_s = np.asarray(x_src, dtype=float)
+    y_s = np.asarray(y_src, dtype=float)
+    if len(x_s) > 1 and x_s[0] > x_s[-1]:
+        return np.interp(x_target, x_s[::-1], y_s[::-1])
+    return np.interp(x_target, x_s, y_s)
+
+
 def _align_spectra_matrix(
     x, Y
 ) -> tuple[np.ndarray | None, np.ndarray | None, int, str | None]:

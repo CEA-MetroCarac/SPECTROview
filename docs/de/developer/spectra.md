@@ -352,18 +352,18 @@ Die Auswahlnutzlast (`data_dict`) enthält vorab extrahierte Arrays unter `"type
 
 ### Basislinien-Workflow { #baseline-workflow }
 
-1. Der Benutzer wählt den Modus in `VFitModelBuilder` → `set_baseline_settings()` speichert die Konfiguration in `md.baseline_config`.
-2. Der Benutzer klickt auf das Spektrum → `add_baseline_point(x)` fügt einen Ankerpunkt zu `md.baseline_config["points"]` hinzu.
-3. `preview_baseline()` berechnet und speichert `md.Y_baseline` zur Darstellung (ohne Subtraktion).
-4. `subtract_baseline()` führt `batch_preprocess()` auf der Karte aus — subtrahiert `Y_baseline` von `Y` und setzt `md.is_baseline_subtracted = True`.
-5. `delete_baseline()` stellt `Y` wieder her, indem `batch_preprocess()` mit einer leeren Basislinienkonfiguration (nur Zuschnitt) ausgeführt wird, und setzt `is_baseline_subtracted` zurück.
+1. Der Benutzer wählt den Modus in `VFitModelBuilder` → `set_baseline_settings()` speichert die Konfiguration in `md.baseline_config` und berechnet `md.Y_baseline`, sobald die Basislinie definiert ist (manuelle Modi erfordern mindestens einen Ankerpunkt gemäß `has_defined_baseline()`).
+2. Der Benutzer klickt auf das Spektrum → `add_baseline_point(x)` fügt einen Ankerpunkt zu `md.baseline_config["points"]` hinzu, berechnet `md.Y_baseline` neu und synchronisiert die Amplituden freier Peaks relativ zur aktualisierten Basislinie.
+3. `preview_baseline()` berechnet und speichert `md.Y_baseline` zur Darstellung ohne Subtraktion und hält die Amplituden freier Peaks synchron.
+4. *(Optional)* `subtract_baseline()` subtrahiert `Y_baseline` von `Y` (sowie von einem vorhandenen `Y_bestfit`), löscht `Y_baseline` und setzt `md.is_baseline_subtracted = True`. Ohne Subtraktion übergibt `get_active_baseline()` die Basislinie direkt an `VBFthread` / `VBFengine`, sodass `Gemessenes Spektrum = Basislinie + Summe der Peaks` angepasst wird.
+5. `delete_baseline()` stellt `Y` (unter Beibehaltung des Zuschnitts) wieder her, setzt `baseline_config`, `Y_baseline` und `is_baseline_subtracted` zurück und passt freie Peak-Amplituden wieder an das Rohspektrum an.
 
 ### Peak-Bearbeitungs-Workflow { #peak-editing-workflow }
 
-1. Der Benutzer klickt per Strg+Klick im Peak-Modus auf den Viewer → `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`.
-2. Das ViewModel liest den Y-Wert bei x aus `md.Y[spec_idx, idx]` und initialisiert das `peak_model`-Dictionary mit automatisch geschätzten Werten für `x0`, `ampli`, `fwhm` und `bounds`.
+1. Der Benutzer klickt im Peak-Modus auf den Viewer → `VSpectraViewer.peak_add_requested(x)` → `add_peak_at(x)`.
+2. Das ViewModel liest den Y-Wert bei `x` für das aktive Spektrum aus, subtrahiert eine aktive, nicht subtrahierte Basislinie (`get_active_baseline(md, spec_idx)`) und initialisiert das `peak_model`-Dictionary mit automatisch geschätzten Werten für `x0`, `ampli`, `fwhm` und `bounds`.
 3. Das Peak-Dictionary wird unter dem nächsten ganzzahligen Schlüssel an `md.fit_model["peak_models"]` angehängt.
-4. `eval_peak_initial()` wertet die Modellkurve aus und hängt sie an `md.Y_peaks` an.
+4. `LazyPeakArray` stellt die einzelnen Peak-Kurven bereit; `VSpectraViewer` zeichnet jede Peak-Kurve (samt Füllfläche) direkt über einer vorhandenen nicht subtrahierten Basislinie (über `interp_monotonic_1d()` für auf- oder absteigende Achsen).
 5. `_emit_selected_spectra()` löst ein Neuzeichnen des Viewers aus und zeigt die neue Peak-Kurve sofort an.
 
 ### Sammeln der Fit-Ergebnisse { #fit-results-collection }

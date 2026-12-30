@@ -18,6 +18,7 @@ All data comes in through signals; all actions go out through method calls.
 from __future__ import annotations
 
 from datetime import datetime
+import math
 from typing import Any, Optional, Dict, List
 
 import pandas as pd
@@ -39,6 +40,7 @@ from spectroview.i18n import (
     bind_text,
     bind_tooltip,
     bind_window_title,
+    get_language,
     on_language_changed,
     tr,
     tr_plural,
@@ -339,22 +341,38 @@ class _ChatLineEdit(QPlainTextEdit):
         self.document().setDocumentMargin(2)
         self.setFixedHeight(self._min_height)
         self.textChanged.connect(self._adjust_height)
+        self.document().documentLayout().documentSizeChanged.connect(
+            self._on_document_size_changed
+        )
+
+    def _on_document_size_changed(self, _size) -> None:
+        self._adjust_height()
 
     def _adjust_height(self) -> None:
         doc = self.document()
-        lines = 0
-        for i in range(self.blockCount()):
-            block = doc.findBlockByNumber(i)
-            layout = block.layout()
-            if layout is not None:
-                lines += max(1, layout.lineCount())
-            else:
-                lines += 1
+        # QPlainTextDocumentLayout reports document height in visual (wrapped) lines.
+        doc_lines = int(math.ceil(doc.size().height()))
+        if doc_lines <= 0:
+            lines = 0
+            for i in range(self.blockCount()):
+                block = doc.findBlockByNumber(i)
+                layout = block.layout()
+                if layout is not None and layout.lineCount() > 0:
+                    lines += layout.lineCount()
+                else:
+                    lines += 1
+        else:
+            lines = doc_lines
+        lines = max(1, lines)
         line_height = self.fontMetrics().lineSpacing()
         total_height = lines * line_height + 10
         new_height = max(self._min_height, min(total_height, self._max_height))
         if self.height() != new_height:
             self.setFixedHeight(new_height)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._adjust_height()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() in (Qt.Key_Return, Qt.Key_Enter):
@@ -456,6 +474,7 @@ class VChatPanel(QWidget):
         self._stt_partial_start: Optional[int] = None
         self._stt_partial_len: int = 0
         self._stt_updating_input: bool = False
+        self._last_mic_ui_key: Optional[tuple] = None
         self._status_worker: Optional[_StatusWorker] = None
         self._status_state: Optional[tuple] = None
 
@@ -1640,8 +1659,19 @@ class VChatPanel(QWidget):
 
     def _on_stt_elapsed_changed(self, seconds: int) -> None:
         self._stt_elapsed_sec = int(seconds)
-        if self._stt_state in ("listening", "processing"):
-            self._update_mic_button_ui()
+        if self._stt_state == "listening" and hasattr(self, "btn_mic"):
+            lang_code = self._stt.get_language()
+            try:
+                lang_name = tr(get_model_spec(lang_code).display_name)
+            except KeyError:
+                lang_name = lang_code.upper()
+            self.btn_mic.setToolTip(
+                tr(
+                    "Listening ({language}, {seconds}s) — click to stop dictation",
+                    language=lang_name,
+                    seconds=self._stt_elapsed_sec,
+                )
+            )
 
     def _apply_dictation_bar_theme(self) -> None:
         if not hasattr(self, "dictation_bar"):
@@ -1673,6 +1703,11 @@ class VChatPanel(QWidget):
 
         tok = current_tokens()
         state = self._stt_state
+        model_ready = self._stt.is_model_ready(lang_code) if state == "idle" else None
+        ui_key = (state, lang_code, get_language(), tok.accent, tok.surface_elevated, model_ready)
+        if ui_key == self._last_mic_ui_key:
+            return
+        self._last_mic_ui_key = ui_key
         self.btn_mic.blockSignals(True)
 
         if state == "listening":
@@ -1749,6 +1784,26 @@ class VChatPanel(QWidget):
                 self.dictation_bar.hide()
         self.btn_mic.blockSignals(False)
 
+    @staticmethod
+    def _common_prefix_len(a: str, b: str) -> int:
+        n = min(len(a), len(b))
+        i = 0
+        while i < n and a[i] == b[i]:
+            i += 1
+        return i
+
+    def _apply_span_diff(self, cur: QTextCursor, doc, start: int, length: int, replacement: str) -> None:
+        """Replace only the changed suffix/substring of an active dictation span."""
+        cur.setPosition(start)
+        cur.setPosition(start + length, QTextCursor.KeepAnchor)
+        current_span = cur.selectedText().replace("\u2029", "\n")
+        if current_span == replacement:
+            return
+        prefix_len = self._common_prefix_len(current_span, replacement)
+        cur.setPosition(start + prefix_len)
+        cur.setPosition(start + length, QTextCursor.KeepAnchor)
+        cur.insertText(replacement[prefix_len:])
+
     def _on_voice_partial(self, text: str) -> None:
         """Update an in-place live preview span during active speech without clobbering edits."""
         clean = str(text or "").strip()
@@ -1760,18 +1815,19 @@ class VChatPanel(QWidget):
         self._stt_updating_input = True
         try:
             cur = QTextCursor(doc)
-            cur.beginEditBlock()
             if (
                 self._stt_partial_start is not None
                 and self._stt_partial_start + self._stt_partial_len <= total_chars
             ):
-                cur.setPosition(self._stt_partial_start)
-                cur.setPosition(
-                    self._stt_partial_start + self._stt_partial_len,
-                    QTextCursor.KeepAnchor,
-                )
                 if not clean:
+                    cur.beginEditBlock()
+                    cur.setPosition(self._stt_partial_start)
+                    cur.setPosition(
+                        self._stt_partial_start + self._stt_partial_len,
+                        QTextCursor.KeepAnchor,
+                    )
                     cur.removeSelectedText()
+                    cur.endEditBlock()
                     self._stt_partial_start = None
                     self._stt_partial_len = 0
                 else:
@@ -1780,20 +1836,34 @@ class VChatPanel(QWidget):
                         and not doc.characterAt(self._stt_partial_start - 1).isspace()
                     )
                     replacement = (" " + clean) if need_space else clean
-                    cur.insertText(replacement)
+                    cur.setPosition(self._stt_partial_start)
+                    cur.setPosition(
+                        self._stt_partial_start + self._stt_partial_len,
+                        QTextCursor.KeepAnchor,
+                    )
+                    if cur.selectedText().replace("\u2029", "\n") == replacement:
+                        return
+                    cur.beginEditBlock()
+                    self._apply_span_diff(
+                        cur, doc, self._stt_partial_start, self._stt_partial_len, replacement
+                    )
+                    cur.endEditBlock()
                     self._stt_partial_len = len(replacement)
             elif clean:
+                cur.beginEditBlock()
                 cur.movePosition(QTextCursor.End)
                 start_pos = cur.position()
                 need_space = start_pos > 0 and not doc.characterAt(start_pos - 1).isspace()
                 insertion = (" " + clean) if need_space else clean
                 cur.insertText(insertion)
+                cur.endEditBlock()
                 self._stt_partial_start = start_pos
                 self._stt_partial_len = len(insertion)
-            cur.endEditBlock()
         finally:
             self._stt_updating_input = False
 
+        self.edit_input._adjust_height()
+        QTimer.singleShot(0, self.edit_input, self.edit_input._adjust_height)
         if was_at_end or had_no_text:
             end_cursor = self.edit_input.textCursor()
             end_cursor.movePosition(QTextCursor.End)
@@ -1813,32 +1883,34 @@ class VChatPanel(QWidget):
         self._stt_updating_input = True
         try:
             insert_cursor = QTextCursor(doc)
-            insert_cursor.beginEditBlock()
             if (
                 self._stt_partial_start is not None
                 and self._stt_partial_start + self._stt_partial_len <= total_chars
             ):
-                insert_cursor.setPosition(self._stt_partial_start)
-                insert_cursor.setPosition(
-                    self._stt_partial_start + self._stt_partial_len,
-                    QTextCursor.KeepAnchor,
-                )
                 need_space = (
                     self._stt_partial_start > 0
                     and not doc.characterAt(self._stt_partial_start - 1).isspace()
                 )
-                insert_cursor.insertText((" " + clean) if need_space else clean)
+                replacement = (" " + clean) if need_space else clean
+                insert_cursor.beginEditBlock()
+                self._apply_span_diff(
+                    insert_cursor, doc, self._stt_partial_start, self._stt_partial_len, replacement
+                )
+                insert_cursor.endEditBlock()
             else:
+                insert_cursor.beginEditBlock()
                 insert_cursor.movePosition(QTextCursor.End)
                 end_pos = insert_cursor.position()
                 need_space = end_pos > 0 and not doc.characterAt(end_pos - 1).isspace()
                 insert_cursor.insertText((" " + clean) if need_space else clean)
-            insert_cursor.endEditBlock()
+                insert_cursor.endEditBlock()
             self._stt_partial_start = None
             self._stt_partial_len = 0
         finally:
             self._stt_updating_input = False
 
+        self.edit_input._adjust_height()
+        QTimer.singleShot(0, self.edit_input, self.edit_input._adjust_height)
         # Only pull cursor to end if the user wasn't actively editing earlier text.
         if was_at_end or had_no_text:
             end_cursor = self.edit_input.textCursor()

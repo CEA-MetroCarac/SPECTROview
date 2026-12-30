@@ -426,3 +426,61 @@ class TestStreamingVMSTTAndChatUI:
         vm.shutdown()
         vm.deleteLater()
         rec.deleteLater()
+
+    def test_composer_height_does_not_collapse_across_multiline_partial_updates(
+        self, qapp, monkeypatch
+    ):
+        monkeypatch.setattr(VChatPanel, "_refresh_status", lambda self: None)
+        panel = VChatPanel()
+        try:
+            panel.resize(480, 700)
+            panel.show()
+            qapp.processEvents()
+
+            p1 = (
+                "Hello spectroscopy assistant, please load the silicon wafer Raman map "
+                "and normalize every spectrum to the main reference peak near five hundred "
+                "twenty reciprocal centimeters before subtracting a polynomial baseline."
+            )
+            p2 = p1 + " Then fit two Lorentzian peaks and compare the FWHM by zone."
+            p3 = p2 + " Finally plot a wafer map and a histogram in Graphs."
+
+            panel._on_voice_partial(p1)
+            qapp.processEvents()
+            h1 = panel.edit_input.height()
+            assert h1 > panel.edit_input._min_height + panel.edit_input.fontMetrics().lineSpacing()
+
+            # Repeated partial updates and identical no-op updates must never collapse height
+            panel._on_voice_partial(p2)
+            qapp.processEvents()
+            h2 = panel.edit_input.height()
+            assert h2 >= h1
+
+            panel._on_voice_partial(p2)
+            qapp.processEvents()
+            assert panel.edit_input.height() == h2
+
+            panel._on_voice_text(p3)
+            qapp.processEvents()
+            assert panel.edit_input.height() >= h2
+        finally:
+            panel._stt.shutdown()
+            panel.vm.shutdown()
+            panel.close()
+
+    def test_elapsed_tick_updates_tooltip_without_reapplying_mic_styles(
+        self, qapp, monkeypatch
+    ):
+        monkeypatch.setattr(VChatPanel, "_refresh_status", lambda self: None)
+        panel = VChatPanel()
+        try:
+            panel._on_stt_state_changed("listening")
+            calls: list[int] = []
+            monkeypatch.setattr(panel, "_update_mic_button_ui", lambda: calls.append(1))
+            panel._on_stt_elapsed_changed(7)
+            assert calls == []
+            assert "7s" in panel.btn_mic.toolTip()
+        finally:
+            panel._stt.shutdown()
+            panel.vm.shutdown()
+            panel.close()

@@ -305,6 +305,8 @@
     "Copy": "复制",
     "Copy (Ctrl+C)": "复制 (Ctrl+C)",
     "Copy Command": "复制命令",
+    "Copy HF Link": "复制 HF 链接",
+    "Copy Hugging Face link to clipboard ({url})": "复制 Hugging Face 链接到剪贴板 ({url})",
     "Copy Style": "复制样式",
     "Copy arguments": "复制参数",
     "Copy baseline": "复制基线",

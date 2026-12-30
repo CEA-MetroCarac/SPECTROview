@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from spectroview.ai_agent.stt.m_stt_models import get_model_dir, get_model_spec
 from spectroview.ai_agent.stt.vm_stt import VMSTT
@@ -148,6 +148,46 @@ class TestSTTTabUI:
         tab._on_download_finished("fr", True, "Installed French TinyASR model (fr-de).")
         assert "Installed" in tab._cards["fr"].lbl_status_pill.text()
         assert tab._cards["fr"].progress_bar.isHidden() is True
+        dialog.close()
+
+    def test_stt_tab_copy_huggingface_link_button_order_and_clipboard(self, qapp):
+        vm = VMSettings()
+        dialog = SettingsDialog(vm)
+        dialog.select_section("stt")
+        tab = dialog._tab_stt
+
+        clipboard = QApplication.clipboard()
+        assert clipboard is not None
+
+        for lang_code in ("en", "fr"):
+            card = tab._cards[lang_code]
+            assert card.btn_copy_link.isHidden() is False
+            assert card.btn_copy_link.isEnabled() is True
+
+            # Verify button order in the card's top row layout
+            top_layout = card.layout().itemAt(0).layout()
+            widgets = [
+                top_layout.itemAt(i).widget()
+                for i in range(top_layout.count())
+                if top_layout.itemAt(i).widget() is not None
+            ]
+            assert (
+                widgets.index(card.btn_copy_link)
+                < widgets.index(card.btn_download)
+                < widgets.index(card.btn_cancel)
+                < widgets.index(card.btn_delete)
+            )
+
+            clipboard.clear()
+            card.btn_copy_link.click()
+            assert clipboard.text() == card.spec.huggingface_url
+            assert card.btn_copy_link.text() == "Copied!"
+            assert card._copy_reset_timer.isActive() is True
+
+            card._reset_copy_link_btn()
+            assert card.btn_copy_link.text() == "Copy HF Link"
+            assert card.spec.huggingface_url in card.btn_copy_link.toolTip()
+
         dialog.close()
 
 

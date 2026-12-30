@@ -72,6 +72,14 @@ class TestModelRegistryAndValidation:
         assert get_model_spec("en").model_id == "en-ru-uk"
         assert get_model_spec("fr").model_id == "fr-de"
         assert get_model_spec_by_id("fr-de").lang_code == "fr"
+        assert (
+            get_model_spec("en").huggingface_url
+            == "https://huggingface.co/istupakov/tinyasr-onnx/tree/main/en-ru-uk"
+        )
+        assert (
+            get_model_spec("fr").huggingface_url
+            == "https://huggingface.co/istupakov/tinyasr-onnx/tree/main/fr-de"
+        )
 
     def test_normalize_stt_language(self):
         assert normalize_stt_language("en") == "en"

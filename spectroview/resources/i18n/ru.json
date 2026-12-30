@@ -305,6 +305,8 @@
     "Copy": "Копировать",
     "Copy (Ctrl+C)": "Копировать (Ctrl+C)",
     "Copy Command": "Копировать команду",
+    "Copy HF Link": "Ссылка HF",
+    "Copy Hugging Face link to clipboard ({url})": "Скопировать ссылку Hugging Face в буфер обмена ({url})",
     "Copy Style": "Копировать стиль",
     "Copy arguments": "Копировать аргументы",
     "Copy baseline": "Копировать базовую линию",

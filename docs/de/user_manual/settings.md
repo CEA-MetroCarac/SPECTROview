@@ -170,7 +170,7 @@ Der Tab **STT** verwaltet das vollständig lokale Offline-Sprachdiktat für den 
 
 - **STT-Modellverzeichnis**: Zeigt `<Arbeitsordner>/stt_model/` mit **Ordner öffnen** (erstellt den Ordner bei Bedarf) und **Neu laden**. Modelle sind niemals in SPECTROview-Installern enthalten.
 - **Diktateinstellungen**: Wählen Sie die Standardsprache (**Englisch** oder **Französisch**, synchronisiert mit **EN / FR** im KI-Chat) und konfigurieren Sie die **Stillepause** (`0,3–3,0 s`, Standard `0,8 s`) für die automatische fortlaufende Transkription.
-- **Verfügbare TinyASR-Modelle**: Laden, Fortschritt prüfen, abbrechen, reparieren oder entfernen Sie offizielle TinyASR-INT4-ONNX-Pakete direkt von Hugging Face (`istupakov/tinyasr-onnx`, konvertiert aus `TelegramMessenger/TinyASR`):
+- **Verfügbare TinyASR-Modelle**: Laden, Fortschritt prüfen, abbrechen, reparieren oder entfernen Sie offizielle TinyASR-INT4-ONNX-Pakete direkt von Hugging Face (`istupakov/tinyasr-onnx`, konvertiert aus `TelegramMessenger/TinyASR`). Klicken Sie auf **HF-Link kopieren** (Copy HF Link), um die Hugging-Face-URL des Modells in die Zwischenablage zu kopieren und die Dateien vor dem Download zu prüfen:
 
   | Sprache | Modellpaket | Größe ca. | Heruntergeladene Dateien |
   |---|---|---|---|

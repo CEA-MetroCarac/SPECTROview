@@ -305,6 +305,8 @@
     "Copy": "Kopieren",
     "Copy (Ctrl+C)": "Kopieren (Strg+C)",
     "Copy Command": "Befehl kopieren",
+    "Copy HF Link": "HF-Link kopieren",
+    "Copy Hugging Face link to clipboard ({url})": "Hugging-Face-Link in die Zwischenablage kopieren ({url})",
     "Copy Style": "Stil kopieren",
     "Copy arguments": "Argumente kopieren",
     "Copy baseline": "Basislinie kopieren",

@@ -175,7 +175,7 @@ The **STT** tab manages fully local, offline voice dictation for **AI Chat** pow
 
 - **STT Models Directory**: Displays `<Working Folder>/stt_model/` with **Open Folder** (creates the folder if missing) and **Reload** actions. Models are never bundled with SPECTROview installers.
 - **Dictation Preferences**: Choose the default transcription language (**English** or **French**, synchronized with **EN / FR** in the AI Chat composer) and configure the adaptive **Silence pause** duration (`0.3–3.0 s`, default `0.8 s`) that triggers automatic incremental transcription.
-- **Available TinyASR Models**: Download, monitor progress, cancel, repair, or remove official TinyASR INT4 ONNX packs directly from Hugging Face (`istupakov/tinyasr-onnx`, converted from `TelegramMessenger/TinyASR`):
+- **Available TinyASR Models**: Download, monitor progress, cancel, repair, or remove official TinyASR INT4 ONNX packs directly from Hugging Face (`istupakov/tinyasr-onnx`, converted from `TelegramMessenger/TinyASR`). Click **Copy HF Link** on any model card to copy its Hugging Face URL to your clipboard and inspect the files before downloading:
 
   | Language | Model Pack | Approx. Size | Files Downloaded |
   |---|---|---|---|

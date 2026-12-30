@@ -43,6 +43,11 @@ class STTModelSpec:
         """Return the direct Hugging Face resolve URL for *filename*."""
         return f"https://huggingface.co/{self.repo_id}/resolve/main/{self.model_id}/{filename}"
 
+    @property
+    def huggingface_url(self) -> str:
+        """Return the Hugging Face directory URL for this model pack."""
+        return f"https://huggingface.co/{self.repo_id}/tree/main/{self.model_id}"
+
 
 @dataclass(frozen=True)
 class STTModelStatus:

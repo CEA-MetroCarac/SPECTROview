@@ -305,6 +305,8 @@
     "Copy": "Copier",
     "Copy (Ctrl+C)": "Copier (Ctrl+C)",
     "Copy Command": "Copier la commande",
+    "Copy HF Link": "Copier lien HF",
+    "Copy Hugging Face link to clipboard ({url})": "Copier le lien Hugging Face dans le presse-papiers ({url})",
     "Copy Style": "Copier le style",
     "Copy arguments": "Copier les arguments",
     "Copy baseline": "Copier la ligne de base",

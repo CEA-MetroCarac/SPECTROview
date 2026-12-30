@@ -6,9 +6,10 @@ from __future__ import annotations
 import os
 from typing import Dict, List, Optional
 
-from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QDoubleSpinBox,
     QFrame,
@@ -72,6 +73,10 @@ class _STTModelCard(QFrame):
         self._progress_done = 0
         self._progress_total = 0
 
+        self._copy_reset_timer = QTimer(self)
+        self._copy_reset_timer.setSingleShot(True)
+        self._copy_reset_timer.timeout.connect(self._reset_copy_link_btn)
+
         self.setObjectName(f"sttModelCard_{spec.lang_code}")
         self.setFrameShape(QFrame.StyledPanel)
         self._init_ui()
@@ -114,6 +119,18 @@ class _STTModelCard(QFrame):
         top.addLayout(meta_col, 1)
 
         # Action buttons
+        self.btn_copy_link = QPushButton()
+        self.btn_copy_link.setIcon(Icons.copy())
+        self.btn_copy_link.setCursor(Qt.PointingHandCursor)
+        bind_text(self.btn_copy_link, "Copy HF Link")
+        bind_tooltip(
+            self.btn_copy_link,
+            "Copy Hugging Face link to clipboard ({url})",
+            url=self.spec.huggingface_url,
+        )
+        self.btn_copy_link.clicked.connect(self._on_copy_link_clicked)
+        top.addWidget(self.btn_copy_link)
+
         self.btn_download = QPushButton()
         self.btn_download.setIcon(Icons.download())
         self.btn_download.setCursor(Qt.PointingHandCursor)
@@ -258,6 +275,25 @@ class _STTModelCard(QFrame):
         note_color = "#D14343" if note_is_error else tok.text_muted
         self.lbl_progress_note.setStyleSheet(f"color: {note_color}; font-size: 11px;")
 
+    def _on_copy_link_clicked(self) -> None:
+        """Copy this model's Hugging Face URL to clipboard with brief feedback."""
+        clipboard = QApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(self.spec.huggingface_url)
+        self.btn_copy_link.setIcon(Icons.check())
+        bind_text(self.btn_copy_link, "Copied!")
+        bind_tooltip(self.btn_copy_link, "Copied!")
+        self._copy_reset_timer.start(1500)
+
+    def _reset_copy_link_btn(self) -> None:
+        self.btn_copy_link.setIcon(Icons.copy())
+        bind_text(self.btn_copy_link, "Copy HF Link")
+        bind_tooltip(
+            self.btn_copy_link,
+            "Copy Hugging Face link to clipboard ({url})",
+            url=self.spec.huggingface_url,
+        )
+
     def refresh_theme_styles(self) -> None:
         tok = current_tokens()
         self.setStyleSheet(
@@ -283,6 +319,7 @@ class STTTabPage(QWidget):
         "stt", "speech", "speech-to-text", "voice", "dictation", "tinyasr", "asr",
         "mic", "microphone", "audio", "transcribe", "transcription", "offline",
         "model", "models", "download", "stt_model", "english", "french", "onnx",
+        "huggingface", "hugging face", "link",
         "voix", "dictée", "parole", "modèle", "télécharger", "français", "anglais",
         "sprache", "diktat", "mikrofon", "modell", "herunterladen",
         "речь", "диктовка", "голос", "микрофон", "модель", "скачать",
@@ -502,6 +539,25 @@ class STTTabPage(QWidget):
             self._scroll.ensureWidgetVisible(self.grp_models, 0, 30)
         else:
             self.grp_models.setStyleSheet("")
+
+    def _on_copy_link_clicked(self) -> None:
+        """Copy this model's Hugging Face URL to clipboard with brief feedback."""
+        clipboard = QApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(self.spec.huggingface_url)
+        self.btn_copy_link.setIcon(Icons.check())
+        bind_text(self.btn_copy_link, "Copied!")
+        bind_tooltip(self.btn_copy_link, "Copied!")
+        self._copy_reset_timer.start(1500)
+
+    def _reset_copy_link_btn(self) -> None:
+        self.btn_copy_link.setIcon(Icons.copy())
+        bind_text(self.btn_copy_link, "Copy HF Link")
+        bind_tooltip(
+            self.btn_copy_link,
+            "Copy Hugging Face link to clipboard ({url})",
+            url=self.spec.huggingface_url,
+        )
 
     def refresh_theme_styles(self) -> None:
         muted = current_tokens().text_muted

@@ -169,7 +169,7 @@ L'onglet **STT** gère la dictée vocale entièrement locale et hors ligne pour 
 
 - **Dossier des modèles STT** : affiche `<Dossier de travail>/stt_model/` avec les boutons **Open Folder** (crée le dossier s'il n'existe pas) et **Reload**. Les modèles ne sont jamais inclus dans les installateurs SPECTROview.
 - **Préférences de dictée** : choisissez la langue par défaut (**Anglais** ou **Français**, synchronisée avec **EN / FR** dans le Chat IA) et réglez la **Pause de silence** (`0,3–3,0 s`, défaut `0,8 s`) déclenchant la transcription incrémentale automatique.
-- **Modèles TinyASR disponibles** : téléchargez, suivez la progression, annulez, réparez ou supprimez les packs officiels TinyASR INT4 ONNX depuis Hugging Face (`istupakov/tinyasr-onnx`, convertis depuis `TelegramMessenger/TinyASR`) :
+- **Modèles TinyASR disponibles** : téléchargez, suivez la progression, annulez, réparez ou supprimez les packs officiels TinyASR INT4 ONNX depuis Hugging Face (`istupakov/tinyasr-onnx`, convertis depuis `TelegramMessenger/TinyASR`). Cliquez sur **Copy HF Link** sur une carte modèle pour copier son URL Hugging Face dans le presse-papiers et vérifier les fichiers avant le téléchargement :
 
   | Langue | Pack | Taille approx. | Fichiers téléchargés |
   |---|---|---|---|

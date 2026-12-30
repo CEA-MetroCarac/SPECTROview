@@ -37,14 +37,20 @@ Méthode supervisée d'ajustement de mélange quantifiant la contribution de spe
   - **+ Add selected spectra** : ajoute le ou les spectres actuellement sélectionnés et affichés dans `Spectra Viewer`. Lorsque **Average selected spectra** est activé dans le visualiseur, le spectre moyen est ajouté comme une référence unique.
   - **Load Files...** *(icône d'ouverture de fichier)* : charge des fichiers spectraux externes depuis le disque via `m_io` (TXT, CSV, WDF, SPC, L6S, NGS, DAT).
   - Un badge en direct de recouvrement et de **VIF** (*Variance Inflation Factor*) avertit si les références ne se recouvrent pas suffisamment ou présentent une forte colinéarité.
-- **Paramètres CLS** :
-  - *Reference normalization* (`none`, `max`, `l2`, `area`, par défaut : `max`) : normalise chaque spectre de référence avant l'ajustement.
-  - *Non-negative scores (NNLS)* (activé par défaut) : contraint les contributions des composantes à rester non négatives.
-  - *Normalize scores (%)* (désactivé par défaut) : exprime les composantes en pourcentages sommant à 100 % pour chaque spectre.
-  - *Single loading fit* (désactivé par défaut) : affecte chaque spectre à l'unique spectre de référence minimisant le résidu.
-  - *Add polynomial baseline* / *Baseline order* (`0–4`, activé par défaut, ordre `1`) : ajuste simultanément une ligne de base polynomiale de Legendre orthonormée.
-  - *Plage X optionnelle* (`x_min`, `x_max`) : restreint l'ajustement à une fenêtre spectrale choisie.
-  - *Ridge α* (par défaut : `0.0`) : régularisation de Tikhonov optionnelle stabilisant les références fortement recouvrantes.
+- **Paramètres CLS** *(de haut en bas)* :
+
+  - **Plage spectrale** (boutons radio `Full overlap` / `Use Zoom`, par défaut : `Full overlap`) :
+    - *Full overlap* : ajuste automatiquement sur l'intervalle spectral maximal partagé par les spectres cibles et toutes les références activées (sans extrapolation). Les champs `Min` et `Max` restent masqués pour garder le panneau compact.
+    - *Use Zoom* : affiche les champs numériques `Min` et `Max` et copie les bornes actives de l'axe X du `Spectra Viewer`. Cliquez de nouveau sur **Use Zoom** après un nouveau zoom, ou ajustez `Min` et `Max` manuellement, pour isoler une bande précise ou exclure des zones bruitées.
+  - **Ref. norm.** (normalisation des références, par défaut : `Max = 1`) : met à l'échelle chaque spectre de référence activé $L_k$ dans la plage d'ajustement *avant* la résolution CLS afin de rendre les scores comparables :
+    - *Max = 1* *(par défaut)* : divise chaque référence par son intensité absolue maximale ($\max |L_k|$) dans la plage d'ajustement. Les scores expriment des contributions relatives en **hauteur de pic**.
+    - *L2 Norm = 1* : normalise chaque référence à une norme euclidienne unitaire ($\|L_k\|_2 = 1$). Égalise l'énergie spectrale entre pics fins et bandes larges, offrant le meilleur **conditionnement numérique**.
+    - *Area = 1* : divise chaque référence par son aire absolue intégrée ($\int |L_k(x)|\,dx$) sur la plage d'ajustement. Les scores reflètent des fractions en **intensité intégrée**, souvent préférables lorsque la quantité dépend de la surface des bandes.
+    - *None (Raw)* : conserve les intensités brutes sans mise à l'échelle. À utiliser lorsque références et échantillons sont acquis dans des conditions identiques : un score de `1.0` correspond alors à l'intensité exacte du standard pur.
+  - **Normalize scores (%)** (désactivé par défaut) : fermeture post-ajustement exprimant les scores affichés en pourcentages sommant à `100 %` par spectre. La reconstruction spectrale, les résidus et la synthèse conservent toujours les amplitudes physiques réelles (`raw_scores`).
+  - **Non-negative scores (NNLS)** (activé par défaut) : contraint chaque contribution à rester non négative ($c_k \ge 0$) via les moindres carrés non négatifs afin de garantir des mélanges additifs physiquement valides. Désactivez cette option uniquement pour un ajustement OLS non contraint exploratoire.
+  - **Single dominant component** (désactivé par défaut) : mode exclusif affectant chaque spectre à l'unique référence minimisant le résidu (tous les autres scores sont mis à `0`), utile pour cartographier les domaines purs.
+  - **Simultaneous baseline** et **Ord** (`0–4`, activé par défaut, ordre `1`) : ajuste simultanément un fond polynomial de Legendre orthonormé pour chaque spectre (`0` = décalage constant, `1` = pente linéaire, `2` = courbure quadratique, `3–4` = dérive lisse d'ordre supérieur). Gardez **Ord** faible pour éviter d'absorber des bandes larges et désactivez cette option lorsque les spectres et références sont déjà corrigés de leur ligne de base.
 - **Carte et synthèse** :
   - **Push to Map Viewer** *(dans `Maps`)* : fusionne les colonnes `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct` et `CLS_R2` dans le tableau des résultats de la carte afin de les afficher en cartes thermiques 2D/wafer dans `Map Viewer`.
   - **Sum Selected Components** / **Subtract Selected Components** : crée de façon non destructive un nouveau jeu de données dérivé contenant la somme reconstruite des composantes sélectionnées ou le résidu après leur soustraction.
@@ -58,7 +64,7 @@ L'onglet **Multivariate Analysis (MVA)** repose sur une **disposition à deux pa
 
 #### **2.1. Panneau gauche — Contrôles**
 
-- **Sélection de la méthode** : Choisissez entre `PCA`, `NMF` et `CLS` à l'aide des boutons radio.
+- **Sélection de la méthode** : Choisissez entre `CLS` (par défaut), `PCA` et `NMF` à l'aide des boutons radio.
 - **Contrôles des paramètres** : Tous les paramètres réglables sont accessibles sous forme d'éléments graphiques interactifs (sélecteurs numériques, cases à cocher, table de références). Seuls les contrôles propres à la méthode sélectionnée sont affichés.
 - **Bouton d'exécution** : Cliquez sur « ▶ Run Analysis » pour lancer l'analyse avec les paramètres courants (les grandes cartes s'exécutent automatiquement en arrière-plan).
 - **Export** : Envoyez les résultats (scores, avec coordonnées spatiales `(X, Y)` lorsqu'elles existent) vers l'espace `Graphs` pour une analyse plus poussée.
@@ -86,7 +92,7 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 - L'onglet **Residuals** permet d'identifier les spectres mal reconstruits par le modèle.
 - En mode **CLS**, examinez chaque spectre dans **Spectrum Fit** pour valider la décomposition et le résidu ; activez/masquez librement **Components**, **Sum**, **Baseline** et **Residual**.
 - Cliquez sur un point de **Scores** ou un pixel de **Heatmap** pour afficher directement ce spectre dans le visualiseur actif (et dans **Spectrum Fit** en CLS).
-- Surveillez le badge de recouvrement et de **VIF** lors de l'ajout de références CLS : une valeur élevée signale des références fortement corrélées ; activer **Ridge α** ou resserrer la plage X aide alors à stabiliser les scores.
+- Surveillez le badge de recouvrement et de **VIF** lors de l'ajout de références CLS : une valeur élevée signale des références fortement corrélées ; resserrer la plage X via **Use Zoom**, abaisser **Ord** ou retirer des références colinéaires stabilise alors les scores (la régularisation `ridge_alpha` reste accessible via l'API Python / `CLSConfig`).
 - Utilisez **Push to Map Viewer** (`Maps`) pour explorer les cartes de composantes et d'erreur avec les outils wafer/profil complets, ou **Subtract Selected Components** pour soustraire un substrat ou un fond connu sans altérer le jeu de données d'origine.
 - Chaque onglet graphique intègre une **barre d'outils inférieure thématisée** pour réinitialiser la vue (Home), se déplacer (Pan), zoomer, lire les coordonnées en direct, ouvrir **More view options** (bouton engrenage : thème Clair/Sombre, unité d'axe X, palette de couleurs avec `DEFAULT_COLORS` par défaut, colormap de la carte thermique, épaisseur de ligne, taille des points, affichage/placement externe de la légende, remplissage des loadings, grille, taille/thème de copie et réinitialisation), copier la figure dans le presse-papiers (maintenez `Ctrl + Click`, ou `Cmd + Click` sous macOS, pour copier les données tabulées prêtes pour Excel) et l'exporter (PNG, SVG, PDF, TIFF, EPS).
 

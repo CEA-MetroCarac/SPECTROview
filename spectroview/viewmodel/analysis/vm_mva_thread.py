@@ -22,7 +22,6 @@ class MVAThread(QThread):
         self,
         method: str,
         task_fn: Callable[[], Any],
-        context: dict[str, Any] | None = None,
         parent=None,
     ):
         super().__init__(parent)
@@ -30,7 +29,6 @@ class MVAThread(QThread):
             self.setStackSize(8 * 1024 * 1024)
         self.method = method
         self._task_fn = task_fn
-        self.context: dict[str, Any] = dict(context or {})
         self._is_cancelled = False
 
     def cancel(self) -> None:

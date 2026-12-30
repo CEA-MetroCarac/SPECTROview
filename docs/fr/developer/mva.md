@@ -75,13 +75,13 @@ $$Y \approx C L + B P^T$$
   - **Add selected spectra** (`+ Add selected spectra`) : capture le ou les spectres actuellement sélectionnés et affichés dans `VSpectraViewer` via `get_plotted_spectra_snapshot()`. Lorsque **Average selected spectra** est activé, le spectre moyen est ajouté comme une référence unique.
   - Fichiers spectraux externes chargés via `m_io` (bouton d'ouverture de fichier).
 - **Paramètres** :
-  - *Reference normalization* : `none`, `max`, `l2` ou `area`.
+  - *Plage spectrale* (boutons radio `Full overlap` / `Use Zoom`) : `Full overlap` (par défaut) intersecte automatiquement les références et les données tout en masquant `Min`/`Max` ; `Use Zoom` affiche `Min`/`Max` et récupère les bornes X actives de `Spectra Viewer`.
+  - *Reference normalization* (`Ref. norm.`) : `Max = 1` (`"max"`, par défaut), `L2 Norm = 1` (`"l2"`), `Area = 1` (`"area"`) ou `None (Raw)` (`"none"`).
+  - *Normalize scores (%)* : Renormalise les scores post-ajustement en pourcentages sommant à 100 % (tout en conservant `raw_scores` pour reconstruction/synthèse).
   - *Non-negative scores (NNLS)* : Impose des pondérations physiquement non négatives.
-  - *Normalize scores (%)* : Renormalise les scores post-ajustement en pourcentages sommant à 100 %.
-  - *Single loading fit* : Attribution exclusive au spectre de référence minimisant le résidu.
-  - *Add polynomial baseline* / *Baseline order* : Ligne de base de Legendre orthonormée simultanée (`0..4`).
-  - *Plage X optionnelle* : Restreint l'ajustement à `[x_min, x_max]` (intersection automatique avec les références).
-  - *Ridge α* : Régularisation de Tikhonov optionnelle sur la matrice de Gram projetée pour stabiliser les références fortement corrélées (suivie via le badge de recouvrement/VIF en direct).
+  - *Single dominant component* : Attribution exclusive au spectre de référence minimisant le résidu.
+  - *Simultaneous baseline* / *Ord* : Ligne de base de Legendre orthonormée simultanée (`0..4`, par défaut : activé, ordre `1`).
+  - *Ridge α* (API / `CLSConfig.ridge_alpha` uniquement) : Régularisation de Tikhonov optionnelle sur la matrice de Gram projetée pour stabiliser les références fortement corrélées.
 - **Intégration cartographique et synthèse non destructive** :
   - *Push to Map Viewer* (espace `Maps`) : Fusionne les colonnes `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct` et `CLS_R2` dans `df_fit_results` sur la clé arrondie `(Filename, X, Y)` sans écraser les résultats VBF existants.
   - *Sum / Subtract Selected Components* : Crée un nouveau jeu de données dérivé (ajouté sans modifier les spectres source) contenant la somme des composantes choisies ou le résidu après soustraction.
@@ -98,7 +98,7 @@ La vue MVA adopte une disposition à deux panneaux :
 
 ### **Panneau gauche (Contrôles)**
 
-- **Sélection de méthode** : Boutons radio basculant entre `PCA`, `NMF` et `CLS`.
+- **Sélection de méthode** : Boutons radio basculant entre `CLS` (par défaut), `PCA` et `NMF`.
 - **Groupes de paramètres** : Boîtes distinctes pour PCA, NMF et CLS (`VCLSControls` : table des références avec diagnostic recouvrement/VIF, paramètres solveur et actions carte/synthèse) n'affichant que les réglages pertinents.
 - **Bouton Run** : Exécute l'analyse (avec exécution asynchrone via `MVAThread` pour les grands jeux de données).
 - **Section Export** : Transfère les scores (avec coordonnées spatiales `(X, Y)` lorsqu'elles sont disponibles) vers l'espace `Graphs`.

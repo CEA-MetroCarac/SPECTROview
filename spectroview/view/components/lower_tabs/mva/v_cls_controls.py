@@ -7,6 +7,7 @@ from PySide6.QtCore import QModelIndex, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QButtonGroup,
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QRadioButton,
     QSizePolicy,
     QSpinBox,
     QStyledItemDelegate,
@@ -207,30 +209,45 @@ class VCLSControls(QWidget):
         opt_layout.setContentsMargins(6, 8, 6, 6)
         opt_layout.setSpacing(4)
 
-        # Range row
+        # Range mode radio buttons (Full overlap vs Use Zoom)
         range_hdr = QHBoxLayout()
-        range_hdr.setSpacing(6)
-        self.cb_full_overlap = QCheckBox()
-        bind_text(self.cb_full_overlap, "Full overlap")
-        self.cb_full_overlap.setChecked(True)
+        range_hdr.setSpacing(8)
+        self.rb_full_overlap = QRadioButton()
+        bind_text(self.rb_full_overlap, "Full overlap")
+        self.rb_full_overlap.setChecked(True)
+        self.rb_full_overlap.setStyleSheet(
+            "QRadioButton { spacing: 5px; min-height: 20px; }"
+        )
         bind_tooltip(
-            self.cb_full_overlap,
+            self.rb_full_overlap,
             "Fit across the full overlapping spectral range shared by target data and all references.",
         )
-        self.cb_full_overlap.toggled.connect(self._on_full_overlap_toggled)
-        range_hdr.addWidget(self.cb_full_overlap, stretch=1)
 
-        self.btn_use_zoom = QPushButton()
-        bind_text(self.btn_use_zoom, "Use Zoom")
+        self.rb_use_zoom = QRadioButton()
+        bind_text(self.rb_use_zoom, "Use Zoom")
+        self.rb_use_zoom.setStyleSheet(
+            "QRadioButton { spacing: 5px; min-height: 20px; }"
+        )
         bind_tooltip(
-            self.btn_use_zoom,
+            self.rb_use_zoom,
             "Copy the current X-axis limits from the Spectra Viewer into the CLS fitting range.",
         )
-        self.btn_use_zoom.clicked.connect(self.use_viewer_zoom_requested.emit)
-        range_hdr.addWidget(self.btn_use_zoom)
+
+        self.range_group = QButtonGroup(self)
+        self.range_group.addButton(self.rb_full_overlap)
+        self.range_group.addButton(self.rb_use_zoom)
+        self.rb_use_zoom.toggled.connect(self._on_range_mode_toggled)
+        self.rb_use_zoom.clicked.connect(self._on_use_zoom_clicked)
+
+        range_hdr.addWidget(self.rb_full_overlap)
+        range_hdr.addWidget(self.rb_use_zoom)
+        range_hdr.addStretch(1)
         opt_layout.addLayout(range_hdr)
 
-        range_row = QHBoxLayout()
+        # Conditional Min / Max bounds (visible only when Use Zoom is selected)
+        self.range_bounds_widget = QWidget(self.grp_options)
+        range_row = QHBoxLayout(self.range_bounds_widget)
+        range_row.setContentsMargins(0, 0, 0, 0)
         range_row.setSpacing(4)
         self.spin_xmin = QDoubleSpinBox()
         self.spin_xmin.setRange(-1e9, 1e9)
@@ -238,7 +255,6 @@ class VCLSControls(QWidget):
         self.spin_xmin.setValue(0.0)
         self.spin_xmin.setMinimumWidth(52)
         self.spin_xmin.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.spin_xmin.setEnabled(False)
         self.spin_xmin.valueChanged.connect(self._emit_options_changed)
         self.spin_xmax = QDoubleSpinBox()
         self.spin_xmax.setRange(-1e9, 1e9)
@@ -246,7 +262,6 @@ class VCLSControls(QWidget):
         self.spin_xmax.setValue(1000.0)
         self.spin_xmax.setMinimumWidth(52)
         self.spin_xmax.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.spin_xmax.setEnabled(False)
         self.spin_xmax.valueChanged.connect(self._emit_options_changed)
         lbl_min = QLabel()
         bind_text(lbl_min, "Min:")
@@ -256,7 +271,8 @@ class VCLSControls(QWidget):
         range_row.addWidget(self.spin_xmin, stretch=1)
         range_row.addWidget(lbl_max)
         range_row.addWidget(self.spin_xmax, stretch=1)
-        opt_layout.addLayout(range_row)
+        self.range_bounds_widget.setVisible(False)
+        opt_layout.addWidget(self.range_bounds_widget)
 
         # Reference normalization combobox
         norm_row = QHBoxLayout()
@@ -392,26 +408,27 @@ class VCLSControls(QWidget):
         self.btn_push_map_viewer.setVisible(self._maps_mode)
 
     def set_fit_range(self, x_min: float, x_max: float) -> None:
-        """Populate custom fitting range spinboxes and disable full-overlap mode."""
+        """Populate custom fitting range spinboxes and switch to Use Zoom mode."""
         lo, hi = (float(x_min), float(x_max)) if x_min <= x_max else (float(x_max), float(x_min))
-        self.cb_full_overlap.blockSignals(True)
+        self.rb_full_overlap.blockSignals(True)
+        self.rb_use_zoom.blockSignals(True)
         self.spin_xmin.blockSignals(True)
         self.spin_xmax.blockSignals(True)
         try:
-            self.cb_full_overlap.setChecked(False)
-            self.spin_xmin.setEnabled(True)
-            self.spin_xmax.setEnabled(True)
+            self.rb_use_zoom.setChecked(True)
+            self.range_bounds_widget.setVisible(True)
             self.spin_xmin.setValue(lo)
             self.spin_xmax.setValue(hi)
         finally:
-            self.cb_full_overlap.blockSignals(False)
+            self.rb_full_overlap.blockSignals(False)
+            self.rb_use_zoom.blockSignals(False)
             self.spin_xmin.blockSignals(False)
             self.spin_xmax.blockSignals(False)
         self._emit_options_changed()
 
     def build_config(self) -> CLSConfig:
         """Read current CLS UI controls into a ``CLSConfig`` dataclass."""
-        if self.cb_full_overlap.isChecked():
+        if self.rb_full_overlap.isChecked():
             x_min = None
             x_max = None
         else:
@@ -587,10 +604,13 @@ class VCLSControls(QWidget):
 
     # ── Internal slots ────────────────────────────────────────────────
 
-    def _on_full_overlap_toggled(self, checked: bool) -> None:
-        self.spin_xmin.setEnabled(not checked)
-        self.spin_xmax.setEnabled(not checked)
+    def _on_range_mode_toggled(self, use_zoom: bool) -> None:
+        self.range_bounds_widget.setVisible(bool(use_zoom))
         self._emit_options_changed()
+
+    def _on_use_zoom_clicked(self) -> None:
+        self.range_bounds_widget.setVisible(True)
+        self.use_viewer_zoom_requested.emit()
 
     def _on_baseline_toggled(self, checked: bool) -> None:
         self.spin_baseline_order.setEnabled(checked)

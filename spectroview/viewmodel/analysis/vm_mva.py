@@ -173,15 +173,6 @@ class VMMVA(QObject):
             raise ValueError(tr("No map selected."))
         return self._build_from_all_maps(min_spectra=min_spectra)
 
-    def _build_data_matrix(
-        self, min_spectra: int = 2
-    ) -> tuple[np.ndarray, np.ndarray, list[str]]:
-        """Backward-compatible wrapper returning ``(X, x_axis, fnames)``."""
-        x_mat, x_axis, fnames, _coords, _src = self._build_data_matrix_with_coords(
-            min_spectra=min_spectra
-        )
-        return x_mat, x_axis, fnames
-
     # ── Private builders ──────────────────────────────────────────────
 
     def _build_from_all_maps(

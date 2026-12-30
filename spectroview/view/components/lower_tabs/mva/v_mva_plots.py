@@ -537,11 +537,6 @@ class MVAPlotMixin:
             return "cls", self._cls_payload
         return None, None
 
-    def _active_mva_payload(self) -> tuple[dict | None, bool]:
-        """Backward-compatible helper returning ``(payload, is_pca)``."""
-        method, payload = self._active_mva_method_and_payload()
-        return payload, method == "pca"
-
     def _retheme_single_tab_for_export(self, tab_key: str, theme_key: str) -> None:
         theme_name = "Dark Mode" if theme_key == "dark" else "Light Mode"
         opts = getattr(self, "_view_options", None)

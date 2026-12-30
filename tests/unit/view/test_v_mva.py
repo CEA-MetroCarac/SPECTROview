@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 import matplotlib.backend_bases as mbb
 from matplotlib.colors import to_hex
 import numpy as np
+import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog
 
@@ -653,7 +654,21 @@ class TestMVACLSWorkflow:
         assert VCLSControls is SubCLS
         mva = VMVA()
         try:
-            # PCA: Scree visible, Spectrum Fit hidden
+            mva.resize(980, 380)
+            mva.show()
+            qapp.processEvents()
+
+            # Default method is CLS placed leftmost before PCA and NMF
+            assert mva.rb_cls.isChecked()
+            assert not mva.rb_pca.isChecked()
+            assert not mva.rb_nmf.isChecked()
+            assert mva.rb_cls.x() < mva.rb_pca.x() < mva.rb_nmf.x()
+            assert mva.plot_tabs.indexOf(mva.tab_scree) < 0
+            assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) >= 0
+            assert not mva.cls_controls.isHidden()
+
+            # PCA: Scree visible, Spectrum Fit hidden, CLS controls hidden
+            mva.rb_pca.setChecked(True)
             assert mva.plot_tabs.indexOf(mva.tab_scree) >= 0
             assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) < 0
             assert mva.cls_controls.isHidden()
@@ -885,12 +900,24 @@ class TestMVACLSWorkflow:
                 set_language(lang, persist=False)
                 qapp.processEvents()
                 c = mva.cls_controls
+                assert c.rb_full_overlap.isChecked(), lang
+                assert c.range_bounds_widget.isHidden(), lang
                 assert mva.left_scroll_area.horizontalScrollBar().maximum() == 0, (
                     f"{lang}: vp={mva.left_scroll_area.viewport().width()} "
                     f"lp={mva.left_panel.width()} lp_min={mva.left_panel.minimumSizeHint().width()} "
                     f"opt={c.grp_options.minimumSizeHint().width()}"
                 )
-                assert mva.rb_cls.geometry().right() <= mva.left_panel.rect().right(), lang
+                assert mva.rb_nmf.geometry().right() <= mva.left_panel.rect().right(), lang
+                # Verify no overflow when Use Zoom reveals Min/Max spinboxes
+                c.rb_use_zoom.setChecked(True)
+                qapp.processEvents()
+                assert not c.range_bounds_widget.isHidden(), lang
+                assert mva.left_scroll_area.horizontalScrollBar().maximum() == 0, (
+                    f"{lang} (Use Zoom): vp={mva.left_scroll_area.viewport().width()} "
+                    f"opt={c.grp_options.minimumSizeHint().width()}"
+                )
+                c.rb_full_overlap.setChecked(True)
+                qapp.processEvents()
                 tbl = c.tbl_refs
                 chk = tbl.cellWidget(0, 0).findChild(QCheckBox)
                 btn_color = tbl.cellWidget(0, 1).findChild(QPushButton)
@@ -980,6 +1007,45 @@ class TestMVACLSWorkflow:
         finally:
             tm.apply(orig_theme)
             qapp.setStyleSheet(orig_qss)
+            qapp.processEvents()
+
+    def test_cls_range_radio_buttons_toggle_bounds_and_request_zoom(self, qapp):
+        ws = VWorkspaceSpectra()
+        try:
+            c = ws.v_mva.cls_controls
+            # Default: Full overlap checked, Min/Max hidden, config has None bounds
+            assert c.rb_full_overlap.isChecked()
+            assert not c.rb_use_zoom.isChecked()
+            assert c.range_bounds_widget.isHidden()
+            cfg = c.build_config()
+            assert cfg.x_min is None and cfg.x_max is None
+
+            # Set viewer X-axis zoom bounds and click Use Zoom radio button
+            ws.v_spectra_viewer.ax.set_xlim(120.0, 880.0)
+            zoom_requests = []
+            c.use_viewer_zoom_requested.connect(lambda: zoom_requests.append(True))
+            c.rb_use_zoom.click()
+            qapp.processEvents()
+
+            assert len(zoom_requests) == 1
+            assert c.rb_use_zoom.isChecked()
+            assert not c.range_bounds_widget.isHidden()
+            assert c.spin_xmin.value() == pytest.approx(120.0)
+            assert c.spin_xmax.value() == pytest.approx(880.0)
+            cfg = c.build_config()
+            assert cfg.x_min == pytest.approx(120.0)
+            assert cfg.x_max == pytest.approx(880.0)
+
+            # Switch back to Full overlap: Min/Max hidden and bounds cleared
+            c.rb_full_overlap.click()
+            qapp.processEvents()
+            assert c.rb_full_overlap.isChecked()
+            assert c.range_bounds_widget.isHidden()
+            cfg = c.build_config()
+            assert cfg.x_min is None and cfg.x_max is None
+        finally:
+            ws.close()
+            ws.deleteLater()
             qapp.processEvents()
 
     def test_background_mva_thread_runs_cls(self, qapp, qtbot):

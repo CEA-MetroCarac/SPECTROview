@@ -109,22 +109,22 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         left_layout.setContentsMargins(4, 4, 10, 4)
         left_layout.setSpacing(6)
 
-        # Method selection
+        # Method selection (CLS first and checked by default)
         method_layout = QHBoxLayout()
         method_layout.setSpacing(8)
         lbl_method = QLabel()
         bind_text(lbl_method, "Method:")
         method_layout.addWidget(lbl_method)
+        self.rb_cls = QRadioButton("CLS")
         self.rb_pca = QRadioButton("PCA")
         self.rb_nmf = QRadioButton("NMF")
-        self.rb_cls = QRadioButton("CLS")
-        self.rb_pca.setChecked(True)
+        self.rb_cls.setChecked(True)
         self.method_group = QButtonGroup(self)
+        self.method_group.addButton(self.rb_cls)
         self.method_group.addButton(self.rb_pca)
         self.method_group.addButton(self.rb_nmf)
-        self.method_group.addButton(self.rb_cls)
 
-        for rb in (self.rb_pca, self.rb_nmf, self.rb_cls):
+        for rb in (self.rb_cls, self.rb_pca, self.rb_nmf):
             rb.setStyleSheet(
                 "QRadioButton { spacing: 5px; min-height: 20px; }"
             )

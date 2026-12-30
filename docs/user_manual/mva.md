@@ -35,14 +35,20 @@ A supervised mixture-fitting method that quantifies how strongly known pure-comp
   - **+ Add selected spectra**: Add the currently selected spectrum or spectra plotted in `Spectra Viewer`. When **Average selected spectra** is active in the viewer, the averaged spectrum is added as a single loading.
   - **Load Files...** *(open-file icon)*: Load external spectrum files from disk via `m_io` (TXT, CSV, WDF, SPC, L6S, NGS, DAT).
   - A live overlap and **VIF** (Variance Inflation Factor) badge warns when reference spectra share insufficient wavenumber overlap or are strongly collinear.
-- **CLS Parameters**:
-  - *Reference normalization* (`none`, `max`, `l2`, `area`, default: `max`): Scales each reference spectrum before fitting.
-  - *Non-negative scores (NNLS)* (default: on): Constrains component contributions to non-negative values.
-  - *Normalize scores (%)* (default: off): Reports per-spectrum component percentages summing to 100%.
-  - *Single loading fit* (default: off): Assigns each spectrum solely to the best-fitting reference spectrum by minimum residual.
-  - *Add polynomial baseline* / *Baseline order* (`0–4`, default: on, order `1`): Simultaneously fits an orthonormal Legendre polynomial baseline per spectrum.
-  - *Optional X range* (`x_min`, `x_max`): Restricts fitting to a chosen spectral window.
-  - *Ridge α* (default: `0.0`): Optional Tikhonov regularization for stabilizing strongly overlapping reference spectra.
+- **CLS Parameters** *(listed from top to bottom)*:
+
+  - **Spectral range** (`Full overlap` / `Use Zoom` radio buttons, default: `Full overlap`):
+    - *Full overlap*: Automatically restricts the fit to the maximum spectral interval shared by the target spectra and all enabled reference spectra (no extrapolation). The `Min` and `Max` spinboxes remain hidden in this mode to keep the panel compact.
+    - *Use Zoom*: Reveals the `Min` and `Max` spinboxes and copies the active X-axis zoom limits from `Spectra Viewer`. Click **Use Zoom** again after zooming to a new spectral region, or edit `Min` and `Max` manually, to isolate specific bands or exclude noisy/artifact regions.
+  - **Ref. norm.** (`Reference normalization`, default: `Max = 1`): Rescales each enabled reference spectrum $L_k$ inside the active fitting range *before* solving CLS so scores remain comparable across references:
+    - *Max = 1* *(default)*: Divides each reference by its maximum absolute intensity ($\max |L_k|$) inside the fitting range. Fitted scores express relative **peak-height contributions** (easy to interpret visually when peaks have distinct intensities).
+    - *L2 Norm = 1*: Scales each reference to unit Euclidean vector length ($\|L_k\|_2 = 1$). Equalizes total spectral energy across narrow sharp peaks and broad bands, giving the best **numerical conditioning** when mixing bands of different widths.
+    - *Area = 1*: Divides each reference by its integrated absolute area ($\int |L_k(x)|\,dx$) across the fitting range. Fitted scores represent **integrated-intensity contributions**, which is often preferable when chemical abundance scales with band area rather than peak height.
+    - *None (Raw)*: Keeps raw reference intensities unscaled. Use this when pure-component references and sample spectra were acquired under identical conditions (laser power, integration time, optics) so a score of `1.0` equals the intensity of the pure standard.
+  - **Normalize scores (%)** (default: off): Post-fit percentage closure that rescales displayed component scores to sum to `100%` per spectrum (e.g., compositional fractions). Spectral reconstruction, residuals, and dataset synthesis always retain the true physical amplitudes (`raw_scores`).
+  - **Non-negative scores (NNLS)** (default: on): Constrains every component score to be non-negative ($c_k \ge 0$) using Non-Negative Least Squares, enforcing physically valid additive mixtures. Disable only for exploratory unconstrained OLS fitting (e.g., to inspect negative mismatch artifacts).
+  - **Single dominant component** (default: off): Winner-take-all classification mode that assigns each spectrum exclusively to the single reference spectrum producing the lowest residual (all other component scores are set to `0`). Useful for identifying pure-phase domains across a map.
+  - **Simultaneous baseline** & **Ord** (`0–4`, default: on, order `1`): Jointly fits a per-spectrum orthonormal Legendre polynomial background alongside the CLS references (`0` = constant offset, `1` = linear tilt, `2` = quadratic curvature, `3–4` = higher-order smooth fluorescence drift). Keep **Ord** low so the baseline does not absorb broad spectral bands, and disable this option when both target data and reference spectra are already baseline-subtracted.
 - **Map & Synthesis**:
   - **Push to Map Viewer** *(in `Maps`)*: Merges `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct`, and `CLS_R2` columns into the map fit results table so they can be viewed as 2D/wafer heatmaps in `Map Viewer`.
   - **Sum Selected Components** / **Subtract Selected Components**: Non-destructively creates a new derived dataset containing either the reconstructed sum of the selected components or the residual after subtracting them.
@@ -55,7 +61,8 @@ A supervised mixture-fitting method that quantifies how strongly known pure-comp
 The **Multivariate Analysis (MVA)** tab features a **split-panel layout**:
 
 #### **2.1. Left Panel - Controls**
-- **Method Selection**: Choose between `PCA`, `NMF`, and `CLS` using radio buttons.
+
+- **Method Selection**: Choose between `CLS` (default), `PCA`, and `NMF` using radio buttons.
 - **Parameter Controls**: All adjustable parameters are available as interactive GUI elements (spinboxes, checkboxes, reference table). Only the controls relevant to the selected method are displayed.
 - **Run Button**: Click "▶ Run Analysis" to execute the analysis with the current parameters (large maps automatically run on a background worker thread).
 - **Export**: Send results (scores, with spatial `(X, Y)` coordinates when available) to the `Graphs` workspace for further analysis.
@@ -81,7 +88,7 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 - The **Residuals** tab helps identify spectra that are poorly reconstructed by the model.
 - In **CLS**, inspect individual spectra in **Spectrum Fit** to verify component decomposition and residuals; toggle **Components**, **Sum**, **Baseline**, and **Residual** overlays as needed.
 - Click any point on **Scores** or pixel on **Heatmap** to jump directly to that spectrum in the workspace viewer (and **Spectrum Fit** in CLS).
-- Monitor the live overlap and **VIF** badge when adding CLS references: high VIF values indicate strongly overlapping references where enabling **Ridge α** or narrowing the X range can stabilize scores.
+- Monitor the live overlap and **VIF** badge when adding CLS references: high VIF values indicate strongly overlapping references where narrowing the X range via **Use Zoom**, lowering the baseline **Ord**, or removing collinear references can stabilize scores (Tikhonov `ridge_alpha` regularization is also available through the Python API / `CLSConfig`).
 - Use **Push to Map Viewer** (`Maps`) to inspect CLS component and error maps with full wafer/profile tools, or **Subtract Selected Components** to remove a known substrate or background phase without altering your original dataset.
 - Each plot tab includes a **themed bottom toolbar** for resetting the view (Home), panning, zooming, reading live cursor coordinates, opening **More view options** (gear menu: Light/Dark plot theme, X-axis unit, color palette defaulting to `DEFAULT_COLORS`, heatmap colormap, line width, dot size, legend show/outside, fill loading area, grid, copied figure size/theme, and reset), copying figures to the clipboard (hold `Ctrl + Click`, or `Cmd + Click` on macOS, to copy Excel-ready tab-separated plot data), and exporting images (PNG, SVG, PDF, TIFF, EPS).
 

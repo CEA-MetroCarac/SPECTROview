@@ -50,7 +50,7 @@ class CLSReference:
     y: np.ndarray
     color: str | None = None
     enabled: bool = True
-    source_kind: str = ""  # "workspace", "cross_workspace", "roi_avg", "file", "api"
+    source_kind: str = ""  # "selection", "selection_avg", "file", "api"
     source_id: str = ""
     is_baseline_subtracted: bool | None = None
 
@@ -343,9 +343,7 @@ class MCLS:
             )
 
         L = np.asarray(L_raw, dtype=np.float64).copy()
-        if norm_mode == "none":
-            scales = np.max(np.abs(L), axis=1)
-        elif norm_mode == "max":
+        if norm_mode in ("none", "max"):
             scales = np.max(np.abs(L), axis=1)
         elif norm_mode == "l2":
             scales = np.linalg.norm(L, axis=1)

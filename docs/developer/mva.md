@@ -73,13 +73,13 @@ $$Y \approx C L + B P^T$$
   - **Add selected spectra** (`+ Add selected spectra`): Snapshots the currently selected spectrum or spectra plotted in `VSpectraViewer` via `get_plotted_spectra_snapshot()`. When **Average selected spectra** is active in the viewer, it computes and adds the averaged spectrum as a single loading.
   - External spectrum files loaded via `m_io` (open-file button).
 - **Parameters**:
-  - *Reference normalization*: `none`, `max`, `l2`, or `area`.
+  - *Spectral range* (`Full overlap` / `Use Zoom` radio buttons): `Full overlap` (default) auto-intersects references and data while hiding `Min`/`Max`; `Use Zoom` reveals `Min`/`Max` and pulls current `Spectra Viewer` X-axis bounds.
+  - *Reference normalization* (`Ref. norm.`): `Max = 1` (`"max"`, default), `L2 Norm = 1` (`"l2"`), `Area = 1` (`"area"`), or `None (Raw)` (`"none"`).
+  - *Normalize scores (%)*: Rescale post-fit scores per spectrum to percentages summing to 100% (preserving `raw_scores` for reconstruction/synthesis).
   - *Non-negative scores (NNLS)*: Enforce physically non-negative component weights.
-  - *Normalize scores (%)*: Rescale post-fit scores per spectrum to percentages summing to 100%.
-  - *Single loading fit*: Winner-take-all assignment selecting the single best-fitting reference spectrum by minimum residual.
-  - *Add polynomial baseline* / *Baseline order*: Simultaneous orthonormal Legendre baseline (`0..4`).
-  - *Optional X range*: Restrict fitting to an explicit `[x_min, x_max]` interval (auto-intersected across references and data).
-  - *Ridge α*: Optional Tikhonov regularization on the projected Gram matrix to stabilize strongly overlapping references (monitored via the live overlap/VIF badge).
+  - *Single dominant component*: Winner-take-all assignment selecting the single best-fitting reference spectrum by minimum residual.
+  - *Simultaneous baseline* / *Ord*: Orthonormal Legendre baseline (`0..4`, default: on, order `1`).
+  - *Ridge α* (API / `CLSConfig.ridge_alpha` only): Optional Tikhonov regularization on the projected Gram matrix to stabilize strongly overlapping references.
 - **Map Integration & Non-Destructive Synthesis**:
   - *Push to Map Viewer* (`Maps` workspace): Merges `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct`, and `CLS_R2` columns into `df_fit_results` on rounded `(Filename, X, Y)` keys without overwriting existing VBF peak-fit columns.
   - *Sum / Subtract Selected Components*: Generates a new derived dataset (added non-destructively to the workspace) containing either the reconstructed sum of selected components or the residual after subtracting them.
@@ -95,7 +95,7 @@ $$Y \approx C L + B P^T$$
 The MVA view uses a split-panel layout:
 
 ### **Left Panel (Controls)**
-- **Method Selection**: Radio buttons to switch between `PCA`, `NMF`, and `CLS`.
+- **Method Selection**: Radio buttons to switch between `CLS` (default), `PCA`, and `NMF`.
 - **Parameter Groups**: Dedicated group boxes for PCA, NMF, and CLS (`VCLSControls`: reference table with live overlap/VIF diagnostics, solver parameters, and Map & Synthesis actions), showing only the relevant controls for the selected method.
 - **Run Button**: Executes the analysis (offloading large matrices to `MVAThread`).
 - **Export Section**: Sends scores (with spatial `(X, Y)` coordinates attached when available) to the `Graphs` workspace.

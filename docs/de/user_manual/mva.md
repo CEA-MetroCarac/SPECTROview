@@ -37,14 +37,20 @@ Ein überwachtes Mischungs-Fit-Verfahren, das den Beitrag bekannter reiner Refer
     - **+ Ausgewählte Spektren** (+ Add selected spectra): Übernimmt das bzw. die aktuell im `Spectra Viewer` dargestellten ausgewählten Spektren. Ist **Ausgewählte Spektren mitteln** (Average selected spectra) im Viewer aktiv, wird das gemittelte Spektrum als einzelne Referenz hinzugefügt.
     - *Load Files...* *(Datei-öffnen-Symbol)*: Lädt externe Spektraldateien über `m_io` von der Festplatte (TXT, CSV, WDF, SPC, L6S, NGS, DAT).
     - Ein Live-Überlappungs- und **VIF**-Badge (*Variance Inflation Factor*) warnt, falls die Referenzen zu wenig überlappen oder stark kollinear sind.
-- **CLS-Parameter** (CLS Parameters):
-    - *Reference normalization* (`none`, `max`, `l2`, `area`, Standard: `max`): Skaliert jede Referenz vor der Anpassung.
-    - **Nicht-negative Scores (NNLS)** (Non-negative scores (NNLS), Standard: ein): Beschränkt die Komponentengewichte auf nicht-negative Werte.
-    - **Scores normieren (%)** (Normalize scores (%), Standard: aus): Gibt pro Spektrum Prozentanteile mit Summe 100 % aus.
-    - *Single loading fit* (Standard: aus): Ordnet jedes Spektrum ausschließlich der Referenz mit dem kleinsten Residuum zu.
-    - *Add polynomial baseline* / *Baseline order* (`0–4`, Standard: ein, Ordnung `1`): Passt simultan eine orthonormale Legendre-Polynom-Basislinie an.
-    - *Optionaler X-Bereich* (`x_min`, `x_max`): Begrenzt die Anpassung auf ein gewähltes Spektralfenster.
-    - *Ridge α* (Standard: `0.0`): Optionale Tikhonov-Regularisierung zur Stabilisierung stark überlappender Referenzen.
+- **CLS-Parameter** (CLS Parameters, *von oben nach unten*):
+
+    - **Spektralbereich** (Optionsfelder **Volle Überlappung** (Full overlap) / **Zoom nutzen** (Use Zoom), Standard: *Volle Überlappung*):
+        - *Volle Überlappung*: Begrenzt den Fit automatisch auf den maximalen gemeinsamen Bereich von Zielspektren und allen aktiven Referenzen (keine Extrapolation). Die Felder **Min:** und **Max:** bleiben dabei zugunsten eines kompakten Layouts ausgeblendet.
+        - *Zoom nutzen*: Blendet **Min:** und **Max:** ein und übernimmt die aktuellen X-Achsengrenzen aus dem `Spectra Viewer`. Ein erneuter Klick aktualisiert den Bereich nach dem Zoomen; Werte lassen sich zudem manuell anpassen.
+    - **Ref.-Norm.** (Ref. norm., Standard: **Max = 1**): Skaliert jede aktive Referenz $L_k$ *vor* dem CLS-Fit innerhalb des gewählten Bereichs, damit die Scores vergleichbar bleiben:
+        - **Max = 1** *(Standard)*: Teilt jede Referenz durch ihr maximales Absolutsignal ($\max |L_k|$). Scores drücken relative **Peakhöhen-Beiträge** aus.
+        - **L2-Norm = 1** (L2 Norm = 1): Normiert jede Referenz auf die euklidische Einheitsnorm ($\|L_k\|_2 = 1$). Gleicht die spektrale Energie schmaler Peaks und breiter Banden aus und liefert die beste **numerische Konditionierung**.
+        - **Fläche = 1** (Area = 1): Teilt jede Referenz durch ihre integrierte Absolutfläche ($\int |L_k(x)|\,dx$). Scores spiegeln **integrierte Intensitätsanteile** wider, oft ideal bei flächenproportionalen Stoffmengen.
+        - **Keine (Rohdaten)** (None (Raw)): Belässt die Rohintensitäten unverändert. Geeignet, wenn Referenzen und Proben unter identischen Messbedingungen aufgenommen wurden (`1.0` = reine Standardintensität).
+    - **Scores normieren (%)** (Normalize scores (%), Standard: aus): Skaliert die angezeigten Scores nach dem Fit auf Summe `100 %` pro Spektrum. Rekonstruktion, Residuen und Synthese behalten stets die physikalischen Rohamplituden (`raw_scores`).
+    - **Nicht-negative Scores (NNLS)** (Non-negative scores (NNLS), Standard: ein): Erzwingt $c_k \ge 0$ mittels Non-Negative Least Squares für physikalisch gültige additive Mischungen. Nur für explorative unbeschränkte OLS-Analysen deaktivieren.
+    - **Einzelne dominante Komponente** (Single dominant component, Standard: aus): Ordnet jedes Spektrum ausschließlich der Referenz mit dem kleinsten Residuum zu (alle übrigen Scores = `0`), ideal für phasenreine Domänenkarten.
+    - **Simultane Basislinie** (Simultaneous baseline) & **Grad:** (Ord:, `0–4`, Standard: ein, Grad `1`): Passt pro Spektrum simultan eine orthonormale Legendre-Polynom-Basislinie an (`0` = Offset, `1` = linear, `2` = quadratisch, `3–4` = glatte Drift höherer Ordnung). Halten Sie den Grad niedrig, um breite Banden nicht zu absorbieren, und deaktivieren Sie die Option bei bereits basislinienkorrigierten Spektren.
 - **Karte & Synthese** (Map & Synthesis):
     - **An Map Viewer senden** (Push to Map Viewer, *in `Maps`*): Führt `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct` und `CLS_R2` in die Fit-Ergebnistabelle ein, sodass sie im `Map Viewer` als 2D-/Wafer-Heatmaps erscheinen.
     - *Sum Selected Components* / *Subtract Selected Components*: Erzeugt nicht-destruktiv einen neuen abgeleiteten Datensatz mit der rekonstruierten Summe der gewählten Komponenten oder dem Residuum nach deren Subtraktion.
@@ -58,7 +64,7 @@ Der Tab **Multivariate Analyse (MVA)** verfügt über ein **zweigeteiltes Layout
 
 #### **2.1. Linkes Panel – Steuerelemente** { #21-left-panel-controls }
 
-- **Methodenauswahl**: Wählen Sie über die Optionsfelder zwischen `PCA`, `NMF` und `CLS`.
+- **Methodenauswahl**: Wählen Sie über die Optionsfelder zwischen `CLS` (Standard), `PCA` und `NMF`.
 - **Parameter-Steuerelemente**: Alle anpassbaren Parameter stehen als interaktive Bedienelemente der Benutzeroberfläche (Zahlenfelder, Kontrollkästchen, Referenztabelle) zur Verfügung. Es werden jeweils nur die für die gewählte Methode relevanten Steuerelemente angezeigt.
 - **Start-Schaltfläche**: Klicken Sie auf ▶ **Analyse starten** (Run Analysis), um die Analyse mit den aktuellen Parametern auszuführen (große Karten laufen automatisch im Hintergrundthread).
 - **Export**: Senden Sie die Ergebnisse (Scores, sofern vorhanden samt räumlicher `(X, Y)`-Koordinaten) zur weiteren Auswertung an den Arbeitsbereich **Diagramme** (`Graphs`).
@@ -86,7 +92,7 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
 - Der Tab **Residuen** hilft dabei, Spektren zu identifizieren, die vom Modell nur unzureichend rekonstruiert werden.
 - Prüfen Sie in **CLS** einzelne Spektren im Tab **Spektren-Fit**, um Komponentenzerlegung und Residuen zu kontrollieren; schalten Sie **Komponenten** (Components), **Summe** (Sum), **Basislinie** (Baseline) und **Residuum** (Residual) bei Bedarf um.
 - Klicken Sie auf einen Punkt in **Scores** oder ein Pixel in **Heatmap**, um dieses Spektrum direkt im Viewer (und bei CLS in **Spektren-Fit**) zu öffnen.
-- Beachten Sie das Live-Überlappungs- und **VIF**-Badge beim Hinzufügen von CLS-Referenzen: Hohe VIF-Werte deuten auf stark überlappende Referenzen hin, bei denen **Ridge α** oder ein engerer X-Bereich die Scores stabilisiert.
+- Beachten Sie das Live-Überlappungs- und **VIF**-Badge beim Hinzufügen von CLS-Referenzen: Hohe VIF-Werte deuten auf stark überlappende Referenzen hin, bei denen ein engerer X-Bereich über **Zoom nutzen**, ein kleinerer Basislinien-**Grad** oder das Entfernen kollinearer Referenzen die Scores stabilisiert (`ridge_alpha` steht zusätzlich über die Python-API / `CLSConfig` bereit).
 - Nutzen Sie **An Map Viewer senden** (`Maps`) für volle Wafer-/Profil-Werkzeuge auf CLS-Karten oder *Subtract Selected Components*, um einen bekannten Substrat- oder Untergrundanteil ohne Änderung der Originaldaten zu subtrahieren.
 - Jeder Diagramm-Tab enthält eine **an das Theme angepasste untere Symbolleiste** zum Zurücksetzen der Ansicht (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Öffnen von **Weitere Ansichtsoptionen** (Zahnradmenü: helles/dunkles Plot-Theme, X-Achsen-Einheit, Farbpalette standardmäßig `DEFAULT_COLORS`, Heatmap-Farbskala, Linienbreite, Punktgröße, Legende ein/aus/außerhalb, Ladungsfläche füllen, Gitternetz, Kopiergröße/-theme und Zurücksetzen), Kopieren in die Zwischenablage (`Ctrl + Click` bzw. `Cmd + Click` unter macOS kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildungen (PNG, SVG, PDF, TIFF, EPS).
 

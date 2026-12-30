@@ -75,13 +75,13 @@ $$Y \approx C L + B P^T$$
   - **Ausgewählte Spektren** (`+ Add selected spectra`): Übernimmt das bzw. die aktuell im `VSpectraViewer` dargestellten ausgewählten Spektren über `get_plotted_spectra_snapshot()`. Ist **Ausgewählte Spektren mitteln** aktiv, wird das gemittelte Spektrum als einzelne Referenz hinzugefügt.
   - Externe Spektraldateien über `m_io` (Datei-öffnen-Schaltfläche).
 - **Parameter**:
-  - *Reference normalization*: `none`, `max`, `l2` oder `area`.
+  - *Spektralbereich* (Optionsfelder **Volle Überlappung** / **Zoom nutzen**): *Volle Überlappung* (Standard) schneidet Referenzen und Daten automatisch bei ausgeblendeten `Min`/`Max`-Feldern; *Zoom nutzen* blendet `Min`/`Max` ein und übernimmt die aktuellen X-Grenzen aus `Spectra Viewer`.
+  - *Reference normalization* (**Ref.-Norm.**): `Max = 1` (`"max"`, Standard), `L2-Norm = 1` (`"l2"`), `Fläche = 1` (`"area"`) oder `Keine (Rohdaten)` (`"none"`).
+  - **Scores normieren (%)** (Normalize scores (%)): Skaliert die Ergebnisse pro Spektrum auf Prozentwerte mit Summe 100 % (`raw_scores` bleiben für Rekonstruktion/Synthese erhalten).
   - **Nicht-negative Scores (NNLS)** (Non-negative scores (NNLS)): Erzwingt physikalisch nicht-negative Komponentengewichte.
-  - **Scores normieren (%)** (Normalize scores (%)): Skaliert die Ergebnisse pro Spektrum auf Prozentwerte mit Summe 100 %.
-  - *Single loading fit*: Winner-take-all-Zuordnung zur einzelnen Referenz mit dem kleinsten Residuum.
-  - *Add polynomial baseline* / *Baseline order*: Simultane orthonormale Legendre-Basislinie (`0..4`).
-  - *Optionaler X-Bereich*: Begrenzt die Anpassung auf `[x_min, x_max]` (automatische Schnittmenge mit den Referenzen).
-  - *Ridge α*: Optionale Tikhonov-Regularisierung der projizierten Gram-Matrix zur Stabilisierung stark überlappender Referenzen (überwacht über das Live-Überlappungs-/VIF-Badge).
+  - **Einzelne dominante Komponente** (Single dominant component): Winner-take-all-Zuordnung zur einzelnen Referenz mit dem kleinsten Residuum.
+  - **Simultane Basislinie** / **Grad:** (`0..4`, Standard: ein, Grad `1`): Orthonormale Legendre-Basislinie.
+  - *Ridge α* (nur API / `CLSConfig.ridge_alpha`): Optionale Tikhonov-Regularisierung der projizierten Gram-Matrix zur Stabilisierung stark überlappender Referenzen.
 - **Kartenintegration & nicht-destruktive Synthese**:
   - **An Map Viewer senden** (Push to Map Viewer, Arbeitsbereich `Maps`): Führt `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct` und `CLS_R2` anhand gerundeter `(Filename, X, Y)`-Schlüssel in `df_fit_results` zusammen, ohne bestehende VBF-Spalten zu überschreiben.
   - *Sum / Subtract Selected Components*: Erzeugt einen neuen abgeleiteten Datensatz (nicht-destruktiv im Arbeitsbereich ergänzt), der entweder die Summe der gewählten Komponenten oder das Residuum nach deren Subtraktion enthält.
@@ -98,7 +98,7 @@ Die MVA-Ansicht verwendet ein zweigeteiltes Panel-Layout:
 
 ### **Linkes Panel (Steuerelemente)** { #left-panel-controls }
 
-- **Methodenauswahl**: Optionsfelder (Radio-Buttons) zum Umschalten zwischen `PCA`, `NMF` und `CLS`.
+- **Methodenauswahl**: Optionsfelder (Radio-Buttons) zum Umschalten zwischen `CLS` (Standard), `PCA` und `NMF`.
 - **Parametergruppen**: Separate Gruppenfelder für PCA-, NMF- und CLS-Parameter (`VCLSControls`: Referenztabelle mit Live-Überlappungs-/VIF-Diagnose, Solver-Optionen und **Karte & Synthese** (Map & Synthesis)), die jeweils nur die für die gewählte Methode relevanten Steuerelemente anzeigen.
 - **Schaltfläche „Analyse starten“** (Run Analysis): Führt die Analyse aus (große Matrizen werden an `MVAThread` übergeben).
 - **Exportbereich**: Sendet die Scores (sofern vorhanden samt räumlicher `(X, Y)`-Koordinaten) an den Arbeitsbereich **Diagramme** (`Graphs`).

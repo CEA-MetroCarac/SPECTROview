@@ -75,13 +75,13 @@ $$Y \approx C L + B P^T$$
   - **添加所选光谱**（`+ Add selected spectra`）：通过 `get_plotted_spectra_snapshot()` 获取当前在 `VSpectraViewer` 中绘制的所选光谱；若已启用**平均所选光谱**，则将平均光谱作为单个参考载荷添加。
   - 通过 `m_io` 加载的外部光谱文件（打开文件按钮）。
 - **参数**：
-  - *Reference normalization*：`none`、`max`、`l2` 或 `area`。
+  - *光谱范围*（单选按钮 **完整重叠区** / **使用缩放范围**）：*完整重叠区*（默认）自动取参考光谱与数据的公共区间并隐藏 `Min`/`Max`；*使用缩放范围* 显示 `Min`/`Max` 并读取 `Spectra Viewer` 当前 X 轴边界。
+  - *Reference normalization*（**参考归一化**）：`最大值 = 1`（`"max"`，默认）、`L2 范数 = 1`（`"l2"`）、`面积 = 1`（`"area"`）或 `无（原始）`（`"none"`）。
+  - **归一化得分 (%)** (Normalize scores (%))：拟合后将每条光谱的组分得分按百分比归一化至总和 100%（重构/合成仍保留 `raw_scores`）。
   - **非负得分 (NNLS)** (Non-negative scores (NNLS))：强制组分权重满足物理非负约束。
-  - **归一化得分 (%)** (Normalize scores (%))：拟合后将每条光谱的组分得分按百分比归一化至总和 100%。
-  - *Single loading fit*：按最小残差赢家通吃策略分配单一最佳参考光谱。
-  - *Add polynomial baseline* / *Baseline order*：同步拟合正交归一化勒让德基线（`0..4`）。
-  - *可选 X 区间*：将拟合范围限制在 `[x_min, x_max]`（自动与参考光谱取交集）。
-  - *Ridge α*：可选的 Tikhonov 岭正则化项，用于稳定强重叠参考光谱（配合实时重叠/VIF 诊断角标）。
+  - **单一主导组分** (Single dominant component)：按最小残差赢家通吃策略分配单一最佳参考光谱。
+  - **同步基线拟合** / **阶数**（`0..4`，默认：开启，阶数 `1`）：同步拟合正交归一化勒让德基线。
+  - *Ridge α*（仅限 API / `CLSConfig.ridge_alpha`）：可选的 Tikhonov 岭正则化项，用于稳定强重叠参考光谱。
 - **图谱联动与非破坏性合成**：
   - **推送至图谱查看器** (Push to Map Viewer，`Maps` 工作区)：基于四舍五入后的 `(Filename, X, Y)` 键将 `CLS_<Ref>`、`CLS_RMSE`、`CLS_ErrorPct` 与 `CLS_R2` 合并写入 `df_fit_results`，且不会覆盖已有的 VBF 峰拟合列。
   - *Sum / Subtract Selected Components*：以非破坏方式生成新数据集，包含所选组分的重构总和或扣除后的残差光谱。
@@ -98,7 +98,7 @@ MVA 视图采用左右分栏布局：
 
 ### **左侧面板（控制区）** { #left-panel-controls }
 
-- **方法选择**：用于在 `PCA`、`NMF` 与 `CLS` 之间切换的单选按钮。
+- **方法选择**：用于在 `CLS`（默认）、`PCA` 与 `NMF` 之间切换的单选按钮。
 - **参数分组**：分别为 PCA、NMF 与 CLS 参数设立的独立分组框（`VCLSControls`：含实时重叠/VIF 诊断的参考光谱表、求解器选项及**图谱与合成** (Map & Synthesis) 操作），仅显示当前所选方法对应的相关控件。
 - **运行按钮**：执行分析（大规模矩阵自动调度至 `MVAThread`）。
 - **导出区域**：将得分（在存在空间坐标时附带 `(X, Y)`）发送至 `Graphs` 工作区。

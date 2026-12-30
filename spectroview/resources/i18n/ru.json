@@ -8,7 +8,7 @@
     "(blank = use current on-screen size)": "(пусто = текущий размер на экране)",
     "(export resolution -- separate from the on-screen canvas DPI)": "(разрешение экспорта — отдельно от DPI экрана)",
     "({percentage}%) converged {converged}/{total} - {time_str}": "({percentage}%) сошлось {converged}/{total} - {time_str}",
-    "+ Add selected spectra": "+ Добавить выбранные спектры",
+    "+ Add selected spectra": "+ Выбранные спектры",
     "+ Sum Selected": "+ Сумма выбр.",
     "-": "-",
     "--": "--",

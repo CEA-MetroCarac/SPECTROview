@@ -5,8 +5,10 @@ maintain proper blank lines before lists and tables to guarantee correct renderi
 in Python-Markdown (MkDocs).
 """
 
+import importlib.util
 import os
 import re
+from pathlib import Path
 import pytest
 
 DOC_DIRS = [
@@ -19,8 +21,8 @@ TABLE_DIVIDER_RE = re.compile(r'^[ \t]*\|?[ \t]*[-:]+[-| :]*\|[ \t]*$')
 HEADING_RE = re.compile(r'^[ \t]*#+')
 ADMONITION_RE = re.compile(r'^[ \t]*!!!')
 TAB_RE = re.compile(r'^[ \t]*===')
-HTML_CLOSE_RE = re.compile(r'^[ \t]*</[a-zA-Z0-9]+>[ \t]*$')
 HR_RE = re.compile(r'^[ \t]*(?:---|\*\*\*|___|_______)[ \t]*$')
+HTML_IMG_SRC_RE = re.compile(r'<img\b[^>]*\bsrc="([^"]+)"', re.IGNORECASE)
 
 
 def get_all_markdown_files():
@@ -120,7 +122,6 @@ def test_markdown_file_spacing(project_root, rel_path):
                     and not TAB_RE.match(prev)
                     and not prev.startswith("```")
                     and not prev.startswith("<!--")
-                    and not HTML_CLOSE_RE.match(prev)
                     and not HR_RE.match(prev)
                 ):
                     violations.append(f"Line {i + 1}: list item directly follows paragraph text: '{prev[:50]}'")
@@ -135,3 +136,46 @@ def test_markdown_file_spacing(project_root, rel_path):
                 in_list = False
 
     assert not violations, f"Markdown spacing violations in {rel_path}:\n" + "\n".join(violations)
+
+
+def _load_docs_hooks():
+    project_root = Path(__file__).resolve().parents[2]
+    hooks_path = project_root / "docs" / "docs_hooks.py"
+    spec = importlib.util.spec_from_file_location("spectroview_docs_hooks_spacing", hooks_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_ensure_markdown_spacing_separates_list_after_html_close():
+    """Closing HTML tags followed directly by list items must receive a blank line."""
+    hooks = _load_docs_hooks()
+
+    for tag in ("div", "p"):
+        src = f"<{tag}>\n  <img>\n</{tag}>\n- item\n"
+        expected = f"<{tag}>\n  <img>\n</{tag}>\n\n- item\n"
+        assert hooks.ensure_markdown_spacing(src) == expected
+
+
+def test_markdown_html_img_paths_resolve():
+    """Every relative raw HTML <img src=\"...\"> in docs/ must resolve to an existing file."""
+    project_root = Path(__file__).resolve().parents[2]
+    docs_root = project_root / "docs"
+    skip_parts = {"site", "roadmaps", "paper", ".venv", "build", "dist"}
+    broken = []
+
+    for md_path in sorted(docs_root.rglob("*.md")):
+        if skip_parts.intersection(md_path.parts):
+            continue
+        text = md_path.read_text(encoding="utf-8")
+        for match in HTML_IMG_SRC_RE.finditer(text):
+            src = match.group(1)
+            if src.startswith(("http://", "https://", "data:", "/")):
+                continue
+            target = (md_path.parent / src).resolve()
+            if not target.is_file():
+                rel = md_path.relative_to(project_root).as_posix()
+                broken.append(f"{rel} -> {src}")
+
+    assert not broken, "Broken raw HTML image paths in docs:\n" + "\n".join(broken)

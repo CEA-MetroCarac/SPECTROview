@@ -80,7 +80,6 @@ _TABLE_DIV_RE = re.compile(r'^[ \t]*\|?[ \t]*[-:]+[-| :]*\|[ \t]*$')
 _HEADING_RE = re.compile(r'^[ \t]*#+')
 _ADMONITION_RE = re.compile(r'^[ \t]*!!!')
 _TAB_RE = re.compile(r'^[ \t]*===')
-_HTML_CLOSE_RE = re.compile(r'^[ \t]*</[a-zA-Z0-9]+>[ \t]*$')
 _HR_RE = re.compile(r'^[ \t]*(?:---|\*\*\*|___|_______)[ \t]*$')
 _BQ_PREFIX_RE = re.compile(r'^([ \t]*(?:>[ \t]*)*)')
 
@@ -176,7 +175,6 @@ def ensure_markdown_spacing(text: str) -> str:
                     and not _TAB_RE.match(prev_stripped)
                     and not prev_stripped.startswith('```')
                     and not prev_stripped.startswith('<!--')
-                    and not _HTML_CLOSE_RE.match(prev_stripped)
                     and not _HR_RE.match(prev_stripped)
                 ):
                     if '>' in prefix:

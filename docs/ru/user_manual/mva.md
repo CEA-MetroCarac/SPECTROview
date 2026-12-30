@@ -33,10 +33,10 @@
     - *Sum Selected Components* / *Subtract Selected Components*: недеструктивно создаёт новый производный набор данных с восстановленной суммой выбранных компонент или невязкой после их вычитания.
 - **Доступные визуализации**: сводная панель, нагрузки опорных спектров, **Подгонка спектра** (Spectrum Fit: совмещённые кривые наблюдения/суммы/базовой линии/компонент с панелью невязки и навигацией `◀ / ▶`), 2D пространственные тепловые карты компонент и ошибок подгонки, факторы и невязки.
 
-<p align="center">
+<div align="center">
   <img src="../../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="Подгонка спектра CLS для чешуйки MoS2 на подложке Si" width="900"><br>
-  <em><strong>Подгонка спектра</strong> CLS для смешанного пикселя MoS₂ на Si из <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> с двумя эталонами (<code>MoS2</code> — красный, <code>Si</code> — зелёный) и одновременной линейной базовой линией (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</em>
-</p>
+  <i><strong>Подгонка спектра</strong> CLS для смешанного пикселя MoS₂ на Si из <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> с двумя эталонами (<code>MoS2</code> — красный, <code>Si</code> — зелёный) и одновременной линейной базовой линией (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</i>
+</div>
 
 #### **1.2. Метод главных компонент (PCA)** { #12-principal-component-analysis-pca }
 
@@ -98,20 +98,21 @@
   - **NMF**: отображает неотрицательные аддитивные компоненты (`W[i, k] * H[k]`) и полную реконструкцию.
   - При выборе нескольких спектров наложение автоматически скрывается; при переключении карты устаревшие результаты и наложения очищаются, а библиотека эталонов CLS сохраняется.
 
-<p align="center">
+<div align="center">
   <img src="../../assets/user_manual/MVA/mva_cls_heatmap_overlay.png" alt="Синхронизированный выбор на тепловой карте CLS и наложение в Spectra Viewer" width="900"><br>
-  <em>Modern Gray — одиночный пиксель MoS₂ на Si, выбранный на <strong>Тепловой карте</strong> CLS, синхронизированный с <code>Map Viewer</code> (красная рамка) и наложенный в <code>Spectra Viewer</code> с масштабированными нагрузками <code>MoS2</code> / <code>Si</code>, <code>Baseline</code>, <code>Sum Fit</code> и цветовым блоком.</em>
-</p>
+  <i>Modern Gray — одиночный пиксель MoS₂ на Si, выбранный на <strong>Тепловой карте</strong> CLS, синхронизированный с <code>Map Viewer</code> (красная рамка) и наложенный в <code>Spectra Viewer</code> с масштабированными нагрузками <code>MoS2</code> / <code>Si</code>, <code>Baseline</code>, <code>Sum Fit</code> и цветовым блоком.</i>
+</div>
 
-<p align="center">
+<div align="center">
   <img src="../../assets/user_manual/MVA/mva_scores_multiselect_sync.png" alt="Множественный выбор на графике Scores CLS с синхронизацией" width="900"><br>
-  <em>Modern Gray — множественный выбор на графике <strong>Факторы (Scores)</strong> CLS (<code>MoS2</code> vs <code>Si</code>), подсвечивающий область чешуйки в <code>Map Viewer</code> и отображающий все выбранные спектры в <code>Spectra Viewer</code> (одиночное наложение автоматически скрыто).</em>
-</p>
+  <i>Modern Gray — множественный выбор на графике <strong>Факторы (Scores)</strong> CLS (<code>MoS2</code> vs <code>Si</code>), подсвечивающий область чешуйки в <code>Map Viewer</code> и отображающий все выбранные спектры в <code>Spectra Viewer</code> (одиночное наложение автоматически скрыто).</i>
+</div>
 
-<p align="center">
+<div align="center">
   <img src="../../assets/user_manual/MVA/mva_pca_heatmap_overlay.png" alt="Тепловая карта PCA и наложение знаковых вкладов в Spectra Viewer" width="900"><br>
-  <em>Modern Gray — PCA (3 компоненты, с центрированием) на той же карте MoS₂ на Si: карта <code>PC1</code>, знаковые вклады <code>PC1</code>/<code>PC2</code>/<code>PC3</code>, пунктирное <code>Mean</code> и кривая <code>Reconstruction</code> в <code>Spectra Viewer</code>.</em>
-</p>
+  <i>Modern Gray — PCA (3 компоненты, с центрированием) на той же карте MoS₂ на Si: карта <code>PC1</code>, знаковые вклады <code>PC1</code>/<code>PC2</code>/<code>PC3</code>, пунктирное <code>Mean</code> и кривая <code>Reconstruction</code> в <code>Spectra Viewer</code>.</i>
+</div>
+
 - Следите за индикатором перекрытия и **VIF** при добавлении опорных спектров CLS: высокие значения VIF указывают на сильное перекрытие спектров; сужение диапазона X через **По зуму**, снижение порядка **Пор.** или удаление коллинеарных эталонов стабилизирует коэффициенты (регуляризация `ridge_alpha` также доступна через Python API / `CLSConfig`).
 - Используйте **Передать в Map Viewer** (`Maps`) для анализа карт компонент и ошибок со всеми инструментами пластин и профилей, либо *Subtract Selected Components*, чтобы вычесть известную подложку или фон без изменения исходного набора данных.
 - Используйте **График собственных значений** (PCA), чтобы определить оптимальное число компонент (ищите характерный излом — «локоть» — на кривой накопленной дисперсии).

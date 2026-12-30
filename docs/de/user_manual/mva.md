@@ -33,10 +33,10 @@ Ein überwachtes Mischungs-Fit-Verfahren, das den Beitrag bekannter reiner Refer
     - *Sum Selected Components* / *Subtract Selected Components*: Erzeugt nicht-destruktiv einen neuen abgeleiteten Datensatz mit der rekonstruierten Summe der gewählten Komponenten oder dem Residuum nach deren Subtraktion.
 - **Verfügbare Visualisierungen**: Übersichts-Dashboard, Referenz-Ladungen, **Spektren-Fit** (Spectrum Fit: gestapelte Überlagerung von Messwert/Summe/Basislinie/Komponenten mit Residuen-Panel und `◀ / ▶`-Navigation), räumliche 2D-Komponenten- und Fit-Fehler-Heatmaps, Scores und Residuen.
 
-<p align="center">
+<div align="center">
   <img src="../../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="CLS Spektren-Fit einer MoS2-Flocke auf Si-Substrat" width="900"><br>
-  <em>CLS-<strong>Spektren-Fit</strong> eines gemischten MoS₂-auf-Si-Pixels aus <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> mit zwei Referenzen (<code>MoS2</code> rot, <code>Si</code> grün) und simultaner linearer Basislinie (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</em>
-</p>
+  <i>CLS-<strong>Spektren-Fit</strong> eines gemischten MoS₂-auf-Si-Pixels aus <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> mit zwei Referenzen (<code>MoS2</code> rot, <code>Si</code> grün) und simultaner linearer Basislinie (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</i>
+</div>
 
 #### **1.2. Hauptkomponentenanalyse (PCA)** { #12-principal-component-analysis-pca }
 
@@ -98,20 +98,21 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
   - **NMF**: überlagert nicht-negative additive Komponenten (`W[i, k] * H[k]`) und die vollständige Rekonstruktion.
   - Bei Mehrfachauswahl wird die Einzelspektrum-Überlagerung automatisch ausgeblendet; beim Kartenwechsel werden veraltete MVA-Ergebnisse und Überlagerungen gelöscht, während Ihre CLS-Referenzliste erhalten bleibt.
 
-<p align="center">
+<div align="center">
   <img src="../../assets/user_manual/MVA/mva_cls_heatmap_overlay.png" alt="Synchronisierte CLS-Heatmap-Auswahl und Überlagerung im Spectra Viewer" width="900"><br>
-  <em>Modern Gray — Einzelnes MoS₂-auf-Si-Pixel in der CLS-<strong>Heatmap</strong> ausgewählt, synchronisiert mit <code>Map Viewer</code> (roter Rahmen) und im <code>Spectra Viewer</code> mit skalierten <code>MoS2</code>-/<code>Si</code>-Loadings, <code>Baseline</code>, <code>Sum Fit</code> und farbcodiertem Infofeld überlagert.</em>
-</p>
+  <i>Modern Gray — Einzelnes MoS₂-auf-Si-Pixel in der CLS-<strong>Heatmap</strong> ausgewählt, synchronisiert mit <code>Map Viewer</code> (roter Rahmen) und im <code>Spectra Viewer</code> mit skalierten <code>MoS2</code>-/<code>Si</code>-Loadings, <code>Baseline</code>, <code>Sum Fit</code> und farbcodiertem Infofeld überlagert.</i>
+</div>
 
-<p align="center">
+<div align="center">
   <img src="../../assets/user_manual/MVA/mva_scores_multiselect_sync.png" alt="Mehrfachauswahl im CLS-Scores-Plot synchronisiert mit Map Viewer und Spectra Viewer" width="900"><br>
-  <em>Modern Gray — Mehrfachauswahl im CLS-<strong>Scores</strong>-Plot (<code>MoS2</code> vs <code>Si</code>), die den Flockenbereich im <code>Map Viewer</code> hervorhebt und alle zugehörigen Spektren im <code>Spectra Viewer</code> anzeigt (Einzelspektrum-Überlagerung automatisch ausgeblendet).</em>
-</p>
+  <i>Modern Gray — Mehrfachauswahl im CLS-<strong>Scores</strong>-Plot (<code>MoS2</code> vs <code>Si</code>), die den Flockenbereich im <code>Map Viewer</code> hervorhebt und alle zugehörigen Spektren im <code>Spectra Viewer</code> anzeigt (Einzelspektrum-Überlagerung automatisch ausgeblendet).</i>
+</div>
 
-<p align="center">
+<div align="center">
   <img src="../../assets/user_manual/MVA/mva_pca_heatmap_overlay.png" alt="PCA-Heatmap-Auswahl und vorzeichenbehaftete Loading-Überlagerung im Spectra Viewer" width="900"><br>
-  <em>Modern Gray — PCA (3 Komponenten, mittelwertzentriert) auf derselben MoS₂-auf-Si-Karte mit <code>PC1</code>-Score-Karte, vorzeichenbehafteten <code>PC1</code>/<code>PC2</code>/<code>PC3</code>-Beiträgen, gepunktetem <code>Mean</code> und <code>Reconstruction</code> im <code>Spectra Viewer</code>.</em>
-</p>
+  <i>Modern Gray — PCA (3 Komponenten, mittelwertzentriert) auf derselben MoS₂-auf-Si-Karte mit <code>PC1</code>-Score-Karte, vorzeichenbehafteten <code>PC1</code>/<code>PC2</code>/<code>PC3</code>-Beiträgen, gepunktetem <code>Mean</code> und <code>Reconstruction</code> im <code>Spectra Viewer</code>.</i>
+</div>
+
 - Beachten Sie das Live-Überlappungs- und **VIF**-Badge beim Hinzufügen von CLS-Referenzen: Hohe VIF-Werte deuten auf stark überlappende Referenzen hin, bei denen ein engerer X-Bereich über **Zoom nutzen**, ein kleinerer Basislinien-**Grad** oder das Entfernen kollinearer Referenzen die Scores stabilisiert (`ridge_alpha` steht zusätzlich über die Python-API / `CLSConfig` bereit).
 - Nutzen Sie **An Map Viewer senden** (`Maps`) für volle Wafer-/Profil-Werkzeuge auf CLS-Karten oder *Subtract Selected Components*, um einen bekannten Substrat- oder Untergrundanteil ohne Änderung der Originaldaten zu subtrahieren.
 - Nutzen Sie den **Scree-Plot** (PCA), um die optimale Anzahl an Komponenten zu bestimmen (achten Sie auf den deutlichen Knick bzw. „Ellenbogen“ in der kumulativen Varianzkurve).

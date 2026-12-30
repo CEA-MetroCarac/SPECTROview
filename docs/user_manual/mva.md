@@ -33,10 +33,10 @@ A supervised mixture-fitting method that quantifies how strongly known pure-comp
   - **Sum Selected Components** / **Subtract Selected Components**: Non-destructively creates a new derived dataset containing either the reconstructed sum of the selected components or the residual after subtracting them.
 - **Available Visualizations**: Summary dashboard, Reference Loadings, **Spectrum Fit** (stacked observed/sum/baseline/component overlay with residual panel and `◀ / ▶` navigator), 2D spatial component and fit-error Heatmaps, Scores, and Residuals.
 
-<p align="center">
+<div align="center">
   <img src="../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="CLS Spectrum Fit for MoS2 flake on Si substrate" width="900"><br>
-  <em>CLS Spectrum Fit of a mixed MoS₂-on-Si pixel from <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> using two loadings (<code>MoS2</code> in red, <code>Si</code> in green) with simultaneous linear baseline (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</em>
-</p>
+  <i>CLS Spectrum Fit of a mixed MoS₂-on-Si pixel from <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> using two loadings (<code>MoS2</code> in red, <code>Si</code> in green) with simultaneous linear baseline (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</i>
+</div>
 
 #### **1.2. Principal Component Analysis (PCA)**
 
@@ -98,20 +98,21 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
   - **NMF**: overlays non-negative additive components (`W[i, k] * H[k]`) and the full `Reconstruction`.
   - Selecting multiple spectra automatically hides the single-spectrum MVA overlay to avoid clutter; switching to a different map clears stale MVA results and overlays while keeping your CLS reference library intact.
 
-<p align="center">
+<div align="center">
   <img src="../assets/user_manual/MVA/mva_cls_heatmap_overlay.png" alt="Synchronized CLS Heatmap selection and Spectra Viewer loading overlay" width="900"><br>
-  <em>Modern Gray — Single MoS₂-on-Si pixel selected on the CLS <strong>Heatmap</strong>, synchronized with <code>Map Viewer</code> (red outlines), and overlaid in <code>Spectra Viewer</code> with scaled <code>MoS2</code> / <code>Si</code> loadings, <code>Baseline</code>, <code>Sum Fit</code>, and color-coded readout box.</em>
-</p>
+  <i>Modern Gray — Single MoS₂-on-Si pixel selected on the CLS <strong>Heatmap</strong>, synchronized with <code>Map Viewer</code> (red outlines), and overlaid in <code>Spectra Viewer</code> with scaled <code>MoS2</code> / <code>Si</code> loadings, <code>Baseline</code>, <code>Sum Fit</code>, and color-coded readout box.</i>
+</div>
 
-<p align="center">
+<div align="center">
   <img src="../assets/user_manual/MVA/mva_scores_multiselect_sync.png" alt="Multi-point CLS Scores selection synchronized with Map Viewer and Spectra Viewer" width="900"><br>
-  <em>Modern Gray — Multi-point selection on the CLS <strong>Scores</strong> plot (<code>MoS2</code> vs <code>Si</code>) highlighting the flake cluster in <code>Map Viewer</code> and displaying all corresponding spectra in <code>Spectra Viewer</code> (single-spectrum overlay automatically hidden).</em>
-</p>
+  <i>Modern Gray — Multi-point selection on the CLS <strong>Scores</strong> plot (<code>MoS2</code> vs <code>Si</code>) highlighting the flake cluster in <code>Map Viewer</code> and displaying all corresponding spectra in <code>Spectra Viewer</code> (single-spectrum overlay automatically hidden).</i>
+</div>
 
-<p align="center">
+<div align="center">
   <img src="../assets/user_manual/MVA/mva_pca_heatmap_overlay.png" alt="PCA Heatmap selection and signed loading contributions overlay in Spectra Viewer" width="900"><br>
-  <em>Modern Gray — PCA (3 components, mean-centered) on the same MoS₂-on-Si map showing the <code>PC1</code> spatial score map and the signed <code>PC1</code>/<code>PC2</code>/<code>PC3</code> loading contributions, dotted <code>Mean</code>, and dash-dot <code>Reconstruction</code> in <code>Spectra Viewer</code>.</em>
-</p>
+  <i>Modern Gray — PCA (3 components, mean-centered) on the same MoS₂-on-Si map showing the <code>PC1</code> spatial score map and the signed <code>PC1</code>/<code>PC2</code>/<code>PC3</code> loading contributions, dotted <code>Mean</code>, and dash-dot <code>Reconstruction</code> in <code>Spectra Viewer</code>.</i>
+</div>
+
 - Monitor the live overlap and **VIF** badge when adding CLS references: high VIF values indicate strongly overlapping references where narrowing the X range via **Use Zoom**, lowering the baseline **Ord**, or removing collinear references can stabilize scores (Tikhonov `ridge_alpha` regularization is also available through the Python API / `CLSConfig`).
 - Use **Push to Map Viewer** (`Maps`) to inspect CLS component and error maps with full wafer/profile tools, or **Subtract Selected Components** to remove a known substrate or background phase without altering your original dataset.
 - Use the **Scree Plot** (PCA) to determine the optimal number of components (look for the "elbow" in the cumulative variance curve).

@@ -2,34 +2,11 @@
 
 **SPECTROview** intègre des outils d'Analyse Multivariée (MVA), facilement accessibles depuis l'onglet dédié **Multivariate Analysis (MVA)** disponible aussi bien dans l'espace `Spectra` que dans l'espace `Maps`.
 
-> **Remarque** : Les algorithmes `PCA` et `NMF` nécessitent au minimum 2 spectres actifs pour s'exécuter, tandis que `CLS` fonctionne dès 1 spectre actif (`N >= 1`) avec au moins un spectre de référence activé.
+> **Remarque** : `CLS` (par défaut) fonctionne dès 1 spectre actif (`N >= 1`) avec au moins un spectre de référence activé, tandis que les algorithmes `PCA` et `NMF` nécessitent au minimum 2 spectres actifs pour s'exécuter.
 
 ### **1. Algorithmes pris en charge**
 
-#### **1.1. Analyse en Composantes Principales — ACP (`PCA`)**
-
-Procédure statistique qui transforme orthogonalement et réduit la dimensionnalité de jeux de données spectraux complexes, révélant les principaux axes de variance. L'implémentation repose sur la décomposition en valeurs singulières (SVD).
-
-  - **Paramètres** :
-    - *Components* (2–50, par défaut : `5`) : Nombre de composantes principales à conserver.
-    - *Mean centering* (activé/désactivé) : Indique s'il faut soustraire le spectre moyen avant l'analyse. Activé par défaut.
-  - **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), diagramme d'éboulis (`Scree Plot` — variance expliquée), poids spectraux des composantes principales (`Loadings`), carte thermique spatiale 2D d'une composante (`Heatmap`), nuages de points des scores (`Scores`) et erreur de reconstruction résiduelle (`Residuals`).
-
-#### **1.2. Factorisation par Matrices Non Négatives (`NMF`)**
-
-Algorithme de décomposition puissant qui factorise les données spectrales en composantes additives distinctes et strictement positives, correspondant souvent à des espèces chimiques pures (*endmembers*).
-
-  - **Paramètres** :
-    - *Components* (2–50, par défaut : `5`) : Nombre de composantes non négatives à extraire.
-    - *Max Iterations* (50–5000, par défaut : `500`) : Nombre maximal d'itérations de mise à jour.
-    - *Tolerance* (par défaut : `1e-4`) : Seuil de convergence pour l'arrêt anticipé.
-    - *Random Seed* (par défaut : `42`) : Graine aléatoire garantissant des résultats reproductibles.
-  - **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), poids spectraux des composantes (`Loadings`), carte thermique spatiale 2D (`Heatmap`), nuages de points des scores (`Scores`) et erreur de reconstruction résiduelle (`Residuals`).
-
-> **Pourquoi la NMF n'a-t-elle pas de Scree Plot ?**  
-> Contrairement à l'ACP (`PCA`), qui ordonne strictement des composantes orthogonales selon le maximum de variance qu'elles expliquent, la NMF recherche des composantes additives non orthogonales (*endmembers*) qui se combinent entre elles. Comme les composantes NMF ne sont ni orthogonales ni ordonnées séquentiellement par variance, il est impossible d'attribuer un pourcentage isolé de « variance expliquée » à chaque composante individuelle. Pour évaluer un modèle NMF, appuyez-vous sur le graphique **Residuals** afin de juger de la qualité de reconstruction et sur **Loadings** pour vérifier que les composantes correspondent à des spectres physiquement cohérents.
-
-#### **1.3. Moindres carrés classiques (`CLS`)**
+#### **1.1. Moindres carrés classiques (`CLS`)**
 
 Méthode supervisée d'ajustement de mélange quantifiant la contribution de spectres de référence purs connus (*loadings*) dans chaque spectre mesuré, avec ligne de base polynomiale ajustée simultanément en option (Extended CLS / E-CLS).
 
@@ -56,6 +33,29 @@ Méthode supervisée d'ajustement de mélange quantifiant la contribution de spe
   - **Sum Selected Components** / **Subtract Selected Components** : crée de façon non destructive un nouveau jeu de données dérivé contenant la somme reconstruite des composantes sélectionnées ou le résidu après leur soustraction.
 - **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), spectres de référence (`Loadings`), **Spectrum Fit** (superposition observé / somme / ligne de base / composantes avec résidu et navigation `◀ / ▶`), cartes thermiques spatiales 2D des composantes et erreurs d'ajustement, scores (`Scores`) et résidus (`Residuals`).
 
+#### **1.2. Analyse en Composantes Principales — ACP (`PCA`)**
+
+Procédure statistique qui transforme orthogonalement et réduit la dimensionnalité de jeux de données spectraux complexes, révélant les principaux axes de variance. L'implémentation repose sur la décomposition en valeurs singulières (SVD).
+
+  - **Paramètres** :
+    - *Components* (2–50, par défaut : `5`) : Nombre de composantes principales à conserver.
+    - *Mean centering* (activé/désactivé) : Indique s'il faut soustraire le spectre moyen avant l'analyse. Activé par défaut.
+  - **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), diagramme d'éboulis (`Scree Plot` — variance expliquée), poids spectraux des composantes principales (`Loadings`), carte thermique spatiale 2D d'une composante (`Heatmap`), nuages de points des scores (`Scores`) et erreur de reconstruction résiduelle (`Residuals`).
+
+#### **1.3. Factorisation par Matrices Non Négatives (`NMF`)**
+
+Algorithme de décomposition puissant qui factorise les données spectrales en composantes additives distinctes et strictement positives, correspondant souvent à des espèces chimiques pures (*endmembers*).
+
+  - **Paramètres** :
+    - *Components* (2–50, par défaut : `5`) : Nombre de composantes non négatives à extraire.
+    - *Max Iterations* (50–5000, par défaut : `500`) : Nombre maximal d'itérations de mise à jour.
+    - *Tolerance* (par défaut : `1e-4`) : Seuil de convergence pour l'arrêt anticipé.
+    - *Random Seed* (par défaut : `42`) : Graine aléatoire garantissant des résultats reproductibles.
+  - **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), poids spectraux des composantes (`Loadings`), carte thermique spatiale 2D (`Heatmap`), nuages de points des scores (`Scores`) et erreur de reconstruction résiduelle (`Residuals`).
+
+> **Pourquoi la NMF n'a-t-elle pas de Scree Plot ?**  
+> Contrairement à l'ACP (`PCA`), qui ordonne strictement des composantes orthogonales selon le maximum de variance qu'elles expliquent, la NMF recherche des composantes additives non orthogonales (*endmembers*) qui se combinent entre elles. Comme les composantes NMF ne sont ni orthogonales ni ordonnées séquentiellement par variance, il est impossible d'attribuer un pourcentage isolé de « variance expliquée » à chaque composante individuelle. Pour évaluer un modèle NMF, appuyez-vous sur le graphique **Residuals** afin de juger de la qualité de reconstruction et sur **Loadings** pour vérifier que les composantes correspondent à des spectres physiquement cohérents.
+
 ------
 
 ### **2. Interface utilisateur**
@@ -73,29 +73,28 @@ L'onglet **Multivariate Analysis (MVA)** repose sur une **disposition à deux pa
 
 Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une barre de contrôle inférieure thématisée (réinitialisation/Home, Pan, Zoom, coordonnées en direct, copie dans le presse-papiers / `Ctrl + Click` données TSV et export de figure) :
 
-| Onglet | PCA | NMF | CLS | Description |
+| Onglet | CLS | PCA | NMF | Description |
 |--------|-----|-----|-----|-------------|
-| **Summary** | ✅ | ✅ | ✅ | Tableau de bord combiné affichant Scree [PCA], Loadings et Scores / erreurs d'ajustement |
-| **Scree Plot** | ✅ | - | - | Histogramme de la variance expliquée par composante avec courbe cumulée |
+| **Summary** | ✅ | ✅ | ✅ | Tableau de bord combiné affichant Spectrum Fit / erreurs d'ajustement [CLS], Scree [PCA], Loadings et Scores |
+| **Spectrum Fit** | ✅ | - | - | Superposition spectre observé, somme reconstituée, ligne de base et composantes avec sous-graphe de résidu et navigation `◀ / ▶` |
+| **Scree Plot** | - | ✅ | - | Histogramme de la variance expliquée par composante avec courbe cumulée |
 | **Loadings** | ✅ | ✅ | ✅ | Profils spectraux des composantes ou références superposés sur l'axe des nombres d'onde |
-| **Spectrum Fit** | - | - | ✅ | Superposition spectre observé, somme reconstituée, ligne de base et composantes avec sous-graphe de résidu et navigation `◀ / ▶` |
 | **Heatmap** | ✅ | ✅ | ✅ | Carte spatiale 2D des scores, plus `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component` en CLS *(si `(x, y)` est présent)* |
 | **Scores** | ✅ | ✅ | ✅ | Nuage de points 2D avec choix des axes X/Y et navigation clic-pour-inspecter |
 | **Residuals** | ✅ | ✅ | ✅ | Erreur de reconstruction par spectre pour évaluer la qualité du modèle |
 
 ### **3. Conseils**
 
-- Utilisez le **Scree Plot** pour déterminer le nombre optimal de composantes (repérez le « coude » sur la courbe de variance cumulée).
-- Le graphique **Loadings** révèle quelles signatures spectrales contribuent le plus à chaque composante.
-- L'onglet **Heatmap** visualise les zones spatiales où le score d'une composante donnée se concentre selon les coordonnées `(x, y)` de la carte.
-- Le graphique **Scores** met en évidence les regroupements et les spectres atypiques de votre jeu de données.
-- L'onglet **Residuals** permet d'identifier les spectres mal reconstruits par le modèle.
 - En mode **CLS**, examinez chaque spectre dans **Spectrum Fit** pour valider la décomposition et le résidu ; activez/masquez librement **Components**, **Sum**, **Baseline** et **Residual**.
 - Cliquez sur un point de **Scores** ou un pixel de **Heatmap** pour afficher directement ce spectre dans le visualiseur actif (et dans **Spectrum Fit** en CLS).
 - Surveillez le badge de recouvrement et de **VIF** lors de l'ajout de références CLS : une valeur élevée signale des références fortement corrélées ; resserrer la plage X via **Use Zoom**, abaisser **Ord** ou retirer des références colinéaires stabilise alors les scores (la régularisation `ridge_alpha` reste accessible via l'API Python / `CLSConfig`).
 - Utilisez **Push to Map Viewer** (`Maps`) pour explorer les cartes de composantes et d'erreur avec les outils wafer/profil complets, ou **Subtract Selected Components** pour soustraire un substrat ou un fond connu sans altérer le jeu de données d'origine.
+- Utilisez le **Scree Plot** (PCA) pour déterminer le nombre optimal de composantes (repérez le « coude » sur la courbe de variance cumulée).
+- Le graphique **Loadings** révèle quelles signatures spectrales contribuent le plus à chaque composante.
+- L'onglet **Heatmap** visualise les zones spatiales où le score d'une composante donnée se concentre selon les coordonnées `(x, y)` de la carte.
+- Le graphique **Scores** met en évidence les regroupements et les spectres atypiques de votre jeu de données.
+- L'onglet **Residuals** permet d'identifier les spectres mal reconstruits par le modèle.
 - Chaque onglet graphique intègre une **barre d'outils inférieure thématisée** pour réinitialiser la vue (Home), se déplacer (Pan), zoomer, lire les coordonnées en direct, ouvrir **More view options** (bouton engrenage : thème Clair/Sombre, unité d'axe X, palette de couleurs avec `DEFAULT_COLORS` par défaut, colormap de la carte thermique, épaisseur de ligne, taille des points, affichage/placement externe de la légende, remplissage des loadings, grille, taille/thème de copie et réinitialisation), copier la figure dans le presse-papiers (maintenez `Ctrl + Click`, ou `Cmd + Click` sous macOS, pour copier les données tabulées prêtes pour Excel) et l'exporter (PNG, SVG, PDF, TIFF, EPS).
-
 
 -----
 
@@ -103,6 +102,6 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 
 Si vous utilisez ces fonctionnalités MVA pour obtenir des résultats publiés, nous vous remercions de bien vouloir citer les articles de référence décrivant les algorithmes sous-jacents :
 
+- **Algorithme CLS / NNLS actif** : Lawson, C. L., and R. J. Hanson, *Solving Least Squares Problems*, Classics in Applied Mathematics, Vol. 15, SIAM (1995).
 - **Algorithme PCA** : Wold, S., Esbensen, K., and Geladi, P., "Principal component analysis." *Chemometrics and intelligent laboratory systems* 2.1-3 (1987): 37-52.
 - **Algorithme NMF** : Lee, Daniel D., and H. Sebastian Seung, "Learning the parts of objects by non-negative matrix factorization." *Nature* 401.6755 (1999): 788-791.
-- **Algorithme CLS / NNLS actif** : Lawson, C. L., and R. J. Hanson, *Solving Least Squares Problems*, Classics in Applied Mathematics, Vol. 15, SIAM (1995).

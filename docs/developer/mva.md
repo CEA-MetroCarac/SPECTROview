@@ -6,63 +6,29 @@ This document provides a technical overview of the Multivariate Analysis (MVA) f
 
 The MVA feature follows the MVVM (Model-View-ViewModel) architectural pattern:
 
-- **Model** (`spectroview/model/analysis/m_mva.py`, `spectroview/model/analysis/m_cls.py`): Contains the core mathematics for MVA techniques — Principal Component Analysis (PCA), Non-negative Matrix Factorization (NMF), and Classical Least Squares (CLS / E-CLS). `m_cls.py` provides a pure-NumPy vectorized Schur-complement Extended CLS engine with orthonormal Legendre baseline projection, hybrid Gram-matrix Coordinate Descent (HALS) + deferred `scipy.optimize.nnls` active-set fallback, $O(K^2)$ trace-based residual/$R^2$/$\Delta\%$ metrics, and Variance Inflation Factor (VIF) collinearity diagnostics. Uses standard numerical libraries (`numpy`, `scipy`) without requiring extra dependencies like `scikit-learn`.
+- **Model** (`spectroview/model/analysis/m_mva.py`, `spectroview/model/analysis/m_cls.py`): Contains the core mathematics for MVA techniques — Classical Least Squares (CLS / E-CLS), Principal Component Analysis (PCA), and Non-negative Matrix Factorization (NMF). `m_cls.py` provides a pure-NumPy vectorized Schur-complement Extended CLS engine with orthonormal Legendre baseline projection, hybrid Gram-matrix Coordinate Descent (HALS) + deferred `scipy.optimize.nnls` active-set fallback, $O(K^2)$ trace-based residual/$R^2$/$\Delta\%$ metrics, and Variance Inflation Factor (VIF) collinearity diagnostics. Uses standard numerical libraries (`numpy`, `scipy`) without requiring extra dependencies like `scikit-learn`.
 - **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`, `spectroview/viewmodel/analysis/vm_mva_thread.py`): Orchestrates the data flow. It extracts preprocessed data from active spectra, invokes the Model to perform calculations (dispatching runs above `ASYNC_ELEMENTS_THRESHOLD = 250_000` elements to the background `MVAThread` `QThread` worker), caches results, manages CLS reference spectra from the active `Spectra Viewer` selection (or its averaged spectrum when **Average selected spectra** is enabled) and external files loaded via `m_io`, pushes CLS map metrics into `Map Viewer`, synthesizes non-destructive summed/subtracted datasets, and computes per-spectrum reconstruction errors.
-- **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_cls_controls.py`, `v_mva_plots.py`, `v_mva_options.py`): Provides the user interface with a 7-tab plot panel (Summary, Scree Plot, Loadings, Spectrum Fit, Heatmap, Scores, Residuals), interactive parameter and CLS reference controls (`VCLSControls`), and a themed bottom plot control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard / `Ctrl + Click` TSV data copy, and Export figure) for each plot.
+- **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_cls_controls.py`, `v_mva_plots.py`, `v_mva_options.py`): Provides the user interface with a 7-tab plot panel (Summary, Spectrum Fit, Scree Plot, Loadings, Heatmap, Scores, Residuals), interactive parameter and CLS reference controls (`VCLSControls`), and a themed bottom plot control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard / `Ctrl + Click` TSV data copy, and Export figure) for each plot.
 
 ## **Algorithm Implementation**
 
-The PCA implementation in `SPECTROview` uses Singular Value Decomposition (SVD) on mean-centered data.
+The CLS engine uses Schur-complement Legendre projection and batched Gram-matrix HALS/NNLS, while PCA uses Singular Value Decomposition (SVD) on mean-centered data.
 
 ### **Visualization Enhancements**
 
 `SPECTROview` features a comprehensive tabbed plot interface for visualizing results:
 
-- **Summary**: 2×2 dashboard showing Scree Plot (PCA only), Loadings, and primary Score/diagnostic projections
+- **Summary**: 2×2 dashboard showing Spectrum Fit / fit-error overview (CLS), Scree Plot (PCA only), Loadings, and primary Score/diagnostic projections
+- **Spectrum Fit** (CLS only): Stacked observed/reconstructed/baseline/individual-component overlay with a synchronized residual panel, per-spectrum $R^2$ and $\Delta\%$ badge, and `◀ / ▶` spectrum navigator
 - **Scree Plot** (PCA only): Bar chart of individual variance + cumulative line
 - **Loadings**: Spectral loading overlays with fill-between for visual clarity
-- **Spectrum Fit** (CLS only): Stacked observed/reconstructed/baseline/individual-component overlay with a synchronized residual panel, per-spectrum $R^2$ and $\Delta\%$ badge, and `◀ / ▶` spectrum navigator
 - **Heatmap**: 2D spatial map of selected component scores (and CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` maps) when spectrum names carry `(x, y)` coordinates
 - **Scores**: 2D scatter with interactive axis selection and click-to-inspect navigation
 - **Residuals**: Per-spectrum reconstruction error for model quality assessment
 
 ## **Implemented Methods**
 
-### **1. Principal Component Analysis (PCA)**
-PCA is a dimensionality reduction technique that transforms spectra into a new coordinate system such that the greatest variance by any projection of the data lies on the first coordinate (the first principal component).
-
-- **Implementation Details**: Implemented using Singular Value Decomposition (`numpy.linalg.svd`) on optionally mean-centered data.
-- **Parameters**:
-  - *Components*: Number of principal components to retain (2–50).
-  - *Mean centering*: Whether to subtract the mean spectrum before SVD (default: on). This is standard practice for spectral PCA.
-- **Visualizations**:
-  - *Summary*: 2×2 overview dashboard combining top Scree, Loadings, and Score pairs.
-  - *Scree Plot*: Displays the percentage of variance explained by each principal component and the cumulative variance.
-  - *Loadings*: Visualizes the spectral contribution to each principal component, with percentage of explained variance in the legend.
-  - *Heatmap*: 2D spatial score plot for a selectable component when `(x, y)` coordinates are encoded in spectrum names.
-  - *Scores*: Provides a 2D scatter plot of the spectra projected onto the principal components, with interactive axis selection.
-  - *Residuals*: Per-spectrum $L_2$ reconstruction error for model quality assessment.
-
-### **2. Non-negative Matrix Factorization (NMF)**
-NMF factors the data matrix into two non-negative matrices (typically $W$ and $H$). This is particularly useful for spectroscopic data, as it yields additive, non-negative components that often correspond to physical endmembers.
-
-- **Implementation Details**: Uses the Lee & Seung multiplicative update rules. It iteratively updates the matrices to minimize the Frobenius norm of the reconstruction error.
-- **Parameters**:
-  - *Components*: The number of non-negative components (or endmembers) to extract from the dataset.
-  - *Max Iterations*: The maximum number of multiplicative update iterations the algorithm is allowed to perform. If the algorithm does not converge within this limit, it will stop.
-  - *Tolerance*: The convergence threshold. The algorithm stops early if the relative change in the reconstruction error between successive iterations falls below this value.
-  - *Random Seed*: A seed value for the random number generator used to initialize the matrices. Setting a fixed seed ensures that the NMF results are reproducible across runs (default: 42).
-- **Visualizations**:
-  - *Summary*: Overview dashboard of Loadings and primary NMF score projections.
-  - *Loadings*: Displays the non-negative spectral components (endmembers).
-  - *Heatmap*: 2D spatial abundance map for a selectable NMF component when `(x, y)` coordinates are present in spectrum names.
-  - *Scores*: Provides a 2D scatter plot of the concentration/abundances of these components across the dataset.
-  - *Residuals*: Per-spectrum $L_2$ reconstruction error.
-
-> **Why doesn't NMF have a Scree Plot?**  
-> Unlike PCA, which strictly orders orthogonal components by the maximum variance they explain, NMF finds non-orthogonal, additive components (endmembers) that mix together. Because NMF components are not orthogonal and are not sequentially ordered by variance, an isolated percentage of "variance explained" cannot be calculated for each individual component. To evaluate an NMF model, rely on the **Residuals** plot to assess reconstruction quality, and the **Loadings** to ensure components correspond to physically meaningful spectra.
-
-### **3. Classical Least Squares (CLS)**
+### **1. Classical Least Squares (CLS)**
 
 CLS models each measured spectrum as a linear combination of known pure-component reference spectra (loadings) plus an optional smooth polynomial background (Extended CLS / E-CLS):
 
@@ -85,28 +51,66 @@ $$Y \approx C L + B P^T$$
   - *Sum / Subtract Selected Components*: Generates a new derived dataset (added non-destructively to the workspace) containing either the reconstructed sum of selected components or the residual after subtracting them.
 - **Visualizations**:
   - *Summary*: Overview of reference Loadings, dominant/score distribution, and fit error statistics.
-  - *Loadings*: Normalized reference spectra with user-assigned colors and labels.
   - *Spectrum Fit*: Stacked observed/sum/baseline/component overlay + residual subplot with `R²` and `Δ%` badge.
+  - *Loadings*: Normalized reference spectra with user-assigned colors and labels.
   - *Heatmap*: Component scores plus `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component`.
   - *Scores* & *Residuals*: Interactive click-to-inspect navigation jumps directly to the clicked spectrum in the workspace viewer and switches to *Spectrum Fit*.
+
+### **2. Principal Component Analysis (PCA)**
+
+PCA is a dimensionality reduction technique that transforms spectra into a new coordinate system such that the greatest variance by any projection of the data lies on the first coordinate (the first principal component).
+
+- **Implementation Details**: Implemented using Singular Value Decomposition (`numpy.linalg.svd`) on optionally mean-centered data.
+- **Parameters**:
+  - *Components*: Number of principal components to retain (2–50).
+  - *Mean centering*: Whether to subtract the mean spectrum before SVD (default: on). This is standard practice for spectral PCA.
+- **Visualizations**:
+  - *Summary*: 2×2 overview dashboard combining top Scree, Loadings, and Score pairs.
+  - *Scree Plot*: Displays the percentage of variance explained by each principal component and the cumulative variance.
+  - *Loadings*: Visualizes the spectral contribution to each principal component, with percentage of explained variance in the legend.
+  - *Heatmap*: 2D spatial score plot for a selectable component when `(x, y)` coordinates are encoded in spectrum names.
+  - *Scores*: Provides a 2D scatter plot of the spectra projected onto the principal components, with interactive axis selection.
+  - *Residuals*: Per-spectrum $L_2$ reconstruction error for model quality assessment.
+
+### **3. Non-negative Matrix Factorization (NMF)**
+
+NMF factors the data matrix into two non-negative matrices (typically $W$ and $H$). This is particularly useful for spectroscopic data, as it yields additive, non-negative components that often correspond to physical endmembers.
+
+- **Implementation Details**: Uses the Lee & Seung multiplicative update rules. It iteratively updates the matrices to minimize the Frobenius norm of the reconstruction error.
+- **Parameters**:
+  - *Components*: The number of non-negative components (or endmembers) to extract from the dataset.
+  - *Max Iterations*: The maximum number of multiplicative update iterations the algorithm is allowed to perform. If the algorithm does not converge within this limit, it will stop.
+  - *Tolerance*: The convergence threshold. The algorithm stops early if the relative change in the reconstruction error between successive iterations falls below this value.
+  - *Random Seed*: A seed value for the random number generator used to initialize the matrices. Setting a fixed seed ensures that the NMF results are reproducible across runs (default: 42).
+- **Visualizations**:
+  - *Summary*: Overview dashboard of Loadings and primary NMF score projections.
+  - *Loadings*: Displays the non-negative spectral components (endmembers).
+  - *Heatmap*: 2D spatial abundance map for a selectable NMF component when `(x, y)` coordinates are present in spectrum names.
+  - *Scores*: Provides a 2D scatter plot of the concentration/abundances of these components across the dataset.
+  - *Residuals*: Per-spectrum $L_2$ reconstruction error.
+
+> **Why doesn't NMF have a Scree Plot?**  
+> Unlike PCA, which strictly orders orthogonal components by the maximum variance they explain, NMF finds non-orthogonal, additive components (endmembers) that mix together. Because NMF components are not orthogonal and are not sequentially ordered by variance, an isolated percentage of "variance explained" cannot be calculated for each individual component. To evaluate an NMF model, rely on the **Residuals** plot to assess reconstruction quality, and the **Loadings** to ensure components correspond to physically meaningful spectra.
 
 ## **User Interface**
 
 The MVA view uses a split-panel layout:
 
 ### **Left Panel (Controls)**
+
 - **Method Selection**: Radio buttons to switch between `CLS` (default), `PCA`, and `NMF`.
-- **Parameter Groups**: Dedicated group boxes for PCA, NMF, and CLS (`VCLSControls`: reference table with live overlap/VIF diagnostics, solver parameters, and Map & Synthesis actions), showing only the relevant controls for the selected method.
+- **Parameter Groups**: Dedicated group boxes for CLS (`VCLSControls`: reference table with live overlap/VIF diagnostics, solver parameters, and Map & Synthesis actions), PCA, and NMF, showing only the relevant controls for the selected method.
 - **Run Button**: Executes the analysis (offloading large matrices to `MVAThread`).
 - **Export Section**: Sends scores (with spatial `(X, Y)` coordinates attached when available) to the `Graphs` workspace.
 
 ### **Right Panel (Tabbed Plots)**
+
 Each plot type occupies its own tab in a `QTabWidget`:
 
-- **Summary**: Combined overview grid (Scree Plot [PCA], Loadings, and primary Score/diagnostic projections).
+- **Summary**: Combined overview grid (Spectrum Fit / fit-error overview [CLS], Scree Plot [PCA], Loadings, and primary Score/diagnostic projections).
+- **Spectrum Fit** (CLS only): Per-spectrum decomposition overlay with residual panel and `◀ / ▶` navigator.
 - **Scree Plot** (PCA only): Variance explained per component.
 - **Loadings**: Spectral loading/reference profiles.
-- **Spectrum Fit** (CLS only): Per-spectrum decomposition overlay with residual panel and `◀ / ▶` navigator.
 - **Heatmap**: 2D spatial map of selected component scores or CLS fit-error/dominant metrics (requires `(x, y)` coordinates in spectrum names).
 - **Scores**: Interactive 2D scatter with axis selection and click-to-inspect.
 - **Residuals**: Per-spectrum reconstruction quality.
@@ -115,17 +119,17 @@ Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `
 
 ## **Data Pipeline**
 
-1. **Selection**: MVA operates exclusively on the *active* (checked) spectra in the `SPECTROview` workspace. `PCA` and `NMF` require at least 2 active spectra (`N >= 2`), whereas `CLS` operates on 1 or more active spectra (`N >= 1`) with at least one enabled reference.
+1. **Selection**: MVA operates exclusively on the *active* (checked) spectra in the `SPECTROview` workspace. `CLS` operates on 1 or more active spectra (`N >= 1`) with at least one enabled reference, whereas `PCA` and `NMF` require at least 2 active spectra (`N >= 2`).
 2. **Preprocessing**: `VMMVA` pulls data directly from `SpectraStore` (`md.Y` when preprocessed, falling back to `md.Y0` when raw), meaning it operates on data that has already undergone user-configured preprocessing steps (`baseline` subtraction, cropping, X-correction).
 3. **Interpolation**: If the selected spectra (or CLS reference spectra) have varying wavenumber axes, they are automatically intersected to their common overlap range and interpolated onto a unified grid (the active dataset grid).
-4. **Export**: The results (scores for PCA, $W$ matrix for NMF, or component weights and fit-quality metrics for CLS) can be exported directly to the `Graphs` workspace with spatial `(X, Y)` coordinates attached whenever available.
+4. **Export**: The results (component weights and fit-quality metrics for CLS, scores for PCA, or $W$ matrix for NMF) can be exported directly to the `Graphs` workspace with spatial `(X, Y)` coordinates attached whenever available.
 
 ## **Citations and References**
 
 If these features are used to generate results for publication, users are kindly requested to cite the relevant literature for the implemented algorithms:
 
-[1] **PCA algorithm**: Wold, S., Esbensen, K., and Geladi, P., "Principal component analysis." *Chemometrics and intelligent laboratory systems* 2.1-3 (1987): 37-52.
+[1] **CLS / active-set NNLS algorithm**: Lawson, C. L., and R. J. Hanson, *Solving Least Squares Problems*, Classics in Applied Mathematics, Vol. 15, SIAM (1995).
 
-[2] **NMF algorithm**: Lee, Daniel D., and H. Sebastian Seung, "Learning the parts of objects by non-negative matrix factorization." *Nature* 401.6755 (1999): 788-791.
+[2] **PCA algorithm**: Wold, S., Esbensen, K., and Geladi, P., "Principal component analysis." *Chemometrics and intelligent laboratory systems* 2.1-3 (1987): 37-52.
 
-[3] **CLS / active-set NNLS algorithm**: Lawson, C. L., and R. J. Hanson, *Solving Least Squares Problems*, Classics in Applied Mathematics, Vol. 15, SIAM (1995).
+[3] **NMF algorithm**: Lee, Daniel D., and H. Sebastian Seung, "Learning the parts of objects by non-negative matrix factorization." *Nature* 401.6755 (1999): 788-791.

@@ -143,7 +143,6 @@ class VCLSControls(QWidget):
             "Add currently selected spectra plotted in the Spectra Viewer.\n"
             "If 'Average selected spectra' is active, adds the averaged spectrum as a loading.",
         )
-        self._apply_add_button_style()
         self.btn_add_selected.clicked.connect(self.add_selected_refs_requested.emit)
         src_row.addWidget(self.btn_add_selected, stretch=1)
 
@@ -402,6 +401,8 @@ class VCLSControls(QWidget):
         if self._embed_actions:
             root.addWidget(self.grp_actions)
 
+        self._apply_blue_action_button_styles()
+
     # ── Public API ────────────────────────────────────────────────────
 
     def set_maps_mode(self, enabled: bool) -> None:
@@ -568,11 +569,9 @@ class VCLSControls(QWidget):
         self.tbl_refs.setHorizontalHeaderLabels(["", "", tr("Name"), ""])
         self._render_diagnostics_badge()
 
-    def _apply_add_button_style(self) -> None:
-        """Apply a consistent blue primary action style to the Add selected spectra button."""
-        self.btn_add_selected.setProperty("variant", "primary")
-        self.btn_add_selected.setStyleSheet(
-            """
+    def _apply_blue_action_button_styles(self) -> None:
+        """Apply consistent blue primary action styles to Add selected spectra and Push to Map Viewer."""
+        blue_qss = """
             QPushButton {
                 background-color: #1565C0;
                 color: #FFFFFF;
@@ -595,11 +594,13 @@ class VCLSControls(QWidget):
                 border: 1px solid rgba(25, 118, 210, 90);
             }
             """
-        )
+        for btn in (self.btn_add_selected, self.btn_push_map_viewer):
+            btn.setProperty("variant", "primary")
+            btn.setStyleSheet(blue_qss)
 
     def apply_theme(self, _theme: str = "") -> None:
         tok = current_tokens()
-        self._apply_add_button_style()
+        self._apply_blue_action_button_styles()
         self.btn_load_files.setIcon(Icons.open(color=tok.text_primary))
         self.btn_clear_refs.setIcon(Icons.trash(color=tok.text_primary))
         self._render_diagnostics_badge()

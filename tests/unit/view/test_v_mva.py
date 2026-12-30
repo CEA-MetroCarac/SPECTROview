@@ -1269,6 +1269,33 @@ class TestMVACLSWorkflow:
             qapp.processEvents()
             assert mva.cls_controls.grp_actions.isHidden()
             assert not mva.btn_run.isHidden()
+
+            # Send to Graphs (all 3 methods) and Push to Map Viewer keep blue styling across themes
+            from spectroview.model.m_settings import MSettings
+            from spectroview.view.theme import ThemeManager
+
+            orig_qss = qapp.styleSheet()
+            tm = ThemeManager(MSettings())
+            orig_theme = tm.current_theme
+            try:
+                for rb in (mva.rb_cls, mva.rb_pca, mva.rb_nmf):
+                    rb.setChecked(True)
+                    assert mva.btn_send.property("variant") == "primary"
+                    assert "#1565C0" in mva.btn_send.styleSheet()
+                    assert not mva.btn_send.icon().isNull()
+
+                for theme_name in ("dark", "gray", "light", "classic_dark"):
+                    tm.apply(theme_name)
+                    mva.apply_theme(theme_name)
+                    assert mva.btn_send.property("variant") == "primary", theme_name
+                    assert "#1565C0" in mva.btn_send.styleSheet(), theme_name
+                    assert not mva.btn_send.icon().isNull(), theme_name
+                    assert mva.cls_controls.btn_push_map_viewer.property("variant") == "primary", theme_name
+                    assert "#1565C0" in mva.cls_controls.btn_push_map_viewer.styleSheet(), theme_name
+            finally:
+                tm.apply(orig_theme)
+                qapp.setStyleSheet(orig_qss)
+                qapp.processEvents()
         finally:
             mva.close()
             mva.deleteLater()

@@ -233,7 +233,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         export_layout.addWidget(self.ent_df_name)
         self.btn_send = QPushButton()
         bind_text(self.btn_send, "Send to Graphs")
-        self.btn_send.setIcon(Icons.send())
+        self._apply_send_button_style()
         export_layout.addWidget(self.btn_send)
         left_layout.addWidget(grp_export)
 
@@ -665,11 +665,41 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
             """
         )
 
+    def _apply_send_button_style(self) -> None:
+        """Apply a consistent blue primary action style to the Send to Graphs button."""
+        self.btn_send.setProperty("variant", "primary")
+        self.btn_send.setIcon(Icons.send(color="#FFFFFF"))
+        self.btn_send.setStyleSheet(
+            """
+            QPushButton {
+                background-color: #1565C0;
+                color: #FFFFFF;
+                border: 1px solid #1976D2;
+                border-radius: 6px;
+                padding: 2px 8px;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #1976D2;
+                border-color: #64B5F6;
+            }
+            QPushButton:pressed {
+                background-color: #0D47A1;
+                border-color: #1565C0;
+            }
+            QPushButton:disabled {
+                background-color: rgba(21, 101, 192, 90);
+                color: rgba(255, 255, 255, 140);
+                border: 1px solid rgba(25, 118, 210, 90);
+            }
+            """
+        )
+
     def apply_theme(self, theme: str = ""):
         """Update icons and colors on theme change."""
         tok = current_tokens()
         self._apply_run_button_style()
-        self.btn_send.setIcon(Icons.send(color=tok.text_primary))
+        self._apply_send_button_style()
         self.lbl_status.setStyleSheet(f"color: {tok.text_muted}; font-style: italic;")
         self.cls_controls.apply_theme(theme)
         for tab in self._all_plot_tabs():

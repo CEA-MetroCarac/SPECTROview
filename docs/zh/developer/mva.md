@@ -22,8 +22,8 @@ CLS 引擎基于 Schur 补勒让德投影与批量 Gram 矩阵 HALS/NNLS，而 `
 - **单谱拟合**（仅 CLS）：堆叠显示实测光谱、拟合总和、基线与各单组分曲线，配套同步残差子图、$R^2$/$\Delta\%$ 指标角标及 `◀ / ▶` 光谱切换按钮
 - **碎石图**（仅 PCA）：各主成分方差贡献率柱状图 + 累计方差曲线
 - **载荷 (Loadings)**：叠加显示各组分的光谱载荷轮廓，并采用曲线下填充（fill-between）增强视觉清晰度
-- **热图**：当光谱名称中带有 `(x, y)` 坐标时，绘制所选组分得分的二维空间分布图（以及 CLS 的 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 与 `Dominant Component` 图谱）
-- **得分 (Scores)**：支持交互式选择坐标轴与点击跳转查看光谱的二维散点图
+- **热图**：当光谱名称中带有 `(x, y)` 坐标时，绘制所选组分得分的二维空间分布图（以及 CLS 的 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 与 `Dominant Component` 图谱），并支持在 CLS、PCA 和 NMF 中点击跳转查看光谱
+- **得分 (Scores)**：在 CLS、PCA 和 NMF 中均支持交互式选择坐标轴与点击跳转查看光谱的二维散点图
 - **残差**：逐条光谱的重构误差，用于评估模型质量
 
 ## **已实现的方法** { #implemented-methods }
@@ -54,7 +54,7 @@ $$Y \approx C L + B P^T$$
   - *单谱拟合*：实测/总和/基线/单组分叠加图及配套残差子图（含 `R²` 与 `Δ%` 角标）。
   - *载荷 (Loadings)*：带自定义颜色与标签的归一化参考光谱。
   - *热图*：组分得分以及 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 与 `Dominant Component`。
-  - *得分 (Scores)* 与 *残差*：点击任意数据点或像素即可在当前查看器中定位对应光谱并跳转至*单谱拟合*标签页。
+  - *热图* 与 *得分 (Scores)*：点击任意像素或数据点即可同步定位到 `Spectra Viewer`（以及 `Maps` 中的 `Map Viewer`），并跳转至*单谱拟合*标签页。
 
 ### **2. 主成分分析 (PCA)** { #2-principal-component-analysis-pca }
 
@@ -111,11 +111,11 @@ MVA 视图采用左右分栏布局：
 - **单谱拟合**（仅 CLS）：逐条光谱分解叠加图、残差子图与 `◀ / ▶` 导航按钮。
 - **碎石图**（仅 PCA）：各主成分解释的方差。
 - **载荷 (Loadings)**：光谱载荷/参考轮廓曲线。
-- **热图**：所选组分得分或 CLS 误差/主导组分二维空间分布图（要求光谱名称中包含 `(x, y)` 坐标）。
-- **得分 (Scores)**：支持坐标轴选择与点击定位的交互式二维散点图。
+- **热图**：所选组分得分或 CLS 误差/主导组分二维空间分布图，在 CLS、PCA 和 NMF 中均支持点击定位（要求光谱名称中包含 `(x, y)` 坐标）。
+- **得分 (Scores)**：在 CLS、PCA 和 NMF 中均支持坐标轴选择与点击定位的交互式二维散点图。
 - **残差**：逐条光谱的重构质量。
 
-每个标签页底部均内置了主题化控制栏（底层由隐藏的 `matplotlib` `NavigationToolbar2QT` 驱动），支持重置视图（Home）、平移（Pan）、框选缩放（Zoom）、实时坐标显示、**更多视图选项**齿轮菜单（`lower_tabs/mva/v_mva_options.py` 中的 `MVAOptionsMenuMixin`）、复制到剪贴板（`Ctrl + Click` 可复制适用于 Excel 的 TSV 数据）和导出图像操作。所有图表默认使用 `DEFAULT_COLORS` 配色，并支持切换调色板（`get_colors_for_palette`）、热图色标、浅色/深色图表主题、X 轴单位、线宽、点大小、图例显示与外置、载荷曲线下面积填充、网格线以及复制图像尺寸与主题。
+每个标签页底部均内置了主题化控制栏（底层由隐藏的 `matplotlib` `NavigationToolbar2QT` 驱动），支持重置视图（Home）、平移（Pan）、框选缩放（Zoom）、实时坐标显示、**更多视图选项**齿轮菜单（`lower_tabs/mva/v_mva_options.py` 中的 `MVAOptionsMenuMixin`）、复制到剪贴板（`Ctrl + Click` 可复制适用于 Excel 的 TSV 数据）和导出图像操作。所有图表默认使用 `DEFAULT_COLORS` 配色，热图默认使用 `jet` 色标，并支持切换调色板（`get_colors_for_palette`）、热图色标、浅色/深色图表主题、X 轴单位、线宽、点大小、图例显示与外置、载荷曲线下面积填充、网格线以及复制图像尺寸与主题。
 
 ## **数据处理流程** { #data-pipeline }
 

@@ -254,7 +254,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         self.vm.ingest_derived_map(payload)
 
     def _on_mva_spectrum_inspected(self, fname: str):
-        """Override: highlight inspected CLS spectrum in both Spectra and Map viewers."""
+        """Override: highlight inspected MVA spectrum in both Spectra and Map viewers."""
         super()._on_mva_spectrum_inspected(fname)
         md = self.vm.store.get_map_data(self.vm.current_map_name) if self.vm.current_map_name else None
         if md is not None and fname:

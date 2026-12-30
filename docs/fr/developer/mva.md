@@ -22,8 +22,8 @@ Le moteur CLS repose sur la projection de Legendre par complément de Schur et l
 - **Spectrum Fit** (CLS uniquement) : Superposition empilée spectre observé / somme reconstituée / ligne de base / composantes individuelles avec panneau de résidu synchronisé, badge $R^2$ / $\Delta\%$ et navigation `◀ / ▶`
 - **Scree Plot** (PCA uniquement) : Histogramme de variance par composante + courbe cumulée
 - **Loadings** : Superposition des profils spectraux avec remplissage sous courbe pour plus de lisibilité
-- **Heatmap** : Carte spatiale 2D des scores de la composante choisie (ainsi que des cartes CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component`) lorsque les noms de spectres portent des coordonnées `(x, y)`
-- **Scores** : Nuage de points 2D avec sélection interactive des axes et navigation clic-pour-inspecter
+- **Heatmap** : Carte spatiale 2D des scores de la composante choisie (ainsi que des cartes CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component`) avec navigation interactive clic-pour-inspecter pour CLS, PCA et NMF lorsque les noms de spectres portent des coordonnées `(x, y)`
+- **Scores** : Nuage de points 2D avec sélection interactive des axes et navigation clic-pour-inspecter pour CLS, PCA et NMF
 - **Residuals** : Erreur de reconstruction par spectre pour évaluer la qualité du modèle
 
 ## **Méthodes implémentées**
@@ -54,7 +54,7 @@ $$Y \approx C L + B P^T$$
   - *Spectrum Fit* : Superposition empilée observé / somme / ligne de base / composantes + sous-graphe de résidu avec badge `R²` et `Δ%`.
   - *Loadings* : Spectres de référence normalisés avec couleurs et libellés personnalisés.
   - *Heatmap* : Scores des composantes ainsi que `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component`.
-  - *Scores* et *Residuals* : Le clic sur un point ou pixel sélectionne le spectre correspondant dans le visualiseur actif et bascule sur *Spectrum Fit*.
+  - *Heatmap* et *Scores* : Le clic sur un point ou pixel synchronise le spectre correspondant dans `Spectra Viewer` (et dans `Map Viewer` dans `Maps`) et bascule sur *Spectrum Fit*.
 
 ### **2. Analyse en Composantes Principales (PCA)**
 
@@ -111,11 +111,11 @@ Chaque tracé occupe son propre onglet dans un `QTabWidget` :
 - **Spectrum Fit** (CLS uniquement) : Décomposition spectre par spectre avec résidu et navigation `◀ / ▶`.
 - **Scree Plot** (PCA uniquement) : Variance expliquée par composante.
 - **Loadings** : Profils spectraux des composantes ou références.
-- **Heatmap** : Carte spatiale 2D des scores ou métriques d'erreur/dominance CLS (nécessite `(x, y)` dans les noms de spectres).
-- **Scores** : Nuage 2D interactif avec choix d'axes et clic-pour-inspecter.
+- **Heatmap** : Carte spatiale 2D des scores ou métriques d'erreur/dominance CLS avec navigation clic-pour-inspecter pour CLS, PCA et NMF (nécessite `(x, y)` dans les noms de spectres).
+- **Scores** : Nuage 2D interactif avec choix d'axes et clic-pour-inspecter pour CLS, PCA et NMF.
 - **Residuals** : Qualité de reconstruction par spectre.
 
-Chaque onglet inclut une barre de contrôle inférieure thématisée (adossée à une `NavigationToolbar2QT` `matplotlib` masquée) pour réinitialiser la vue (Home), déplacer (Pan), zoomer, afficher les coordonnées en direct, ouvrir le menu d'options d'affichage (**More view options**, `MVAOptionsMenuMixin` dans `lower_tabs/mva/v_mva_options.py`), copier la figure dans le presse-papiers (`Ctrl + Click` copie les données TSV prêtes pour Excel) et l'exporter. Les tracés utilisent `DEFAULT_COLORS` par défaut et prennent en charge le choix de palette (`get_colors_for_palette`), la colormap de la carte thermique, le thème Clair/Sombre, l'unité d'axe X, l'épaisseur de ligne, la taille des points, l'affichage/placement externe de la légende, le remplissage des loadings, la grille ainsi que la taille et le thème des figures copiées.
+Chaque onglet inclut une barre de contrôle inférieure thématisée (adossée à une `NavigationToolbar2QT` `matplotlib` masquée) pour réinitialiser la vue (Home), déplacer (Pan), zoomer, afficher les coordonnées en direct, ouvrir le menu d'options d'affichage (**More view options**, `MVAOptionsMenuMixin` dans `lower_tabs/mva/v_mva_options.py`), copier la figure dans le presse-papiers (`Ctrl + Click` copie les données TSV prêtes pour Excel) et l'exporter. Les tracés utilisent `DEFAULT_COLORS` par défaut et les cartes thermiques utilisent `jet` par défaut ; l'utilisateur peut choisir la palette (`get_colors_for_palette`), la colormap de la carte thermique, le thème Clair/Sombre, l'unité d'axe X, l'épaisseur de ligne, la taille des points, l'affichage/placement externe de la légende, le remplissage des loadings, la grille ainsi que la taille et le thème des figures copiées.
 
 ## **Pipeline de données**
 

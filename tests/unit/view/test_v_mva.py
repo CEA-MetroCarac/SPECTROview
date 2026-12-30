@@ -310,6 +310,145 @@ class TestMapsWorkspaceMVASync:
             ws.deleteLater()
             qapp.processEvents()
 
+    @pytest.mark.parametrize("method", ["pca", "nmf"])
+    def test_pca_and_nmf_click_to_inspect_syncs_viewers_and_guardrails(self, qapp, method):
+        from types import SimpleNamespace
+
+        ws_maps = VWorkspaceMaps()
+        ws_spec = VWorkspaceSpectra()
+        try:
+            # Maps workspace: 6-point 2D map
+            x0 = np.linspace(100.0, 500.0, 20)
+            rng = np.random.default_rng(19)
+            coords = np.array([
+                [0.0, 0.0], [1.0, 0.0], [2.0, 0.0],
+                [0.0, 1.0], [1.0, 1.0], [2.0, 1.0],
+            ])
+            y0 = rng.uniform(1.0, 10.0, size=(6, len(x0))).astype(np.float32)
+            fnames = [f"wafer_({c[0]}, {c[1]})" for c in coords]
+            ws_maps.vm.store.add_map(
+                name="wafer",
+                x0=x0,
+                Y0=y0,
+                coords=coords,
+                fnames=fnames,
+                is_active=np.ones(6, dtype=bool),
+            )
+            ws_maps.vm.maps["wafer"] = ws_maps.vm._build_map_df_from_md(
+                ws_maps.vm.store.get_map_data("wafer")
+            )
+            ws_maps.vm.select_map("wafer")
+
+            if method == "pca":
+                ws_maps.vm_mva.run_pca(3, True)
+                scores_mat = ws_maps.v_mva._pca_payload["result"].scores
+            else:
+                ws_maps.vm_mva.run_nmf(3, max_iter=100, tol=1e-3, seed=42)
+                scores_mat = ws_maps.v_mva._nmf_payload["result"].W
+
+            assert ws_maps.v_mva.tab_heatmap.ax.collections[0].get_cmap().name == "jet"
+            assert ws_maps.v_mva.cbb_fit_spectrum.count() == 0
+
+            inspected = []
+            ws_maps.v_mva.spectrum_inspected.connect(inspected.append)
+
+            # Click point 4 on Heatmap
+            target_hm = 4
+            ev_hm = SimpleNamespace(
+                inaxes=ws_maps.v_mva.tab_heatmap.ax,
+                xdata=float(coords[target_hm, 0]),
+                ydata=float(coords[target_hm, 1]),
+                button=1,
+            )
+            ws_maps.v_mva._on_heatmap_canvas_click(ev_hm)
+            assert inspected[-1] == fnames[target_hm]
+            assert ws_maps.vm.selected_fnames == [fnames[target_hm]]
+            assert ws_maps.v_spectra_viewer.get_plotted_spectra_snapshot()["fnames"] == [
+                fnames[target_hm]
+            ]
+            assert ws_maps.v_map_viewer.selected_points == [
+                (float(coords[target_hm, 0]), float(coords[target_hm, 1]))
+            ]
+
+            # Click point 2 on Scores
+            target_sc = 2
+            ix = ws_maps.v_mva.cbb_score_x.currentIndex()
+            iy = ws_maps.v_mva.cbb_score_y.currentIndex()
+            ev_sc = SimpleNamespace(
+                inaxes=ws_maps.v_mva.tab_scores.ax,
+                xdata=float(scores_mat[target_sc, ix]),
+                ydata=float(scores_mat[target_sc, iy]),
+                button=1,
+            )
+            ws_maps.v_mva._on_scores_canvas_click(ev_sc)
+            assert inspected[-1] == fnames[target_sc]
+            assert ws_maps.vm.selected_fnames == [fnames[target_sc]]
+            assert ws_maps.v_spectra_viewer.get_plotted_spectra_snapshot()["fnames"] == [
+                fnames[target_sc]
+            ]
+            assert ws_maps.v_map_viewer.selected_points == [
+                (float(coords[target_sc, 0]), float(coords[target_sc, 1]))
+            ]
+
+            # Guardrails: toolbar mode active, right-click, colorbar axes click
+            prev_count = len(inspected)
+            ws_maps.v_mva.tab_scores.toolbar.mode = "zoom rect"
+            ws_maps.v_mva._on_scores_canvas_click(ev_sc)
+            ws_maps.v_mva.tab_scores.toolbar.mode = ""
+            ws_maps.v_mva.tab_heatmap.toolbar.mode = "pan/zoom"
+            ws_maps.v_mva._on_heatmap_canvas_click(ev_hm)
+            ws_maps.v_mva.tab_heatmap.toolbar.mode = ""
+
+            ev_right_sc = SimpleNamespace(
+                inaxes=ws_maps.v_mva.tab_scores.ax,
+                xdata=float(scores_mat[0, ix]),
+                ydata=float(scores_mat[0, iy]),
+                button=3,
+            )
+            ws_maps.v_mva._on_scores_canvas_click(ev_right_sc)
+
+            cbar_ax = next(
+                ax for ax in ws_maps.v_mva.tab_heatmap.figure.axes
+                if ax is not ws_maps.v_mva.tab_heatmap.ax
+            )
+            ev_cbar = SimpleNamespace(
+                inaxes=cbar_ax,
+                xdata=0.5,
+                ydata=0.5,
+                button=1,
+            )
+            ws_maps.v_mva._on_heatmap_canvas_click(ev_cbar)
+            assert len(inspected) == prev_count
+
+            # Spectra workspace: discrete spectra click on Scores
+            spec_names = [f"spec_{i}" for i in range(4)]
+            for i, name in enumerate(spec_names):
+                y_i = rng.uniform(1.0, 10.0, size=(1, len(x0))).astype(np.float32)
+                ws_spec.vm.store.add_map(name, x0, y_i, np.zeros((1, 2)), [name])
+            if method == "pca":
+                ws_spec.vm_mva.run_pca(2, True)
+                sp_scores = ws_spec.v_mva._pca_payload["result"].scores
+            else:
+                ws_spec.vm_mva.run_nmf(2, max_iter=100, tol=1e-3, seed=42)
+                sp_scores = ws_spec.v_mva._nmf_payload["result"].W
+            ev_sp = SimpleNamespace(
+                inaxes=ws_spec.v_mva.tab_scores.ax,
+                xdata=float(sp_scores[3, 0]),
+                ydata=float(sp_scores[3, 1]),
+                button=1,
+            )
+            ws_spec.v_mva._on_scores_canvas_click(ev_sp)
+            assert ws_spec.vm.selected_fnames == [spec_names[3]]
+            assert ws_spec.v_spectra_viewer.get_plotted_spectra_snapshot()["fnames"] == [
+                spec_names[3]
+            ]
+        finally:
+            ws_maps.close()
+            ws_maps.deleteLater()
+            ws_spec.close()
+            ws_spec.deleteLater()
+            qapp.processEvents()
+
     def test_maps_mode_without_selected_map_reports_no_map_selected(self, qapp):
         ws = VWorkspaceMaps()
         try:
@@ -514,8 +653,11 @@ class TestMVAViewOptionsGearMenu:
                 "data_matrix": x_mat,
             })
 
-            # Default palette is DEFAULT_COLORS
+            # Default palette is DEFAULT_COLORS and default heatmap colormap is jet
             assert mva.get_options_state()["color_palette"] == "DEFAULT_COLORS"
+            assert mva.get_options_state()["heatmap_cmap"] == "jet"
+            assert mva.cbb_heatmap_cmap.currentText() == "jet"
+            assert mva.tab_heatmap.ax.collections[0].get_cmap().name == "jet"
             for i in range(3):
                 assert to_hex(mva.tab_loadings.ax.lines[i].get_color()).lower() == DEFAULT_COLORS[i].lower()
             assert to_hex(mva.tab_scree.ax.patches[0].get_facecolor()).lower() == DEFAULT_COLORS[0].lower()
@@ -576,6 +718,8 @@ class TestMVAViewOptionsGearMenu:
             mva.reset_view_options()
             state = mva.get_options_state()
             assert state["color_palette"] == "DEFAULT_COLORS"
+            assert state["heatmap_cmap"] == "jet"
+            assert mva.tab_heatmap.ax.collections[0].get_cmap().name == "jet"
             assert state["plot_theme"] == "Light Mode"
             assert state["show_legend"] is True
             assert state["fill_loading_area"] is True

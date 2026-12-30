@@ -22,8 +22,8 @@ The CLS engine uses Schur-complement Legendre projection and batched Gram-matrix
 - **Spectrum Fit** (CLS only): Stacked observed/reconstructed/baseline/individual-component overlay with a synchronized residual panel, per-spectrum $R^2$ and $\Delta\%$ badge, and `◀ / ▶` spectrum navigator
 - **Scree Plot** (PCA only): Bar chart of individual variance + cumulative line
 - **Loadings**: Spectral loading overlays with fill-between for visual clarity
-- **Heatmap**: 2D spatial map of selected component scores (and CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` maps) when spectrum names carry `(x, y)` coordinates
-- **Scores**: 2D scatter with interactive axis selection and click-to-inspect navigation
+- **Heatmap**: 2D spatial map of selected component scores (and CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` maps) with interactive click-to-inspect across CLS, PCA, and NMF when spectrum names carry `(x, y)` coordinates
+- **Scores**: 2D scatter with interactive axis selection and click-to-inspect navigation across CLS, PCA, and NMF
 - **Residuals**: Per-spectrum reconstruction error for model quality assessment
 
 ## **Implemented Methods**
@@ -54,7 +54,7 @@ $$Y \approx C L + B P^T$$
   - *Spectrum Fit*: Stacked observed/sum/baseline/component overlay + residual subplot with `R²` and `Δ%` badge.
   - *Loadings*: Normalized reference spectra with user-assigned colors and labels.
   - *Heatmap*: Component scores plus `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component`.
-  - *Scores* & *Residuals*: Interactive click-to-inspect navigation jumps directly to the clicked spectrum in the workspace viewer and switches to *Spectrum Fit*.
+  - *Heatmap* & *Scores*: Interactive click-to-inspect navigation syncs the clicked spectrum to `Spectra Viewer` (and `Map Viewer` in `Maps`) and switches to *Spectrum Fit*.
 
 ### **2. Principal Component Analysis (PCA)**
 
@@ -111,11 +111,11 @@ Each plot type occupies its own tab in a `QTabWidget`:
 - **Spectrum Fit** (CLS only): Per-spectrum decomposition overlay with residual panel and `◀ / ▶` navigator.
 - **Scree Plot** (PCA only): Variance explained per component.
 - **Loadings**: Spectral loading/reference profiles.
-- **Heatmap**: 2D spatial map of selected component scores or CLS fit-error/dominant metrics (requires `(x, y)` coordinates in spectrum names).
-- **Scores**: Interactive 2D scatter with axis selection and click-to-inspect.
+- **Heatmap**: 2D spatial map of selected component scores or CLS fit-error/dominant metrics with click-to-inspect across CLS, PCA, and NMF (requires `(x, y)` coordinates in spectrum names).
+- **Scores**: Interactive 2D scatter with axis selection and click-to-inspect across CLS, PCA, and NMF.
 - **Residuals**: Per-spectrum reconstruction quality.
 
-Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `NavigationToolbar2QT`) providing Rescale/Home, Pan, Zoom, live coordinates, a **More view options** gear menu (`MVAOptionsMenuMixin` in `lower_tabs/mva/v_mva_options.py`), Copy figure to clipboard (`Ctrl + Click` copies Excel-ready tab-separated data), and Export figure actions. All plots default to `DEFAULT_COLORS` and support user-selectable color palettes (`get_colors_for_palette`), heatmap colormaps, Light/Dark plot themes, X-axis units, line width, dot size, legend visibility/outside placement, loading fill area, gridlines, and copied figure size/theme.
+Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `NavigationToolbar2QT`) providing Rescale/Home, Pan, Zoom, live coordinates, a **More view options** gear menu (`MVAOptionsMenuMixin` in `lower_tabs/mva/v_mva_options.py`), Copy figure to clipboard (`Ctrl + Click` copies Excel-ready tab-separated data), and Export figure actions. All plots default to `DEFAULT_COLORS` and heatmaps default to the `jet` colormap; users can select color palettes (`get_colors_for_palette`), heatmap colormaps, Light/Dark plot themes, X-axis units, line width, dot size, legend visibility/outside placement, loading fill area, gridlines, and copied figure size/theme.
 
 ## **Data Pipeline**
 

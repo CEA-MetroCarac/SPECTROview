@@ -22,8 +22,8 @@ Die CLS-Engine nutzt Schur-Komplement-Legendre-Projektion und gebündelten Gram-
 - **Spektren-Fit** (nur CLS): Gestapelte Überlagerung aus Messspektrum, Rekonstruktion, Basislinie und Einzelkomponenten mit synchronisiertem Residuen-Panel, $R^2$-/$\Delta\%$-Kennzahl und `◀ / ▶`-Navigation
 - **Scree-Plot** (nur PCA): Balkendiagramm der Einzelvarianz + kumulative Kurve
 - **Ladungen**: Überlagerte spektrale Ladungsprofile mit Flächenfüllung unter der Kurve zur besseren Übersichtlichkeit
-- **Heatmap**: Räumliche 2D-Karte der Scores der ausgewählten Komponente (sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component`), sofern die Spektrennamen `(x, y)`-Koordinaten enthalten
-- **Scores**: 2D-Streudiagramm mit interaktiver Achsenauswahl und Click-to-Inspect-Navigation
+- **Heatmap**: Räumliche 2D-Karte der Scores der ausgewählten Komponente (sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component`) mit interaktiver Click-to-Inspect-Navigation für CLS, PCA und NMF, sofern die Spektrennamen `(x, y)`-Koordinaten enthalten
+- **Scores**: 2D-Streudiagramm mit interaktiver Achsenauswahl und Click-to-Inspect-Navigation für CLS, PCA und NMF
 - **Residuen**: Rekonstruktionsfehler pro Spektrum zur Beurteilung der Modellqualität
 
 ## **Implementierte Methoden** { #implemented-methods }
@@ -54,7 +54,7 @@ $$Y \approx C L + B P^T$$
   - *Spektren-Fit*: Gestapelte Darstellung (Messwert, Summe, Basislinie, Komponenten) samt Residuen-Subplot mit `R²`- und `Δ%`-Kennzahl.
   - *Ladungen*: Normierte Referenzspektren mit benutzerdefinierten Farben und Bezeichnungen.
   - *Heatmap*: Komponentenscores sowie `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component`.
-  - *Scores* & *Residuen*: Klick auf einen Punkt oder Pixel wählt das zugehörige Spektrum im Viewer aus und wechselt zu *Spektren-Fit*.
+  - *Heatmap* & *Scores*: Klick auf einen Punkt oder Pixel synchronisiert das zugehörige Spektrum mit `Spectra Viewer` (und in `Maps` mit `Map Viewer`) und wechselt zu *Spektren-Fit*.
 
 ### **2. Hauptkomponentenanalyse (PCA)** { #2-principal-component-analysis-pca }
 
@@ -111,11 +111,11 @@ Jeder Plot-Typ belegt einen eigenen Tab in einem `QTabWidget`:
 - **Spektren-Fit** (nur CLS): Einzelspektrum-Zerlegung mit Residuen-Panel und `◀ / ▶`-Navigation.
 - **Scree-Plot** (nur PCA): Erklärte Varianz pro Komponente.
 - **Ladungen**: Spektrale Ladungs-/Referenzprofile.
-- **Heatmap**: Räumliche 2D-Karte der Scores oder CLS-Fehler-/Dominanzmetriken (erfordert `(x, y)`-Koordinaten in den Spektrennamen).
-- **Scores**: Interaktives 2D-Streudiagramm mit Achsenauswahl und Click-to-Inspect.
+- **Heatmap**: Räumliche 2D-Karte der Scores oder CLS-Fehler-/Dominanzmetriken mit Click-to-Inspect für CLS, PCA und NMF (erfordert `(x, y)`-Koordinaten in den Spektrennamen).
+- **Scores**: Interaktives 2D-Streudiagramm mit Achsenauswahl und Click-to-Inspect für CLS, PCA und NMF.
 - **Residuen**: Rekonstruktionsqualität pro Spektrum.
 
-Jeder Tab enthält eine unten platzierte, an das Theme angepasste Steuerleiste (gestützt auf eine ausgeblendete `matplotlib`-`NavigationToolbar2QT`) zum Zurücksetzen (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Öffnen des Zahnradmenüs **Weitere Ansichtsoptionen** (`MVAOptionsMenuMixin` in `lower_tabs/mva/v_mva_options.py`), Kopieren in die Zwischenablage (`Ctrl + Click` kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildung. Alle Plots verwenden standardmäßig `DEFAULT_COLORS` und unterstützen wählbare Farbpaletten (`get_colors_for_palette`), Heatmap-Farbskalen, helles/dunkles Plot-Theme, X-Achsen-Einheiten, Linienbreite, Punktgröße, Legenden-Anzeige/Außenplatzierung, Ladungsflächenfüllung, Gitternetzlinien sowie Größe und Theme kopierter Abbildungen.
+Jeder Tab enthält eine unten platzierte, an das Theme angepasste Steuerleiste (gestützt auf eine ausgeblendete `matplotlib`-`NavigationToolbar2QT`) zum Zurücksetzen (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Öffnen des Zahnradmenüs **Weitere Ansichtsoptionen** (`MVAOptionsMenuMixin` in `lower_tabs/mva/v_mva_options.py`), Kopieren in die Zwischenablage (`Ctrl + Click` kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildung. Alle Plots verwenden standardmäßig `DEFAULT_COLORS` und Heatmaps standardmäßig die Farbskala `jet`; wählbar sind Farbpaletten (`get_colors_for_palette`), Heatmap-Farbskalen, helles/dunkles Plot-Theme, X-Achsen-Einheiten, Linienbreite, Punktgröße, Legenden-Anzeige/Außenplatzierung, Ladungsflächenfüllung, Gitternetzlinien sowie Größe und Theme kopierter Abbildungen.
 
 ## **Datenpipeline** { #data-pipeline }
 

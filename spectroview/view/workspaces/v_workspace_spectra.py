@@ -634,7 +634,7 @@ class VWorkspaceSpectra(QWidget):
         self.vm.ingest_derived_spectra(payload)
 
     def _on_mva_spectrum_inspected(self, fname: str):
-        """Highlight the clicked CLS spectrum in the workspace viewer."""
+        """Highlight the clicked MVA spectrum in the workspace viewer."""
         if fname and self.vm is not None:
             self.vm.set_selected_fnames([fname])
 

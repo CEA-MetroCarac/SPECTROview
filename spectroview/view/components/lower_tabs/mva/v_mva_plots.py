@@ -915,20 +915,37 @@ class MVAPlotMixin:
     # ── Interactive click-to-inspect ──────────────────────────────────
 
     def _on_scores_canvas_click(self, event) -> None:
-        if self._cls_payload is None or event.inaxes is None or event.xdata is None or event.ydata is None:
+        method, payload = self._active_mva_method_and_payload()
+        if (
+            payload is None
+            or event.inaxes is not self.tab_scores.ax
+            or event.xdata is None
+            or event.ydata is None
+            or getattr(event, "button", 1) not in (1, None)
+        ):
             return
         if self.tab_scores.toolbar.mode:
             return
-        result = self._cls_payload["result"]
-        if result.n_spectra < 1:
-            return
-        kx = str(combo_data_or_text(self.cbb_score_x) or "")
-        ky = str(combo_data_or_text(self.cbb_score_y) or "")
-        rx = self._cls_metric_series(result, kx)
-        ry = self._cls_metric_series(result, ky)
-        if rx is None or ry is None:
-            return
-        xs, ys = rx[0], ry[0]
+        result = payload["result"]
+        if method == "cls":
+            if result.n_spectra < 1:
+                return
+            kx = str(combo_data_or_text(self.cbb_score_x) or "")
+            ky = str(combo_data_or_text(self.cbb_score_y) or "")
+            rx = self._cls_metric_series(result, kx)
+            ry = self._cls_metric_series(result, ky)
+            if rx is None or ry is None:
+                return
+            xs, ys = rx[0], ry[0]
+        else:
+            scores = result.scores if method == "pca" else result.W
+            if scores.shape[0] < 1:
+                return
+            ix = self.cbb_score_x.currentIndex()
+            iy = self.cbb_score_y.currentIndex()
+            if ix < 0 or iy < 0 or ix >= scores.shape[1] or iy >= scores.shape[1]:
+                return
+            xs, ys = scores[:, ix], scores[:, iy]
         finite = np.isfinite(xs) & np.isfinite(ys)
         if not np.any(finite):
             return
@@ -941,11 +958,18 @@ class MVAPlotMixin:
             self._select_inspected_spectrum(best)
 
     def _on_heatmap_canvas_click(self, event) -> None:
-        if self._cls_payload is None or event.inaxes is None or event.xdata is None or event.ydata is None:
+        _method, payload = self._active_mva_method_and_payload()
+        if (
+            payload is None
+            or event.inaxes is not self.tab_heatmap.ax
+            or event.xdata is None
+            or event.ydata is None
+            or getattr(event, "button", 1) not in (1, None)
+        ):
             return
         if self.tab_heatmap.toolbar.mode:
             return
-        coords_x, coords_y, valid_indices, _sel = self._extract_valid_coords(self._cls_payload)
+        coords_x, coords_y, valid_indices, _sel = self._extract_valid_coords(payload)
         if not valid_indices:
             return
         dist = (coords_x - event.xdata) ** 2 + (coords_y - event.ydata) ** 2
@@ -953,11 +977,15 @@ class MVAPlotMixin:
         self._select_inspected_spectrum(valid_indices[best_local])
 
     def _select_inspected_spectrum(self, index: int) -> None:
-        if 0 <= index < self.cbb_fit_spectrum.count():
+        method, payload = self._active_mva_method_and_payload()
+        if payload is None:
+            return
+        fnames = payload.get("fnames", [])
+        if not (0 <= index < len(fnames)):
+            return
+        if method == "cls" and 0 <= index < self.cbb_fit_spectrum.count():
             self.cbb_fit_spectrum.setCurrentIndex(index)
-            fnames = self._cls_payload.get("fnames", []) if self._cls_payload else []
-            if 0 <= index < len(fnames):
-                self.spectrum_inspected.emit(fnames[index])
+        self.spectrum_inspected.emit(fnames[index])
 
     # ── CLS Spectrum Fit tab ──────────────────────────────────────────
 
@@ -1131,7 +1159,7 @@ class MVAPlotMixin:
             return
 
         z_data = np.asarray(values, dtype=np.float64)[valid_indices]
-        cmap_name = str(self._mva_opt("heatmap_cmap", "viridis"))
+        cmap_name = str(self._mva_opt("heatmap_cmap", "jet"))
         dot_size = float(self._mva_opt("dot_size", 5.0))
         marker_size = max(15.0, (dot_size ** 2) * 2.4)
 
@@ -1269,7 +1297,7 @@ class MVAPlotMixin:
         dot_size = float(self._mva_opt("dot_size", 5.0))
         fill_area = bool(self._mva_opt("fill_loading_area", True))
         xaxis_label = tr(str(self._mva_opt("xaxis", "Wavenumber (cm$^{-1}$)")))
-        cmap_name = str(self._mva_opt("heatmap_cmap", "viridis"))
+        cmap_name = str(self._mva_opt("heatmap_cmap", "jet"))
         is_dark = str(self._mva_opt("plot_theme", "Light Mode")) == "Dark Mode"
         obs_color = "#E6E8EC" if is_dark else "#1F2937"
         sum_color = "#38BDF8" if is_dark else "#0284C7"

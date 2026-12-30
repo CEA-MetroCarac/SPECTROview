@@ -79,14 +79,14 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 | **Spectrum Fit** | ✅ | - | - | Per-spectrum observed, reconstructed sum, baseline, and component overlay with residual subplot and `◀ / ▶` navigator |
 | **Scree Plot** | - | ✅ | - | Bar chart of explained variance per component with cumulative line |
 | **Loadings** | ✅ | ✅ | ✅ | Spectral loading or reference profiles overlaid on the wavenumber axis |
-| **Heatmap** | ✅ | ✅ | ✅ | 2D spatial score map for a selectable component, plus CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` *(when `(x, y)` coordinates exist)* |
+| **Heatmap** | ✅ | ✅ | ✅ | 2D spatial score map for a selectable component with click-to-inspect, plus CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` *(when `(x, y)` coordinates exist)* |
 | **Scores** | ✅ | ✅ | ✅ | 2D scatter plot with selectable X/Y component axes and click-to-inspect |
 | **Residuals** | ✅ | ✅ | ✅ | Per-spectrum reconstruction error for assessing model quality |
 
 ### **3. Tips**
 
 - In **CLS**, inspect individual spectra in **Spectrum Fit** to verify component decomposition and residuals; toggle **Components**, **Sum**, **Baseline**, and **Residual** overlays as needed.
-- Click any point on **Scores** or pixel on **Heatmap** to jump directly to that spectrum in the workspace viewer (and **Spectrum Fit** in CLS).
+- Click any point on **Scores** or pixel on **Heatmap** (in **CLS**, **PCA**, or **NMF**) to jump directly to that spectrum in `Spectra Viewer` (and highlight it in `Map Viewer` in `Maps`, or open **Spectrum Fit** in CLS).
 - Monitor the live overlap and **VIF** badge when adding CLS references: high VIF values indicate strongly overlapping references where narrowing the X range via **Use Zoom**, lowering the baseline **Ord**, or removing collinear references can stabilize scores (Tikhonov `ridge_alpha` regularization is also available through the Python API / `CLSConfig`).
 - Use **Push to Map Viewer** (`Maps`) to inspect CLS component and error maps with full wafer/profile tools, or **Subtract Selected Components** to remove a known substrate or background phase without altering your original dataset.
 - Use the **Scree Plot** (PCA) to determine the optimal number of components (look for the "elbow" in the cumulative variance curve).
@@ -94,7 +94,7 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 - The **Heatmap** tab visualizes where a chosen component score concentrates across spatial `(x, y)` map coordinates.
 - The **Scores** plot reveals groupings and outliers in your dataset.
 - The **Residuals** tab helps identify spectra that are poorly reconstructed by the model.
-- Each plot tab includes a **themed bottom toolbar** for resetting the view (Home), panning, zooming, reading live cursor coordinates, opening **More view options** (gear menu: Light/Dark plot theme, X-axis unit, color palette defaulting to `DEFAULT_COLORS`, heatmap colormap, line width, dot size, legend show/outside, fill loading area, grid, copied figure size/theme, and reset), copying figures to the clipboard (hold `Ctrl + Click`, or `Cmd + Click` on macOS, to copy Excel-ready tab-separated plot data), and exporting images (PNG, SVG, PDF, TIFF, EPS).
+- Each plot tab includes a **themed bottom toolbar** for resetting the view (Home), panning, zooming, reading live cursor coordinates, opening **More view options** (gear menu: Light/Dark plot theme, X-axis unit, color palette defaulting to `DEFAULT_COLORS`, heatmap colormap defaulting to `jet`, line width, dot size, legend show/outside, fill loading area, grid, copied figure size/theme, and reset), copying figures to the clipboard (hold `Ctrl + Click`, or `Cmd + Click` on macOS, to copy Excel-ready tab-separated plot data), and exporting images (PNG, SVG, PDF, TIFF, EPS).
 
 -----
 

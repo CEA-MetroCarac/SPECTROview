@@ -79,14 +79,14 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
 | **Spektren-Fit** (Spectrum Fit) | ✅ | - | - | Einzelspektrum-Überlagerung (Messwert, Summe, Basislinie, Komponenten) mit Residuen-Subplot und `◀ / ▶`-Navigation |
 | **Scree-Plot** (Scree Plot) | - | ✅ | - | Balkendiagramm der erklärten Varianz pro Komponente mit kumulativer Kurve |
 | **Ladungen (Loadings)** | ✅ | ✅ | ✅ | Spektrale Ladungs- oder Referenzprofile überlagert auf der Wellenzahlachse |
-| **Heatmap** | ✅ | ✅ | ✅ | Räumliche 2D-Score-Karte sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component` *(bei `(x, y)`-Koordinaten)* |
+| **Heatmap** | ✅ | ✅ | ✅ | Räumliche 2D-Score-Karte mit Click-to-Inspect sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component` *(bei `(x, y)`-Koordinaten)* |
 | **Scores** | ✅ | ✅ | ✅ | 2D-Streudiagramm mit wählbaren Komponenten für die X-/Y-Achse und Click-to-Inspect |
 | **Residuen** | ✅ | ✅ | ✅ | Rekonstruktionsfehler pro Spektrum zur Bewertung der Modellqualität |
 
 ### **3. Tipps** { #3-tips }
 
 - Prüfen Sie in **CLS** einzelne Spektren im Tab **Spektren-Fit**, um Komponentenzerlegung und Residuen zu kontrollieren; schalten Sie **Komponenten** (Components), **Summe** (Sum), **Basislinie** (Baseline) und **Residuum** (Residual) bei Bedarf um.
-- Klicken Sie auf einen Punkt in **Scores** oder ein Pixel in **Heatmap**, um dieses Spektrum direkt im Viewer (und bei CLS in **Spektren-Fit**) zu öffnen.
+- Klicken Sie auf einen Punkt in **Scores** oder ein Pixel in **Heatmap** (bei **CLS**, **PCA** oder **NMF**), um dieses Spektrum direkt im `Spectra Viewer` (und in `Maps` im `Map Viewer` bzw. bei CLS in **Spektren-Fit**) anzuzeigen.
 - Beachten Sie das Live-Überlappungs- und **VIF**-Badge beim Hinzufügen von CLS-Referenzen: Hohe VIF-Werte deuten auf stark überlappende Referenzen hin, bei denen ein engerer X-Bereich über **Zoom nutzen**, ein kleinerer Basislinien-**Grad** oder das Entfernen kollinearer Referenzen die Scores stabilisiert (`ridge_alpha` steht zusätzlich über die Python-API / `CLSConfig` bereit).
 - Nutzen Sie **An Map Viewer senden** (`Maps`) für volle Wafer-/Profil-Werkzeuge auf CLS-Karten oder *Subtract Selected Components*, um einen bekannten Substrat- oder Untergrundanteil ohne Änderung der Originaldaten zu subtrahieren.
 - Nutzen Sie den **Scree-Plot** (PCA), um die optimale Anzahl an Komponenten zu bestimmen (achten Sie auf den deutlichen Knick bzw. „Ellenbogen“ in der kumulativen Varianzkurve).
@@ -94,7 +94,7 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
 - Der Tab **Heatmap** visualisiert, wo sich der Score einer gewählten Komponente in den räumlichen `(x, y)`-Kartenkoordinaten konzentriert.
 - Der Plot **Scores** macht Gruppierungen und Ausreißer in Ihrem Datensatz sichtbar.
 - Der Tab **Residuen** hilft dabei, Spektren zu identifizieren, die vom Modell nur unzureichend rekonstruiert werden.
-- Jeder Diagramm-Tab enthält eine **an das Theme angepasste untere Symbolleiste** zum Zurücksetzen der Ansicht (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Öffnen von **Weitere Ansichtsoptionen** (Zahnradmenü: helles/dunkles Plot-Theme, X-Achsen-Einheit, Farbpalette standardmäßig `DEFAULT_COLORS`, Heatmap-Farbskala, Linienbreite, Punktgröße, Legende ein/aus/außerhalb, Ladungsfläche füllen, Gitternetz, Kopiergröße/-theme und Zurücksetzen), Kopieren in die Zwischenablage (`Ctrl + Click` bzw. `Cmd + Click` unter macOS kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildungen (PNG, SVG, PDF, TIFF, EPS).
+- Jeder Diagramm-Tab enthält eine **an das Theme angepasste untere Symbolleiste** zum Zurücksetzen der Ansicht (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Öffnen von **Weitere Ansichtsoptionen** (Zahnradmenü: helles/dunkles Plot-Theme, X-Achsen-Einheit, Farbpalette standardmäßig `DEFAULT_COLORS`, Heatmap-Farbskala standardmäßig `jet`, Linienbreite, Punktgröße, Legende ein/aus/außerhalb, Ladungsfläche füllen, Gitternetz, Kopiergröße/-theme und Zurücksetzen), Kopieren in die Zwischenablage (`Ctrl + Click` bzw. `Cmd + Click` unter macOS kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildungen (PNG, SVG, PDF, TIFF, EPS).
 
 -----
 

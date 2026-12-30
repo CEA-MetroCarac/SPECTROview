@@ -79,14 +79,14 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 | **Spectrum Fit** | ✅ | - | - | Superposition spectre observé, somme reconstituée, ligne de base et composantes avec sous-graphe de résidu et navigation `◀ / ▶` |
 | **Scree Plot** | - | ✅ | - | Histogramme de la variance expliquée par composante avec courbe cumulée |
 | **Loadings** | ✅ | ✅ | ✅ | Profils spectraux des composantes ou références superposés sur l'axe des nombres d'onde |
-| **Heatmap** | ✅ | ✅ | ✅ | Carte spatiale 2D des scores, plus `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component` en CLS *(si `(x, y)` est présent)* |
+| **Heatmap** | ✅ | ✅ | ✅ | Carte spatiale 2D des scores avec navigation clic-pour-inspecter, plus `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component` en CLS *(si `(x, y)` est présent)* |
 | **Scores** | ✅ | ✅ | ✅ | Nuage de points 2D avec choix des axes X/Y et navigation clic-pour-inspecter |
 | **Residuals** | ✅ | ✅ | ✅ | Erreur de reconstruction par spectre pour évaluer la qualité du modèle |
 
 ### **3. Conseils**
 
 - En mode **CLS**, examinez chaque spectre dans **Spectrum Fit** pour valider la décomposition et le résidu ; activez/masquez librement **Components**, **Sum**, **Baseline** et **Residual**.
-- Cliquez sur un point de **Scores** ou un pixel de **Heatmap** pour afficher directement ce spectre dans le visualiseur actif (et dans **Spectrum Fit** en CLS).
+- Cliquez sur un point de **Scores** ou un pixel de **Heatmap** (en **CLS**, **PCA** ou **NMF**) pour afficher directement ce spectre dans `Spectra Viewer` (et le surligner dans `Map Viewer` dans `Maps`, ou ouvrir **Spectrum Fit** en CLS).
 - Surveillez le badge de recouvrement et de **VIF** lors de l'ajout de références CLS : une valeur élevée signale des références fortement corrélées ; resserrer la plage X via **Use Zoom**, abaisser **Ord** ou retirer des références colinéaires stabilise alors les scores (la régularisation `ridge_alpha` reste accessible via l'API Python / `CLSConfig`).
 - Utilisez **Push to Map Viewer** (`Maps`) pour explorer les cartes de composantes et d'erreur avec les outils wafer/profil complets, ou **Subtract Selected Components** pour soustraire un substrat ou un fond connu sans altérer le jeu de données d'origine.
 - Utilisez le **Scree Plot** (PCA) pour déterminer le nombre optimal de composantes (repérez le « coude » sur la courbe de variance cumulée).
@@ -94,7 +94,7 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 - L'onglet **Heatmap** visualise les zones spatiales où le score d'une composante donnée se concentre selon les coordonnées `(x, y)` de la carte.
 - Le graphique **Scores** met en évidence les regroupements et les spectres atypiques de votre jeu de données.
 - L'onglet **Residuals** permet d'identifier les spectres mal reconstruits par le modèle.
-- Chaque onglet graphique intègre une **barre d'outils inférieure thématisée** pour réinitialiser la vue (Home), se déplacer (Pan), zoomer, lire les coordonnées en direct, ouvrir **More view options** (bouton engrenage : thème Clair/Sombre, unité d'axe X, palette de couleurs avec `DEFAULT_COLORS` par défaut, colormap de la carte thermique, épaisseur de ligne, taille des points, affichage/placement externe de la légende, remplissage des loadings, grille, taille/thème de copie et réinitialisation), copier la figure dans le presse-papiers (maintenez `Ctrl + Click`, ou `Cmd + Click` sous macOS, pour copier les données tabulées prêtes pour Excel) et l'exporter (PNG, SVG, PDF, TIFF, EPS).
+- Chaque onglet graphique intègre une **barre d'outils inférieure thématisée** pour réinitialiser la vue (Home), se déplacer (Pan), zoomer, lire les coordonnées en direct, ouvrir **More view options** (bouton engrenage : thème Clair/Sombre, unité d'axe X, palette de couleurs avec `DEFAULT_COLORS` par défaut, colormap de la carte thermique avec `jet` par défaut, épaisseur de ligne, taille des points, affichage/placement externe de la légende, remplissage des loadings, grille, taille/thème de copie et réinitialisation), copier la figure dans le presse-papiers (maintenez `Ctrl + Click`, ou `Cmd + Click` sous macOS, pour copier les données tabulées prêtes pour Excel) et l'exporter (PNG, SVG, PDF, TIFF, EPS).
 
 -----
 

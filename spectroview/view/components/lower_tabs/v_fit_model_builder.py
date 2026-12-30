@@ -192,8 +192,8 @@ class VFitModelBuilder(QWidget):
         l.addWidget(self.spin_xcorr)
         l.addWidget(self.lbl_xcorr_value)
         l.addStretch()
-        l.addWidget(self.btn_xcorrect)
         l.addWidget(self.btn_undo_corr)
+        l.addWidget(self.btn_xcorrect)
 
         return gb
 

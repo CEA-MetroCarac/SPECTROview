@@ -188,6 +188,13 @@ class TestVFitModelBuilderCopyPasteFeedback:
         orig_theme = tm.current_theme
         builder = VFitModelBuilder()
         try:
+            # X-axis correction button order: Undo on the left, Correct at far right
+            xcorr_layout = builder.btn_xcorrect.parentWidget().layout()
+            assert xcorr_layout.indexOf(builder.btn_undo_corr) < xcorr_layout.indexOf(
+                builder.btn_xcorrect
+            )
+            assert xcorr_layout.indexOf(builder.btn_xcorrect) == xcorr_layout.count() - 1
+
             # Initial state
             assert builder.btn_fit.property("variant") == "success"
             assert "#2E7D32" in builder.btn_fit.styleSheet()

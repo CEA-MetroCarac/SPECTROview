@@ -899,6 +899,83 @@ class TestMVACLSWorkflow:
             qapp.setStyleSheet(orig_qss)
             qapp.processEvents()
 
+    def test_cls_ref_name_inline_editor_is_opaque_and_emits_rename(self, qapp):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QLineEdit
+        from spectroview.model.analysis.m_cls import CLSReference
+        from spectroview.model.m_settings import MSettings
+        from spectroview.view.theme import ThemeManager, current_tokens
+
+        orig_qss = qapp.styleSheet()
+        tm = ThemeManager(MSettings())
+        orig_theme = tm.current_theme
+        try:
+            for theme_name in ("gray", "dark", "light", "classic_dark"):
+                tm.apply(theme_name)
+                expected_bg = current_tokens().input_bg.lower()
+                mva = VMVA()
+                try:
+                    mva.set_maps_mode(True)
+                    mva.resize(980, 380)
+                    mva.show()
+                    mva.rb_cls.setChecked(True)
+                    x = np.linspace(50.0, 950.0, 100)
+                    c = mva.cls_controls
+                    c.update_references({
+                        "references": [
+                            CLSReference("2_MoS2_map_(1764.2, 70.9)", x, np.ones(100), color="#FF0000"),
+                            CLSReference("2_MoS2_map_(1759.4, 73.7)", x, np.ones(100), color="#00AA00"),
+                        ],
+                        "n_enabled": 2,
+                        "overlap": (50.0, 950.0, 100),
+                        "max_vif": 1.0,
+                        "condition_number": 1.0,
+                        "warnings": [],
+                    })
+                    qapp.processEvents()
+
+                    renamed = []
+                    c.ref_renamed.connect(lambda row, name: renamed.append((row, name)))
+
+                    tbl = c.tbl_refs
+                    idx = tbl.model().index(0, 2)
+                    tbl.setCurrentIndex(idx)
+                    tbl.edit(idx)
+                    qapp.processEvents()
+
+                    editor = tbl.viewport().findChild(QLineEdit, "clsRefNameEditor")
+                    assert editor is not None, theme_name
+                    assert editor.isVisible(), theme_name
+                    style = editor.styleSheet()
+                    assert "background-color:" in style, theme_name
+                    assert "transparent" not in style.lower(), theme_name
+                    assert editor.geometry() == tbl.visualRect(idx), theme_name
+
+                    editor.setText("SiO2")
+                    editor.deselect()
+                    qapp.processEvents()
+
+                    px = editor.grab().toImage().pixelColor(
+                        editor.width() - 10, editor.height() // 2
+                    )
+                    assert px.alpha() == 255, theme_name
+                    assert px.name().lower() == expected_bg, theme_name
+
+                    QTest.keyClick(editor, Qt.Key_Return)
+                    qapp.processEvents()
+
+                    assert tbl.item(0, 2).text() == "SiO2", theme_name
+                    assert renamed == [(0, "SiO2")], theme_name
+                finally:
+                    mva.close()
+                    mva.deleteLater()
+                    qapp.processEvents()
+        finally:
+            tm.apply(orig_theme)
+            qapp.setStyleSheet(orig_qss)
+            qapp.processEvents()
+
     def test_background_mva_thread_runs_cls(self, qapp, qtbot):
         from spectroview.viewmodel.analysis.vm_mva import VMMVA
 

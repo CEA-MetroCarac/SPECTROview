@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QModelIndex, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -15,9 +15,12 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPushButton,
     QSizePolicy,
     QSpinBox,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTableWidget,
     QTableWidgetItem,
     QToolButton,
@@ -35,6 +38,57 @@ from spectroview.i18n import (
 )
 from spectroview.model.analysis.m_cls import CLSConfig
 from spectroview.view.theme import Icons, current_tokens
+
+
+class _RefNameEditorDelegate(QStyledItemDelegate):
+    """Inline editor delegate giving reference name cells an opaque, full-rect QLineEdit."""
+
+    def createEditor(
+        self,
+        parent: QWidget,
+        option: QStyleOptionViewItem,
+        _index: QModelIndex,
+    ) -> QWidget:
+        editor = QLineEdit(parent)
+        editor.setObjectName("clsRefNameEditor")
+        editor.setAutoFillBackground(True)
+        editor.setFrame(True)
+        editor.setFont(option.font)
+        try:
+            tok = current_tokens()
+            input_bg = tok.input_bg
+            text_primary = tok.text_primary
+            accent = tok.accent
+        except Exception:
+            input_bg = "#292929"
+            text_primary = "#EBEBEB"
+            accent = "#5B8CFF"
+        pal = editor.palette()
+        pal.setColor(QPalette.Base, QColor(input_bg))
+        pal.setColor(QPalette.Window, QColor(input_bg))
+        pal.setColor(QPalette.Text, QColor(text_primary))
+        editor.setPalette(pal)
+        editor.setStyleSheet(
+            "QLineEdit#clsRefNameEditor {"
+            f"  background-color: {input_bg};"
+            f"  color: {text_primary};"
+            f"  border: 1px solid {accent};"
+            "  border-radius: 0px;"
+            "  padding: 0px 4px;"
+            "  margin: 0px;"
+            f"  selection-background-color: {accent};"
+            "  selection-color: #FFFFFF;"
+            "}"
+        )
+        return editor
+
+    def updateEditorGeometry(
+        self,
+        editor: QWidget,
+        option: QStyleOptionViewItem,
+        _index: QModelIndex,
+    ) -> None:
+        editor.setGeometry(option.rect)
 
 
 class VCLSControls(QWidget):
@@ -132,6 +186,8 @@ class VCLSControls(QWidget):
         self.tbl_refs.setColumnWidth(0, 28)
         self.tbl_refs.setColumnWidth(1, 28)
         self.tbl_refs.setColumnWidth(3, 28)
+        self._name_editor_delegate = _RefNameEditorDelegate(self.tbl_refs)
+        self.tbl_refs.setItemDelegateForColumn(2, self._name_editor_delegate)
         self.tbl_refs.itemChanged.connect(self._on_table_item_changed)
         refs_layout.addWidget(self.tbl_refs)
 

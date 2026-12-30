@@ -287,7 +287,7 @@ def apply_filters(self, df_name, filters):
 
 ### **实时预览与 Restyle 快速路径** { #live-preview-restyle-fast-path }
 
-任意标签页中的任何控件发生变更时，都会重启同一个 400 ms 防抖 `QTimer`。超时触发后，各标签页的 apply 方法会以 `replot=False` 作用于实时控件，再由 `graph_commit.snapshot()`/`diff()`（见下文）精确判断哪些字段发生了变化。若变更字段是 `graph_style.RESTYLE_SAFE_FIELDS` 的子集，对话框就会调用 `VGraph.restyle()`（快速原地重绘）；否则执行全量 `VGraph.plot(df)`。该实时预览绝不会触碰撤销栈或 `vm.update_graph()`——在用户点击 **应用** (Apply) 之前，所有更改仅体现于视觉效果；点击应用后，所有标签页的更改会被打包进一对 `vm.begin_undo_batch()`/`end_undo_batch()` 中（无论编辑了多少个标签页，每次点击应用仅产生一步撤销记录）。点击 **取消** (Cancel) 则依据对话框打开时捕获的快照还原控件状态，自始至终不会修改 ViewModel。
+任意标签页中的任何控件发生变更时，都会重启同一个 400 ms 防抖 `QTimer`。超时触发后，各标签页的 apply 方法会以 `replot=False` 作用于实时控件，再由 `graph_commit.snapshot()`/`diff()`（见下文）精确判断哪些字段发生了变化。若变更字段是 `graph_style.RESTYLE_SAFE_FIELDS` 的子集，对话框就会调用 `VGraph.restyle()`（快速原地重绘）；否则执行全量 `VGraph.plot(df)`。该实时预览绝不会触碰撤销栈或 `vm.update_graph()`——在用户点击 **应用** (Apply)（将所有标签页的更改打包进一对 `vm.begin_undo_batch()`/`end_undo_batch()` 并保持对话框打开）或 **确定** (OK)（调用 `accept_all()`，提交待定更改——若自上次应用后无改动则跳过重复的撤销步骤——并关闭对话框）之前，所有更改仅体现于视觉效果。点击 **取消** (Cancel) 则依据对话框打开时捕获的快照还原控件状态，自始至终不会修改 ViewModel。
 
 ### **`graph_style.py` — 样式与数据字段分区** { #graph_stylepy-the-styledata-field-partition }
 

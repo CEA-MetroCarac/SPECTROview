@@ -319,7 +319,13 @@ class GraphsActionsMixin:
             self._customize_dialog.raise_()
             self._customize_dialog.activateWindow()
         else:
-            self._customize_dialog.switch_graph(graph_widget, graph_id)
+            if (
+                self._customize_dialog.graph_id == graph_id
+                and self._customize_dialog.graph_widget is graph_widget
+            ):
+                self._refresh_open_customize_dialog(graph_widget)
+            else:
+                self._customize_dialog.switch_graph(graph_widget, graph_id)
             self._customize_dialog.show()
             self._customize_dialog.raise_()
             self._customize_dialog.activateWindow()

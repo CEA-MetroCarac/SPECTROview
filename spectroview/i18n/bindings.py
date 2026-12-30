@@ -36,7 +36,7 @@ def _register_binding(
     _BINDINGS[key] = (ref, updater)
 
 
-def bind_text(obj: Any, source: str, *, ctx: str = "", **kwargs: Any) -> Any:
+def bind_text(obj: Any, source: str, /, *, ctx: str = "", **kwargs: Any) -> Any:
     """Bind ``obj.setText(tr(source, ...))`` for immediate and live updates."""
     _register_binding(
         obj,
@@ -64,7 +64,7 @@ def bind_plural_text(
     return obj
 
 
-def bind_tooltip(obj: Any, source: str, *, ctx: str = "", **kwargs: Any) -> Any:
+def bind_tooltip(obj: Any, source: str, /, *, ctx: str = "", **kwargs: Any) -> Any:
     """Bind ``obj.setToolTip(tr(source, ...))`` for immediate and live updates."""
     _register_binding(
         obj,
@@ -74,7 +74,7 @@ def bind_tooltip(obj: Any, source: str, *, ctx: str = "", **kwargs: Any) -> Any:
     return obj
 
 
-def bind_placeholder(obj: Any, source: str, *, ctx: str = "", **kwargs: Any) -> Any:
+def bind_placeholder(obj: Any, source: str, /, *, ctx: str = "", **kwargs: Any) -> Any:
     """Bind ``obj.setPlaceholderText(tr(source, ...))`` for immediate and live updates."""
     _register_binding(
         obj,
@@ -84,7 +84,7 @@ def bind_placeholder(obj: Any, source: str, *, ctx: str = "", **kwargs: Any) -> 
     return obj
 
 
-def bind_title(obj: Any, source: str, *, ctx: str = "", **kwargs: Any) -> Any:
+def bind_title(obj: Any, source: str, /, *, ctx: str = "", **kwargs: Any) -> Any:
     """Bind ``obj.setTitle(tr(source, ...))`` (e.g. ``QGroupBox``, ``QMenu``)."""
     _register_binding(
         obj,
@@ -94,7 +94,7 @@ def bind_title(obj: Any, source: str, *, ctx: str = "", **kwargs: Any) -> Any:
     return obj
 
 
-def bind_window_title(obj: Any, source: str, *, ctx: str = "", **kwargs: Any) -> Any:
+def bind_window_title(obj: Any, source: str, /, *, ctx: str = "", **kwargs: Any) -> Any:
     """Bind ``obj.setWindowTitle(tr(source, ...))`` for windows and dialogs."""
     _register_binding(
         obj,
@@ -108,6 +108,7 @@ def bind_tab_text(
     tab_widget: Any,
     page_widget: Any,
     source: str,
+    /,
     *,
     ctx: str = "",
     **kwargs: Any,

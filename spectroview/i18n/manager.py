@@ -219,7 +219,7 @@ class TranslationManager(QObject):
         else:
             logger.debug("Qt standard translator '%s' not found in %s", loaded_name, qt_dir)
 
-    def translate(self, text: str, *, ctx: str = "", **kwargs: Any) -> str:
+    def translate(self, text: str, /, *, ctx: str = "", **kwargs: Any) -> str:
         """Translate *text* into the active language, optionally using *ctx* and format *kwargs*."""
         if not text:
             return ""
@@ -301,7 +301,7 @@ def set_language(lang: str, *, persist: bool = True) -> str:
     return TranslationManager.instance().set_language(lang, persist=persist)
 
 
-def tr(text: str, *, ctx: str = "", **kwargs: Any) -> str:
+def tr(text: str, /, *, ctx: str = "", **kwargs: Any) -> str:
     """Translate *text* into the currently active GUI language."""
     return TranslationManager.instance().translate(text, ctx=ctx, **kwargs)
 

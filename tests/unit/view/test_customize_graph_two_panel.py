@@ -275,3 +275,164 @@ class TestUnifiedErrorBarsAndOptions:
         assert not dlg_2d._nav_list.item(4).isHidden()
         assert "border: 1.5px solid #3B82F6" in tab.grp_style_options.styleSheet()
 
+
+class TestAnnotationsTrAndDialogButtons:
+    """Regression tests for annotation text/callout tr() formatting and dialog OK button."""
+
+    def test_annotations_text_and_callout_load_switch_and_cancel_without_error(self, qapp, excel_df):
+        from spectroview.i18n import set_language
+
+        set_language("en", persist=False)
+        vg1 = _make_graph(qapp, excel_df, plot_style="scatter")
+        vg1.annotations = [
+            {"id": "t1", "type": "text", "x": 514.5, "y": 55990.6, "text": "Annotation"},
+            {"id": "c1", "type": "callout", "x": 515.0, "y": 1000.0, "tx": 516.0, "ty": 2000.0, "text": "Peak"},
+        ]
+        vg2 = _make_graph(qapp, excel_df, plot_style="scatter")
+        vg2.graph_id = 2
+
+        dialog = CustomizeGraphDialog(vg1, graph_id=1)
+        try:
+            items = [
+                dialog.tab_annotations.annotation_list.item(i).text()
+                for i in range(dialog.tab_annotations.annotation_list.count())
+            ]
+            assert 'Text "Annotation" @ (514.5, 55990.6)' in items
+            assert 'Callout "Peak" @ (515.0, 1000.0)' in items
+
+            dialog.switch_graph(vg2, graph_id=2)
+            assert dialog.tab_annotations.annotation_list.count() == 0
+
+            dialog.switch_graph(vg1, graph_id=1)
+            assert dialog.tab_annotations.annotation_list.count() == 2
+
+            dialog.cancel_all()
+            assert dialog.tab_annotations.annotation_list.count() == 2
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+
+    def test_load_examples_graphs_new_open_graph_25_and_switch_all(self, qapp):
+        from pathlib import Path
+        from spectroview.view.workspaces.graphs.v_workspace_graphs import VWorkspaceGraphs
+
+        graphs_file = Path(__file__).resolve().parents[3] / "examples" / "graphs_NEW.graphs"
+        ws = VWorkspaceGraphs()
+        try:
+            ws.load_workspace(str(graphs_file))
+            assert 25 in ws.graph_widgets
+
+            ws._show_or_switch_customize_dialog(25)
+            dlg = ws._customize_dialog
+            assert dlg is not None
+            texts = [
+                dlg.tab_annotations.annotation_list.item(i).text()
+                for i in range(dlg.tab_annotations.annotation_list.count())
+            ]
+            assert any('Text "Annotation"' in t for t in texts)
+
+            for gid in sorted(ws.graph_widgets.keys()):
+                ws._show_or_switch_customize_dialog(gid)
+                assert dlg.graph_id == gid
+        finally:
+            if getattr(ws, "_customize_dialog", None) is not None:
+                ws._customize_dialog.close()
+                ws._customize_dialog.deleteLater()
+            ws.close()
+            ws.deleteLater()
+
+    def test_bottom_buttons_order_i18n_accept_all_and_no_duplicate_commit(self, qapp, excel_df):
+        from PySide6.QtWidgets import QDialog, QPushButton
+        from spectroview.i18n import set_language
+
+        set_language("en", persist=False)
+        vg = _make_graph(qapp, excel_df, plot_style="scatter")
+        dialog = CustomizeGraphDialog(vg, graph_id=1)
+        received = []
+        vg.properties_changed.connect(lambda gid, props: received.append((gid, props)))
+
+        try:
+            buttons = [
+                dialog.btn_cancel,
+                dialog.btn_apply,
+                dialog.btn_ok,
+            ]
+            assert all(isinstance(b, QPushButton) for b in buttons)
+            assert [b.text() for b in buttons] == ["Cancel", "Apply", "OK"]
+
+            # Verify live localization across languages
+            set_language("zh", persist=False)
+            assert [b.text() for b in buttons] == ["取消", "应用", "确定"]
+            set_language("ru", persist=False)
+            assert [b.text() for b in buttons] == ["Отмена", "Применить", "ОК"]
+            set_language("en", persist=False)
+            assert [b.text() for b in buttons] == ["Cancel", "Apply", "OK"]
+
+            # Pending edit + OK applies once and closes the dialog
+            dialog.show()
+            assert dialog.isVisible() is True
+            dialog.tab_general._spin_title_fontsize.setValue(24)
+            dialog.btn_ok.click()
+            assert vg.title_fontsize == 24
+            assert len(received) == 1
+            assert dialog.isVisible() is False
+            assert dialog.result() == QDialog.Accepted
+
+            # Apply followed immediately by OK must not emit a duplicate commit
+            received.clear()
+            dialog.show()
+            dialog.tab_general._spin_title_fontsize.setValue(26)
+            dialog.btn_apply.click()
+            assert len(received) == 1
+            assert dialog.isVisible() is True
+
+            dialog.btn_ok.click()
+            assert len(received) == 1
+            assert dialog.isVisible() is False
+            assert dialog.result() == QDialog.Accepted
+        finally:
+            set_language("en", persist=False)
+            dialog.close()
+            dialog.deleteLater()
+
+    def test_reopen_same_graph_refreshes_tabs_after_ok_close(self, qapp, excel_df):
+        from spectroview.view.workspaces.graphs.v_workspace_graphs import VWorkspaceGraphs
+
+        ws = VWorkspaceGraphs()
+        try:
+            ws.vm.dataframes["sheet1"] = excel_df
+            model = ws.vm.create_graph({
+                "df_name": "sheet1",
+                "x": "x0_Si",
+                "y": ["ampli_Si"],
+                "z": "Quadrant",
+                "plot_style": "scatter",
+            })
+            ws._build_graph_widget(model, excel_df, lambda e: None)
+            gid = model.graph_id
+            gw = ws.graph_widgets[gid][0]
+
+            ws._show_or_switch_customize_dialog(gid)
+            dlg = ws._customize_dialog
+            assert dlg.isVisible() is True
+            original_size = gw.title_fontsize
+
+            # Close via OK without edits
+            dlg.btn_ok.click()
+            assert dlg.isVisible() is False
+
+            # External mutation while dialog is hidden
+            gw.title_fontsize = original_size + 7
+
+            # Reopening the singleton on the same graph must refresh controls & baseline
+            ws._show_or_switch_customize_dialog(gid)
+            assert dlg.isVisible() is True
+            assert dlg.tab_general._spin_title_fontsize.value() == original_size + 7
+            assert dlg._original_snapshot["title_fontsize"] == original_size + 7
+        finally:
+            if getattr(ws, "_customize_dialog", None) is not None:
+                ws._customize_dialog.close()
+                ws._customize_dialog.deleteLater()
+            ws.close()
+            ws.deleteLater()
+

@@ -970,6 +970,7 @@
     "Number of interpolation points along the Y-axis for smooth\nrendering. Set to 0 to disable interpolation (raw rows only).": "用于平滑绘制热图的 Y 轴插值点数。\n设为 0 可禁用插值（仅显示原始行）。",
     "Numeric formatting applied to major tick values (integer, decimal places, or scientific notation).": "主刻度数值的显示格式（整数、小数位数或科学计数法）。",
     "Numerical": "数值",
+    "OK": "确定",
     "OS:": "操作系统：",
     "Objective": "物镜",
     "Objective NA:": "物镜数值孔径 (NA)：",

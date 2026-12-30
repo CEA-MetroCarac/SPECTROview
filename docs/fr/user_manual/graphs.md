@@ -107,7 +107,7 @@ Pour une personnalisation avancée, cliquez sur le bouton **Customize** (⚙) af
 - **Annotations** : Annotations visuelles sur le graphique (V-Line, H-Line, Text, Arrow, V-Span, H-Span, Box, Callout) avec déplacement interactif sur le canevas et édition modale.
 - **Secondary & Inset Axes** : Axes jumeaux secondaires (Y2, Y3, X2 avec libellés, limites, échelle logarithmique, couleurs et marqueurs dédiés) et sous-axes zoomés en incrustation (*Inset*) avec lignes de connexion.
 
-Toutes les modifications effectuées dans les différents onglets sont appliquées ensemble via le bouton unifié **Apply** en bas de la fenêtre, ou annulées via **Cancel**.
+Toutes les modifications effectuées dans les différents onglets sont appliquées ensemble via le bouton unifié **Apply** en bas de la fenêtre (en la laissant ouverte), validées puis fermées via **OK**, ou annulées via **Cancel**.
 
 ---
 

@@ -970,6 +970,7 @@
     "Number of interpolation points along the Y-axis for smooth\nrendering. Set to 0 to disable interpolation (raw rows only).": "Nombre de points d'interpolation sur l'axe Y pour un rendu lissé.\nDéfinissez à 0 pour désactiver l'interpolation (lignes brutes uniquement).",
     "Numeric formatting applied to major tick values (integer, decimal places, or scientific notation).": "Format numérique appliqué aux graduations principales (entier, décimales ou notation scientifique).",
     "Numerical": "Numérique",
+    "OK": "OK",
     "OS:": "OS :",
     "Objective": "Objectif",
     "Objective NA:": "Ouverture numérique (NA) :",

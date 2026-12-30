@@ -107,7 +107,7 @@ For advanced customization, click the **Customize** button (⚙) to open the **C
 - **Annotations**: Visual plot annotations (V-Line, H-Line, Text, Arrow, V-Span, H-Span, Box, Callout) with interactive canvas dragging and modal editing.
 - **Secondary & Inset Axes**: Secondary twin axes (Y2, Y3, X2 with dedicated labels, limits, log scales, colors, and markers) and Inset zoom sub-axes with connector lines.
 
-All changes across tabs are applied together via the unified **Apply** button at the bottom of the dialog, or discarded via **Cancel**.
+All changes across tabs are applied together via the unified **Apply** button at the bottom of the dialog (keeping it open), committed and closed via **OK**, or discarded via **Cancel**.
 
 ---
 

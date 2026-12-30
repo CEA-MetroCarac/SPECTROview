@@ -107,7 +107,7 @@ Für erweiterte Anpassungen klicken Sie auf die Schaltfläche **Customize** (⚙
 - **Annotations**: Visuelle Plot-Anmerkungen (V-Linie, H-Linie, Text, Pfeil, V-Bereich, H-Bereich, Rechteck, Hinweisbox) mit interaktivem Ziehen auf der Zeichenfläche und modaler Bearbeitung.
 - **Neben- & Einsatzachsen** (Secondary & Inset Axes): Sekundäre Doppelachsen (Y2, Y3, X2 mit eigenen Beschriftungen, Grenzen, logarithmischen Skalen, Farben und Markern) sowie gezoomte Einsatzachsen (Inset) mit Verbindungslinien.
 
-Alle Änderungen über die verschiedenen Tabs hinweg werden gemeinsam über die einheitliche Schaltfläche **Anwenden** (Apply) am unteren Rand des Dialogs übernommen oder über **Abbrechen** (Cancel) verworfen.
+Alle Änderungen über die verschiedenen Tabs hinweg werden gemeinsam über die einheitliche Schaltfläche **Anwenden** (Apply) am unteren Rand des Dialogs übernommen (der Dialog bleibt geöffnet), über **OK** übernommen und geschlossen oder über **Abbrechen** (Cancel) verworfen.
 
 ---
 

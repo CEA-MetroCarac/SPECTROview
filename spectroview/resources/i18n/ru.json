@@ -970,6 +970,7 @@
     "Number of interpolation points along the Y-axis for smooth\nrendering. Set to 0 to disable interpolation (raw rows only).": "Число точек интерполяции по оси Y для сглаженной отрисовки.\nУстановите 0 для отключения интерполяции (только исходные строки).",
     "Numeric formatting applied to major tick values (integer, decimal places, or scientific notation).": "Числовой формат основных делений оси (целые, десятичные или научная запись).",
     "Numerical": "Числовые",
+    "OK": "ОК",
     "OS:": "ОС:",
     "Objective": "Объектив",
     "Objective NA:": "Числовая апертура (NA):",

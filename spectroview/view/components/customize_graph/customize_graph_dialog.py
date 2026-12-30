@@ -294,19 +294,26 @@ class CustomizeGraphDialog(QDialog):
 
         bottom_bar.addStretch(1)
 
-        btn_cancel = QPushButton()
-        bind_text(btn_cancel, "Cancel")
-        btn_cancel.setIcon(Icons.close())
-        btn_cancel.setCursor(Qt.PointingHandCursor)
-        btn_cancel.clicked.connect(self.cancel_all)
-        bottom_bar.addWidget(btn_cancel)
+        self.btn_cancel = QPushButton()
+        bind_text(self.btn_cancel, "Cancel")
+        self.btn_cancel.setIcon(Icons.close())
+        self.btn_cancel.setCursor(Qt.PointingHandCursor)
+        self.btn_cancel.clicked.connect(self.cancel_all)
+        bottom_bar.addWidget(self.btn_cancel)
 
-        btn_apply = QPushButton()
-        bind_text(btn_apply, "Apply")
-        btn_apply.setIcon(Icons.check())
-        btn_apply.setCursor(Qt.PointingHandCursor)
-        btn_apply.clicked.connect(self.apply_all)
-        bottom_bar.addWidget(btn_apply)
+        self.btn_apply = QPushButton()
+        bind_text(self.btn_apply, "Apply")
+        self.btn_apply.setIcon(Icons.check())
+        self.btn_apply.setCursor(Qt.PointingHandCursor)
+        self.btn_apply.clicked.connect(self.apply_all)
+        bottom_bar.addWidget(self.btn_apply)
+
+        self.btn_ok = QPushButton()
+        bind_text(self.btn_ok, "OK")
+        self.btn_ok.setIcon(Icons.check_circle())
+        self.btn_ok.setCursor(Qt.PointingHandCursor)
+        self.btn_ok.clicked.connect(self.accept_all)
+        bottom_bar.addWidget(self.btn_ok)
 
         bottom_widget = QWidget()
         bottom_widget.setLayout(bottom_bar)
@@ -585,13 +592,22 @@ class CustomizeGraphDialog(QDialog):
 
             if hasattr(gw, "_save_legend_position"):
                 gw._save_legend_position()
+
+            changed = (
+                diff(gw, self._original_snapshot)
+                if self._original_snapshot is not None
+                else None
+            )
+            if changed is not None and not changed:
+                return
+
             if getattr(gw, "df", None) is not None:
                 gw.plot(gw.df)
             elif hasattr(gw, "canvas") and gw.canvas is not None:
                 gw.canvas.draw()
 
-            if self._original_snapshot is not None:
-                merged_props.update(diff(gw, self._original_snapshot))
+            if changed is not None:
+                merged_props.update(changed)
             if hasattr(gw, "legend_properties"):
                 merged_props["legend_properties"] = copy.deepcopy(
                     getattr(gw, "legend_properties", []) or []
@@ -616,6 +632,11 @@ class CustomizeGraphDialog(QDialog):
             self._suppress_preview = False
             self._preview_timer.stop()
         self._original_snapshot = snapshot(self.graph_widget)
+
+    def accept_all(self) -> None:
+        """Apply any pending changes and close the dialog."""
+        self.apply_all()
+        self.accept()
 
     def cancel_all(self) -> None:
         """Discard changes and restore baseline snapshot."""

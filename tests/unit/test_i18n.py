@@ -99,6 +99,42 @@ class TestTranslationCore:
         # Missing format kwargs never raise
         assert tr("Graph {gid}", wrong_key=1) == "Graph {gid}"
 
+    @pytest.mark.parametrize(
+        "lang, expected_text, expected_callout, expected_ok",
+        [
+            ("en", 'Text "Annotation" @ (514.5, 55990.6)', 'Callout "Peak" @ (1.0, 2.0)', "OK"),
+            ("fr", "Texte « Annotation » @ (514.5, 55990.6)", "Infobulle « Peak » @ (1.0, 2.0)", "OK"),
+            ("zh", '文本 "Annotation" @ (514.5, 55990.6)', '引线标注 "Peak" @ (1.0, 2.0)', "确定"),
+            ("de", 'Text "Annotation" @ (514.5, 55990.6)', 'Hinweis "Peak" @ (1.0, 2.0)', "OK"),
+            ("ru", "Текст «Annotation» @ (514.5, 55990.6)", "Выноска «Peak» @ (1.0, 2.0)", "ОК"),
+        ],
+    )
+    def test_tr_and_bind_text_allow_colliding_kwarg_names(
+        self, qapp, lang, expected_text, expected_callout, expected_ok
+    ):
+        set_language(lang, persist=False)
+        assert tr(
+            'Text "{text}" @ ({x}, {y})',
+            text="Annotation",
+            x="514.5",
+            y="55990.6",
+        ) == expected_text
+        assert tr(
+            'Callout "{text}" @ ({x}, {y})',
+            text="Peak",
+            x="1.0",
+            y="2.0",
+        ) == expected_callout
+        assert tr("OK") == expected_ok
+
+        lbl = QLabel()
+        try:
+            bind_text(lbl, "Label {source}", source="A")
+            assert lbl.text() == "Label A"
+        finally:
+            lbl.close()
+            lbl.deleteLater()
+
     def test_tr_plural_rules_across_languages(self):
         # EN: only 1 is singular; 0 and >=2 are plural
         set_language("en", persist=False)

@@ -244,7 +244,24 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         self.vm_live_maps.spatial_sites_changed.connect(self.v_live_maps.set_spatial_sites)
         self.v_live_maps.spectra_selected.connect(self._on_live_maps_point_selection)
 
+        self.vm_mva.cls_fit_columns_ready.connect(
+            self.vm.merge_cls_results_into_fit_results
+        )
         self._sync_mva_context()
+
+    def _on_cls_derived_dataset(self, payload: dict):
+        """Override: register CLS sum/subtract output as a new non-destructive map."""
+        self.vm.ingest_derived_map(payload)
+
+    def _on_mva_spectrum_inspected(self, fname: str):
+        """Override: highlight inspected CLS spectrum in both Spectra and Map viewers."""
+        super()._on_mva_spectrum_inspected(fname)
+        md = self.vm.store.get_map_data(self.vm.current_map_name) if self.vm.current_map_name else None
+        if md is not None and fname:
+            idx = md.get_fname_index(fname)
+            if idx is not None and md.coords is not None:
+                pt = [(float(md.coords[idx, 0]), float(md.coords[idx, 1]))]
+                self.v_map_viewer.set_selected_points(pt)
 
     def _sync_mva_context(self):
         """Keep VMMVA synchronized with Maps mode, active SpectraStore, and primary map."""
@@ -252,6 +269,8 @@ class VWorkspaceMaps(VWorkspaceSpectra):
             self.vm_mva.set_maps_mode(True)
             self.vm_mva.set_store(self.vm.store)
             self.vm_mva.set_current_map_name(self.vm.current_map_name)
+        if hasattr(self, "v_mva") and hasattr(self.v_mva, "set_maps_mode"):
+            self.v_mva.set_maps_mode(True)
 
     def _on_selection_changed_for_live_maps(self, selected_data):
         """No-op in Maps workspace: spectra point clicks do not alter map-level Live Maps."""

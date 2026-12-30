@@ -118,6 +118,7 @@ spectroview/
 │   │   └── m_style_template_store.py  # Graph style template persistence
 │   ├── analysis/           # Numerical analysis & calculator engines
 │   │   ├── m_mva.py               # PCA + NMF engine
+│   │   ├── m_cls.py               # Vectorized Schur-complement CLS / E-CLS engine
 │   │   └── m_quick_calculators.py # Pure math logic for scientific calculators
 │   └── system/             # Runtime environment, TLS, & update services
 │       ├── m_tls.py              # Hardened TLS trust-store & certifi/pip validation
@@ -144,7 +145,8 @@ spectroview/
 │   │   ├── vm_workspace_graphs.py      # DataFrames, filtering, graph CRUD & persistence
 │   │   └── graph_undo.py               # Whole-workspace snapshot undo/redo & batching mixin
 │   ├── analysis/           # Numerical analysis orchestration
-│   │   └── vm_mva.py                   # Multivariate analysis (PCA/NMF) orchestration
+│   │   ├── vm_mva.py                   # Multivariate analysis (PCA/NMF/CLS) orchestration
+│   │   └── vm_mva_thread.py            # Background QThread worker for large MVA/CLS runs
 │   ├── common/             # Shared ViewModel utilities
 │   │   ├── spectral_utils.py           # closest_index, parse_coords_from_fname, Fano & metadata helpers
 │   │   ├── export_utils.py             # Excel, clipboard & figure file export
@@ -218,8 +220,9 @@ spectroview/
 │   │   │   ├── v_peak_table.py        # Interactive peak parameter table
 │   │   │   ├── v_fit_results.py       # Fit results DataFrame table
 │   │   │   ├── mva/                   # Multivariate Analysis (MVA) lower-tab subpackage
-│   │   │   │   ├── __init__.py        # Subpackage exports (VMVA, MVAOptionsMenuMixin, MVAPlotMixin, _PlotTab)
-│   │   │   │   ├── v_mva.py           # PCA/NMF controls and tab coordinator
+│   │   │   │   ├── __init__.py        # Subpackage exports (VMVA, VCLSControls, MVAOptionsMenuMixin, MVAPlotMixin, _PlotTab)
+│   │   │   │   ├── v_mva.py           # PCA/NMF/CLS controls and tab coordinator
+│   │   │   │   ├── v_cls_controls.py  # CLS reference manager, solver options & synthesis controls
 │   │   │   │   ├── v_mva_plots.py     # MVA _PlotTab widget & Matplotlib plotting mixin
 │   │   │   │   └── v_mva_options.py   # MVA bottom control bar & view-options gear menu
 │   │   │   └── v_moretab.py           # Metadata & intensity correction tab panel
@@ -427,7 +430,7 @@ classDiagram
 | `VGraph` | `graphs/v_graph.py` | 支持 20 种绘图样式的 Matplotlib 图表控件 |
 | `VDataFilter` | `graphs/v_data_filter.py` | 动态 `pandas` `.query()` 查询筛选构建器 |
 | `VFitResults` | `lower_tabs/v_fit_results.py` | 按收敛状态着色的拟合结果表格 |
-| `VMVA` | `lower_tabs/mva/v_mva.py` | PCA/NMF 控制面板与嵌入式绘图视图 |
+| `VMVA` | `lower_tabs/mva/v_mva.py` | PCA/NMF/CLS 控制面板与嵌入式绘图视图 |
 | `VMoreTab` | `lower_tabs/v_moretab.py` | 光谱元数据显示与强度校正控制面板 |
 | `CustomizeGraphDialog` | `customize_graph/customize_graph_dialog.py` | 用于图表标注、图例与坐标轴自定义的单例对话框 |
 
@@ -610,7 +613,7 @@ self.v_maps_workspace.vm.switch_to_graphs_tab.connect(
 | **二维图谱工作区** | [maps.md](maps.md) | `VMWorkspaceMaps`、高光谱数据加载、热图渲染、坐标处理 |
 | **图表工作区** | [graphs.md](graphs.md) | `VMWorkspaceGraphs`、DataFrame 管理、图表创建、`VGraph` 渲染 |
 | **向量化批量拟合引擎（`VBF Engine`）** | [vbf_engine.md](vbf_engine.md) | 批量 LM 优化器、解析雅可比矩阵、添加新峰型模型 |
-| **多元分析** | [mva.md](mva.md) | PCA/NMF 实现、数据处理流程、导出至 `Graphs` |
+| **多元分析** | [mva.md](mva.md) | PCA/NMF/CLS 实现、数据处理流程、导出至 `Graphs` |
 | **文件加载流水线** | [file_loading.md](file_loading.md) | 多格式加载器（WDF、SPC、L6S/L6M、NGS/NGC、TXT/CSV）、分发机制与编码处理 |
 | **AI 数据对话** | [ai_agent.md](ai_agent.md) | 多服务商 LLM 对话（Ollama/OpenAI/Anthropic/…）、MCP 工具调用、系统提示词、图表工作区集成 |
 | **本地 MCP 服务器** | [mcp_server.md](mcp_server.md) | 回环 Streamable HTTP 端点、完整 74 工具/11 资源/3 提示目录、Qt 线程调度与安全模型 |

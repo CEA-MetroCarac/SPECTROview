@@ -279,6 +279,7 @@ _ALLOWED_UI_SYMBOLS = frozenset({
     "R²=0",
     "PCA",
     "NMF",
+    "CLS",
     "SPECTROview",
     "https://api.example.com/v1",
     "model-a, model-b, model-c",

@@ -6,9 +6,9 @@ Ce document présente une vue technique des fonctionnalités d'Analyse Multivari
 
 La fonctionnalité MVA suit le patron architectural MVVM (Model-View-ViewModel) :
 
-- **Model** (`spectroview/model/analysis/m_mva.py`) : Contient les mathématiques fondamentales des techniques MVA, à savoir l'Analyse en Composantes Principales (PCA) et la Factorisation par Matrices Non Négatives (NMF). Utilise exclusivement les bibliothèques numériques standard (`numpy`, `scipy`) sans dépendance supplémentaire telle que `scikit-learn`.
-- **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`) : Orchestre le flux de données. Extrait les données prétraitées des spectres actifs, appelle le Model pour calculer les décompositions, met les résultats en cache et calcule les erreurs de reconstruction par spectre.
-- **View** (`spectroview/view/components/lower_tabs/mva/` : `v_mva.py`, `v_mva_plots.py`, `v_mva_options.py`) : Fournit l'interface utilisateur avec panneau d'onglets graphiques (`Summary`, `Scree Plot`, `Loadings`, `Heatmap`, `Scores`, `Residuals`), contrôles de paramètres interactifs et barre de contrôle inférieure thématisée (réinitialisation/Home, Pan, Zoom, coordonnées en direct, copie dans le presse-papiers / `Ctrl + Click` données TSV et export de figure) sur chaque tracé.
+- **Model** (`spectroview/model/analysis/m_mva.py`, `spectroview/model/analysis/m_cls.py`) : Contient les mathématiques fondamentales des techniques MVA — Analyse en Composantes Principales (PCA), Factorisation par Matrices Non Négatives (NMF) et moindres carrés classiques (CLS / E-CLS). `m_cls.py` fournit un moteur vectorisé en pur NumPy d'E-CLS par complément de Schur avec projection sur base polynomiale de Legendre orthonormée, solveur hybride de descente de coordonnées sur matrice de Gram (HALS) avec repli actif différé `scipy.optimize.nnls`, métriques résidu/$R^2$/$\Delta\%$ en $O(K^2)$ par trace et diagnostics de colinéarité VIF. Utilise exclusivement les bibliothèques numériques standard (`numpy`, `scipy`) sans dépendance supplémentaire telle que `scikit-learn`.
+- **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`, `spectroview/viewmodel/analysis/vm_mva_thread.py`) : Orchestre le flux de données. Extrait les données prétraitées des spectres actifs, appelle le Model pour calculer les décompositions (en déportant les calculs dépassant `ASYNC_ELEMENTS_THRESHOLD = 250_000` éléments vers le worker `QThread` `MVAThread`), met les résultats en cache, gère les spectres de référence CLS issus des quatre sources de chargement, pousse les métriques CLS dans `Map Viewer`, synthétise des jeux de données additionnés/soustraits de manière non destructive et calcule les erreurs de reconstruction par spectre.
+- **View** (`spectroview/view/components/lower_tabs/mva/` : `v_mva.py`, `v_cls_controls.py`, `v_mva_plots.py`, `v_mva_options.py`) : Fournit l'interface utilisateur avec un panneau de 7 onglets graphiques (`Summary`, `Scree Plot`, `Loadings`, `Spectrum Fit`, `Heatmap`, `Scores`, `Residuals`), des contrôles de paramètres et de références CLS (`VCLSControls`), ainsi qu'une barre de contrôle inférieure thématisée (réinitialisation/Home, Pan, Zoom, coordonnées en direct, copie dans le presse-papiers / `Ctrl + Click` données TSV et export de figure) sur chaque tracé.
 
 ## **Implémentation algorithmique**
 
@@ -18,11 +18,12 @@ L'implémentation de l'ACP (PCA) dans `SPECTROview` repose sur la décomposition
 
 `SPECTROview` propose une interface complète à onglets graphiques pour explorer les résultats :
 
-- **Summary** : Tableau de bord 2×2 affichant Scree Plot (PCA uniquement), les 3 premiers Loadings et les projections principales de Scores
+- **Summary** : Tableau de bord 2×2 affichant Scree Plot (PCA uniquement), les Loadings et les projections principales de Scores / diagnostics
 - **Scree Plot** (PCA uniquement) : Histogramme de variance par composante + courbe cumulée
 - **Loadings** : Superposition des profils spectraux avec remplissage sous courbe pour plus de lisibilité
-- **Heatmap** : Carte spatiale 2D des scores de la composante choisie lorsque les noms de spectres portent des coordonnées `(x, y)`
-- **Scores** : Nuage de points 2D avec sélection interactive des axes
+- **Spectrum Fit** (CLS uniquement) : Superposition empilée spectre observé / somme reconstituée / ligne de base / composantes individuelles avec panneau de résidu synchronisé, badge $R^2$ / $\Delta\%$ et navigation `◀ / ▶`
+- **Heatmap** : Carte spatiale 2D des scores de la composante choisie (ainsi que des cartes CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component`) lorsque les noms de spectres portent des coordonnées `(x, y)`
+- **Scores** : Nuage de points 2D avec sélection interactive des axes et navigation clic-pour-inspecter
 - **Residuals** : Erreur de reconstruction par spectre pour évaluer la qualité du modèle
 
 ## **Méthodes implémentées**
@@ -63,36 +64,67 @@ La NMF factorise la matrice de données en deux matrices à termes positifs ou n
 > **Pourquoi la NMF n'a-t-elle pas de Scree Plot ?**  
 > Contrairement à la PCA, qui ordonne strictement des composantes orthogonales par variance maximale expliquée, la NMF identifie des composantes additives non orthogonales (*endmembers*) qui se combinent. Comme les composantes NMF ne sont ni orthogonales ni ordonnées séquentiellement par variance, aucun pourcentage isolé de « variance expliquée » ne peut être attribué individuellement à chaque composante. Pour évaluer un modèle NMF, appuyez-vous sur **Residuals** pour la qualité de reconstruction et sur **Loadings** pour valider le sens physique des spectres extraits.
 
+### **3. Moindres carrés classiques (CLS)**
+
+La CLS modélise chaque spectre mesuré comme une combinaison linéaire de spectres de référence purs connus (*loadings*), augmentée optionnellement d'une ligne de base polynomiale lisse (Extended CLS / E-CLS) :
+
+$$Y \approx C L + B P^T$$
+
+- **Détails d'implémentation** (`m_cls.py`) : Projette orthogonalement la matrice de données $Y$ et les références normalisées $L$ hors d'une base polynomiale de Legendre orthonormée discrète $P$ (ordres `0..4`) via un complément de Schur, ce qui découple la ligne de base de la matrice de Gram des composantes. En mode non négatif (`non_negative=True`), un solveur vectorisé par descente de coordonnées sur matrice de Gram (HALS) traite le lot complet, avec repli actif différé de Lawson–Hanson (`scipy.optimize.nnls`) pour les rares spectres non convergés. Les petits lots (`N <= 16`) évaluent le résidu directement pour éviter l'annulation numérique sur fond élevé, tandis que les grandes cartes hyperspectrales exploitent l'identité de trace en $O(K^2)$.
+- **Sources de chargement des références** :
+  - Sélection active dans l'espace courant.
+  - Fournisseur inter-espaces `Spectra → Maps` (`main.py::setup_connections()` injecte `get_reference_spectra_snapshots`).
+  - Fichiers spectraux externes chargés via `m_io`.
+  - Spectre moyen calculé in situ sur la ROI sélectionnée.
+- **Paramètres** :
+  - *Reference normalization* : `none`, `max`, `l2` ou `area`.
+  - *Non-negative scores (NNLS)* : Impose des pondérations physiquement non négatives.
+  - *Normalize scores (%)* : Renormalise les scores post-ajustement en pourcentages sommant à 100 %.
+  - *Single loading fit* : Attribution exclusive au spectre de référence minimisant le résidu.
+  - *Add polynomial baseline* / *Baseline order* : Ligne de base de Legendre orthonormée simultanée (`0..4`).
+  - *Plage X optionnelle* : Restreint l'ajustement à `[x_min, x_max]` (intersection automatique avec les références).
+  - *Ridge α* : Régularisation de Tikhonov optionnelle sur la matrice de Gram projetée pour stabiliser les références fortement corrélées (suivie via le badge de recouvrement/VIF en direct).
+- **Intégration cartographique et synthèse non destructive** :
+  - *Push to Map Viewer* (espace `Maps`) : Fusionne les colonnes `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct` et `CLS_R2` dans `df_fit_results` sur la clé arrondie `(Filename, X, Y)` sans écraser les résultats VBF existants.
+  - *Sum / Subtract Selected Components* : Crée un nouveau jeu de données dérivé (ajouté sans modifier les spectres source) contenant la somme des composantes choisies ou le résidu après soustraction.
+- **Visualisations** :
+  - *Summary* : Vue d'ensemble des références, de la distribution des scores et des erreurs d'ajustement.
+  - *Loadings* : Spectres de référence normalisés avec couleurs et libellés personnalisés.
+  - *Spectrum Fit* : Superposition empilée observé / somme / ligne de base / composantes + sous-graphe de résidu avec badge `R²` et `Δ%`.
+  - *Heatmap* : Scores des composantes ainsi que `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component`.
+  - *Scores* et *Residuals* : Le clic sur un point ou pixel sélectionne le spectre correspondant dans le visualiseur actif et bascule sur *Spectrum Fit*.
+
 ## **Interface utilisateur**
 
 La vue MVA adopte une disposition à deux panneaux :
 
 ### **Panneau gauche (Contrôles)**
 
-- **Sélection de méthode** : Boutons radio basculant entre `PCA` et `NMF`.
-- **Groupes de paramètres** : Boîtes distinctes pour PCA et NMF n'affichant que les réglages pertinents.
-- **Bouton Run** : Exécute l'analyse.
-- **Section Export** : Transfère les scores vers l'espace `Graphs`.
+- **Sélection de méthode** : Boutons radio basculant entre `PCA`, `NMF` et `CLS`.
+- **Groupes de paramètres** : Boîtes distinctes pour PCA, NMF et CLS (`VCLSControls` : table des références avec diagnostic recouvrement/VIF, paramètres solveur et actions carte/synthèse) n'affichant que les réglages pertinents.
+- **Bouton Run** : Exécute l'analyse (avec exécution asynchrone via `MVAThread` pour les grands jeux de données).
+- **Section Export** : Transfère les scores (avec coordonnées spatiales `(X, Y)` lorsqu'elles sont disponibles) vers l'espace `Graphs`.
 
 ### **Panneau droit (Onglets de tracés)**
 
 Chaque tracé occupe son propre onglet dans un `QTabWidget` :
 
-- **Summary** : Grille combinée (Scree Plot [PCA], 3 premiers Loadings et projections de Scores).
+- **Summary** : Grille combinée (Scree Plot [PCA], Loadings et projections de Scores / diagnostics).
 - **Scree Plot** (PCA uniquement) : Variance expliquée par composante.
-- **Loadings** : Profils spectraux des composantes.
-- **Heatmap** : Carte spatiale 2D des scores (nécessite `(x, y)` dans les noms de spectres).
-- **Scores** : Nuage 2D interactif avec choix d'axes.
+- **Loadings** : Profils spectraux des composantes ou références.
+- **Spectrum Fit** (CLS uniquement) : Décomposition spectre par spectre avec résidu et navigation `◀ / ▶`.
+- **Heatmap** : Carte spatiale 2D des scores ou métriques d'erreur/dominance CLS (nécessite `(x, y)` dans les noms de spectres).
+- **Scores** : Nuage 2D interactif avec choix d'axes et clic-pour-inspecter.
 - **Residuals** : Qualité de reconstruction par spectre.
 
 Chaque onglet inclut une barre de contrôle inférieure thématisée (adossée à une `NavigationToolbar2QT` `matplotlib` masquée) pour réinitialiser la vue (Home), déplacer (Pan), zoomer, afficher les coordonnées en direct, ouvrir le menu d'options d'affichage (**More view options**, `MVAOptionsMenuMixin` dans `lower_tabs/mva/v_mva_options.py`), copier la figure dans le presse-papiers (`Ctrl + Click` copie les données TSV prêtes pour Excel) et l'exporter. Les tracés utilisent `DEFAULT_COLORS` par défaut et prennent en charge le choix de palette (`get_colors_for_palette`), la colormap de la carte thermique, le thème Clair/Sombre, l'unité d'axe X, l'épaisseur de ligne, la taille des points, l'affichage/placement externe de la légende, le remplissage des loadings, la grille ainsi que la taille et le thème des figures copiées.
 
 ## **Pipeline de données**
 
-1. **Sélection** : La MVA opère exclusivement sur les spectres *actifs* (cochés) dans l'espace `SPECTROview`.
+1. **Sélection** : La MVA opère exclusivement sur les spectres *actifs* (cochés) dans l'espace `SPECTROview`. `PCA` et `NMF` exigent au moins 2 spectres actifs (`N >= 2`), tandis que `CLS` fonctionne dès 1 spectre actif (`N >= 1`) avec au moins une référence activée.
 2. **Prétraitement** : `VMMVA` lit directement `SpectraStore` (`md.Y` si prétraité, sinon `md.Y0`), exploitant ainsi les données ayant déjà reçu les prétraitements utilisateur (`baseline`, recadrage, correction X).
-3. **Interpolation** : Si les spectres actifs possèdent des axes de nombres d'onde distincts, ils sont automatiquement interpolés sur une grille commune (celle du premier spectre actif) pour former une matrice homogène.
-4. **Export** : Les résultats (`scores` pour PCA, matrice `W` pour NMF) peuvent être exportés directement vers l'espace `Graphs` pour comparaison et visualisation avancée.
+3. **Interpolation** : Si les spectres actifs (ou les spectres de référence CLS) possèdent des axes de nombres d'onde distincts, leur recouvrement commun est calculé automatiquement et interpolé sur une grille unifiée (celle du jeu de données actif).
+4. **Export** : Les résultats (`scores` pour PCA, matrice `W` pour NMF, ou pondérations et métriques de qualité pour CLS) peuvent être exportés directement vers l'espace `Graphs` avec attachement des coordonnées spatiales `(X, Y)` lorsqu'elles existent.
 
 ## **Citations et références**
 
@@ -101,3 +133,5 @@ Si ces fonctionnalités contribuent à une publication, merci de citer les artic
 [1] **Algorithme PCA** : Wold, S., Esbensen, K., and Geladi, P., "Principal component analysis." *Chemometrics and intelligent laboratory systems* 2.1-3 (1987): 37-52.
 
 [2] **Algorithme NMF** : Lee, Daniel D., and H. Sebastian Seung, "Learning the parts of objects by non-negative matrix factorization." *Nature* 401.6755 (1999): 788-791.
+
+[3] **Algorithme CLS / NNLS actif** : Lawson, C. L., and R. J. Hanson, *Solving Least Squares Problems*, Classics in Applied Mathematics, Vol. 15, SIAM (1995).

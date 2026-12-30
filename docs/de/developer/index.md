@@ -118,6 +118,7 @@ spectroview/
 │   │   └── m_style_template_store.py  # Graph style template persistence
 │   ├── analysis/           # Numerical analysis & calculator engines
 │   │   ├── m_mva.py               # PCA + NMF engine
+│   │   ├── m_cls.py               # Vectorized Schur-complement CLS / E-CLS engine
 │   │   └── m_quick_calculators.py # Pure math logic for scientific calculators
 │   └── system/             # Runtime environment, TLS, & update services
 │       ├── m_tls.py              # Hardened TLS trust-store & certifi/pip validation
@@ -144,7 +145,8 @@ spectroview/
 │   │   ├── vm_workspace_graphs.py      # DataFrames, filtering, graph CRUD & persistence
 │   │   └── graph_undo.py               # Whole-workspace snapshot undo/redo & batching mixin
 │   ├── analysis/           # Numerical analysis orchestration
-│   │   └── vm_mva.py                   # Multivariate analysis (PCA/NMF) orchestration
+│   │   ├── vm_mva.py                   # Multivariate analysis (PCA/NMF/CLS) orchestration
+│   │   └── vm_mva_thread.py            # Background QThread worker for large MVA/CLS runs
 │   ├── common/             # Shared ViewModel utilities
 │   │   ├── spectral_utils.py           # closest_index, parse_coords_from_fname, Fano & metadata helpers
 │   │   ├── export_utils.py             # Excel, clipboard & figure file export
@@ -218,8 +220,9 @@ spectroview/
 │   │   │   ├── v_peak_table.py        # Interactive peak parameter table
 │   │   │   ├── v_fit_results.py       # Fit results DataFrame table
 │   │   │   ├── mva/                   # Multivariate Analysis (MVA) lower-tab subpackage
-│   │   │   │   ├── __init__.py        # Subpackage exports (VMVA, MVAOptionsMenuMixin, MVAPlotMixin, _PlotTab)
-│   │   │   │   ├── v_mva.py           # PCA/NMF controls and tab coordinator
+│   │   │   │   ├── __init__.py        # Subpackage exports (VMVA, VCLSControls, MVAOptionsMenuMixin, MVAPlotMixin, _PlotTab)
+│   │   │   │   ├── v_mva.py           # PCA/NMF/CLS controls and tab coordinator
+│   │   │   │   ├── v_cls_controls.py  # CLS reference manager, solver options & synthesis controls
 │   │   │   │   ├── v_mva_plots.py     # MVA _PlotTab widget & Matplotlib plotting mixin
 │   │   │   │   └── v_mva_options.py   # MVA bottom control bar & view-options gear menu
 │   │   │   └── v_moretab.py           # Metadata & intensity correction tab panel
@@ -428,7 +431,7 @@ Arbeitsbereiche setzen sich aus **gemeinsam genutzten Komponenten** zusammen, di
 | `VGraph` | `graphs/v_graph.py` | Matplotlib-Diagramm-Widget mit Unterstützung für 20 Plot-Stile |
 | `VDataFilter` | `graphs/v_data_filter.py` | Dynamischer Filter-Editor auf Basis von `pandas` `.query()` |
 | `VFitResults` | `lower_tabs/v_fit_results.py` | Farbkodierte Fit-Ergebnistabelle |
-| `VMVA` | `lower_tabs/mva/v_mva.py` | PCA-/NMF-Steuerung und integrierte Diagrammdarstellung |
+| `VMVA` | `lower_tabs/mva/v_mva.py` | PCA-/NMF-/CLS-Steuerung und integrierte Diagrammdarstellung |
 | `VMoreTab` | `lower_tabs/v_moretab.py` | Anzeige von Spektren-Metadaten und Steuerung der Intensitätskorrektur |
 | `CustomizeGraphDialog` | `customize_graph/customize_graph_dialog.py` | Singleton-Dialog zur Anpassung von Diagrammanmerkungen, Legenden und Achsen |
 
@@ -611,7 +614,7 @@ Vor dem ersten PyPI-Release auf einem neuen Fork oder Repository registrieren Si
 | **Arbeitsbereich Karten** | [maps.md](maps.md) | `VMWorkspaceMaps`, Laden hyperspektraler Daten, Heatmap-Rendering, Koordinatenverarbeitung |
 | **Arbeitsbereich Diagramme** | [graphs.md](graphs.md) | `VMWorkspaceGraphs`, DataFrame-Verwaltung, Plot-Erstellung, `VGraph`-Rendering |
 | **Vektorisierte Batch-Fit-Engine (`VBF Engine`)** | [vbf_engine.md](vbf_engine.md) | Batch-LM-Optimierer, analytische Jacobi-Matrizen, Hinzufügen neuer Peak-Modelle |
-| **Multivariate Analyse** | [mva.md](mva.md) | PCA-/NMF-Implementierung, Daten-Pipeline, Export nach **Diagramme** |
+| **Multivariate Analyse** | [mva.md](mva.md) | PCA-/NMF-/CLS-Implementierung, Daten-Pipeline, Export nach **Diagramme** |
 | **Dateilade-Pipeline** | [file_loading.md](file_loading.md) | Multiformat-Loader (WDF, SPC, L6S/L6M, NGS/NGC, TXT/CSV), Dispatch und Kodierungsbehandlung |
 | **AI Data Chat** | [ai_agent.md](ai_agent.md) | Multi-Provider-LLM-Chat (Ollama/OpenAI/Anthropic/…), MCP-Tool-Aufrufe, System-Prompt, Integration in **Diagramme** |
 | **Lokaler MCP-Server** | [mcp_server.md](mcp_server.md) | Loopback-Streamable-HTTP-Endpunkt, vollständiger Katalog (74 Tools, 11 Ressourcen, 3 Prompts), Qt-Dispatch, Sicherheit |

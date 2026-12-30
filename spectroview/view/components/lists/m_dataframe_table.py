@@ -77,6 +77,7 @@ FIT_PARAM_PREFIXES: tuple[str, ...] = (
     "A1_",
     "A2_",
     "B_",
+    "CLS_",
 )
 FIT_METRIC_COLUMNS: frozenset[str] = frozenset({"R2", "r2", "R^2", "Chi2", "chi2"})
 

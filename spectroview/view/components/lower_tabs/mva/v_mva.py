@@ -1,7 +1,8 @@
 """View for Multivariate Analysis (MVA) tab — UI controls and result plots.
 
-Provides a tabbed interface for visualizing MVA results with dedicated tabs
-for Summary, Scree Plot, Loadings, Heatmap, Scores, and Residuals. Each tab
+Provides a tabbed interface for visualizing PCA, NMF, and Classical Least
+Squares (CLS / E-CLS) results with dedicated tabs for Summary, Scree Plot
+(PCA), Spectrum Fit (CLS), Loadings, Heatmap, Scores, and Residuals. Each tab
 includes a themed bottom plot control bar for interactive exploration, live
 coordinates, clipboard copy, and figure export.
 
@@ -13,6 +14,8 @@ References
 .. [2] D. D. Lee and H. S. Seung, "Learning the parts of objects by
        non-negative matrix factorization," *Nature*, vol. 401, no. 6755,
        pp. 788-791, 1999.
+.. [3] C. L. Lawson and R. J. Hanson, *Solving Least Squares Problems*,
+       SIAM, 1995.
 """
 
 from __future__ import annotations
@@ -43,36 +46,38 @@ from spectroview.i18n import (
     bind_text,
     bind_title,
     bind_tooltip,
+    combo_data_or_text,
     on_language_changed,
     tr,
 )
+from spectroview.view.components.lower_tabs.mva.v_cls_controls import VCLSControls
 from spectroview.view.components.lower_tabs.mva.v_mva_options import MVAOptionsMenuMixin
 from spectroview.view.components.lower_tabs.mva.v_mva_plots import MVAPlotMixin, _PlotTab
 from spectroview.view.theme import Icons, current_tokens
 
 
 class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
-    """View for Multivariate Analysis (MVA) feature.
+    """View for Multivariate Analysis (MVA) feature (PCA, NMF, CLS).
 
-    The right panel uses a QTabWidget with dedicated tabs for each plot
-    type (Summary, Scree Plot, Loadings, Heatmap, Scores, Residuals), each
-    equipped with a themed bottom plot toolbar.
-
-    References
-    ----------
-    Visualization approach inspired by PyFASMA [1]_.
+    The right panel uses a QTabWidget with dedicated tabs for each plot type
+    (Summary, Scree Plot [PCA], Spectrum Fit [CLS], Loadings, Heatmap, Scores,
+    Residuals), each equipped with a themed bottom plot toolbar.
     """
 
     # ───── View → ViewModel signals ─────
-    run_pca_requested = Signal(int, bool)            # n_components, center
-    run_nmf_requested = Signal(int, int, float, int) # n_components, max_iter, tol, seed
-    send_to_graphs_requested = Signal(str)           # df_name
+    run_pca_requested = Signal(int, bool)             # n_components, center
+    run_nmf_requested = Signal(int, int, float, int)  # n_components, max_iter, tol, seed
+    run_cls_requested = Signal(object)                # CLSConfig
+    send_to_graphs_requested = Signal(str)            # df_name
+    spectrum_inspected = Signal(str)                  # fname clicked in Scores/Heatmap
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._pca_payload = None   # cached PCA results for re-plotting
         self._nmf_payload = None   # cached NMF results for re-plotting
+        self._cls_payload = None   # cached CLS results for re-plotting
         self._status_is_ready = False
+        self._maps_mode = False
         self._init_view_options()
         self.init_ui()
         on_language_changed(self, self._retranslate_mva)
@@ -104,15 +109,18 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         lbl_method = QLabel()
         bind_text(lbl_method, "Method:")
         method_layout.addWidget(lbl_method)
-        self.rb_nmf = QRadioButton("NMF")
         self.rb_pca = QRadioButton("PCA")
+        self.rb_nmf = QRadioButton("NMF")
+        self.rb_cls = QRadioButton("CLS")
         self.rb_pca.setChecked(True)
         self.method_group = QButtonGroup(self)
         self.method_group.addButton(self.rb_pca)
         self.method_group.addButton(self.rb_nmf)
+        self.method_group.addButton(self.rb_cls)
 
         method_layout.addWidget(self.rb_pca)
         method_layout.addWidget(self.rb_nmf)
+        method_layout.addWidget(self.rb_cls)
         left_layout.addLayout(method_layout)
 
         # ── PCA Parameters ────────────────────────────────────────────
@@ -120,7 +128,6 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         bind_title(self.grp_pca_params, "PCA Parameters")
         pca_params_layout = QVBoxLayout(self.grp_pca_params)
 
-        # Number of components
         row_nc_pca = QHBoxLayout()
         lbl_nc_pca = QLabel()
         bind_text(lbl_nc_pca, "Components:")
@@ -131,7 +138,6 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         row_nc_pca.addWidget(self.spin_n_components_pca)
         pca_params_layout.addLayout(row_nc_pca)
 
-        # Mean centering checkbox
         self.cb_center = QCheckBox()
         bind_text(self.cb_center, "Mean centering")
         self.cb_center.setChecked(True)
@@ -141,7 +147,6 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
             "Standard practice for PCA on spectral data.",
         )
         pca_params_layout.addWidget(self.cb_center)
-
         left_layout.addWidget(self.grp_pca_params)
 
         # ── NMF Parameters ────────────────────────────────────────────
@@ -149,7 +154,6 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         bind_title(self.grp_nmf_params, "NMF Parameters")
         nmf_params_layout = QVBoxLayout(self.grp_nmf_params)
 
-        # Number of components
         row_nc_nmf = QHBoxLayout()
         lbl_nc_nmf = QLabel()
         bind_text(lbl_nc_nmf, "Components:")
@@ -160,7 +164,6 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         row_nc_nmf.addWidget(self.spin_n_components_nmf)
         nmf_params_layout.addLayout(row_nc_nmf)
 
-        # Max iterations
         row_iter = QHBoxLayout()
         lbl_max_iter = QLabel()
         bind_text(lbl_max_iter, "Max iterations:")
@@ -172,7 +175,6 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         row_iter.addWidget(self.spin_max_iter)
         nmf_params_layout.addLayout(row_iter)
 
-        # Tolerance
         row_tol = QHBoxLayout()
         lbl_tol = QLabel()
         bind_text(lbl_tol, "Tolerance:")
@@ -185,7 +187,6 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         row_tol.addWidget(self.spin_tol)
         nmf_params_layout.addLayout(row_tol)
 
-        # Random seed
         row_seed = QHBoxLayout()
         lbl_seed = QLabel()
         bind_text(lbl_seed, "Random seed:")
@@ -196,8 +197,11 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         bind_tooltip(self.spin_seed, "Random seed for reproducible NMF results")
         row_seed.addWidget(self.spin_seed)
         nmf_params_layout.addLayout(row_seed)
-
         left_layout.addWidget(self.grp_nmf_params)
+
+        # ── CLS Parameters & Reference Manager ────────────────────────
+        self.cls_controls = VCLSControls(self)
+        left_layout.addWidget(self.cls_controls)
 
         # Run button
         self.btn_run = QPushButton()
@@ -226,7 +230,6 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self.lbl_status.setWordWrap(True)
         self.lbl_status.setStyleSheet(f"color: {tok.text_muted}; font-style: italic;")
         left_layout.addWidget(self.lbl_status)
-
         left_layout.addStretch()
 
         # ── RIGHT PANEL: Tabbed plot area ─────────────────────────────
@@ -236,9 +239,10 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
 
         self.plot_tabs = QTabWidget()
 
-        # Create plot tabs
+        # Create plot tabs (7 total: Spectrum Fit visible only in CLS mode)
         self.tab_summary = _PlotTab(export_stem="mva_summary")
         self.tab_scree = _PlotTab(export_stem="mva_scree")
+        self.tab_spectrum_fit = _PlotTab(export_stem="mva_spectrum_fit")
         self.tab_loadings = _PlotTab(export_stem="mva_loadings")
         self.tab_heatmap = _PlotTab(export_stem="mva_heatmap")
         self.tab_scores = _PlotTab(export_stem="mva_scores")
@@ -249,6 +253,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         for key, tab in (
             ("summary", self.tab_summary),
             ("scree", self.tab_scree),
+            ("spectrum_fit", self.tab_spectrum_fit),
             ("loadings", self.tab_loadings),
             ("heatmap", self.tab_heatmap),
             ("scores", self.tab_scores),
@@ -270,12 +275,77 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self.plot_tabs.addTab(self.tab_residuals, tr("Residuals"))
         bind_tab_text(self.plot_tabs, self.tab_summary, "Summary")
         bind_tab_text(self.plot_tabs, self.tab_scree, "Scree Plot")
+        bind_tab_text(self.plot_tabs, self.tab_spectrum_fit, "Spectrum Fit")
         bind_tab_text(self.plot_tabs, self.tab_loadings, "Loadings")
         bind_tab_text(self.plot_tabs, self.tab_heatmap, "Heatmap")
         bind_tab_text(self.plot_tabs, self.tab_scores, "Scores")
         bind_tab_text(self.plot_tabs, self.tab_residuals, "Residuals")
 
-        # Score axis selectors — placed above the tab widget
+        # Interactive click-to-inspect wiring on Scores and Heatmap canvases
+        self.tab_scores.canvas.mpl_connect(
+            "button_press_event", self._on_scores_canvas_click
+        )
+        self.tab_heatmap.canvas.mpl_connect(
+            "button_press_event", self._on_heatmap_canvas_click
+        )
+
+        # ── Contextual control strips beneath the tab widget ──────────
+        # 1. CLS Spectrum Fit controls
+        fit_controls = QWidget()
+        fit_layout = QHBoxLayout(fit_controls)
+        fit_layout.setContentsMargins(4, 2, 4, 2)
+        fit_layout.setSpacing(6)
+        self.btn_prev_fit_spec = QPushButton("◀")
+        self.btn_prev_fit_spec.setFixedWidth(26)
+        self.btn_prev_fit_spec.clicked.connect(lambda: self._step_fit_spectrum(-1))
+        fit_layout.addWidget(self.btn_prev_fit_spec)
+
+        self.cbb_fit_spectrum = QComboBox()
+        self.cbb_fit_spectrum.setMinimumWidth(140)
+        self.cbb_fit_spectrum.currentIndexChanged.connect(self._replot_spectrum_fit)
+        fit_layout.addWidget(self.cbb_fit_spectrum, stretch=1)
+
+        self.btn_next_fit_spec = QPushButton("▶")
+        self.btn_next_fit_spec.setFixedWidth(26)
+        self.btn_next_fit_spec.clicked.connect(lambda: self._step_fit_spectrum(1))
+        fit_layout.addWidget(self.btn_next_fit_spec)
+
+        self.cb_fit_components = QCheckBox()
+        bind_text(self.cb_fit_components, "Components")
+        self.cb_fit_components.setChecked(True)
+        self.cb_fit_components.toggled.connect(self._replot_spectrum_fit)
+        fit_layout.addWidget(self.cb_fit_components)
+
+        self.cb_fit_sum = QCheckBox()
+        bind_text(self.cb_fit_sum, "Sum")
+        self.cb_fit_sum.setChecked(True)
+        self.cb_fit_sum.toggled.connect(self._replot_spectrum_fit)
+        fit_layout.addWidget(self.cb_fit_sum)
+
+        self.cb_fit_baseline = QCheckBox()
+        bind_text(self.cb_fit_baseline, "Baseline")
+        self.cb_fit_baseline.setChecked(True)
+        self.cb_fit_baseline.toggled.connect(self._replot_spectrum_fit)
+        fit_layout.addWidget(self.cb_fit_baseline)
+
+        self.cb_fit_residual = QCheckBox()
+        bind_text(self.cb_fit_residual, "Residual")
+        self.cb_fit_residual.setChecked(True)
+        self.cb_fit_residual.toggled.connect(self._replot_spectrum_fit)
+        fit_layout.addWidget(self.cb_fit_residual)
+
+        lbl_dec = QLabel()
+        bind_text(lbl_dec, "Decimals:")
+        fit_layout.addWidget(lbl_dec)
+        self.spin_fit_decimals = QSpinBox()
+        self.spin_fit_decimals.setRange(0, 6)
+        self.spin_fit_decimals.setValue(3)
+        self.spin_fit_decimals.setFixedWidth(44)
+        self.spin_fit_decimals.valueChanged.connect(self._replot_spectrum_fit)
+        fit_layout.addWidget(self.spin_fit_decimals)
+        self.spectrum_fit_controls = fit_controls
+
+        # 2. Score axis selectors
         score_controls = QWidget()
         score_controls_layout = QHBoxLayout(score_controls)
         score_controls_layout.setContentsMargins(4, 2, 4, 2)
@@ -284,16 +354,16 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         score_controls_layout.addWidget(lbl_score_axes)
         score_controls_layout.addWidget(QLabel("X:"))
         self.cbb_score_x = QComboBox()
-        self.cbb_score_x.setMinimumWidth(60)
+        self.cbb_score_x.setMinimumWidth(80)
         score_controls_layout.addWidget(self.cbb_score_x)
         score_controls_layout.addWidget(QLabel("Y:"))
         self.cbb_score_y = QComboBox()
-        self.cbb_score_y.setMinimumWidth(60)
+        self.cbb_score_y.setMinimumWidth(80)
         score_controls_layout.addWidget(self.cbb_score_y)
         score_controls_layout.addStretch()
         self.score_controls = score_controls
 
-        # Heatmap controls
+        # 3. Heatmap controls
         heatmap_controls = QWidget()
         heatmap_controls_layout = QHBoxLayout(heatmap_controls)
         heatmap_controls_layout.setContentsMargins(4, 2, 4, 2)
@@ -301,26 +371,25 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         bind_text(lbl_comp_map, "Component to map:")
         heatmap_controls_layout.addWidget(lbl_comp_map)
         self.cbb_heatmap_comp = QComboBox()
-        self.cbb_heatmap_comp.setMinimumWidth(80)
+        self.cbb_heatmap_comp.setMinimumWidth(110)
         heatmap_controls_layout.addWidget(self.cbb_heatmap_comp)
         heatmap_controls_layout.addStretch()
         self.heatmap_controls = heatmap_controls
 
         right_layout.addWidget(self.plot_tabs)
+        right_layout.addWidget(self.spectrum_fit_controls)
         right_layout.addWidget(self.score_controls)
         right_layout.addWidget(self.heatmap_controls)
 
-        # Set scroll area widget
         left_scroll_area.setWidget(left_panel)
-
-        # Assemble splitter
         splitter.addWidget(left_scroll_area)
         splitter.addWidget(right_panel)
-        splitter.setSizes([280, 720])
+        splitter.setSizes([300, 700])
 
         # ── Internal connections ──────────────────────────────────────
         self.rb_pca.toggled.connect(self._on_method_changed)
         self.rb_nmf.toggled.connect(self._on_method_changed)
+        self.rb_cls.toggled.connect(self._on_method_changed)
         self.btn_run.clicked.connect(self._on_run)
         self.btn_send.clicked.connect(self._on_send)
         self.cbb_score_x.currentIndexChanged.connect(self._replot_scores)
@@ -336,13 +405,22 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
     # Internal UI logic
     # ══════════════════════════════════════════════════════════════════
 
+    def set_maps_mode(self, enabled: bool) -> None:
+        """Toggle Maps-specific controls inside the CLS sub-panel."""
+        self._maps_mode = bool(enabled)
+        self.cls_controls.set_maps_mode(self._maps_mode)
+
     def _on_method_changed(self):
         """Show/hide method-specific parameter groups and tabs."""
         is_pca = self.rb_pca.isChecked()
-        self.grp_pca_params.setVisible(is_pca)
-        self.grp_nmf_params.setVisible(not is_pca)
+        is_nmf = self.rb_nmf.isChecked()
+        is_cls = self.rb_cls.isChecked()
 
-        # Show/hide Scree Plot tab (only for PCA)
+        self.grp_pca_params.setVisible(is_pca)
+        self.grp_nmf_params.setVisible(is_nmf)
+        self.cls_controls.setVisible(is_cls)
+
+        # Scree Plot tab: PCA only
         scree_idx = self.plot_tabs.indexOf(self.tab_scree)
         if is_pca:
             if scree_idx < 0:
@@ -352,18 +430,35 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
             if scree_idx >= 0:
                 self.plot_tabs.removeTab(scree_idx)
 
-        # Update score controls visibility
+        # Spectrum Fit tab: CLS only
+        fit_idx = self.plot_tabs.indexOf(self.tab_spectrum_fit)
+        if is_cls:
+            if fit_idx < 0:
+                self.plot_tabs.insertTab(1, self.tab_spectrum_fit, tr("Spectrum Fit"))
+                bind_tab_text(self.plot_tabs, self.tab_spectrum_fit, "Spectrum Fit")
+        else:
+            if fit_idx >= 0:
+                self.plot_tabs.removeTab(fit_idx)
+
         self._update_score_controls_visibility()
 
     def _on_tab_changed(self):
-        """Update score controls visibility when tab changes."""
+        """Update contextual bottom control bars when plot tab changes."""
         self._update_score_controls_visibility()
 
     def _update_score_controls_visibility(self):
-        """Show score axis selectors only when Scores tab is active."""
+        """Show contextual controls only when their owning plot tab is active."""
         current_tab = self.plot_tabs.currentWidget()
+        self.spectrum_fit_controls.setVisible(current_tab is self.tab_spectrum_fit)
         self.score_controls.setVisible(current_tab is self.tab_scores)
         self.heatmap_controls.setVisible(current_tab is self.tab_heatmap)
+
+    def _step_fit_spectrum(self, delta: int) -> None:
+        count = self.cbb_fit_spectrum.count()
+        if count <= 0:
+            return
+        idx = (self.cbb_fit_spectrum.currentIndex() + delta) % count
+        self.cbb_fit_spectrum.setCurrentIndex(idx)
 
     def _on_run(self):
         """Emit the appropriate signal based on selected method."""
@@ -371,7 +466,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
             nc = self.spin_n_components_pca.value()
             center = self.cb_center.isChecked()
             self.run_pca_requested.emit(nc, center)
-        else:
+        elif self.rb_nmf.isChecked():
             nc = self.spin_n_components_nmf.value()
             self.run_nmf_requested.emit(
                 nc,
@@ -379,6 +474,8 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
                 self.spin_tol.value(),
                 self.spin_seed.value(),
             )
+        else:
+            self.run_cls_requested.emit(self.cls_controls.build_config())
 
     def _on_send(self):
         """Emit export signal."""
@@ -390,17 +487,33 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         """Clear all results, dropdown choices, and reset plots to placeholders."""
         self._pca_payload = None
         self._nmf_payload = None
+        self._cls_payload = None
         self.cbb_score_x.clear()
         self.cbb_score_y.clear()
         self.cbb_heatmap_comp.clear()
+        self.cbb_fit_spectrum.clear()
         self._show_all_placeholders()
         self._status_is_ready = True
         self.lbl_status.setText(tr("Ready"))
 
+    def set_busy(self, busy: bool) -> None:
+        """Disable Run button while background MVAThread is executing."""
+        self.btn_run.setEnabled(not busy)
+        if busy:
+            self.set_status(tr("Running multivariate analysis..."))
+
     def _retranslate_mva(self):
-        """Retranslate status label and MVA figures after a live language change."""
+        """Retranslate status label, CLS sub-panel, and MVA figures on language switch."""
         if self._status_is_ready:
             self.lbl_status.setText(tr("Ready"))
+        self.cls_controls.retranslate()
+        # Keep CLS heatmap/score metric dropdown labels synchronized
+        if self._cls_payload is not None:
+            result = self._cls_payload["result"]
+            cur_hm = combo_data_or_text(self.cbb_heatmap_comp)
+            cur_sx = combo_data_or_text(self.cbb_score_x)
+            cur_sy = combo_data_or_text(self.cbb_score_y)
+            self._populate_cls_combos(result, cur_hm=cur_hm, cur_sx=cur_sx, cur_sy=cur_sy)
         self._retranslate_plots()
 
     # ══════════════════════════════════════════════════════════════════
@@ -411,18 +524,17 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         """Receive PCA results from ViewModel and plot all tabs."""
         self._pca_payload = payload
         self._nmf_payload = None
+        self._cls_payload = None
 
         result = payload["result"]
         self._populate_score_combos(result.scores.shape[1], prefix="PC")
-
-        # Ensure method selector reflects PCA
         self.rb_pca.setChecked(True)
 
-        # Plot all tabs
         self._plot_summary()
         self._plot_scree(result.explained_variance_ratio, result.cumulative_variance)
         self._plot_loadings(
-            payload["x_axis"], result.loadings,
+            payload["x_axis"],
+            result.loadings,
             prefix="PC",
             explained_var_ratio=result.explained_variance_ratio,
         )
@@ -434,19 +546,57 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         """Receive NMF results from ViewModel and plot all tabs."""
         self._nmf_payload = payload
         self._pca_payload = None
+        self._cls_payload = None
 
         result = payload["result"]
         self._populate_score_combos(result.W.shape[1], prefix="NMF")
-
-        # Ensure method selector reflects NMF
         self.rb_nmf.setChecked(True)
 
-        # Plot all tabs (Scree is hidden for NMF)
         self._plot_summary()
         self._plot_loadings(payload["x_axis"], result.H, prefix="NMF")
         self._replot_heatmap()
         self._replot_scores()
         self._plot_residuals(payload["fnames"], payload["reconstruction_errors"])
+
+    def display_cls_results(self, payload: dict):
+        """Receive CLS results from ViewModel and plot all CLS tabs."""
+        self._cls_payload = payload
+        self._pca_payload = None
+        self._nmf_payload = None
+
+        result = payload["result"]
+        fnames = payload["fnames"]
+
+        self.rb_cls.setChecked(True)
+        self._populate_cls_combos(result)
+
+        self.cbb_fit_spectrum.blockSignals(True)
+        self.cbb_fit_spectrum.clear()
+        self.cbb_fit_spectrum.addItems(fnames)
+        if fnames:
+            self.cbb_fit_spectrum.setCurrentIndex(0)
+        self.cbb_fit_spectrum.blockSignals(False)
+
+        # Default export name for CLS
+        if self.ent_df_name.text().strip() == "MVA_scores":
+            self.ent_df_name.setText("CLS_scores")
+
+        # For single-spectrum CLS, focus directly on Spectrum Fit diagnostic tab
+        if result.n_spectra == 1:
+            self.plot_tabs.setCurrentWidget(self.tab_spectrum_fit)
+
+        self._plot_summary()
+        self._replot_spectrum_fit()
+        self._plot_loadings(
+            result.x_axis,
+            result.loadings_aligned,
+            prefix="CLS",
+            labels=result.ref_names,
+            colors_override=result.ref_colors,
+        )
+        self._replot_heatmap()
+        self._replot_scores()
+        self._plot_residuals(fnames, payload["reconstruction_errors"])
 
     def set_status(self, msg: str):
         """Update the status label."""
@@ -458,6 +608,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         return (
             self.tab_summary,
             self.tab_scree,
+            self.tab_spectrum_fit,
             self.tab_loadings,
             self.tab_heatmap,
             self.tab_scores,
@@ -470,6 +621,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self.btn_run.setIcon(Icons.play(color=tok.text_primary))
         self.btn_send.setIcon(Icons.send(color=tok.text_primary))
         self.lbl_status.setStyleSheet(f"color: {tok.text_muted}; font-style: italic;")
+        self.cls_controls.apply_theme(theme)
         for tab in self._all_plot_tabs():
             tab.apply_theme(theme)
 

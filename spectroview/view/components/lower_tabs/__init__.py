@@ -4,6 +4,7 @@ from spectroview.view.components.lower_tabs.mva import (
     DEFAULT_MVA_VIEW_OPTIONS,
     MVAOptionsMenuMixin,
     MVAPlotMixin,
+    VCLSControls,
     VMVA,
     _PlotTab,
 )
@@ -17,6 +18,7 @@ __all__ = [
     "ROW_HEIGHT",
     "MVAOptionsMenuMixin",
     "MVAPlotMixin",
+    "VCLSControls",
     "VFitModelBuilder",
     "VFitResults",
     "VMVA",

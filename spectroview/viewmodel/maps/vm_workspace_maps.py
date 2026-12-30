@@ -1007,3 +1007,107 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             )
         else:
             self.notify.emit(tr("Failed to create profile plot."))
+
+    # ── CLS Map Viewer push & non-destructive derived map synthesis ───
+
+    def merge_cls_results_into_fit_results(
+        self, map_name: str, cls_df: pd.DataFrame
+    ) -> None:
+        """Merge ``CLS_*`` columns into ``df_fit_results`` for full Map Viewer mapping."""
+        if cls_df is None or cls_df.empty:
+            return
+        incoming = cls_df.copy()
+        incoming["Filename"] = map_name
+        existing = self.df_fit_results
+        if (
+            existing is not None
+            and not existing.empty
+            and "Filename" in existing.columns
+            and "X" in existing.columns
+            and "Y" in existing.columns
+        ):
+            same_map = existing["Filename"] == map_name
+            other_rows = existing[~same_map].copy()
+            target_rows = existing[same_map].copy()
+            if not target_rows.empty:
+                cls_cols = [c for c in incoming.columns if c not in ("Filename", "X", "Y")]
+                target_rows = target_rows.drop(
+                    columns=[c for c in cls_cols if c in target_rows.columns],
+                    errors="ignore",
+                )
+                target_rows["_xr"] = np.round(target_rows["X"].astype(float), 6)
+                target_rows["_yr"] = np.round(target_rows["Y"].astype(float), 6)
+                inc_tmp = incoming.copy()
+                inc_tmp["_xr"] = np.round(inc_tmp["X"].astype(float), 6)
+                inc_tmp["_yr"] = np.round(inc_tmp["Y"].astype(float), 6)
+                merged = target_rows.merge(
+                    inc_tmp.drop(columns=["Filename", "X", "Y"]),
+                    on=["_xr", "_yr"],
+                    how="outer",
+                )
+                if "X" not in merged.columns or merged["X"].isna().any():
+                    merged["X"] = merged["X"].fillna(merged["_xr"]) if "X" in merged.columns else merged["_xr"]
+                if "Y" not in merged.columns or merged["Y"].isna().any():
+                    merged["Y"] = merged["Y"].fillna(merged["_yr"]) if "Y" in merged.columns else merged["_yr"]
+                merged["Filename"] = map_name
+                merged = merged.drop(columns=["_xr", "_yr"], errors="ignore")
+                self.df_fit_results = (
+                    pd.concat([other_rows, merged], ignore_index=True)
+                    if not other_rows.empty
+                    else merged
+                )
+            else:
+                self.df_fit_results = pd.concat([other_rows, incoming], ignore_index=True)
+        else:
+            self.df_fit_results = incoming
+
+        self.clear_map_cache_requested.emit(map_name)
+        self.fit_results_updated.emit(self.df_fit_results)
+
+    def ingest_derived_map(self, payload: dict) -> str:
+        """Create a non-destructive derived map block from CLS sum/subtract synthesis."""
+        base_name = str(payload.get("name") or "CLS_derived")
+        candidate = base_name
+        k = 2
+        while candidate in self.maps or self.store.get_map_data(candidate) is not None:
+            candidate = f"{base_name}_{k}"
+            k += 1
+
+        x_arr = np.asarray(payload["x"], dtype=np.float64)
+        y_mat = np.asarray(payload["Y"], dtype=np.float32)
+        if y_mat.ndim == 1:
+            y_mat = y_mat.reshape(1, -1)
+        n_rows = y_mat.shape[0]
+        coords = payload.get("coords")
+        if coords is None or len(coords) != n_rows:
+            coords = np.column_stack(
+                [np.arange(n_rows, dtype=np.float64), np.zeros(n_rows, dtype=np.float64)]
+            )
+        else:
+            coords = np.asarray(coords, dtype=np.float64).copy()
+
+        fnames = [f"{candidate}_({float(coords[i, 0])}, {float(coords[i, 1])})" for i in range(n_rows)]
+        self.store.add_map(
+            name=candidate,
+            x0=x_arr.copy(),
+            Y0=y_mat.copy(),
+            coords=coords,
+            fnames=fnames,
+            is_active=np.ones(n_rows, dtype=bool),
+        )
+        src_name = payload.get("source_map_name")
+        src_meta = deepcopy(self.maps_metadata.get(src_name, {})) if src_name else {}
+        src_meta["CLS Derived Mode"] = str(payload.get("mode", ""))
+        src_meta["CLS Components"] = ", ".join(payload.get("selected_components", []))
+        self.maps_metadata[candidate] = src_meta
+
+        md = self.store.get_map_data(candidate)
+        if md is not None:
+            md.map_metadata = src_meta
+            self.maps[candidate] = self._build_map_df_from_md(md)
+        initial_type = self._resolve_map_type_for_map(candidate)
+        self._map_types[candidate] = initial_type
+        self._sync_map_type_metadata(candidate, initial_type)
+
+        self._emit_maps_list_update()
+        return candidate

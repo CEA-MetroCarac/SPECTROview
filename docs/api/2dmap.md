@@ -79,7 +79,7 @@ Y_matrix = df_map[wn_cols].to_numpy(dtype=float)
 
 ## Multivariate Analysis (MVA)
 
-Multivariate Analysis explores large, complex datasets without requiring prior knowledge of peak positions. `spectroview.api.analysis` provides PCA and NMF, operating on any `(n_spectra, n_wavenumbers)` matrix — e.g. the `Y_matrix` above, or `Y0` from a `MapsWorkspace`'s underlying store.
+Multivariate Analysis explores large, complex datasets without requiring prior knowledge of peak positions, or quantifies mixtures against known reference spectra. `spectroview.api.analysis` provides PCA, NMF, and Classical Least Squares (CLS / E-CLS), operating on any `(n_spectra, n_wavenumbers)` matrix — e.g. the `Y_matrix` above, or `Y0` from a `MapsWorkspace`'s underlying store.
 
 ### Principal Component Analysis (PCA)
 
@@ -103,6 +103,30 @@ nmf_result = analysis.nmf(Y_norm, n_components=3, max_iter=1000)
 scores_w   = nmf_result.W
 loadings_h = nmf_result.H
 ```
+
+### Classical Least Squares (CLS)
+
+CLS quantifies known pure-component reference spectra with an optional simultaneous orthonormal Legendre polynomial baseline (Extended CLS / E-CLS) and non-negative constraints (NNLS).
+
+```python
+cls_result = analysis.cls(
+    Y_matrix,
+    x_axis,
+    references=[("Si", ref_si_x, ref_si_y), ("Polymer", ref_poly_x, ref_poly_y)],
+    ref_norm="max",
+    non_negative=True,
+    add_baseline=True,
+    baseline_order=1,
+    normalize_scores=False,
+)
+
+scores     = cls_result.scores        # (n_spectra, n_refs)
+r2         = cls_result.r2            # (n_spectra,)
+error_pct  = cls_result.error_pct     # (n_spectra,) relative residual (%)
+vifs       = cls_result.vif           # (n_refs,) collinearity diagnostics
+```
+
+Pass `single_loading=True` for minimum-residual winner-take-all classification, or `ridge_alpha > 0` for Tikhonov regularization when reference spectra strongly overlap.
 
 ### Reconstruction Error
 

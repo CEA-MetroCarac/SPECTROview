@@ -217,13 +217,14 @@ class TestVMVAToolbarIntegration:
             expected_stems = {
                 mva.tab_summary: "mva_summary",
                 mva.tab_scree: "mva_scree",
+                mva.tab_spectrum_fit: "mva_spectrum_fit",
                 mva.tab_loadings: "mva_loadings",
                 mva.tab_heatmap: "mva_heatmap",
                 mva.tab_scores: "mva_scores",
                 mva.tab_residuals: "mva_residuals",
             }
             tabs = mva._all_plot_tabs()
-            assert len(tabs) == 6
+            assert len(tabs) == 7
             for tab in tabs:
                 assert tab._export_stem == expected_stems[tab]
                 assert tab.toolbar.isHidden()
@@ -239,12 +240,13 @@ class TestVMVAToolbarIntegration:
         try:
             with patch.object(mva.tab_summary, "apply_theme") as m_sum, \
                  patch.object(mva.tab_scree, "apply_theme") as m_scree, \
+                 patch.object(mva.tab_spectrum_fit, "apply_theme") as m_fit, \
                  patch.object(mva.tab_loadings, "apply_theme") as m_load, \
                  patch.object(mva.tab_heatmap, "apply_theme") as m_heat, \
                  patch.object(mva.tab_scores, "apply_theme") as m_scores, \
                  patch.object(mva.tab_residuals, "apply_theme") as m_res:
                 mva.apply_theme("dark")
-                for mock in (m_sum, m_scree, m_load, m_heat, m_scores, m_res):
+                for mock in (m_sum, m_scree, m_fit, m_load, m_heat, m_scores, m_res):
                     mock.assert_called_once_with("dark")
 
             mva.apply_global_theme("light")
@@ -629,4 +631,243 @@ class TestMVASubpackageAndTabLabel:
             ws_spectra.deleteLater()
             ws_maps.close()
             ws_maps.deleteLater()
+            qapp.processEvents()
+
+
+class TestMVACLSWorkflow:
+    """End-to-end unit & integration tests for CLS fitting, references, tabs, and synthesis."""
+
+    @staticmethod
+    def _lorentz(x, x0, gamma, amp=1.0):
+        return amp / (1.0 + ((x - x0) / gamma) ** 2)
+
+    def test_cls_controls_subpackage_export_and_tab_switching(self, qapp):
+        from spectroview.view.components.lower_tabs import VCLSControls
+        from spectroview.view.components.lower_tabs.mva import VCLSControls as SubCLS
+
+        assert VCLSControls is SubCLS
+        mva = VMVA()
+        try:
+            # PCA: Scree visible, Spectrum Fit hidden
+            assert mva.plot_tabs.indexOf(mva.tab_scree) >= 0
+            assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) < 0
+            assert mva.cls_controls.isHidden()
+
+            # NMF: neither Scree nor Spectrum Fit visible
+            mva.rb_nmf.setChecked(True)
+            assert mva.plot_tabs.indexOf(mva.tab_scree) < 0
+            assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) < 0
+
+            # CLS: Spectrum Fit visible, Scree hidden
+            mva.rb_cls.setChecked(True)
+            assert mva.plot_tabs.indexOf(mva.tab_scree) < 0
+            assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) >= 0
+            assert not mva.cls_controls.isHidden()
+        finally:
+            mva.close()
+            mva.deleteLater()
+            qapp.processEvents()
+
+    def test_single_spectrum_cls_auto_focuses_spectrum_fit_and_copies_tsv(self, qapp):
+        ws = VWorkspaceSpectra()
+        try:
+            x = np.linspace(200.0, 700.0, 120)
+            y_a = self._lorentz(x, 320.0, 12.0)
+            y_b = self._lorentz(x, 520.0, 10.0)
+            y_mix = 2.5 * y_a + 1.2 * y_b + 15.0
+
+            ws.vm.store.add_map("RefA", x, y_a.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["RefA"])
+            ws.vm.store.add_map("RefB", x, y_b.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["RefB"])
+            ws.vm.store.add_map("Mix1", x, y_mix.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["Mix1"])
+
+            ws.v_mva.rb_cls.setChecked(True)
+            # Add references from workspace selection
+            ws.vm.set_selected_fnames(["RefA", "RefB"])
+            assert ws.vm_mva.add_cls_references_from_workspace() == 2
+            assert ws.v_mva.cls_controls.tbl_refs.rowCount() == 2
+
+            # Deactivate refs in target store so only Mix1 (N=1!) is active
+            ws.vm.store.get_map_data("RefA").is_active[0] = False
+            ws.vm.store.get_map_data("RefB").is_active[0] = False
+
+            # PCA must still enforce N>=2
+            pca_notices = []
+            ws.vm_mva.notify.connect(pca_notices.append)
+            ws.vm_mva.run_pca(2, True)
+            assert any("At least 2 active spectra" in m for m in pca_notices)
+
+            # CLS succeeds with N=1 and focuses Spectrum Fit tab
+            cfg = ws.v_mva.cls_controls.build_config()
+            cfg.ref_norm = "none"
+            cfg.baseline_order = 0
+            ws.vm_mva.run_cls(cfg)
+            assert ws.v_mva.plot_tabs.currentWidget() is ws.v_mva.tab_spectrum_fit
+            assert ws.v_mva._cls_payload["result"].n_spectra == 1
+            assert np.allclose(ws.v_mva._cls_payload["result"].scores[0], [2.5, 1.2], atol=1e-4)
+
+            # Toggle overlays and copy TSV from Spectrum Fit
+            ws.v_mva.cb_fit_residual.setChecked(False)
+            ws.v_mva.cb_fit_residual.setChecked(True)
+            ws.v_mva.spin_fit_decimals.setValue(4)
+            with patch(
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.QApplication.keyboardModifiers",
+                return_value=Qt.ControlModifier,
+            ):
+                ws.v_mva.tab_spectrum_fit.btn_copy.click()
+                hdr = QApplication.clipboard().text().splitlines()[0]
+                for col in ("Wavenumber", "Observed", "Sum_Fit", "Residual", "Baseline", "RefA", "RefB"):
+                    assert col in hdr
+
+            # Non-destructive Subtract derived spectrum leaves Mix1.Y0 untouched
+            orig_y0 = ws.vm.store.get_map_data("Mix1").Y0.copy()
+            ws.vm_mva.set_cls_reference_enabled(1, False)  # subtract RefA only
+            assert ws.vm_mva.synthesize_cls_dataset("subtract") is True
+            assert np.array_equal(ws.vm.store.get_map_data("Mix1").Y0, orig_y0)
+            assert any("CLS_sub" in name for name in ws.vm.store.map_names)
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_maps_cls_cross_workspace_file_roi_push_and_synthesis(self, qapp, tmp_path):
+        from spectroview.i18n import set_combo_by_data_or_text
+
+        ws_spec = VWorkspaceSpectra()
+        ws_maps = VWorkspaceMaps()
+        try:
+            x = np.linspace(250.0, 650.0, 100)
+            y_sub = self._lorentz(x, 380.0, 12.0)
+            y_ovl = self._lorentz(x, 520.0, 10.0)
+
+            # Pure standard in Spectra workspace
+            ws_spec.vm.store.add_map("Std_Sub", x, y_sub.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["Std_Sub"])
+            ws_spec.vm.set_selected_fnames(["Std_Sub"])
+
+            # External reference file
+            ext_file = tmp_path / "Std_Ovl.txt"
+            np.savetxt(ext_file, np.column_stack([x, y_ovl]), delimiter="\t")
+
+            # Wire cross-workspace provider (same as main.py)
+            ws_maps.vm_mva.set_cross_workspace_spectra_provider(
+                ws_spec.vm.get_reference_spectra_snapshots
+            )
+
+            # Create 4-pixel 2D map with spatial coords
+            coords = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+            coeffs = np.array([[2.0, 0.0], [1.0, 1.0], [0.0, 3.0], [0.5, 2.5]])
+            Y_map = (coeffs @ np.vstack([y_sub, y_ovl]) + 10.0).astype(np.float32)
+            fnames = [f"film_({c[0]}, {c[1]})" for c in coords]
+            ws_maps.vm.store.add_map("film", x, Y_map, coords, fnames)
+            ws_maps.vm.maps["film"] = ws_maps.vm._build_map_df_from_md(
+                ws_maps.vm.store.get_map_data("film")
+            )
+            ws_maps.vm.select_map("film")
+
+            # Add cross-workspace ref + external file ref + ROI avg ref
+            assert ws_maps.vm_mva.add_cls_references_from_spectra_workspace() == 1
+            assert ws_maps.vm_mva.load_cls_reference_files([str(ext_file)]) == 1
+            ws_maps.vm.set_selected_fnames([fnames[0], fnames[1]])
+            assert ws_maps.vm_mva.add_cls_reference_roi_average("ROI_ref") is True
+            ws_maps.vm_mva.remove_cls_reference(2)  # drop ROI ref so fit uses clean 2 standards
+
+            # Rename & recolor reference
+            ws_maps.vm_mva.rename_cls_reference(0, "Sub")
+            ws_maps.vm_mva.set_cls_reference_color(0, "#FF5500")
+            assert ws_maps.vm_mva.get_cls_references()[0].name == "Sub"
+            assert ws_maps.vm_mva.get_cls_references()[0].color == "#FF5500"
+
+            cfg = ws_maps.v_mva.cls_controls.build_config()
+            cfg.ref_norm = "none"
+            cfg.baseline_order = 0
+            ws_maps.vm_mva.run_cls(cfg)
+            res = ws_maps.vm_mva._last_cls_result
+            assert res is not None
+            assert np.allclose(res.scores, coeffs, atol=1e-3)
+
+            # Switch Heatmap across Fit Error & Dominant Component modes
+            for key in ("__rmse__", "__error_pct__", "__one_minus_r2__", "__dominant__"):
+                assert set_combo_by_data_or_text(ws_maps.v_mva.cbb_heatmap_comp, key)
+                ws_maps.v_mva._replot_heatmap()
+                assert ws_maps.v_mva.tab_heatmap._has_plot is True
+
+            # Click-to-inspect jumps Spectrum Fit and emits spectrum_inspected
+            inspected = []
+            ws_maps.v_mva.spectrum_inspected.connect(inspected.append)
+            ws_maps.v_mva._select_inspected_spectrum(2)
+            assert ws_maps.v_mva.cbb_fit_spectrum.currentIndex() == 2
+            assert inspected == [fnames[2]]
+
+            # Push to Map Viewer (preserving any existing VBF peak column)
+            ws_maps.vm.df_fit_results = __import__("pandas").DataFrame({
+                "Filename": ["film"] * 4,
+                "X": coords[:, 0],
+                "Y": coords[:, 1],
+                "x0_1": [380.1, 380.2, 380.3, 380.4],
+            })
+            assert ws_maps.vm_mva.push_cls_to_map_viewer() is True
+            df_fit = ws_maps.vm.df_fit_results
+            for col in ("x0_1", "CLS_Sub", "CLS_Std_Ovl", "CLS_RMSE", "CLS_Error_Pct", "CLS_R2", "CLS_Dominant"):
+                assert col in df_fit.columns
+            z_items = [
+                ws_maps.v_map_viewer.cbb_zparameter.itemData(i)
+                for i in range(ws_maps.v_map_viewer.cbb_zparameter.count())
+            ]
+            assert "CLS_Sub" in z_items and "CLS_Error_Pct" in z_items
+
+            # Export to Graphs includes X, Y + CLS metrics
+            exported = []
+            ws_maps.vm_mva.send_df_to_graphs.connect(lambda n, d: exported.append((n, d)))
+            ws_maps.vm_mva.send_to_graphs("cls_out")
+            assert len(exported) == 1
+            exp_df = exported[0][1]
+            for col in ("Spectrum", "X", "Y", "Sub", "Std_Ovl", "CLS_RMSE", "CLS_Error_Pct", "CLS_R2"):
+                assert col in exp_df.columns
+
+            # Non-destructive Sum synthesis creates a new map leaving raw film.Y0 intact
+            orig_map_y0 = ws_maps.vm.store.get_map_data("film").Y0.copy()
+            assert ws_maps.vm_mva.synthesize_cls_dataset("sum") is True
+            assert "film_CLS_sum" in ws_maps.vm.maps
+            assert np.array_equal(ws_maps.vm.store.get_map_data("film").Y0, orig_map_y0)
+        finally:
+            ws_spec.close()
+            ws_spec.deleteLater()
+            ws_maps.close()
+            ws_maps.deleteLater()
+            qapp.processEvents()
+
+    def test_background_mva_thread_runs_cls(self, qapp, qtbot):
+        from spectroview.viewmodel.analysis.vm_mva import VMMVA
+
+        store = SpectraStore()
+        x = np.linspace(200.0, 600.0, 80)
+        y1 = self._lorentz(x, 320.0, 12.0)
+        y2 = self._lorentz(x, 480.0, 12.0)
+        coords = np.column_stack([np.arange(4, dtype=float), np.zeros(4, dtype=float)])
+        Y = np.vstack([y1, y2, y1 + y2, 2.0 * y1]).astype(np.float32)
+        store.add_map("m_async", x, Y, coords, [f"m_async_({i}, 0)" for i in range(4)])
+        store.add_map("r1", x, y1.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["r1"])
+        store.add_map("r2", x, y2.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["r2"])
+
+        vm = VMMVA()
+        try:
+            vm.set_store(store)
+            vm.set_cross_workspace_spectra_provider(
+                lambda: [
+                    {"name": "r1", "x": x, "y": y1},
+                    {"name": "r2", "x": x, "y": y2},
+                ]
+            )
+            vm.set_maps_mode(True)
+            vm.set_current_map_name("m_async")
+            vm.add_cls_references_from_spectra_workspace()
+            vm.ASYNC_ELEMENTS_THRESHOLD = 10  # force MVAThread path
+
+            with qtbot.waitSignal(vm.cls_results_ready, timeout=5000) as blocker:
+                vm.run_cls({"ref_norm": "none", "add_baseline": False})
+            payload = blocker.args[0]
+            assert payload["result"].scores.shape == (4, 2)
+            assert np.allclose(payload["result"].scores[2], [1.0, 1.0], atol=1e-4)
+        finally:
+            vm.shutdown()
+            vm.deleteLater()
             qapp.processEvents()

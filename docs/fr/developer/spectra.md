@@ -21,7 +21,7 @@ graph LR
         PT["VPeakTable<br/>(Tableau de paramètres)"]
         SL["VSpectraList<br/>(QListView)"]
         FR["VFitResults<br/>(Tableau de résultats)"]
-        MVA["VMVA<br/>(Panneau PCA/NMF)"]
+        MVA["VMVA<br/>(Panneau PCA/NMF/CLS)"]
     end
 
     subgraph VM ["Couche ViewModel (vm_*)"]

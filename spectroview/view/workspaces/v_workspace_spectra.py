@@ -8,7 +8,7 @@ from PySide6.QtGui import QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QApplication,
     QPushButton, QCheckBox, QProgressBar, QSplitter, QTabWidget,
-    QFrame
+    QFrame, QFileDialog
 )
 
 from spectroview.i18n import (
@@ -324,14 +324,47 @@ class VWorkspaceSpectra(QWidget):
 
 
         # ═════════════════════════════════════════════════════════════════
-        # MVA connections
+        # MVA connections (PCA, NMF, CLS)
         # ═════════════════════════════════════════════════════════════════
         self.vm_mva.set_store(self.vm.store)  # inject SpectraStore reference
+        self.vm_mva.set_selected_fnames_provider(lambda: list(self.vm.selected_fnames))
         self.v_mva.run_pca_requested.connect(self.vm_mva.run_pca)
         self.v_mva.run_nmf_requested.connect(self.vm_mva.run_nmf)
+        self.v_mva.run_cls_requested.connect(self.vm_mva.run_cls)
         self.v_mva.send_to_graphs_requested.connect(self.vm_mva.send_to_graphs)
+        self.v_mva.spectrum_inspected.connect(self._on_mva_spectrum_inspected)
+
+        cls_ui = self.v_mva.cls_controls
+        cls_ui.add_workspace_refs_requested.connect(
+            self.vm_mva.add_cls_references_from_workspace
+        )
+        cls_ui.add_spectra_tab_refs_requested.connect(
+            self.vm_mva.add_cls_references_from_spectra_workspace
+        )
+        cls_ui.add_roi_average_ref_requested.connect(
+            self.vm_mva.add_cls_reference_roi_average
+        )
+        cls_ui.load_ref_files_requested.connect(self._pick_cls_reference_files)
+        cls_ui.clear_refs_requested.connect(self.vm_mva.clear_cls_references)
+        cls_ui.ref_enabled_changed.connect(self.vm_mva.set_cls_reference_enabled)
+        cls_ui.ref_renamed.connect(self.vm_mva.rename_cls_reference)
+        cls_ui.ref_color_changed.connect(self.vm_mva.set_cls_reference_color)
+        cls_ui.ref_removed.connect(self.vm_mva.remove_cls_reference)
+        cls_ui.options_changed.connect(
+            lambda: self.vm_mva.refresh_cls_diagnostics(cls_ui.build_config())
+        )
+        cls_ui.use_viewer_zoom_requested.connect(self._apply_viewer_zoom_to_cls)
+        cls_ui.push_to_map_viewer_requested.connect(
+            self.vm_mva.push_cls_to_map_viewer
+        )
+        cls_ui.synthesize_requested.connect(self.vm_mva.synthesize_cls_dataset)
+
         self.vm_mva.pca_results_ready.connect(self.v_mva.display_pca_results)
         self.vm_mva.nmf_results_ready.connect(self.v_mva.display_nmf_results)
+        self.vm_mva.cls_results_ready.connect(self.v_mva.display_cls_results)
+        self.vm_mva.cls_references_changed.connect(cls_ui.update_references)
+        self.vm_mva.cls_derived_dataset_ready.connect(self._on_cls_derived_dataset)
+        self.vm_mva.analysis_in_progress.connect(self.v_mva.set_busy)
         self.vm_mva.send_df_to_graphs.connect(self._send_df_to_graphs)
         self.vm_mva.notify.connect(self._show_notification)
         self.vm_mva.notify.connect(self.v_mva.set_status)
@@ -580,6 +613,33 @@ class VWorkspaceSpectra(QWidget):
             self.cb_check_all.setChecked(True)
             self.cb_check_all.blockSignals(False)
     
+
+    def _pick_cls_reference_files(self):
+        """Open file picker and load external reference spectra for CLS."""
+        last_dir = self.m_settings.get_last_directory() if self.m_settings else ""
+        paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            tr("Load CLS Reference Spectra"),
+            last_dir,
+            tr("Spectroscopic files (*.csv *.txt *.dat *.wdf *.spc *.l6s *.ngs *.ngc)"),
+        )
+        if paths:
+            self.vm_mva.load_cls_reference_files(paths)
+
+    def _apply_viewer_zoom_to_cls(self):
+        """Copy current SpectraViewer X-axis bounds into CLS range controls."""
+        if hasattr(self, "v_spectra_viewer") and getattr(self.v_spectra_viewer, "ax", None) is not None:
+            xmin, xmax = self.v_spectra_viewer.ax.get_xlim()
+            self.v_mva.cls_controls.set_fit_range(xmin, xmax)
+
+    def _on_cls_derived_dataset(self, payload: dict):
+        """Handle non-destructive CLS sum/subtract derived dataset creation."""
+        self.vm.ingest_derived_spectra(payload)
+
+    def _on_mva_spectrum_inspected(self, fname: str):
+        """Highlight the clicked CLS spectrum in the workspace viewer."""
+        if fname and self.vm is not None:
+            self.vm.set_selected_fnames([fname])
 
     def _on_locate_fit_result_rows(self, row_indices: list):
         """Select spectrum row(s) referenced from Fit Results in the Spectra viewer."""

@@ -79,7 +79,7 @@ Y_matrix = df_map[wn_cols].to_numpy(dtype=float)
 
 ## Многомерный анализ (MVA) { #multivariate-analysis-mva }
 
-Многомерный анализ позволяет исследовать большие сложные наборы данных, не требуя предварительного знания положений пиков. Модуль `spectroview.api.analysis` предоставляет методы PCA и NMF, работающие с любой матрицей формы `(n_spectra, n_wavenumbers)` — например, с приведённой выше `Y_matrix` или с `Y0` из базового хранилища `MapsWorkspace`.
+Многомерный анализ позволяет исследовать большие сложные наборы данных без предварительного знания положений пиков, а также количественно определять состав смесей по известным опорным спектрам. Модуль `spectroview.api.analysis` предоставляет методы PCA, NMF и классический метод наименьших квадратов (CLS / E-CLS), работающие с любой матрицей формы `(n_spectra, n_wavenumbers)` — например, с приведённой выше `Y_matrix` или с `Y0` из базового хранилища `MapsWorkspace`.
 
 ### Метод главных компонент (PCA) { #principal-component-analysis-pca }
 
@@ -103,6 +103,30 @@ nmf_result = analysis.nmf(Y_norm, n_components=3, max_iter=1000)
 scores_w   = nmf_result.W
 loadings_h = nmf_result.H
 ```
+
+### Классический метод наименьших квадратов (CLS) { #classical-least-squares-cls }
+
+Метод CLS количественно оценивает вклад известных чистых опорных спектров с опциональной одновременной подгонкой ортонормированной полиномиальной базовой линии Лежандра (Extended CLS / E-CLS) и ограничением неотрицательности (NNLS).
+
+```python
+cls_result = analysis.cls(
+    Y_matrix,
+    x_axis,
+    references=[("Si", ref_si_x, ref_si_y), ("Polymer", ref_poly_x, ref_poly_y)],
+    ref_norm="max",
+    non_negative=True,
+    add_baseline=True,
+    baseline_order=1,
+    normalize_scores=False,
+)
+
+scores     = cls_result.scores        # (n_spectra, n_refs)
+r2         = cls_result.r2            # (n_spectra,)
+error_pct  = cls_result.error_pct     # (n_spectra,) relative residual (%)
+vifs       = cls_result.vif           # (n_refs,) collinearity diagnostics
+```
+
+Передайте `single_loading=True` для классификации по принципу наименьшей невязки (одна компонента) или `ridge_alpha > 0` для регуляризации Тихонова при сильном перекрытии опорных спектров.
 
 ### Ошибка восстановления { #reconstruction-error }
 

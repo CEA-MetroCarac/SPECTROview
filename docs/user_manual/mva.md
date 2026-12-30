@@ -2,7 +2,7 @@
 
 **SPECTROview** features built-in Multivariate Analysis (MVA) tools, easily accessible from the dedicated **Multivariate Analysis (MVA)** tab located within both the `Spectra` and `Maps` workspaces.
 
-> **Note**: MVA algorithms require a minimum of 2 active spectra to run.
+> **Note**: `PCA` and `NMF` require a minimum of 2 active spectra to run, whereas `CLS` works on 1 or more active spectra (`N >= 1`) with at least one enabled reference spectrum.
 
 ### **1. Supported Algorithms**
 
@@ -26,6 +26,30 @@ A powerful decomposition algorithm that factors the spectral data into distinct,
 
 > **Why doesn't NMF have a Scree Plot?**  
 > Unlike PCA, which strictly orders orthogonal components by the maximum variance they explain, NMF finds non-orthogonal, additive components (endmembers) that mix together. Because NMF components are not orthogonal and are not sequentially ordered by variance, an isolated percentage of "variance explained" cannot be calculated for each individual component. To evaluate an NMF model, rely on the **Residuals** plot to assess reconstruction quality, and the **Loadings** to ensure components correspond to physically meaningful spectra.
+
+#### **1.3. Classical Least Squares (CLS)**
+
+A supervised mixture-fitting method that quantifies how strongly known pure-component reference spectra (loadings) contribute to each measured spectrum, with an optional simultaneous polynomial baseline (Extended CLS / E-CLS).
+
+- **Reference Spectra (Loadings)**: Add one or more pure-component spectra using:
+  - **Add Active Selection**: Import the currently checked spectra from the active workspace.
+  - **From Spectra Tab** *(in `Maps`)*: Pull checked reference spectra directly from the `Spectra` workspace.
+  - **Load Files...**: Load external spectrum files from disk (TXT, CSV, WDF, SPC, L6S, NGS, DAT).
+  - **Add ROI Average**: Compute and add the average spectrum of the current region of interest (ROI).
+  - A live overlap and **VIF** (Variance Inflation Factor) badge warns when reference spectra share insufficient wavenumber overlap or are strongly collinear.
+- **CLS Parameters**:
+  - *Reference normalization* (`none`, `max`, `l2`, `area`, default: `max`): Scales each reference spectrum before fitting.
+  - *Non-negative scores (NNLS)* (default: on): Constrains component contributions to non-negative values.
+  - *Normalize scores (%)* (default: off): Reports per-spectrum component percentages summing to 100%.
+  - *Single loading fit* (default: off): Assigns each spectrum solely to the best-fitting reference spectrum by minimum residual.
+  - *Add polynomial baseline* / *Baseline order* (`0–4`, default: on, order `1`): Simultaneously fits an orthonormal Legendre polynomial baseline per spectrum.
+  - *Optional X range* (`x_min`, `x_max`): Restricts fitting to a chosen spectral window.
+  - *Ridge α* (default: `0.0`): Optional Tikhonov regularization for stabilizing strongly overlapping reference spectra.
+- **Map & Synthesis**:
+  - **Push to Map Viewer** *(in `Maps`)*: Merges `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct`, and `CLS_R2` columns into the map fit results table so they can be viewed as 2D/wafer heatmaps in `Map Viewer`.
+  - **Sum Selected Components** / **Subtract Selected Components**: Non-destructively creates a new derived dataset containing either the reconstructed sum of the selected components or the residual after subtracting them.
+- **Available Visualizations**: Summary dashboard, Reference Loadings, **Spectrum Fit** (stacked observed/sum/baseline/component overlay with residual panel and `◀ / ▶` navigator), 2D spatial component and fit-error Heatmaps, Scores, and Residuals.
+
 ------
 
 ### **2. User Interface**
@@ -33,22 +57,23 @@ A powerful decomposition algorithm that factors the spectral data into distinct,
 The **Multivariate Analysis (MVA)** tab features a **split-panel layout**:
 
 #### **2.1. Left Panel - Controls**
-- **Method Selection**: Choose between `PCA` and `NMF` using radio buttons.
-- **Parameter Controls**: All adjustable parameters are available as interactive GUI elements (spinboxes, checkboxes). Only the parameters relevant to the selected method are displayed.
-- **Run Button**: Click "▶ Run Analysis" to execute the analysis with the current parameters.
-- **Export**: Send results (scores) to the `Graphs` workspace for further analysis.
+- **Method Selection**: Choose between `PCA`, `NMF`, and `CLS` using radio buttons.
+- **Parameter Controls**: All adjustable parameters are available as interactive GUI elements (spinboxes, checkboxes, reference table). Only the controls relevant to the selected method are displayed.
+- **Run Button**: Click "▶ Run Analysis" to execute the analysis with the current parameters (large maps automatically run on a background worker thread).
+- **Export**: Send results (scores, with spatial `(X, Y)` coordinates when available) to the `Graphs` workspace for further analysis.
 
 #### **2.2. Right Panel - Tabbed Plots**
 Results are displayed across multiple tabs, each with a themed bottom control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard / `Ctrl + Click` TSV data copy, and Export figure):
 
-| Tab | PCA | NMF | Description |
-|-----|-----|-----|-------------|
-| **Summary** | ✅ | ✅ | A combined dashboard plot showing Scree, Loadings, and Scores all at once |
-| **Scree Plot** | ✅ | - | Bar chart of explained variance per component with cumulative line |
-| **Loadings** | ✅ | ✅ | Spectral loading profiles overlaid on the wavenumber axis |
-| **Heatmap** | ✅ | ✅ | 2D spatial score map for a selectable component *(when spatial `(x, y)` coordinates exist in spectrum names)* |
-| **Scores** | ✅ | ✅ | 2D scatter plot with selectable X/Y component axes |
-| **Residuals** | ✅ | ✅ | Per-spectrum reconstruction error for assessing model quality |
+| Tab | PCA | NMF | CLS | Description |
+|-----|-----|-----|-----|-------------|
+| **Summary** | ✅ | ✅ | ✅ | A combined dashboard plot showing Scree [PCA], Loadings, and Scores / fit-error overview |
+| **Scree Plot** | ✅ | - | - | Bar chart of explained variance per component with cumulative line |
+| **Loadings** | ✅ | ✅ | ✅ | Spectral loading or reference profiles overlaid on the wavenumber axis |
+| **Spectrum Fit** | - | - | ✅ | Per-spectrum observed, reconstructed sum, baseline, and component overlay with residual subplot and `◀ / ▶` navigator |
+| **Heatmap** | ✅ | ✅ | ✅ | 2D spatial score map for a selectable component, plus CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` *(when `(x, y)` coordinates exist)* |
+| **Scores** | ✅ | ✅ | ✅ | 2D scatter plot with selectable X/Y component axes and click-to-inspect |
+| **Residuals** | ✅ | ✅ | ✅ | Per-spectrum reconstruction error for assessing model quality |
 
 ### **3. Tips**
 - Use the **Scree Plot** to determine the optimal number of components (look for the "elbow" in the cumulative variance curve).
@@ -56,6 +81,10 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 - The **Heatmap** tab visualizes where a chosen component score concentrates across spatial `(x, y)` map coordinates.
 - The **Scores** plot reveals groupings and outliers in your dataset.
 - The **Residuals** tab helps identify spectra that are poorly reconstructed by the model.
+- In **CLS**, inspect individual spectra in **Spectrum Fit** to verify component decomposition and residuals; toggle **Components**, **Sum**, **Baseline**, and **Residual** overlays as needed.
+- Click any point on **Scores** or pixel on **Heatmap** to jump directly to that spectrum in the workspace viewer (and **Spectrum Fit** in CLS).
+- Monitor the live overlap and **VIF** badge when adding CLS references: high VIF values indicate strongly overlapping references where enabling **Ridge α** or narrowing the X range can stabilize scores.
+- Use **Push to Map Viewer** (`Maps`) to inspect CLS component and error maps with full wafer/profile tools, or **Subtract Selected Components** to remove a known substrate or background phase without altering your original dataset.
 - Each plot tab includes a **themed bottom toolbar** for resetting the view (Home), panning, zooming, reading live cursor coordinates, opening **More view options** (gear menu: Light/Dark plot theme, X-axis unit, color palette defaulting to `DEFAULT_COLORS`, heatmap colormap, line width, dot size, legend show/outside, fill loading area, grid, copied figure size/theme, and reset), copying figures to the clipboard (hold `Ctrl + Click`, or `Cmd + Click` on macOS, to copy Excel-ready tab-separated plot data), and exporting images (PNG, SVG, PDF, TIFF, EPS).
 
 
@@ -67,3 +96,4 @@ If you use these MVA features to generate results for a publication, we kindly a
 
 - **PCA algorithm**: Wold, S., Esbensen, K., and Geladi, P., "Principal component analysis." *Chemometrics and intelligent laboratory systems* 2.1-3 (1987): 37-52.
 - **NMF algorithm**: Lee, Daniel D., and H. Sebastian Seung, "Learning the parts of objects by non-negative matrix factorization." *Nature* 401.6755 (1999): 788-791.
+- **CLS / active-set NNLS algorithm**: Lawson, C. L., and R. J. Hanson, *Solving Least Squares Problems*, Classics in Applied Mathematics, Vol. 15, SIAM (1995).

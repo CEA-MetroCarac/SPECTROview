@@ -79,7 +79,7 @@ Y_matrix = df_map[wn_cols].to_numpy(dtype=float)
 
 ## Multivariate Analyse (MVA) { #multivariate-analysis-mva }
 
-Die multivariate Analyse untersucht große, komplexe Datensätze, ohne dass Vorkenntnisse über Peak-Positionen erforderlich sind. `spectroview.api.analysis` stellt PCA und NMF bereit, die auf beliebige `(n_spectra, n_wavenumbers)`-Matrizen angewendet werden können — z. B. auf die obige `Y_matrix` oder auf `Y0` aus dem zugrunde liegenden Datenspeicher eines `MapsWorkspace`.
+Die multivariate Analyse untersucht große, komplexe Datensätze ohne Vorkenntnisse über Peak-Positionen oder quantifiziert Mischungen anhand bekannter Referenzspektren. `spectroview.api.analysis` stellt PCA, NMF und Klassische Methode der kleinsten Quadrate (CLS / E-CLS) bereit, die auf beliebige `(n_spectra, n_wavenumbers)`-Matrizen angewendet werden können — z. B. auf die obige `Y_matrix` oder auf `Y0` aus dem zugrunde liegenden Datenspeicher eines `MapsWorkspace`.
 
 ### Hauptkomponentenanalyse (PCA) { #principal-component-analysis-pca }
 
@@ -103,6 +103,30 @@ nmf_result = analysis.nmf(Y_norm, n_components=3, max_iter=1000)
 scores_w   = nmf_result.W
 loadings_h = nmf_result.H
 ```
+
+### Klassische Methode der kleinsten Quadrate (CLS) { #classical-least-squares-cls }
+
+CLS quantifiziert bekannte reine Referenzspektren mit einer optionalen simultan angepassten orthonormalen Legendre-Polynom-Basislinie (Extended CLS / E-CLS) und Nicht-Negativitätsbedingungen (NNLS).
+
+```python
+cls_result = analysis.cls(
+    Y_matrix,
+    x_axis,
+    references=[("Si", ref_si_x, ref_si_y), ("Polymer", ref_poly_x, ref_poly_y)],
+    ref_norm="max",
+    non_negative=True,
+    add_baseline=True,
+    baseline_order=1,
+    normalize_scores=False,
+)
+
+scores     = cls_result.scores        # (n_spectra, n_refs)
+r2         = cls_result.r2            # (n_spectra,)
+error_pct  = cls_result.error_pct     # (n_spectra,) relative residual (%)
+vifs       = cls_result.vif           # (n_refs,) collinearity diagnostics
+```
+
+Verwenden Sie `single_loading=True` für eine Winner-take-all-Zuordnung nach minimalem Residuum oder `ridge_alpha > 0` für eine Tikhonov-Regularisierung bei stark überlappenden Referenzspektren.
 
 ### Rekonstruktionsfehler { #reconstruction-error }
 

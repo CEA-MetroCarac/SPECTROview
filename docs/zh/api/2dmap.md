@@ -79,7 +79,7 @@ Y_matrix = df_map[wn_cols].to_numpy(dtype=float)
 
 ## 多元分析 (MVA) { #multivariate-analysis-mva }
 
-多元分析无需预先获知峰位即可探索大型复杂数据集。`spectroview.api.analysis` 提供了 PCA 和 NMF 算法，适用于任意 `(n_spectra, n_wavenumbers)` 矩阵——例如上文中的 `Y_matrix`，或从 `MapsWorkspace` 底层数据存储中获取的 `Y0`。
+多元分析无需预先获知峰位即可探索大型复杂数据集，也可基于已知参考光谱对混合物进行定量分解。`spectroview.api.analysis` 提供了 PCA、NMF 和经典最小二乘法 (CLS / E-CLS) 算法，适用于任意 `(n_spectra, n_wavenumbers)` 矩阵——例如上文中的 `Y_matrix`，或从 `MapsWorkspace` 底层数据存储中获取的 `Y0`。
 
 ### 主成分分析 (PCA) { #principal-component-analysis-pca }
 
@@ -103,6 +103,30 @@ nmf_result = analysis.nmf(Y_norm, n_components=3, max_iter=1000)
 scores_w   = nmf_result.W
 loadings_h = nmf_result.H
 ```
+
+### 经典最小二乘法 (CLS) { #classical-least-squares-cls }
+
+CLS 可基于已知纯组分参考光谱进行定量拟合，并支持同步拟合正交归一化勒让德多项式基线（Extended CLS / E-CLS）以及非负约束（NNLS）。
+
+```python
+cls_result = analysis.cls(
+    Y_matrix,
+    x_axis,
+    references=[("Si", ref_si_x, ref_si_y), ("Polymer", ref_poly_x, ref_poly_y)],
+    ref_norm="max",
+    non_negative=True,
+    add_baseline=True,
+    baseline_order=1,
+    normalize_scores=False,
+)
+
+scores     = cls_result.scores        # (n_spectra, n_refs)
+r2         = cls_result.r2            # (n_spectra,)
+error_pct  = cls_result.error_pct     # (n_spectra,) relative residual (%)
+vifs       = cls_result.vif           # (n_refs,) collinearity diagnostics
+```
+
+传入 `single_loading=True` 可启用最小残差单一组分赢家通吃分类；当参考光谱高度重叠时，可设置 `ridge_alpha > 0` 启用 Tikhonov 岭正则化。
 
 ### 重构误差 { #reconstruction-error }
 

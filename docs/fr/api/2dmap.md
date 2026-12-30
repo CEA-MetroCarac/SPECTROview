@@ -79,7 +79,7 @@ Y_matrix = df_map[wn_cols].to_numpy(dtype=float)
 
 ## Analyse multivariée (MVA)
 
-L'analyse multivariée explore de grands jeux de données complexes sans nécessiter de connaissance préalable des positions de pics. `spectroview.api.analysis` fournit l'ACP (PCA) et la NMF, applicables à toute matrice `(n_spectra, n_wavenumbers)` — par exemple `Y_matrix` ci-dessus, ou `Y0` extrait du magasin sous-jacent d'un `MapsWorkspace`.
+L'analyse multivariée explore de grands jeux de données complexes sans nécessiter de connaissance préalable des positions de pics, ou quantifie des mélanges à partir de spectres de référence connus. `spectroview.api.analysis` fournit l'ACP (PCA), la NMF et les moindres carrés classiques (CLS / E-CLS), applicables à toute matrice `(n_spectra, n_wavenumbers)` — par exemple `Y_matrix` ci-dessus, ou `Y0` extrait du magasin sous-jacent d'un `MapsWorkspace`.
 
 ### Analyse en Composantes Principales (PCA)
 
@@ -103,6 +103,30 @@ nmf_result = analysis.nmf(Y_norm, n_components=3, max_iter=1000)
 scores_w   = nmf_result.W
 loadings_h = nmf_result.H
 ```
+
+### Moindres carrés classiques (CLS)
+
+La CLS quantifie des spectres de référence purs connus avec une ligne de base polynomiale de Legendre orthonormée ajustée simultanément (E-CLS) et des contraintes de non-négativité (NNLS) optionnelles.
+
+```python
+cls_result = analysis.cls(
+    Y_matrix,
+    x_axis,
+    references=[("Si", ref_si_x, ref_si_y), ("Polymer", ref_poly_x, ref_poly_y)],
+    ref_norm="max",
+    non_negative=True,
+    add_baseline=True,
+    baseline_order=1,
+    normalize_scores=False,
+)
+
+scores     = cls_result.scores        # (n_spectra, n_refs)
+r2         = cls_result.r2            # (n_spectra,)
+error_pct  = cls_result.error_pct     # (n_spectra,) résidu relatif (%)
+vifs       = cls_result.vif           # (n_refs,) diagnostics de colinéarité
+```
+
+Passez `single_loading=True` pour une classification exclusive par résidu minimal, ou `ridge_alpha > 0` pour une régularisation de Tikhonov lorsque les références se recouvrent fortement.
 
 ### Erreur de reconstruction
 

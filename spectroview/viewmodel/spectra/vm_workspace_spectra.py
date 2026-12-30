@@ -544,3 +544,67 @@ class VMWorkspaceSpectra(
                 )
             )
             self.settings.set_last_directory(dir_path)
+
+    # ── CLS cross-workspace reference provider & derived datasets ─────
+
+    def get_reference_spectra_snapshots(self) -> list[dict]:
+        """Return snapshotted pure-component spectra for cross-workspace CLS fitting.
+
+        Uses currently highlighted active spectra; falls back to all active spectra
+        when none are highlighted.
+        """
+        selected = self._get_selected_spectra()
+        targets = selected if selected else self._get_active_spectra()
+        snapshots: list[dict] = []
+        for name in targets:
+            md = self.store.get_map_data(name)
+            if md is None or not md.is_active[0]:
+                continue
+            is_sub = (
+                bool(np.any(md.is_baseline_subtracted))
+                if isinstance(md.is_baseline_subtracted, np.ndarray)
+                else bool(md.is_baseline_subtracted)
+            )
+            snapshots.append({
+                "name": name,
+                "x": md.x_axis.astype(np.float64, copy=True),
+                "y": md.y_matrix[0].astype(np.float64, copy=True),
+                "color": md.colors[0] if md.colors and md.colors[0] else None,
+                "is_baseline_subtracted": is_sub,
+            })
+        return snapshots
+
+    def ingest_derived_spectra(self, payload: dict) -> list[str]:
+        """Add non-destructive CLS-synthesized or subtracted spectra into the store."""
+        x_arr = np.asarray(payload["x"], dtype=np.float64)
+        y_mat = np.asarray(payload["Y"], dtype=np.float32)
+        if y_mat.ndim == 1:
+            y_mat = y_mat.reshape(1, -1)
+        fnames = list(payload.get("fnames") or [])
+        suffix = "CLS_sum" if payload.get("mode") == "sum" else "CLS_sub"
+
+        existing = set(self.store.map_names)
+        added_names: list[str] = []
+        for i in range(y_mat.shape[0]):
+            src = fnames[i] if i < len(fnames) else f"Spectrum_{i + 1}"
+            base = f"{src}_{suffix}"
+            candidate = base
+            k = 2
+            while candidate in existing:
+                candidate = f"{base}_{k}"
+                k += 1
+            existing.add(candidate)
+            self.store.add_map(
+                name=candidate,
+                x0=x_arr.copy(),
+                Y0=y_mat[i : i + 1].copy(),
+                coords=np.array([[0.0, 0.0]], dtype=np.float64),
+                fnames=[candidate],
+                is_active=np.array([True], dtype=bool),
+            )
+            added_names.append(candidate)
+
+        if added_names:
+            self._emit_list_update()
+            self.set_selected_fnames([added_names[0]])
+        return added_names

@@ -50,6 +50,7 @@ class TestViewPackageOrganization:
         assert mva_dir.is_dir()
         assert sorted(p.name for p in mva_dir.glob("*.py")) == [
             "__init__.py",
+            "v_cls_controls.py",
             "v_mva.py",
             "v_mva_options.py",
             "v_mva_plots.py",

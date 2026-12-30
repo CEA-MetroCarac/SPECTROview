@@ -449,12 +449,12 @@ class ChatResult:
 |---|---|---|
 | `m_stt_models.py` | Model | 模型注册表（`en` → `en-ru-uk`，`fr` → `fr-de`）、`<working_folder>/stt_model/` 路径解析、完整性校验与安全删除。 |
 | `m_stt_downloader.py` | Model | 基于 `urllib.request` 与 `m_tls.build_ssl_context()` 的流式 HTTPS 下载器，支持原子 `.part` 替换与取消。 |
-| `m_audio_preprocess.py` | Model | 纯 NumPy PCM 解码、16 kHz 重采样、静音检测、40 s 分段及与 TinyASR `src/fbank.rs` 一致的 80 维 Kaldi 滤波器组。 |
-| `m_tinyasr_engine.py` | Model | 惰性加载 `onnxruntime`、带语言掩码的贪婪 TDT/RNN-T 解码与有界缓存 `TinyASREngineCache`（`max_cached_models=1`）。 |
-| `m_vad_segmenter.py` | Model | 纯 NumPy 自适应能量 VAD（30 ms 帧、背景噪声跟踪、滞回、默认 `0.8 s` 可配置停顿、`15 s` 无重叠分段）。 |
-| `v_audio_recorder.py` | View | 基于惰性导入的 `PySide6.QtMultimedia`（`QAudioSource` 拉取模式）流式采集 16 kHz 单声道音频块。 |
+| `m_audio_preprocess.py` | Model | 纯 NumPy PCM 解码（>2 声道自动选取有效声道）、有状态零漂移 `StreamingResampler` 重采样器、静音检测、40 s 分段及与 TinyASR `src/fbank.rs` 一致的 80 维 Kaldi 滤波器组。 |
+| `m_tinyasr_engine.py` | Model | 惰性加载 `onnxruntime`（`kSameAsRequested` 内存池、单线程 decoder/joiner）、`0.8 s` 尾部静音补齐（`TAIL`）、带左上下文时间戳去重的贪婪 TDT/RNN-T 解码与引用安全缓存 `TinyASREngineCache`（`max_cached_models=1`）。 |
+| `m_vad_segmenter.py` | Model | 纯 NumPy 自适应能量 VAD（30 ms 帧、非对称噪声底跟踪、环境噪声突变恢复、随句长放宽停顿阈值、`15 s` 连续语音平滑谷值切分并保留 `3 s` 左上下文）。 |
+| `m_audio_recorder.py` | Model | 基于惰性导入的 `PySide6.QtMultimedia`（`QAudioSource` 拉取模式、单声道优先协商、`stateChanged` 错误检测）的跨平台流式录音服务，直接送入 `StreamingResampler`。 |
 | `v_audio_waveform.py` | View | 轻量 `QPainter` 镜像柱状音频波形控件（仅在活跃时约 30 FPS 刷新，空闲零 CPU，适配全部 5 套主题）。 |
-| `vm_stt.py` | ViewModel | 协调 `idle` / `listening` / `processing` / `stopping` 状态、FIFO 顺序 `_SequentialTranscribeWorker(QThread)` 预热与安全退出。 |
+| `vm_stt.py` | ViewModel | 协调 `idle` / `listening` / `processing` / `stopping` 状态、滚动实时预览（`_PreviewJob`）、FIFO 顺序 `_SequentialTranscribeWorker(QThread)` 预热与安全退出。 |
 
 此前用于手动选择提示词层级的下拉框（`cbb_prompt_tier`：**自动** (Auto) / Full / Small）已被移除；小模型检测现已完全基于模型参数量自动运行。
 

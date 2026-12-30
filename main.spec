@@ -104,6 +104,7 @@ try:
         "mcp",
         "pyyaml",
         "markdown",
+        "onnxruntime",
         "pywin32",
         "velopack",
     ]:
@@ -214,7 +215,7 @@ hidden_imports = [
     "spectroview.ai_agent.stt.m_audio_preprocess",
     "spectroview.ai_agent.stt.m_tinyasr_engine",
     "spectroview.ai_agent.stt.m_vad_segmenter",
-    "spectroview.ai_agent.stt.v_audio_recorder",
+    "spectroview.ai_agent.stt.m_audio_recorder",
     "spectroview.ai_agent.stt.v_audio_waveform",
     "spectroview.ai_agent.stt.vm_stt",
 ]
@@ -335,6 +336,7 @@ if is_macos:
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
             "NSPrincipalClass": "NSApplication",
+            "NSMicrophoneUsageDescription": "SPECTROview uses the microphone for local offline TinyASR voice dictation in AI Chat.",
         },
     )
 

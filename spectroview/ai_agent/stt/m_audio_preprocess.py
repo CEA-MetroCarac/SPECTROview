@@ -65,9 +65,182 @@ def pcm_bytes_to_float32(
         usable = (arr.size // ch) * ch
         if usable == 0:
             return np.empty(0, dtype=np.float32)
-        arr = arr[:usable].reshape(-1, ch).mean(axis=1, dtype=np.float32)
+        matrix = arr[:usable].reshape(-1, ch)
+        if ch == 2:
+            arr = matrix.mean(axis=1, dtype=np.float32)
+        else:
+            # For >2-channel mic arrays, pick the channel with highest peak energy
+            # to avoid destructive cancellation from phase-inverted/reference channels.
+            energies = np.mean(matrix * matrix, axis=0, dtype=np.float64)
+            best_ch = int(np.argmax(energies)) if energies.size > 0 else 0
+            arr = matrix[:, best_ch].astype(np.float32, copy=False)
 
     return np.ascontiguousarray(arr, dtype=np.float32)
+
+
+class StreamingResampler:
+    """Stateful, zero-drift streaming windowed-sinc resampler (pure NumPy).
+
+    Maintains an overlap history buffer and exact rational phase accumulator so
+    arbitrary microphone callback chunk sizes produce continuous, click-free
+    16 kHz output without boundary transients or cumulative length drift.
+    """
+
+    def __init__(self, src_rate: int, dst_rate: int = TARGET_SAMPLE_RATE) -> None:
+        src = int(src_rate)
+        dst = int(dst_rate)
+        if src <= 0 or dst <= 0:
+            raise ValueError(f"Invalid resample rates: src={src_rate}, dst={dst_rate}")
+        self.src_rate = src
+        self.dst_rate = dst
+        self._passthrough = src == dst
+
+        divisor = math.gcd(src, dst)
+        # Input advance per output sample = step_num / step_den
+        self._step_num = src // divisor
+        self._step_den = dst // divisor
+        self._integer_decim = (not self._passthrough) and (self._step_den == 1)
+
+        self._history = np.empty(0, dtype=np.float32)
+        self._next_pos_num = 0  # rational position = _next_pos_num / _step_den relative to current buf[0]
+
+        if self._passthrough:
+            self._half = 0
+            self._kernel = np.empty(0, dtype=np.float32)
+            self._polyphase = np.empty((0, 0), dtype=np.float32)
+            self._n_phases = 0
+            self._exact_phases = True
+        elif self._integer_decim:
+            # 49-tap Blackman-windowed sinc low-pass FIR for integer decimation (e.g. 48->16 kHz)
+            self._half = 24
+            taps = 2 * self._half + 1
+            cutoff_norm = 0.465 / float(self._step_num)  # normalized to src Nyquist (0.5)
+            n = np.arange(taps, dtype=np.float64) - float(self._half)
+            kernel = 2.0 * cutoff_norm * np.sinc(2.0 * cutoff_norm * n) * np.blackman(taps)
+            kernel_sum = float(np.sum(kernel))
+            if abs(kernel_sum) > 1e-12:
+                kernel /= kernel_sum
+            self._kernel = kernel.astype(np.float32)
+            self._polyphase = np.empty((0, 0), dtype=np.float32)
+            self._n_phases = 1
+            self._exact_phases = True
+            self._history = np.zeros(self._half, dtype=np.float32)
+            self._next_pos_num = self._half
+        else:
+            # Polyphase windowed-sinc table for fractional ratios (e.g. 44.1->16 kHz: 441/160)
+            self._half = 16
+            taps = 2 * self._half + 1
+            self._exact_phases = self._step_den <= 512
+            self._n_phases = self._step_den if self._exact_phases else 256
+            # Cutoff slightly below destination Nyquist to suppress aliasing
+            cutoff_norm = 0.465 * min(1.0, float(dst) / float(src))
+            n = np.arange(-self._half, self._half + 1, dtype=np.float64)
+            fracs = np.arange(self._n_phases, dtype=np.float64) / float(self._n_phases)
+            # Sample filter centered at fractional offset f in [0, 1): evaluate sinc(t - f)
+            offsets = n[np.newaxis, :] - fracs[:, np.newaxis]
+            win_pos = (offsets + float(self._half)) / float(taps - 1)
+            win = np.where(
+                (win_pos >= 0.0) & (win_pos <= 1.0),
+                0.42 - 0.5 * np.cos(2.0 * np.pi * win_pos) + 0.08 * np.cos(4.0 * np.pi * win_pos),
+                0.0,
+            )
+            table = 2.0 * cutoff_norm * np.sinc(2.0 * cutoff_norm * offsets) * win
+            row_sums = np.sum(table, axis=1, keepdims=True)
+            row_sums = np.where(np.abs(row_sums) > 1e-12, row_sums, 1.0)
+            self._polyphase = (table / row_sums).astype(np.float32)
+            self._kernel = np.empty(0, dtype=np.float32)
+            self._history = np.zeros(self._half, dtype=np.float32)
+            self._next_pos_num = self._half * self._step_den
+
+    def reset(self) -> None:
+        """Clear filter history and phase accumulator."""
+        if self._passthrough:
+            self._history = np.empty(0, dtype=np.float32)
+            self._next_pos_num = 0
+        else:
+            self._history = np.zeros(self._half, dtype=np.float32)
+            self._next_pos_num = self._half * (1 if self._integer_decim else self._step_den)
+
+    def process(self, chunk: np.ndarray) -> np.ndarray:
+        """Resample the next contiguous chunk of input audio."""
+        if chunk is None:
+            return np.empty(0, dtype=np.float32)
+        arr = np.asarray(chunk, dtype=np.float32).reshape(-1)
+        if arr.size == 0:
+            return np.empty(0, dtype=np.float32)
+        if self._passthrough:
+            return np.ascontiguousarray(arr, dtype=np.float32)
+
+        buf = np.concatenate((self._history, arr)) if self._history.size > 0 else arr
+        half = self._half
+        taps = 2 * half + 1
+
+        if self._integer_decim:
+            step = self._step_num
+            max_center = buf.size - half - 1
+            if self._next_pos_num > max_center:
+                self._history = buf.copy()
+                return np.empty(0, dtype=np.float32)
+
+            count = ((max_center - self._next_pos_num) // step) + 1
+            first_start = self._next_pos_num - half
+            last_center = self._next_pos_num + (count - 1) * step
+            needed_end = last_center + half + 1
+            windows = np.lib.stride_tricks.sliding_window_view(
+                buf[first_start:needed_end], taps
+            )[::step][:count]
+            out = np.ascontiguousarray(windows @ self._kernel, dtype=np.float32)
+
+            next_center = self._next_pos_num + count * step
+            keep_from = max(0, next_center - half)
+            self._history = np.ascontiguousarray(buf[keep_from:], dtype=np.float32)
+            self._next_pos_num = next_center - keep_from
+            return out
+
+        # Fractional polyphase resampling with exact rational phase accumulator
+        den = self._step_den
+        step_num = self._step_num
+        max_center = buf.size - half - 2  # +1 margin for fractional offset < 1.0
+        max_pos_num = max_center * den + (den - 1)
+        if self._next_pos_num > max_pos_num:
+            self._history = buf.copy()
+            return np.empty(0, dtype=np.float32)
+
+        count = ((max_pos_num - self._next_pos_num) // step_num) + 1
+        pos_nums = self._next_pos_num + np.arange(count, dtype=np.int64) * step_num
+        centers = pos_nums // den
+        rems = pos_nums - centers * den
+
+        if self._exact_phases:
+            phase_idx = rems
+        else:
+            phase_idx = np.minimum(
+                self._n_phases - 1, (rems * self._n_phases) // den
+            )
+
+        # Gather centered (count, taps) windows in one vectorized index operation.
+        offsets = np.arange(-half, half + 1, dtype=np.int64)
+        sample_idx = centers[:, np.newaxis] + offsets[np.newaxis, :]
+        windows = buf[sample_idx]
+        coeffs = self._polyphase[phase_idx]
+        out = np.ascontiguousarray(np.sum(windows * coeffs, axis=1), dtype=np.float32)
+
+        next_pos = self._next_pos_num + count * step_num
+        next_center = int(next_pos // den)
+        keep_from = max(0, next_center - half)
+        self._history = np.ascontiguousarray(buf[keep_from:], dtype=np.float32)
+        self._next_pos_num = int(next_pos) - keep_from * den
+        return out
+
+    def flush(self) -> np.ndarray:
+        """Flush tail samples buffered inside the filter delay line."""
+        if self._passthrough or self._history.size == 0:
+            self.reset()
+            return np.empty(0, dtype=np.float32)
+        pad = np.zeros(self._half + 2, dtype=np.float32)
+        out = self.process(pad)
+        self.reset()
+        return out
 
 
 def resample_to_16k(waveform: np.ndarray, sample_rate: int) -> np.ndarray:

@@ -83,7 +83,7 @@ class _FakeEngineCache:
 
 
 class TestSTTTabUI:
-    def test_stt_tab_without_working_folder_shows_configure_button(self, qapp):
+    def test_stt_tab_without_working_folder_shows_configure_button(self, qapp, monkeypatch):
         vm = VMSettings()
         dialog = SettingsDialog(vm)
         dialog.select_section("stt")
@@ -92,6 +92,11 @@ class TestSTTTabUI:
         assert tab.btn_configure_folder.isHidden() is False
         assert tab.btn_open_folder.isEnabled() is False
         assert set(tab._cards.keys()) == {"en", "fr"}
+        # Clicking Cancel (reject) must also clean up workers, not only closeEvent()
+        cleaned: list[int] = []
+        monkeypatch.setattr(vm, "cancel_stt_download", lambda: cleaned.append(1))
+        dialog.reject()
+        assert len(cleaned) >= 1
         dialog.close()
 
     def test_stt_tab_detects_installed_model_and_open_folder(self, qapp, tmp_path, monkeypatch):
@@ -121,6 +126,11 @@ class TestSTTTabUI:
         monkeypatch.setattr(QMessageBox, "question", lambda *a, **kw: QMessageBox.Yes)
         tab._on_delete_requested("en")
         assert "Not installed" in tab._cards["en"].lbl_status_pill.text()
+        # Clicking Cancel (reject) must also clean up workers, not only closeEvent()
+        cleaned: list[int] = []
+        monkeypatch.setattr(vm, "cancel_stt_download", lambda: cleaned.append(1))
+        dialog.reject()
+        assert len(cleaned) >= 1
         dialog.close()
 
     def test_stt_tab_download_progress_and_completion_updates_card(self, qapp, tmp_path):
@@ -152,11 +162,39 @@ class TestVMSTTAndChatWorkflow:
             panel._on_mic_toggle()
             cards = panel.messages_container.findChildren(QObject, "sttMissingModelCard")
             assert len(cards) == 1
-            # Clicking the setup button emits open_stt_settings_requested
+            # Repeated trigger deduplicates missing-model cards instead of stacking
             panel._on_stt_missing_model("en", "missing")
+            cards = panel.messages_container.findChildren(QObject, "sttMissingModelCard")
+            assert len(cards) == 1
             panel.open_stt_settings_requested.emit()
             assert opened == [True]
         finally:
+            panel._stt.shutdown()
+            panel.vm.shutdown()
+            panel.close()
+
+    def test_reload_settings_preserves_warm_cache_and_send_stops_dictation(self, qapp, monkeypatch):
+        monkeypatch.setattr(VChatPanel, "_refresh_status", lambda self: None)
+        panel = VChatPanel()
+        try:
+            unloads: list[int] = []
+            monkeypatch.setattr(panel._stt, "on_models_changed", lambda: unloads.append(1))
+            panel.reload_settings()
+            assert unloads == []
+            panel.on_stt_models_changed()
+            assert unloads == [1]
+
+            # Active dictation is cancelled cleanly before sending (when provider is ready)
+            cancels: list[int] = []
+            monkeypatch.setattr(panel._stt, "cancel", lambda: cancels.append(1))
+            monkeypatch.setattr(panel.vm, "is_available", lambda: True)
+            monkeypatch.setattr(panel.vm, "process_query", lambda *a, **kw: None)
+            panel._stt._state = "listening"
+            panel.edit_input.setPlainText("test prompt")
+            panel._on_send()
+            assert cancels == [1]
+        finally:
+            panel._stt._state = "idle"
             panel._stt.shutdown()
             panel.vm.shutdown()
             panel.close()

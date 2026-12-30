@@ -93,7 +93,7 @@ Der KI-Chat ruft die nativen SPECTROview-Engines direkt über MCP-Tools auf — 
 
 1. Öffnen Sie **Einstellungen → STT** und laden Sie das TinyASR-INT4-Modell für **Englisch** (`en-ru-uk`, ~46,1 MB) und/oder **Französisch** (`fr-de`, ~45,1 MB) herunter.
 2. Wählen Sie im KI-Chat **EN** oder **FR** und klicken Sie auf **🎤**, um das Live-Diktat zu starten. Eine kompakte **Live-Audiowellenform** zeigt aktive Sprache und Stille direkt im Eingabebereich an.
-3. Nach einer kurzen Pause (Standard **0,8 s**, einstellbar unter **Einstellungen → STT**) transkribiert TinyASR das abgeschlossene Segment automatisch im Hintergrund und fügt es fortlaufend ein, ohne die Oberfläche zu blockieren oder manuelle Eingaben zu überschreiben.
+3. Der erkannte Text **erscheint bereits während des Sprechens** als fortlaufende Live-Vorschau; nach einer kurzen Pause (Standard **0,8 s**, einstellbar unter **Einstellungen → STT**) finalisiert TinyASR das Segment im Hintergrund, ohne die Oberfläche zu blockieren oder manuelle Eingaben zu überschreiben.
 4. Klicken Sie jederzeit auf **■** (oder **🎤**), um die Aufnahme zu beenden. Verbleibendes Audio wird der Reihe nach fertiggestellt, ohne die Nachricht automatisch zu senden.
 5. Fehlt das gewählte Modell, erscheint eine Hinweiskarte mit **STT-Einstellungen öffnen**. Prüfen Sie bei Fehlern die Mikrofonberechtigungen Ihres Systems und aktualisieren Sie den Modellstatus in **Einstellungen → STT** mit **Neu laden** (Reload).
 - **Gesprächsverlauf**: Durchsuchbar, mit **PINNED** und chronologischen Gruppen, gespeichert in `<Arbeitsordner>/ai_chat_history/`.

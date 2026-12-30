@@ -469,12 +469,12 @@ Das veraltete Google-Speech- / `SpeechRecognition`- / `PyAudio`-Diktat wurde vol
 |---|---|---|
 | `m_stt_models.py` | Model | Modellregister (`en` → `en-ru-uk`, `fr` → `fr-de`), `<working_folder>/stt_model/`-Auflösung, Integritätsprüfung und sicheres Löschen. |
 | `m_stt_downloader.py` | Model | Streaming-HTTPS-Downloader über `urllib.request` + `m_tls.build_ssl_context()`, atomares `.part`-Umbenennen, Abbruchunterstützung. |
-| `m_audio_preprocess.py` | Model | Reines NumPy-PCM-Decoding, 16-kHz-Resampling, Stille-Erkennung, 40-s-Segmentierung und 80-Bin-Kaldi-Filterbank gemäß TinyASR `src/fbank.rs`. |
-| `m_tinyasr_engine.py` | Model | Faules Laden von `onnxruntime`, Greedy-TDT/RNN-T-Decoding mit Sprachmasken und begrenztem Cache `TinyASREngineCache` (`max_cached_models=1`). |
-| `m_vad_segmenter.py` | Model | Reine NumPy-adaptive Energie-VAD (30-ms-Frames, Rauschpegel-Nachführung, Hysterese, konfigurierbare Pause Standard `0,8 s`, überlappungsfreier `15-s`-Split). |
-| `v_audio_recorder.py` | View | Plattformübergreifendes Mikrofon-Streaming über faul importiertes `PySide6.QtMultimedia` (`QAudioSource` Pull-Modus) in 16-kHz-Mono-Chunks. |
+| `m_audio_preprocess.py` | Model | Reines NumPy-PCM-Decoding (aktive Kanalwahl bei >2 Kanälen), zustandsbehafteter driftfreier `StreamingResampler`, Stille-Erkennung, 40-s-Segmentierung und 80-Bin-Kaldi-Filterbank gemäß TinyASR `src/fbank.rs`. |
+| `m_tinyasr_engine.py` | Model | Faules Laden von `onnxruntime` (`kSameAsRequested`-Arena, Decoder/Joiner mit 1 Thread), `0,8 s` End-Stille (`TAIL`), Greedy-TDT/RNN-T-Decoding mit zeitgestempeltem linkem Kontext und referenzsicherem Cache `TinyASREngineCache` (`max_cached_models=1`). |
+| `m_vad_segmenter.py` | Model | Reine NumPy-adaptive Energie-VAD (30-ms-Frames, asymmetrische Rauschverfolgung, Umgebungslärm-Erholung, dauerabhängige Pausenentspannung, `15-s`-Trennung mit `3 s` linkem Kontext). |
+| `m_audio_recorder.py` | Model | Plattformübergreifender Mikrofon-Streaming-Dienst über faul importiertes `PySide6.QtMultimedia` (`QAudioSource` Pull-Modus, Mono-Aushandlung, `stateChanged`-Fehlererkennung) mit `StreamingResampler`. |
 | `v_audio_waveform.py` | View | Schlankes `QPainter`-Balken-Waveform-Widget (~30 FPS nur bei Aktivität, 0 % CPU im Leerlauf, themenbewusst). |
-| `vm_stt.py` | ViewModel | Steuert `idle` / `listening` / `processing` / `stopping`, FIFO-Worker `_SequentialTranscribeWorker(QThread)` mit Vorwärmung und sauberem Beenden. |
+| `vm_stt.py` | ViewModel | Steuert `idle` / `listening` / `processing` / `stopping`, laufende Live-Vorschau (`_PreviewJob`), FIFO-Worker `_SequentialTranscribeWorker(QThread)` mit Vorwärmung und sicherem Beenden. |
 
 Die frühere manuelle Auswahlliste für die Prompt-Stufe (`cbb_prompt_tier`: Auto / Full / Small) wurde entfernt; die Erkennung kleiner Modelle arbeitet automatisch auf Basis der Parameteranzahl des Modells.
 

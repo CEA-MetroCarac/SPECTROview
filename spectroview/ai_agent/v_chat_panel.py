@@ -453,6 +453,9 @@ class VChatPanel(QWidget):
         self._stt = VMSTT(self, settings=self._settings)
         self._stt_state = "idle"
         self._stt_elapsed_sec = 0
+        self._stt_partial_start: Optional[int] = None
+        self._stt_partial_len: int = 0
+        self._stt_updating_input: bool = False
         self._status_worker: Optional[_StatusWorker] = None
         self._status_state: Optional[tuple] = None
 
@@ -794,6 +797,8 @@ class VChatPanel(QWidget):
         self._stt.state_changed.connect(self._on_stt_state_changed)
         self._stt.audio_level_changed.connect(self._on_stt_audio_level)
         self._stt.elapsed_changed.connect(self._on_stt_elapsed_changed)
+        if hasattr(self._stt, "partial_text_updated"):
+            self._stt.partial_text_updated.connect(self._on_voice_partial)
         self._stt.text_ready.connect(self._on_voice_text)
         self._stt.error_occurred.connect(self._on_voice_error)
         self._stt.missing_model_detected.connect(self._on_stt_missing_model)
@@ -882,7 +887,10 @@ class VChatPanel(QWidget):
         self.btn_send.setEnabled(True)
 
     def _on_input_text_changed(self) -> None:
-        """Dynamically update Send button appearance based on typed text."""
+        """Dynamically update Send button appearance and clear stale partial span on manual edit."""
+        if not self._stt_updating_input:
+            self._stt_partial_start = None
+            self._stt_partial_len = 0
         if not self.vm.is_busy():
             self._apply_send_button_style()
 
@@ -1032,11 +1040,24 @@ class VChatPanel(QWidget):
         self.vm.refresh_history_store()
         self.vm.refresh_skill_registry()
         self._stt.sync_from_settings()
-        self._stt.on_models_changed()
         self._sync_stt_lang_combo()
         self._update_mic_button_ui()
         self._refresh_data_indicator()
         self._refresh_status()
+
+    def on_stt_models_changed(self) -> None:
+        """Evict cached TinyASR session and dismiss stale missing-model banners."""
+        self._stt.on_models_changed()
+        self._clear_missing_model_cards()
+        self._update_mic_button_ui()
+
+    def _clear_missing_model_cards(self) -> None:
+        if not hasattr(self, "messages_container"):
+            return
+        for card in list(self.messages_container.findChildren(QFrame, "sttMissingModelCard")):
+            self.messages_layout.removeWidget(card)
+            card.setParent(None)
+            card.deleteLater()
 
     def focus_input(self) -> None:
         """Set keyboard focus to the prompt composer."""
@@ -1553,6 +1574,11 @@ class VChatPanel(QWidget):
                 )
             return
 
+        if self._stt.state != "idle":
+            self._stt_partial_start = None
+            self._stt_partial_len = 0
+            self._stt.cancel()
+
         self.edit_input.clear()
         
         reply_idx = self._reply_to_index
@@ -1723,30 +1749,106 @@ class VChatPanel(QWidget):
                 self.dictation_bar.hide()
         self.btn_mic.blockSignals(False)
 
+    def _on_voice_partial(self, text: str) -> None:
+        """Update an in-place live preview span during active speech without clobbering edits."""
+        clean = str(text or "").strip()
+        doc = self.edit_input.document()
+        was_at_end = self.edit_input.textCursor().atEnd()
+        total_chars = max(0, doc.characterCount() - 1)  # QTextDocument includes trailing paragraph sep
+        had_no_text = total_chars == 0
+
+        self._stt_updating_input = True
+        try:
+            cur = QTextCursor(doc)
+            cur.beginEditBlock()
+            if (
+                self._stt_partial_start is not None
+                and self._stt_partial_start + self._stt_partial_len <= total_chars
+            ):
+                cur.setPosition(self._stt_partial_start)
+                cur.setPosition(
+                    self._stt_partial_start + self._stt_partial_len,
+                    QTextCursor.KeepAnchor,
+                )
+                if not clean:
+                    cur.removeSelectedText()
+                    self._stt_partial_start = None
+                    self._stt_partial_len = 0
+                else:
+                    need_space = (
+                        self._stt_partial_start > 0
+                        and not doc.characterAt(self._stt_partial_start - 1).isspace()
+                    )
+                    replacement = (" " + clean) if need_space else clean
+                    cur.insertText(replacement)
+                    self._stt_partial_len = len(replacement)
+            elif clean:
+                cur.movePosition(QTextCursor.End)
+                start_pos = cur.position()
+                need_space = start_pos > 0 and not doc.characterAt(start_pos - 1).isspace()
+                insertion = (" " + clean) if need_space else clean
+                cur.insertText(insertion)
+                self._stt_partial_start = start_pos
+                self._stt_partial_len = len(insertion)
+            cur.endEditBlock()
+        finally:
+            self._stt_updating_input = False
+
+        if was_at_end or had_no_text:
+            end_cursor = self.edit_input.textCursor()
+            end_cursor.movePosition(QTextCursor.End)
+            self.edit_input.setTextCursor(end_cursor)
+        self.edit_input.ensureCursorVisible()
+
     def _on_voice_text(self, text: str) -> None:
-        """Progressively append transcribed text without clobbering manual edits or cursor."""
+        """Commit finalized speech text, replacing any live preview span without clobbering edits."""
         clean = str(text or "").strip()
         if not clean:
             return
         doc = self.edit_input.document()
-        existing = doc.toPlainText()
-        insert_cursor = QTextCursor(doc)
-        insert_cursor.movePosition(QTextCursor.End)
-        insert_cursor.beginEditBlock()
-        if existing and not existing[-1].isspace():
-            insert_cursor.insertText(" " + clean)
-        else:
-            insert_cursor.insertText(clean)
-        insert_cursor.endEditBlock()
+        was_at_end = self.edit_input.textCursor().atEnd()
+        total_chars = max(0, doc.characterCount() - 1)
+        had_no_text = total_chars == 0
+
+        self._stt_updating_input = True
+        try:
+            insert_cursor = QTextCursor(doc)
+            insert_cursor.beginEditBlock()
+            if (
+                self._stt_partial_start is not None
+                and self._stt_partial_start + self._stt_partial_len <= total_chars
+            ):
+                insert_cursor.setPosition(self._stt_partial_start)
+                insert_cursor.setPosition(
+                    self._stt_partial_start + self._stt_partial_len,
+                    QTextCursor.KeepAnchor,
+                )
+                need_space = (
+                    self._stt_partial_start > 0
+                    and not doc.characterAt(self._stt_partial_start - 1).isspace()
+                )
+                insert_cursor.insertText((" " + clean) if need_space else clean)
+            else:
+                insert_cursor.movePosition(QTextCursor.End)
+                end_pos = insert_cursor.position()
+                need_space = end_pos > 0 and not doc.characterAt(end_pos - 1).isspace()
+                insert_cursor.insertText((" " + clean) if need_space else clean)
+            insert_cursor.endEditBlock()
+            self._stt_partial_start = None
+            self._stt_partial_len = 0
+        finally:
+            self._stt_updating_input = False
+
         # Only pull cursor to end if the user wasn't actively editing earlier text.
-        if self.edit_input.textCursor().atEnd() or not existing:
+        if was_at_end or had_no_text:
             end_cursor = self.edit_input.textCursor()
             end_cursor.movePosition(QTextCursor.End)
             self.edit_input.setTextCursor(end_cursor)
         self.edit_input.ensureCursorVisible()
 
     def _on_stt_missing_model(self, _lang_code: str, message: str) -> None:
-        """Display an inline setup card with a shortcut button to Settings ▸ STT."""
+        """Display an inline setup card (deduplicated) with a shortcut button to Settings ▸ STT."""
+        self._clear_missing_model_cards()
         container = QFrame()
         container.setObjectName("sttMissingModelCard")
         tok = current_tokens()

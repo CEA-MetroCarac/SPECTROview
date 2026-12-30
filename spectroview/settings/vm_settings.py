@@ -13,6 +13,26 @@ from PySide6.QtWidgets import QFileDialog
 from spectroview.i18n import tr
 from spectroview.settings.m_settings import MSettings
 
+# Retains parentless QThreads until Qt emits finished() so closing Settings
+# while a download/probe is in flight never triggers QThread destruction aborts.
+_ACTIVE_SETTINGS_WORKERS: set[QThread] = set()
+
+
+def _retain_worker(worker: QThread) -> None:
+    _ACTIVE_SETTINGS_WORKERS.add(worker)
+
+    def _release() -> None:
+        _ACTIVE_SETTINGS_WORKERS.discard(worker)
+        try:
+            from shiboken6 import isValid
+
+            if isValid(worker):
+                worker.deleteLater()
+        except (RuntimeError, ReferenceError):
+            pass
+
+    worker.finished.connect(_release)
+
 
 class _ConnectionTestWorker(QThread):
     """Background worker to probe AI provider connectivity without blocking Qt main thread."""
@@ -458,7 +478,7 @@ class VMSettings(QObject):
             return False
 
         os.makedirs(stt_root, exist_ok=True)
-        worker = _STTDownloadWorker(lang_code, stt_root, parent=self)
+        worker = _STTDownloadWorker(lang_code, stt_root, parent=None)
         self._stt_workers[lang_code] = worker
         worker.progress_updated.connect(self.stt_download_progress.emit)
 
@@ -470,7 +490,7 @@ class VMSettings(QObject):
             self.stt_download_finished.emit(code, success, message)
 
         worker.finished_download.connect(_on_done)
-        worker.finished.connect(worker.deleteLater)
+        _retain_worker(worker)
         worker.start()
         return True
 
@@ -491,9 +511,8 @@ class VMSettings(QObject):
                         worker.finished_download.disconnect()
                     except (RuntimeError, TypeError):
                         pass
-                    if worker.isRunning():
-                        worker.wait(1500)
-                    else:
+                    if not worker.isRunning():
+                        _ACTIVE_SETTINGS_WORKERS.discard(worker)
                         worker.deleteLater()
             except (RuntimeError, ReferenceError):
                 pass
@@ -610,7 +629,7 @@ class VMSettings(QObject):
 
         self.connection_test_started.emit()
 
-        worker = _ConnectionTestWorker(provider, api_key, base_url, model, parent=self)
+        worker = _ConnectionTestWorker(provider, api_key, base_url, model, parent=None)
         self._test_worker = worker
 
         def _on_finished(success: bool, message: str) -> None:
@@ -619,7 +638,7 @@ class VMSettings(QObject):
             self.connection_test_finished.emit(success, message)
 
         worker.result_ready.connect(_on_finished)
-        worker.finished.connect(worker.deleteLater)
+        _retain_worker(worker)
         worker.start()
 
     def cancel_test_connection(self) -> None:

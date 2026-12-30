@@ -93,7 +93,7 @@ Le Chat IA appelle directement les moteurs natifs de SPECTROview via les outils 
 
 1. Ouvrez **Paramètres → STT** et téléchargez le modèle TinyASR INT4 **Anglais** (`en-ru-uk`, ~46,1 Mo) et/ou **Français** (`fr-de`, ~45,1 Mo).
 2. Dans la zone de saisie du Chat IA, choisissez **EN** ou **FR** puis cliquez sur **🎤** pour démarrer la dictée en direct. Une **forme d'onde audio en temps réel** apparaît dans la zone de saisie pour visualiser la parole et les silences.
-3. Marquez une courte pause (par défaut **0,8 s**, réglable dans **Paramètres → STT**) : TinyASR transcrit automatiquement le segment en arrière-plan et l'ajoute progressivement au champ texte sans bloquer l'interface ni écraser vos modifications manuelles.
+3. Le texte reconnu **s'affiche progressivement pendant que vous parlez** (aperçu glissant), puis à chaque courte pause (par défaut **0,8 s**, réglable dans **Paramètres → STT**) TinyASR finalise le segment en arrière-plan sans bloquer l'interface ni écraser vos modifications manuelles.
 4. Cliquez sur **■** (ou **🎤**) à tout moment pour arrêter l'enregistrement. Le dernier segment est traité dans l'ordre avant de revenir au mode normal, sans envoyer le message automatiquement.
 5. Si le modèle sélectionné est absent, le Chat IA affiche une carte intégrée avec un bouton **Ouvrir les paramètres STT**. En cas d'échec ou d'absence de parole détectée, vérifiez l'autorisation microphone dans votre système et actualisez l'état via **Reload** dans **Paramètres → STT**.
 - **Historique** : recherche instantanée, section **PINNED** et groupes chronologiques, renommage/duplication/suppression, sauvegardé dans `<Dossier de travail>/ai_chat_history/`.

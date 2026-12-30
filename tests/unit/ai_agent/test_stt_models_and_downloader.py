@@ -149,8 +149,9 @@ class TestModelDownloader:
         payloads = self._build_payloads(spec)
         requested_urls: list[str] = []
 
-        def fake_urlopen(req, context=None, timeout=30.0):
+        def fake_urlopen(req, context=None, timeout=15.0):
             url = req.full_url if hasattr(req, "full_url") else str(req)
+            assert getattr(req, "method", "GET") != "HEAD"
             requested_urls.append(url)
             fname = url.rsplit("/", 1)[-1]
             return _FakeResponse(payloads[fname])
@@ -167,9 +168,44 @@ class TestModelDownloader:
         assert status.valid is True
         assert len(progress_events) > 0
         assert not list(Path(status.model_dir).glob("*.part"))
+        assert (Path(status.model_dir) / "manifest.json").is_file()
         # Only the 5 required INT4 files are fetched (no fp32/fp16/int8 weights)
         fetched_files = {u.rsplit("/", 1)[-1] for u in requested_urls}
         assert fetched_files == {f.filename for f in spec.files}
+        # Manifest size mismatch is caught by validate_model_dir
+        manifest_path = Path(status.model_dir) / "manifest.json"
+        mdata = json.loads(manifest_path.read_text(encoding="utf-8"))
+        mdata["files"]["encoder.int4.onnx"] += 1234
+        manifest_path.write_text(json.dumps(mdata), encoding="utf-8")
+        assert validate_model_dir(spec, tmp_path).valid is False
+        assert "encoder.int4.onnx" in validate_model_dir(spec, tmp_path).corrupted_files
+
+    def test_premature_eof_content_length_mismatch_rejected(self, tmp_path, monkeypatch):
+        spec = get_model_spec("fr")
+        payloads = self._build_payloads(spec)
+
+        class _TruncatedResponse(_FakeResponse):
+            def __init__(self, data: bytes, advertised_len: int) -> None:
+                super().__init__(data)
+                self.headers = {"Content-Length": str(advertised_len)}
+
+        def fake_urlopen(req, context=None, timeout=15.0):
+            url = req.full_url if hasattr(req, "full_url") else str(req)
+            fname = url.rsplit("/", 1)[-1]
+            data = payloads[fname]
+            if fname == "encoder.int4.onnx":
+                return _TruncatedResponse(data, len(data) + 4096)
+            return _FakeResponse(data)
+
+        monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+        monkeypatch.setattr("spectroview.ai_agent.stt.m_stt_downloader.build_ssl_context", lambda **kw: None)
+
+        with pytest.raises(DownloadError, match="Incomplete download"):
+            download_model(spec, tmp_path)
+
+        model_dir = Path(get_model_dir(tmp_path, spec))
+        assert not (model_dir / "encoder.int4.onnx").exists()
+        assert not list(model_dir.glob("*.part"))
 
     def test_skip_redownload_when_already_valid(self, tmp_path, monkeypatch):
         _write_valid_pack(tmp_path, "en")

@@ -497,12 +497,12 @@ Legacy Google Speech / `SpeechRecognition` / `PyAudio` dictation has been comple
 |---|---|---|
 | `m_stt_models.py` | Model | Model registry (`en` → `en-ru-uk`, `fr` → `fr-de`), `<working_folder>/stt_model/` path resolution, strict integrity validation (rejects missing/truncated files, invalid JSON, LFS pointers, HTML error pages), safe deletion. |
 | `m_stt_downloader.py` | Model | Streaming HTTPS downloader using `urllib.request` + centralized `m_tls.build_ssl_context()`, atomic `.part` promotion, cancel support, skip-if-valid check. |
-| `m_audio_preprocess.py` | Model | Pure-NumPy PCM decoding, 16 kHz resampling, silence detection, 40 s low-energy chunking, and vectorized 80-bin Kaldi log-mel filterbank matching TinyASR `src/fbank.rs`. |
-| `m_tinyasr_engine.py` | Model | Lazy `onnxruntime` CPU session loader, greedy TDT/RNN-T transducer decoding with language masking and EOU filtering, and bounded `TinyASREngineCache` (`max_cached_models=1`). |
-| `m_vad_segmenter.py` | Model | Pure-NumPy adaptive energy VAD (30 ms frames, noise floor tracking, hysteresis, configurable silence pause default `0.8 s`, pre/post speech padding, zero-overlap `15 s` split). |
-| `v_audio_recorder.py` | View | Cross-platform streaming microphone capture using lazily imported `PySide6.QtMultimedia` (`QAudioSource` pull-mode `QIODevice`) emitting 16 kHz mono chunks. |
+| `m_audio_preprocess.py` | Model | Pure-NumPy PCM decoding (with >2-ch array active-channel selection), stateful zero-drift `StreamingResampler` (Blackman-sinc / polyphase), silence detection, 40 s low-energy chunking, and vectorized 80-bin Kaldi log-mel filterbank matching TinyASR `src/fbank.rs`. |
+| `m_tinyasr_engine.py` | Model | Lazy `onnxruntime` CPU session loader (`kSameAsRequested` arena, single-thread decoder/joiner), `0.8 s` trailing silence padding (`TAIL`), greedy TDT/RNN-T decoding with left-context timestamp filtering, and reference-safe `TinyASREngineCache` (`max_cached_models=1`). |
+| `m_vad_segmenter.py` | Model | Pure-NumPy adaptive energy VAD (30 ms frames, asymmetric noise-floor tracking, ambient step-up recovery, duration-aware pause relaxation, 150 ms valley continuous-speech split with `3 s` left context). |
+| `m_audio_recorder.py` | Model | Cross-platform streaming microphone capture service using lazily imported `PySide6.QtMultimedia` (`QAudioSource` pull-mode `QIODevice`, smart mono format negotiation, `stateChanged` error reporting) feeding `StreamingResampler`. |
 | `v_audio_waveform.py` | View | Lightweight `QPainter` mirrored vertical bar waveform visualizer (~30 FPS only while active, zero CPU when idle, theme-aware across all 5 themes). |
-| `vm_stt.py` | ViewModel | Coordinates streaming capture, VAD segmentation, states (`idle` / `listening` / `processing` / `stopping`), FIFO `_SequentialTranscribeWorker(QThread)` with background warmup, and clean shutdown. |
+| `vm_stt.py` | ViewModel | Coordinates streaming capture, adaptive VAD, rolling open-utterance live preview (`_PreviewJob`), states (`idle` / `listening` / `processing` / `stopping`), FIFO `_SequentialTranscribeWorker(QThread)` with background warmup, and safe teardown. |
 
 `onnxruntime` is kept off the startup import path (enforced by `tests/performance/test_startup_imports.py`) and language packs are stored outside installation packages inside `<working_folder>/stt_model/`.
 

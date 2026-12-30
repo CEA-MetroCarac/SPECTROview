@@ -419,12 +419,12 @@ L'ancienne dictée Google Speech / `SpeechRecognition` / `PyAudio` a été enti�
 |---|---|---|
 | `m_stt_models.py` | Modèle | Registre (`en` → `en-ru-uk`, `fr` → `fr-de`), résolution `<working_folder>/stt_model/`, validation d'intégrité et suppression sûre. |
 | `m_stt_downloader.py` | Modèle | Téléchargeur HTTPS en flux via `urllib.request` et `m_tls.build_ssl_context()`, promotion atomique `.part`, annulation et saut si déjà valide. |
-| `m_audio_preprocess.py` | Modèle | Décodage PCM NumPy pur, rééchantillonnage 16 kHz, détection de silence, découpage 40 s et filterbank Kaldi 80 bandes conforme à TinyASR `src/fbank.rs`. |
-| `m_tinyasr_engine.py` | Modèle | Chargement paresseux d'`onnxruntime`, décodage glouton TDT/RNN-T avec masquage de langue et cache borné `TinyASREngineCache` (`max_cached_models=1`). |
-| `m_vad_segmenter.py` | Modèle | VAD adaptative en NumPy pur (trames 30 ms, suivi du bruit de fond, hystérésis, pause configurable défaut `0,8 s`, découpage sans recouvrement à `15 s`). |
-| `v_audio_recorder.py` | Vue | Capture microphone en flux multiplateforme via `PySide6.QtMultimedia` (`QAudioSource` en mode pull) émettant des blocs 16 kHz mono. |
+| `m_audio_preprocess.py` | Modèle | Décodage PCM NumPy pur (sélection du canal actif >2 canaux), `StreamingResampler` à état sans dérive, détection de silence, découpage 40 s et filterbank Kaldi 80 bandes conforme à TinyASR `src/fbank.rs`. |
+| `m_tinyasr_engine.py` | Modèle | Chargement paresseux d'`onnxruntime` (arène `kSameAsRequested`, décodeur/joiner 1 thread), marge de silence finale `0,8 s` (`TAIL`), décodage glouton TDT/RNN-T avec contexte gauche horodaté et cache sûr `TinyASREngineCache` (`max_cached_models=1`). |
+| `m_vad_segmenter.py` | Modèle | VAD adaptative en NumPy pur (trames 30 ms, suivi asymétrique du bruit, reprise sur hausse ambiante, pause adaptative selon la durée, découpage continu `15 s` avec `3 s` de contexte gauche). |
+| `m_audio_recorder.py` | Modèle | Service de capture microphone en flux multiplateforme via `PySide6.QtMultimedia` (`QAudioSource` en mode pull, négociation mono, erreurs `stateChanged`) alimentant `StreamingResampler`. |
 | `v_audio_waveform.py` | Vue | Visualiseur léger de forme d'onde en barres `QPainter` (~30 FPS actif uniquement, 0 % CPU au repos, adapté aux 5 thèmes). |
-| `vm_stt.py` | ViewModel | Gestion des états (`idle` / `listening` / `processing` / `stopping`), file FIFO `_SequentialTranscribeWorker(QThread)` avec préchauffage et arrêt propre. |
+| `vm_stt.py` | ViewModel | Gestion des états (`idle` / `listening` / `processing` / `stopping`), aperçu temps réel glissant (`_PreviewJob`), file FIFO `_SequentialTranscribeWorker(QThread)` avec préchauffage et arrêt sûr. |
 
 Widgets auxiliaires : `_MessageCard` (bulle alignée selon l'interlocuteur avec section `_AgentStepsSection` repliable au-dessus du `_MarkdownView`), `_ToolCallItem` (`v_chat_widgets.py`, tiroirs JSON Arguments/Résultat construits à la demande), et `_ChatLineEdit` (`send_requested` sur `Enter`). `_MarkdownView` rend les citations `[Graph #<id>](spectroview://graph/<id>)` (ainsi que les références texte hors blocs de code) cliquables via `Main._on_chat_graph_citation_clicked()` → `VWorkspaceGraphs.activate_graph()`. `VMChat.conversation_entries()` regroupe les messages enregistrés pour reconstruire la chronologie (compatible avec les anciens journaux JSON).
 

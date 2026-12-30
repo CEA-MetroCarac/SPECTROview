@@ -449,12 +449,12 @@ class ChatResult:
 |---|---|---|
 | `m_stt_models.py` | Model | Реестр моделей (`en` → `en-ru-uk`, `fr` → `fr-de`), пути `<working_folder>/stt_model/`, проверка целостности и безопасное удаление. |
 | `m_stt_downloader.py` | Model | Потоковая HTTPS-загрузка через `urllib.request` и `m_tls.build_ssl_context()`, атомарное переименование `.part`, поддержка отмены. |
-| `m_audio_preprocess.py` | Model | Чисто NumPy-декодирование PCM, ресэмплинг в 16 кГц, детектор тишины, нарезка по 40 с и 80-канальный фильтрбанк Kaldi по TinyASR `src/fbank.rs`. |
-| `m_tinyasr_engine.py` | Model | Ленивая загрузка `onnxruntime`, жадное декодирование TDT/RNN-T с языковыми масками и ограниченный кэш `TinyASREngineCache` (`max_cached_models=1`). |
-| `m_vad_segmenter.py` | Model | Адаптивный энергетический VAD на NumPy (кадры 30 мс, уровень шума, гистерезис, настраиваемая пауза `0,8 с`, деление без перекрытий на `15 с`). |
-| `v_audio_recorder.py` | View | Кроссплатформенный потоковый захват с микрофона через `PySide6.QtMultimedia` (`QAudioSource` в режиме pull) фрагментами 16 кГц моно. |
+| `m_audio_preprocess.py` | Model | Чисто NumPy-декодирование PCM (выбор активного канала для >2 каналов), потоковый `StreamingResampler` без дрейфа, детектор тишины, нарезка по 40 с и 80-канальный фильтрбанк Kaldi по TinyASR `src/fbank.rs`. |
+| `m_tinyasr_engine.py` | Model | Ленивая загрузка `onnxruntime` (арена `kSameAsRequested`, 1 поток для декодера/джойнера), финальная тишина `0,8 с` (`TAIL`), жадное декодирование TDT/RNN-T с левым контекстом и безопасный кэш `TinyASREngineCache` (`max_cached_models=1`). |
+| `m_vad_segmenter.py` | Model | Адаптивный энергетический VAD на NumPy (кадры 30 мс, асимметричное отслеживание шума, адаптация к скачкам фона, смягчение паузы по длительности, деление на `15 с` с левым контекстом `3 с`). |
+| `m_audio_recorder.py` | Model | Кроссплатформенный сервис потокового захвата с микрофона через `PySide6.QtMultimedia` (`QAudioSource` в режиме pull, выбор моно, контроль ошибок `stateChanged`) со `StreamingResampler`. |
 | `v_audio_waveform.py` | View | Лёгкий виджет живой аудиоволны на `QPainter` (~30 FPS только при активности, 0 % CPU в простое, поддержка тем). |
-| `vm_stt.py` | ViewModel | Координирует состояния (`idle` / `listening` / `processing` / `stopping`), FIFO-очередь `_SequentialTranscribeWorker(QThread)` и корректное завершение. |
+| `vm_stt.py` | ViewModel | Координирует состояния (`idle` / `listening` / `processing` / `stopping`), скользящий предпросмотр (`_PreviewJob`), FIFO-очередь `_SequentialTranscribeWorker(QThread)` и безопасное завершение. |
 
 Прежний ручной выпадающий список выбора уровня промпта (`cbb_prompt_tier`: Auto / Full / Small) был удалён; определение малой модели работает автоматически на основе числа параметров модели.
 

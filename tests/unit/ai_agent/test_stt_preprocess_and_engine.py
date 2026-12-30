@@ -11,6 +11,7 @@ import numpy as np
 from spectroview.ai_agent.stt.m_audio_preprocess import (
     N_MELS,
     TARGET_SAMPLE_RATE,
+    StreamingResampler,
     compute_kaldi_fbank,
     is_speech_present,
     pcm_bytes_to_float32,
@@ -19,6 +20,7 @@ from spectroview.ai_agent.stt.m_audio_preprocess import (
 )
 from spectroview.ai_agent.stt.m_stt_models import get_model_dir, get_model_spec
 from spectroview.ai_agent.stt.m_tinyasr_engine import (
+    TAIL_SILENCE_SAMPLES,
     TinyASREngineCache,
     TinyASRSession,
     _build_language_masks,
@@ -77,6 +79,37 @@ class TestAudioPreprocess:
         short, slen = compute_kaldi_fbank(np.ones(80, dtype=np.float32) * 0.1)
         assert short.shape == (1, 1, N_MELS)
         assert slen.tolist() == [1]
+
+    def test_streaming_resampler_high_snr_and_zero_drift(self):
+        for sr, chunk_len in ((48000, 480), (44100, 512), (44100, 441)):
+            n_in = sr * 3
+            t = np.arange(n_in, dtype=np.float64) / float(sr)
+            sig = (0.3 * np.sin(2.0 * np.pi * 440.0 * t)).astype(np.float32)
+            rs = StreamingResampler(sr, TARGET_SAMPLE_RATE)
+            outs = [rs.process(sig[i : i + chunk_len]) for i in range(0, n_in, chunk_len)]
+            outs.append(rs.flush())
+            cat = np.concatenate([o for o in outs if o.size > 0])
+            expected_len = TARGET_SAMPLE_RATE * 3
+            assert abs(cat.size - expected_len) <= 3
+            # Compare interior against exact reference sine wave (float64 phase precision)
+            ref_t = np.arange(cat.size, dtype=np.float64) / float(TARGET_SAMPLE_RATE)
+            ref = (0.3 * np.sin(2.0 * np.pi * 440.0 * ref_t)).astype(np.float32)
+            sl = slice(400, expected_len - 400)
+            err = cat[sl] - ref[sl]
+            rms_err = float(np.sqrt(np.mean(err * err)))
+            snr_db = 20.0 * np.log10((0.3 / np.sqrt(2.0)) / max(1e-9, rms_err))
+            assert snr_db > 70.0, f"Low SNR {snr_db:.1f} dB at {sr} Hz chunk={chunk_len}"
+
+    def test_multichannel_4ch_picks_active_channel_without_cancellation(self):
+        # Channel 0/1 inverted + zeroed, channel 2 carries real signal
+        frames = 100
+        mat = np.zeros((frames, 4), dtype=np.int16)
+        mat[:, 0] = 10000
+        mat[:, 1] = -10000
+        mat[:, 2] = 16384
+        mono = pcm_bytes_to_float32(mat.tobytes(), "int16", channels=4)
+        assert mono.shape == (frames,)
+        assert np.allclose(mono, 0.5, atol=1e-3)
 
     def test_split_long_audio_splits_at_quiet_boundary(self):
         # 50 seconds with a silent valley around 36 seconds
@@ -209,6 +242,17 @@ class TestTinyASREngineAndCache:
         assert s1 is s2
         assert created == ["en-ru-uk"]
 
+        # Warm cache hit must not re-run full validate_model_dir JSON/header checks
+        import spectroview.ai_agent.stt.m_tinyasr_engine as eng_mod
+        orig_val = eng_mod.validate_model_dir
+        try:
+            eng_mod.validate_model_dir = lambda *a, **kw: (_ for _ in ()).throw(
+                AssertionError("validate_model_dir should not run on warm cache hit")
+            )
+            assert cache.get_or_load(en_spec, tmp_path, session_builder=_DummySession) is s1
+        finally:
+            eng_mod.validate_model_dir = orig_val
+
         cache.get_or_load(fr_spec, tmp_path, session_builder=_DummySession)
         assert created == ["en-ru-uk", "fr-de"]
         assert closed == ["en-ru-uk"]
@@ -217,3 +261,48 @@ class TestTinyASREngineAndCache:
         cache.unload()
         assert cache.cached_model_ids == ()
         assert closed == ["en-ru-uk", "fr-de"]
+
+    def test_session_appends_tail_silence_and_filters_left_context_words(self, tmp_path):
+        tokens = ["<blk>", "▁old", "▁ctx", "▁new", "▁word", "<eou>", "."]
+        cfg = {
+            "language_slots": {"en": 0},
+            "shared_vocab_size": 7,
+            "language_vocab_size": 0,
+            "first_block_all": False,
+            "context_size": 2,
+            "blank_idx": 0,
+            "eou_idx": 5,
+            "subsampling_factor": 4,
+            "max_tokens_per_step": 3,
+            "max_audio_samples": 640_000,
+        }
+        (tmp_path / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
+        (tmp_path / "tokens.json").write_text(json.dumps(tokens), encoding="utf-8")
+
+        seen_feature_lens: list[int] = []
+
+        class _EncSpy(_FakeORT):
+            def run(self, _names, inputs):
+                flen = int(inputs["features_lens"][0])
+                seen_feature_lens.append(flen)
+                n_enc = max(4, flen // 4)
+                return np.zeros((1, n_enc, 4), dtype=np.float32), np.array([n_enc], dtype=np.int64)
+
+        def factory(path: Path, _threads: int):
+            if "encoder" in path.name:
+                return _EncSpy("encoder")
+            if "decoder" in path.name:
+                return _FakeORT("decoder")
+            # Emit "old" at frame 0 (0.0s), "ctx" at frame 1 (0.04s), wait blanks until frame 25 (1.0s), then "new word."
+            emissions = [(1, 1), (2, 1)] + [(0, 1)] * 23 + [(3, 1), (4, 1), (6, 1)]
+            return _FakeORT("joiner", emissions=emissions, vocab_size=len(tokens))
+
+        sess = TinyASRSession(tmp_path, session_factory=factory)
+        left_ctx = np.ones(16_000, dtype=np.float32) * 0.05  # 1.0 s context
+        new_audio = np.ones(16_000, dtype=np.float32) * 0.08  # 1.0 s new speech
+        out = sess.transcribe(new_audio, "en", left_context=left_ctx)
+        assert out == "new word."
+        # Features should include left_ctx (1.0s) + new_audio (1.0s) + TAIL_SILENCE_SAMPLES (0.8s) = ~280 frames
+        expected_min_frames = (left_ctx.size + new_audio.size + TAIL_SILENCE_SAMPLES) // 160 - 2
+        assert seen_feature_lens[0] >= expected_min_frames
+        sess.close()

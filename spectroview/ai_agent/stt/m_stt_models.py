@@ -187,6 +187,27 @@ def _validate_tokens_json(path: Path) -> bool:
     return isinstance(data, list) and len(data) > 0 and all(isinstance(t, str) for t in data)
 
 
+MANIFEST_FILENAME = "manifest.json"
+
+
+def _load_manifest_sizes(model_dir: Path) -> Optional[dict[str, int]]:
+    manifest_path = model_dir / MANIFEST_FILENAME
+    if not manifest_path.is_file():
+        return None
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    files = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(files, dict):
+        return None
+    out: dict[str, int] = {}
+    for name, size in files.items():
+        if isinstance(name, str) and isinstance(size, int) and not isinstance(size, bool) and size >= 0:
+            out[name] = size
+    return out
+
+
 def validate_model_dir(
     spec: STTModelSpec, stt_root: str | os.PathLike[str]
 ) -> STTModelStatus:
@@ -215,6 +236,7 @@ def validate_model_dir(
             installed_bytes=0,
         )
 
+    manifest_sizes = _load_manifest_sizes(model_dir)
     missing: list[str] = []
     corrupted: list[str] = []
     total_bytes = 0
@@ -235,6 +257,10 @@ def validate_model_dir(
         if size < fspec.expected_min_bytes:
             corrupted.append(fspec.filename)
             continue
+        if manifest_sizes is not None and fspec.filename in manifest_sizes:
+            if size != manifest_sizes[fspec.filename]:
+                corrupted.append(fspec.filename)
+                continue
         if fspec.filename == "config.json":
             if not _validate_config_json(fpath, spec.lang_code):
                 corrupted.append(fspec.filename)

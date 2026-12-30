@@ -41,6 +41,7 @@ TRACKED_PACKAGES: tuple[str, ...] = (
     "mcp",
     "pyyaml",
     "markdown",
+    "onnxruntime",
     "pywin32",
 )
 

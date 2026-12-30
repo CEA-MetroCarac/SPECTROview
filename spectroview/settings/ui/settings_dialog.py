@@ -204,6 +204,7 @@ class SettingsDialog(QDialog):
         self._connect_vm()
 
         # Load initial values from VM
+        self.finished.connect(self._cleanup_workers)
         self.vm.load()
 
     def _init_ui(self) -> None:
@@ -802,11 +803,14 @@ class SettingsDialog(QDialog):
             finally:
                 self._refreshing_theme = False
 
-    def closeEvent(self, event) -> None:
+    def _cleanup_workers(self) -> None:
         if hasattr(self.vm, "cancel_test_connection"):
             self.vm.cancel_test_connection()
         if hasattr(self.vm, "cancel_stt_download"):
             self.vm.cancel_stt_download()
+
+    def closeEvent(self, event) -> None:
+        self._cleanup_workers()
         super().closeEvent(event)
 
 

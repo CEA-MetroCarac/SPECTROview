@@ -28,6 +28,15 @@ def test_entitlements_plist_is_valid_xml_with_hardened_runtime_keys():
     assert data["com.apple.security.cs.allow-jit"] is True
     assert data["com.apple.security.cs.allow-unsigned-executable-memory"] is True
     assert data["com.apple.security.cs.disable-library-validation"] is True
+    assert data["com.apple.security.device.audio-input"] is True
+
+
+def test_main_spec_declares_macos_microphone_usage_description():
+    spec_text = (Path(__file__).resolve().parents[2] / "main.spec").read_text(encoding="utf-8")
+    assert '"NSMicrophoneUsageDescription"' in spec_text
+    assert '"onnxruntime"' in spec_text
+    assert '"spectroview.ai_agent.stt.m_audio_recorder"' in spec_text
+    assert 'v_audio_recorder' not in spec_text
 
 
 def test_arch_normalization_and_dmg_filename():

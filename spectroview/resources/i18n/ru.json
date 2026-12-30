@@ -908,6 +908,7 @@
     "Mean: {val}": "Среднее: {val}",
     "Metadata": "Метаданные",
     "Method:": "Метод:",
+    "Microphone input error or permission denied.": "Ошибка ввода микрофона или доступ запрещён.",
     "Mid": "По центру",
     "Migrate User AI Skills": "Перенос пользовательских навыков ИИ",
     "Min": "Мин",

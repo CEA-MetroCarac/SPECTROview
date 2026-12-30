@@ -473,6 +473,8 @@ class Main(QMainWindow):
 
         def _refresh_stt() -> None:
             if self._chat_panel is not None:
+                if hasattr(self._chat_panel, "on_stt_models_changed"):
+                    self._chat_panel.on_stt_models_changed()
                 self._chat_panel.reload_settings()
 
         dlg.stt_models_changed.connect(_refresh_stt)

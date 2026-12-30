@@ -2,10 +2,12 @@
 """ViewModel orchestrating streaming local TinyASR dictation for AI Chat.
 
 Architecture:
-    VAudioRecorder (16 kHz pull stream)
-        -> VADSegmenter (adaptive energy VAD, configurable silence pause)
-        -> FIFO queue inside _SequentialTranscribeWorker (QThread)
-        -> ordered segment_transcribed / text_ready signals -> UI
+    MAudioRecorder (16 kHz stateful-resampled pull stream)
+        -> VADSegmenter (adaptive energy VAD, configurable silence pause, left context)
+        -> _SequentialTranscribeWorker (QThread):
+             - FIFO queue for committed _SegmentJob items (ordered, never dropped)
+             - single-slot latest-wins _PreviewJob for live open-utterance text
+        -> partial_text_updated / segment_transcribed / text_ready signals -> UI
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from dataclasses import dataclass
 import logging
 import queue
 import threading
+import time
 from typing import Optional
 
 import numpy as np
@@ -23,6 +26,7 @@ from spectroview.ai_agent.stt.m_audio_preprocess import (
     TARGET_SAMPLE_RATE,
     is_speech_present,
 )
+from spectroview.ai_agent.stt.m_audio_recorder import MAudioRecorder
 from spectroview.ai_agent.stt.m_stt_models import (
     get_model_spec,
     normalize_stt_language,
@@ -35,11 +39,45 @@ from spectroview.ai_agent.stt.m_tinyasr_engine import (
     is_onnxruntime_available,
 )
 from spectroview.ai_agent.stt.m_vad_segmenter import VADConfig, VADSegmenter
-from spectroview.ai_agent.stt.v_audio_recorder import VAudioRecorder
 from spectroview.i18n import tr
 from spectroview.settings.m_settings import MSettings
 
 log = logging.getLogger(__name__)
+
+# Retains parentless QThreads until finished() so teardown/cancel never triggers
+# Qt's fatal "QThread: Destroyed while thread is still running" abort.
+_RETAINED_STT_WORKERS: set[QThread] = set()
+_MAX_QUEUED_SEGMENTS_BEFORE_COALESCE = 4
+
+
+def _invoke_transcribe(
+    engine_cache,
+    waveform: np.ndarray,
+    lang_code: str,
+    stt_root: str,
+    *,
+    sample_rate: int = TARGET_SAMPLE_RATE,
+    cancel_event: Optional[threading.Event] = None,
+    left_context: Optional[np.ndarray] = None,
+) -> str:
+    """Call ``engine_cache.transcribe`` supporting legacy test fakes without ``left_context``."""
+    try:
+        return engine_cache.transcribe(
+            waveform,
+            lang_code,
+            stt_root,
+            sample_rate=sample_rate,
+            cancel_event=cancel_event,
+            left_context=left_context,
+        )
+    except TypeError:
+        return engine_cache.transcribe(
+            waveform,
+            lang_code,
+            stt_root,
+            sample_rate=sample_rate,
+            cancel_event=cancel_event,
+        )
 
 
 @dataclass(frozen=True)
@@ -49,20 +87,33 @@ class _WarmupJob:
 
 
 @dataclass(frozen=True)
+class _PreviewJob:
+    utterance_id: int
+    waveform: np.ndarray
+    left_context: np.ndarray
+    lang_code: str
+    stt_root: str
+
+
+@dataclass(frozen=True)
 class _SegmentJob:
     seq_id: int
+    utterance_id: int
     waveform: np.ndarray
+    left_context: np.ndarray
     sample_rate: int
     lang_code: str
     stt_root: str
 
 
 class _SequentialTranscribeWorker(QThread):
-    """Persistent FIFO worker executing TinyASR jobs strictly in sequence."""
+    """Persistent FIFO worker with single-slot latest-wins rolling preview."""
 
     segment_started = Signal(int)
     segment_transcribed = Signal(int, str)
     segment_finished = Signal(int)
+    preview_ready = Signal(int, str)
+    infer_timing = Signal(float)
     error_occurred = Signal(str)
 
     def __init__(
@@ -73,34 +124,123 @@ class _SequentialTranscribeWorker(QThread):
         super().__init__(parent)
         self._engine_cache = engine_cache
         self._queue: queue.Queue[_WarmupJob | _SegmentJob | None] = queue.Queue()
+        self._wake_event = threading.Event()
+        self._preview_lock = threading.Lock()
+        self._pending_preview: Optional[_PreviewJob] = None
         self._cancel_event = threading.Event()
 
     def enqueue(self, job: _WarmupJob | _SegmentJob | None) -> None:
-        """Queue a warmup job, speech segment, or ``None`` drain sentinel."""
+        """Queue a warmup job, committed speech segment, or ``None`` drain sentinel."""
         self._queue.put(job)
+        self._wake_event.set()
+
+    def submit_preview(self, job: _PreviewJob) -> None:
+        """Store the newest open-utterance preview snapshot (overwrites older pending one)."""
+        with self._preview_lock:
+            self._pending_preview = job
+        self._wake_event.set()
+
+    def clear_preview(self) -> None:
+        with self._preview_lock:
+            self._pending_preview = None
 
     def cancel(self) -> None:
         """Request immediate cancellation and drop queued jobs."""
         self._cancel_event.set()
+        self.clear_preview()
         while True:
             try:
                 self._queue.get_nowait()
             except queue.Empty:
                 break
         self._queue.put(None)
+        self._wake_event.set()
+
+    def _coalesce_if_backlogged(self, first: _SegmentJob) -> tuple[_SegmentJob, list[int]]:
+        """Merge excess queued same-language segments under extreme CPU contention."""
+        if self._queue.qsize() < _MAX_QUEUED_SEGMENTS_BEFORE_COALESCE:
+            return first, []
+        merged_waves = [first.waveform]
+        extra_seq_ids: list[int] = []
+        deferred: list[_WarmupJob | _SegmentJob | None] = []
+        while True:
+            try:
+                nxt = self._queue.get_nowait()
+            except queue.Empty:
+                break
+            if (
+                isinstance(nxt, _SegmentJob)
+                and nxt.lang_code == first.lang_code
+                and nxt.stt_root == first.stt_root
+                and nxt.sample_rate == first.sample_rate
+                and sum(w.size for w in merged_waves) + nxt.waveform.size <= 35 * TARGET_SAMPLE_RATE
+            ):
+                merged_waves.append(nxt.waveform)
+                extra_seq_ids.append(nxt.seq_id)
+            else:
+                deferred.append(nxt)
+                if nxt is None:
+                    break
+        for item in deferred:
+            self._queue.put(item)
+        if not extra_seq_ids:
+            return first, []
+        merged_job = _SegmentJob(
+            seq_id=first.seq_id,
+            utterance_id=first.utterance_id,
+            waveform=np.concatenate(merged_waves).astype(np.float32, copy=False),
+            left_context=first.left_context,
+            sample_rate=first.sample_rate,
+            lang_code=first.lang_code,
+            stt_root=first.stt_root,
+        )
+        return merged_job, extra_seq_ids
 
     def run(self) -> None:
         while not self._cancel_event.is_set():
+            # Always prioritize committed FIFO jobs before running a preview snapshot.
+            job: _WarmupJob | _SegmentJob | None = None
+            has_job = False
             try:
-                job = self._queue.get(timeout=0.2)
+                job = self._queue.get_nowait()
+                has_job = True
             except queue.Empty:
+                pass
+
+            if not has_job:
+                preview: Optional[_PreviewJob] = None
+                with self._preview_lock:
+                    if self._pending_preview is not None:
+                        preview = self._pending_preview
+                        self._pending_preview = None
+                if preview is not None:
+                    t0 = time.perf_counter()
+                    try:
+                        text = _invoke_transcribe(
+                            self._engine_cache,
+                            preview.waveform,
+                            preview.lang_code,
+                            preview.stt_root,
+                            sample_rate=TARGET_SAMPLE_RATE,
+                            cancel_event=self._cancel_event,
+                            left_context=preview.left_context if preview.left_context.size > 0 else None,
+                        )
+                        dt = time.perf_counter() - t0
+                        if not self._cancel_event.is_set():
+                            self.infer_timing.emit(dt)
+                            self.preview_ready.emit(preview.utterance_id, str(text or "").strip())
+                    except Exception as exc:  # noqa: BLE001
+                        log.debug("STT live preview skipped: %s", exc)
+                    continue
+
+                self._wake_event.wait(timeout=0.15)
+                self._wake_event.clear()
                 continue
 
             if job is None:
                 break
 
             if isinstance(job, _WarmupJob):
-                # Pre-warm model silently while the user begins speaking.
                 try:
                     if hasattr(self._engine_cache, "get_or_load"):
                         spec = get_model_spec(job.lang_code)
@@ -109,17 +249,23 @@ class _SequentialTranscribeWorker(QThread):
                     log.debug("STT warmup skipped: %s", exc)
                 continue
 
+            job, merged_seq_ids = self._coalesce_if_backlogged(job)
             seq_id = job.seq_id
             self.segment_started.emit(seq_id)
+            t0 = time.perf_counter()
             try:
-                text = self._engine_cache.transcribe(
+                text = _invoke_transcribe(
+                    self._engine_cache,
                     job.waveform,
                     job.lang_code,
                     job.stt_root,
                     sample_rate=job.sample_rate,
                     cancel_event=self._cancel_event,
+                    left_context=job.left_context if job.left_context.size > 0 else None,
                 )
+                dt = time.perf_counter() - t0
                 if not self._cancel_event.is_set():
+                    self.infer_timing.emit(dt)
                     clean = str(text or "").strip()
                     if clean:
                         self.segment_transcribed.emit(seq_id, clean)
@@ -135,19 +281,26 @@ class _SequentialTranscribeWorker(QThread):
             finally:
                 if not self._cancel_event.is_set():
                     self.segment_finished.emit(seq_id)
+                    for extra_id in merged_seq_ids:
+                        self.segment_finished.emit(extra_id)
 
 
 class VMSTT(QObject):
-    """Coordinates live capture, adaptive VAD, waveform levels, and ordered TinyASR transcription."""
+    """Coordinates live capture, adaptive VAD, rolling preview, and ordered TinyASR transcription."""
 
     state_changed = Signal(str)  # "idle" | "listening" | "processing" | "stopping"
     audio_level_changed = Signal(float, bool)  # (normalized_level, speech_active)
     elapsed_changed = Signal(int)
+    partial_text_updated = Signal(str)
     text_ready = Signal(str)
     segment_transcribed = Signal(int, str)
     error_occurred = Signal(str)
     missing_model_detected = Signal(str, str)  # (lang_code, message)
     language_changed = Signal(str)
+
+    _PREVIEW_MIN_SPEECH_SEC = 0.45
+    _PREVIEW_MIN_INTERVAL_SEC = 0.55
+    _PREVIEW_MAX_INTERVAL_SEC = 2.5
 
     def __init__(
         self,
@@ -155,23 +308,28 @@ class VMSTT(QObject):
         *,
         settings: Optional[MSettings] = None,
         engine_cache: Optional[TinyASREngineCache] = None,
-        recorder: Optional[VAudioRecorder] = None,
+        recorder: Optional[MAudioRecorder] = None,
         vad_config: Optional[VADConfig] = None,
+        enable_live_preview: bool = True,
     ) -> None:
         super().__init__(parent)
         self._settings = settings or MSettings()
         self._engine_cache = engine_cache or TinyASREngineCache.instance()
-        self._recorder = recorder or VAudioRecorder(self)
+        self._recorder = recorder or MAudioRecorder(self)
         self._vad_config_override = vad_config
+        self._enable_live_preview = bool(enable_live_preview)
         self._vad = VADSegmenter(vad_config or self._build_vad_config())
         self._worker: Optional[_SequentialTranscribeWorker] = None
         self._state = "idle"
         self._language = normalize_stt_language(self._settings.get_stt_language())
         self._next_seq_id = 0
+        self._current_utterance_id = 0
         self._pending_segments = 0
         self._session_had_speech = False
         self._session_emitted_text = False
         self._stopping = False
+        self._last_preview_at = 0.0
+        self._last_infer_sec = 0.05
 
         self._recorder.recording_started.connect(self._on_recording_started)
         if hasattr(self._recorder, "audio_chunk_ready"):
@@ -203,12 +361,32 @@ class VMSTT(QObject):
     def set_language(self, lang_code: str, *, persist: bool = True) -> None:
         norm = normalize_stt_language(lang_code)
         changed = norm != self._language
+        prev_lang = self._language
+
+        # Flush any buffered speech under the PREVIOUS language before switching.
+        if changed and self._state in ("listening", "processing"):
+            tail_item = (
+                self._vad.flush_with_context()
+                if hasattr(self._vad, "flush_with_context")
+                else None
+            )
+            if tail_item is not None:
+                self._enqueue_segment(
+                    tail_item[0],
+                    TARGET_SAMPLE_RATE,
+                    left_context=tail_item[1],
+                    lang_code=prev_lang,
+                )
+            if self._worker is not None:
+                self._worker.clear_preview()
+            self.partial_text_updated.emit("")
+
         self._language = norm
         if persist:
             self._settings.set_stt_language(norm)
         if changed:
             self.language_changed.emit(norm)
-        # If switching languages mid-session, ensure the target model exists and warm it up.
+
         if changed and self._state in ("listening", "processing"):
             stt_root = self.get_stt_model_folder()
             spec = get_model_spec(norm)
@@ -296,10 +474,12 @@ class VMSTT(QObject):
         # Reset VAD and session counters using the latest persisted silence timeout.
         self._vad = VADSegmenter(self._build_vad_config())
         self._next_seq_id = 0
+        self._current_utterance_id = 0
         self._pending_segments = 0
         self._session_had_speech = False
         self._session_emitted_text = False
         self._stopping = False
+        self._last_preview_at = 0.0
 
         # Start persistent FIFO transcription worker and pre-warm model off-thread.
         self._ensure_worker()
@@ -318,6 +498,8 @@ class VMSTT(QObject):
         if self._stopping:
             return
         self._stopping = True
+        if self._worker is not None:
+            self._worker.clear_preview()
         self._recorder.stop()
 
     def stop_and_transcribe(self) -> None:
@@ -335,36 +517,88 @@ class VMSTT(QObject):
                 pass
             self._stop_worker()
 
-        worker = _SequentialTranscribeWorker(self._engine_cache, parent=self)
+        worker = _SequentialTranscribeWorker(self._engine_cache, parent=None)
+        _RETAINED_STT_WORKERS.add(worker)
         self._worker = worker
         worker.segment_started.connect(self._on_segment_started)
         worker.segment_transcribed.connect(self._on_segment_transcribed)
         worker.segment_finished.connect(self._on_segment_finished)
+        worker.preview_ready.connect(self._on_preview_ready)
+        worker.infer_timing.connect(self._on_infer_timing)
         worker.error_occurred.connect(self._on_worker_error)
         worker.finished.connect(self._on_worker_finished)
         worker.start()
 
-    def _enqueue_segment(self, waveform: np.ndarray, sample_rate: int = TARGET_SAMPLE_RATE) -> None:
+    def _enqueue_segment(
+        self,
+        waveform: np.ndarray,
+        sample_rate: int = TARGET_SAMPLE_RATE,
+        *,
+        left_context: Optional[np.ndarray] = None,
+        lang_code: Optional[str] = None,
+    ) -> None:
         if not is_speech_present(waveform):
             return
         self._ensure_worker()
         if self._worker is None:
             return
+        self._worker.clear_preview()
         self._session_had_speech = True
         seq_id = self._next_seq_id
         self._next_seq_id += 1
+        utt_id = self._current_utterance_id
+        self._current_utterance_id += 1
         self._pending_segments += 1
+        ctx_arr = (
+            np.asarray(left_context, dtype=np.float32)
+            if left_context is not None and np.asarray(left_context).size > 0
+            else np.empty(0, dtype=np.float32)
+        )
         self._worker.enqueue(
             _SegmentJob(
                 seq_id=seq_id,
+                utterance_id=utt_id,
                 waveform=waveform,
+                left_context=ctx_arr,
                 sample_rate=int(sample_rate or TARGET_SAMPLE_RATE),
-                lang_code=self._language,
+                lang_code=lang_code or self._language,
                 stt_root=self.get_stt_model_folder(),
             )
         )
         if not self._stopping:
             self._set_state("processing")
+
+    def _maybe_submit_preview(self) -> None:
+        if not self._enable_live_preview or self._stopping or self._worker is None:
+            return
+        if not self._vad.is_speech_active:
+            return
+        if self._vad.active_duration_sec < self._PREVIEW_MIN_SPEECH_SEC:
+            return
+        interval = max(
+            self._PREVIEW_MIN_INTERVAL_SEC,
+            min(self._PREVIEW_MAX_INTERVAL_SEC, self._last_infer_sec * 3.0),
+        )
+        now = time.monotonic()
+        if (now - self._last_preview_at) < interval:
+            return
+        snap = self._vad.peek_active_audio()
+        if snap is None:
+            return
+        active_audio, left_ctx = snap
+        stt_root = self.get_stt_model_folder()
+        if not stt_root:
+            return
+        self._last_preview_at = now
+        self._worker.submit_preview(
+            _PreviewJob(
+                utterance_id=self._current_utterance_id,
+                waveform=active_audio,
+                left_context=left_ctx,
+                lang_code=self._language,
+                stt_root=stt_root,
+            )
+        )
 
     def _on_recording_started(self) -> None:
         self._stopping = False
@@ -376,10 +610,14 @@ class VMSTT(QObject):
         arr = np.asarray(chunk_16k, dtype=np.float32) if chunk_16k is not None else np.empty(0, dtype=np.float32)
         if arr.size == 0:
             return
-        segments = self._vad.feed(arr)
+        items = self._vad.feed_with_context(arr)
         self.audio_level_changed.emit(self._vad.visual_level, self._vad.is_speech_active)
-        for seg in segments:
-            self._enqueue_segment(seg, TARGET_SAMPLE_RATE)
+        if items:
+            for seg, left_ctx in items:
+                self._enqueue_segment(seg, TARGET_SAMPLE_RATE, left_context=left_ctx)
+            self._last_preview_at = time.monotonic()
+        else:
+            self._maybe_submit_preview()
 
     def _on_recording_stopped(self, waveform, sample_rate: int) -> None:
         # Handle legacy recorders that deliver the full waveform on stop().
@@ -389,15 +627,16 @@ class VMSTT(QObject):
                 self._enqueue_segment(arr, int(sample_rate or TARGET_SAMPLE_RATE))
 
         # Flush any remaining buffered speech segment from the VAD.
-        tail = self._vad.flush()
-        if tail is not None:
-            self._enqueue_segment(tail, TARGET_SAMPLE_RATE)
+        tail_item = self._vad.flush_with_context()
+        if tail_item is not None:
+            self._enqueue_segment(tail_item[0], TARGET_SAMPLE_RATE, left_context=tail_item[1])
 
         self.audio_level_changed.emit(0.0, False)
 
         # Tell the worker to exit once all queued segments have finished.
         if self._worker is not None:
             self._stopping = True
+            self._worker.clear_preview()
             self._worker.enqueue(None)
             if self._pending_segments > 0:
                 self._set_state("stopping")
@@ -409,6 +648,18 @@ class VMSTT(QObject):
     def _on_recorder_error(self, message: str) -> None:
         self.cancel()
         self.error_occurred.emit(message)
+
+    def _on_infer_timing(self, seconds: float) -> None:
+        if seconds > 0.0:
+            self._last_infer_sec = 0.7 * self._last_infer_sec + 0.3 * float(seconds)
+
+    def _on_preview_ready(self, utterance_id: int, text: str) -> None:
+        if self._stopping or self._state == "idle":
+            return
+        if utterance_id != self._current_utterance_id:
+            return
+        if text:
+            self.partial_text_updated.emit(text)
 
     def _on_segment_started(self, _seq_id: int) -> None:
         if self._stopping:
@@ -437,6 +688,8 @@ class VMSTT(QObject):
 
     def _on_worker_finished(self) -> None:
         worker = self.sender()
+        if worker is not None:
+            _RETAINED_STT_WORKERS.discard(worker)
         if self._worker is worker:
             self._worker = None
         if worker is not None:
@@ -457,6 +710,7 @@ class VMSTT(QObject):
         emitted_text = self._session_emitted_text
         self._session_had_speech = False
         self._session_emitted_text = False
+        self.partial_text_updated.emit("")
         self._set_state("idle")
         if had_speech and not emitted_text:
             self.error_occurred.emit(tr("Could not recognize any speech. Please try again."))
@@ -473,6 +727,8 @@ class VMSTT(QObject):
                         worker.segment_started,
                         worker.segment_transcribed,
                         worker.segment_finished,
+                        worker.preview_ready,
+                        worker.infer_timing,
                         worker.error_occurred,
                         worker.finished,
                     ):
@@ -482,8 +738,16 @@ class VMSTT(QObject):
                             pass
                     if worker.isRunning():
                         worker.cancel()
-                        worker.wait(2000)
-                    worker.deleteLater()
+                        if worker.wait(2000):
+                            _RETAINED_STT_WORKERS.discard(worker)
+                            worker.deleteLater()
+                        else:
+                            # Keep retained until OS thread exits so Qt never aborts.
+                            worker.finished.connect(worker.deleteLater)
+                            worker.finished.connect(lambda w=worker: _RETAINED_STT_WORKERS.discard(w))
+                    else:
+                        _RETAINED_STT_WORKERS.discard(worker)
+                        worker.deleteLater()
             except (RuntimeError, ReferenceError):
                 pass
 
@@ -496,6 +760,7 @@ class VMSTT(QObject):
         self._vad.reset()
         self._recorder.cancel()
         self._stop_worker()
+        self.partial_text_updated.emit("")
         self.audio_level_changed.emit(0.0, False)
         self._set_state("idle")
 

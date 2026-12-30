@@ -174,6 +174,56 @@ class TestVADSegmenter:
         assert segments == []
         assert vad.flush() is None
 
+    def test_quiet_mic_speech_triggers_and_ambient_stepup_recovers(self):
+        # Quiet headset speech (rms ~0.0065 over 0.001 noise floor) must be detected
+        vad = VADSegmenter(VADConfig(silence_duration_sec=0.6))
+        quiet_stream = np.concatenate([_silence(0.6, amp=0.001), _tone(0.8, amp=0.009), _silence(0.8, amp=0.001)])
+        segs = _feed_in_chunks(vad, quiet_stream)
+        assert len(segs) == 1
+
+        # Ambient fan step-up during speech must lift noise_floor instead of locking open forever
+        vad2 = VADSegmenter(VADConfig(silence_duration_sec=0.6, max_segment_duration_sec=15.0))
+        _feed_in_chunks(vad2, np.concatenate([_silence(0.5, amp=0.001), _tone(0.6, amp=0.15)]))
+        floor_before = vad2.noise_floor
+        # Steady unmodulated hum above initial release threshold for 4 seconds
+        _feed_in_chunks(vad2, _silence(4.0, amp=0.012))
+        assert vad2.noise_floor > floor_before
+
+    def test_continuous_split_preserves_left_context_and_duration_relaxes_pause(self):
+        vad = VADSegmenter(
+            VADConfig(
+                max_segment_duration_sec=4.0,
+                soft_segment_duration_sec=2.0,
+                silence_duration_sec=1.0,
+                min_relaxed_silence_sec=0.35,
+                pre_speech_pad_sec=0.0,
+                split_left_context_sec=1.5,
+            )
+        )
+        # 1) Continuous speech split emits left context for the following segment
+        stream = np.concatenate([_tone(3.4, amp=0.2), _tone(0.15, amp=0.03), _tone(2.2, amp=0.2)])
+        items = vad.feed_with_context(stream)
+        assert len(items) == 1
+        seg0, ctx0 = items[0]
+        assert ctx0.size == 0
+        tail_item = vad.flush_with_context()
+        assert tail_item is not None
+        seg1, ctx1 = tail_item
+        assert ctx1.size > int(1.0 * TARGET_SAMPLE_RATE)
+        assert np.allclose(ctx1, seg0[-ctx1.size :])
+
+        # 2) After soft_segment_duration_sec, a 0.45 s pause splits even with base silence=1.0 s
+        vad2 = VADSegmenter(
+            VADConfig(
+                max_segment_duration_sec=6.0,
+                soft_segment_duration_sec=2.5,
+                silence_duration_sec=1.0,
+                min_relaxed_silence_sec=0.35,
+            )
+        )
+        long_then_short_pause = np.concatenate([_tone(5.2, amp=0.2), _silence(0.55)])
+        assert len(_feed_in_chunks(vad2, long_then_short_pause)) == 1
+
 
 class TestWaveformWidget:
     def test_lifecycle_modes_and_offscreen_paint(self, qapp):
@@ -222,6 +272,7 @@ class TestStreamingVMSTTAndChatUI:
             engine_cache=cache,
             recorder=rec,
             vad_config=VADConfig(silence_duration_sec=0.5),
+            enable_live_preview=False,
         )
         received: list[tuple[int, str]] = []
         states: list[str] = []
@@ -296,3 +347,82 @@ class TestStreamingVMSTTAndChatUI:
             panel._stt.shutdown()
             panel.vm.shutdown()
             panel.close()
+
+    def test_chat_panel_live_partial_preview_replaces_in_place_on_commit(self, qapp, monkeypatch):
+        monkeypatch.setattr(VChatPanel, "_refresh_status", lambda self: None)
+        panel = VChatPanel()
+        try:
+            panel.edit_input.setPlainText("Intro:")
+            panel._on_voice_partial("plot the")
+            assert panel.edit_input.toPlainText() == "Intro: plot the"
+            panel._on_voice_partial("plot the silicon")
+            assert panel.edit_input.toPlainText() == "Intro: plot the silicon"
+            panel._on_voice_text("Plot the silicon peak.")
+            assert panel.edit_input.toPlainText() == "Intro: Plot the silicon peak."
+        finally:
+            panel._stt.shutdown()
+            panel.vm.shutdown()
+            panel.close()
+
+    def test_mid_session_language_switch_flushes_under_previous_language(self, qapp, qtbot, tmp_path):
+        settings = MSettings()
+        settings.set_working_folder(str(tmp_path))
+        _install_dummy_model(tmp_path / "stt_model", "en")
+        _install_dummy_model(tmp_path / "stt_model", "fr")
+
+        rec = _StreamingFakeRecorder()
+        cache = _OrderedSlowEngineCache(transcripts=["English part.", "French part."])
+        vm = VMSTT(
+            settings=settings,
+            engine_cache=cache,
+            recorder=rec,
+            vad_config=VADConfig(silence_duration_sec=0.8),
+            enable_live_preview=False,
+        )
+        vm.set_language("en")
+        vm.toggle_dictation()
+        rec.push_audio(_tone(0.6))
+        # Switch EN -> FR mid-sentence before pause
+        vm.set_language("fr")
+        rec.push_audio(_tone(0.6))
+        vm.stop_dictation()
+        qtbot.waitUntil(lambda: vm.state == "idle", timeout=5000)
+        assert cache.calls == ["en", "fr"]
+        vm.shutdown()
+        vm.deleteLater()
+        rec.deleteLater()
+
+    def test_live_preview_emits_partial_text_before_pause_commit(self, qapp, qtbot, tmp_path):
+        settings = MSettings()
+        settings.set_working_folder(str(tmp_path))
+        _install_dummy_model(tmp_path / "stt_model", "en")
+
+        rec = _StreamingFakeRecorder()
+        cache = _OrderedSlowEngineCache(transcripts=["live preview text", "Final committed text."])
+        vm = VMSTT(
+            settings=settings,
+            engine_cache=cache,
+            recorder=rec,
+            vad_config=VADConfig(silence_duration_sec=0.8),
+            enable_live_preview=True,
+        )
+        partials: list[str] = []
+        finals: list[str] = []
+        vm.partial_text_updated.connect(lambda t: partials.append(t) if t else None)
+        vm.text_ready.connect(finals.append)
+
+        vm.toggle_dictation()
+        # Push 0.7 s of continuous speech (no pause yet!) -> triggers rolling preview
+        rec.push_audio(_tone(0.7))
+        qtbot.waitUntil(lambda: len(partials) >= 1, timeout=5000)
+        assert partials[0] == "live preview text"
+        assert finals == []
+        assert vm.state == "listening"
+
+        # Stop flushes final committed text cleanly
+        vm.stop_dictation()
+        qtbot.waitUntil(lambda: vm.state == "idle", timeout=5000)
+        assert finals == ["Final committed text."]
+        vm.shutdown()
+        vm.deleteLater()
+        rec.deleteLater()

@@ -20,6 +20,7 @@ from typing import Any, Callable, Optional
 import numpy as np
 
 from spectroview.ai_agent.stt.m_audio_preprocess import (
+    HOP_LENGTH,
     TARGET_SAMPLE_RATE,
     compute_kaldi_fbank,
     is_speech_present,
@@ -28,11 +29,18 @@ from spectroview.ai_agent.stt.m_audio_preprocess import (
 )
 from spectroview.ai_agent.stt.m_stt_models import (
     STTModelSpec,
+    get_model_dir,
     get_model_spec,
     validate_model_dir,
 )
 
 log = logging.getLogger(__name__)
+
+# Trailing digital silence appended to full-context decodes so Zipformer-TDT
+# emits final words and punctuation (matches upstream dkaraush/tinyasr session.rs).
+TAIL_SILENCE_SAMPLES = 12_800
+_MAX_LEFT_CONTEXT_SAMPLES = 4 * TARGET_SAMPLE_RATE
+_LONG_SPLIT_CONTEXT_SAMPLES = 2 * TARGET_SAMPLE_RATE
 
 
 class TinyASRInferenceError(RuntimeError):
@@ -95,11 +103,19 @@ def _create_ort_session(model_path: Path, intra_threads: int) -> Any:
     opts.intra_op_num_threads = max(1, intra_threads)
     opts.inter_op_num_threads = 1
     opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    return ort.InferenceSession(
-        str(model_path),
-        sess_options=opts,
-        providers=["CPUExecutionProvider"],
-    )
+    opts.enable_mem_pattern = False
+    try:
+        return ort.InferenceSession(
+            str(model_path),
+            sess_options=opts,
+            providers=[("CPUExecutionProvider", {"arena_extend_strategy": "kSameAsRequested"})],
+        )
+    except Exception:
+        return ort.InferenceSession(
+            str(model_path),
+            sess_options=opts,
+            providers=["CPUExecutionProvider"],
+        )
 
 
 class TinyASRSession:
@@ -130,6 +146,7 @@ class TinyASRSession:
         self._blank_idx = int(self.config["blank_idx"])
         self._eou_idx = int(self.config.get("eou_idx", -1))
         self._context_size = int(self.config["context_size"])
+        self._subsampling_factor = int(self.config.get("subsampling_factor", 4))
         self._max_tokens_per_step = int(self.config.get("max_tokens_per_step", 5))
         self._max_audio_samples = int(self.config.get("max_audio_samples", 640_000))
 
@@ -141,8 +158,8 @@ class TinyASRSession:
 
         try:
             self._encoder = factory(self._model_dir / "encoder.int4.onnx", threads)
-            self._decoder = factory(self._model_dir / "decoder.int4.onnx", threads)
-            self._joiner = factory(self._model_dir / "joiner.int4.onnx", threads)
+            self._decoder = factory(self._model_dir / "decoder.int4.onnx", 1)
+            self._joiner = factory(self._model_dir / "joiner.int4.onnx", 1)
         except TinyASRRuntimeMissingError:
             raise
         except Exception as exc:
@@ -161,30 +178,55 @@ class TinyASRSession:
                 break
 
         self._lock = threading.Lock()
+        self._infer_lock = threading.Lock()
+        self._active_calls = 0
+        self._close_pending = False
 
     @property
     def supported_languages(self) -> tuple[str, ...]:
         return tuple(sorted(self._language_slots))
 
+    def _release_sessions_locked(self) -> None:
+        self._encoder = None
+        self._decoder = None
+        self._joiner = None
+
     def close(self) -> None:
-        """Release underlying ONNX Runtime sessions."""
+        """Release underlying ONNX Runtime sessions once any active call finishes."""
         with self._lock:
-            self._encoder = None
-            self._decoder = None
-            self._joiner = None
+            self._close_pending = True
+            if self._active_calls == 0:
+                self._release_sessions_locked()
+
+    def _has_trailing_silence(self, segment: np.ndarray, min_samples: int = TAIL_SILENCE_SAMPLES) -> bool:
+        if segment.size < min_samples:
+            return False
+        tail = segment[-min_samples:]
+        rms = float(np.sqrt(np.mean(tail * tail, dtype=np.float64)))
+        return rms < 1e-4
 
     def _decode_segment(
         self,
         segment: np.ndarray,
         lang_code: str,
         cancel_event: Optional[threading.Event] = None,
+        *,
+        append_tail_silence: bool = True,
+        left_context_samples: int = 0,
     ) -> str:
         if cancel_event is not None and cancel_event.is_set():
             return ""
         if not is_speech_present(segment):
             return ""
 
-        features, features_lens = compute_kaldi_fbank(segment)
+        work_seg = segment
+        if append_tail_silence and not self._has_trailing_silence(segment, TAIL_SILENCE_SAMPLES):
+            room = max(0, self._max_audio_samples - segment.size)
+            pad_len = min(TAIL_SILENCE_SAMPLES, room)
+            if pad_len > 0:
+                work_seg = np.concatenate((segment, np.zeros(pad_len, dtype=np.float32)))
+
+        features, features_lens = compute_kaldi_fbank(work_seg)
         if features.shape[1] == 0:
             return ""
 
@@ -205,6 +247,7 @@ class TinyASRSession:
             return ""
 
         history: list[int] = []
+        timed_tokens: list[tuple[int, int]] = []
         lstm_state: Optional[tuple[np.ndarray, np.ndarray]] = None
         if self._state_shape is not None:
             zeros = np.zeros(self._state_shape, dtype=np.float32)
@@ -239,20 +282,22 @@ class TinyASRSession:
                 None,
                 {"encoder_out": frame, "decoder_out": cached_pred},
             )
-            logits = outputs[0]
-            logits = logits.copy()
+            raw_logits = outputs[0]
+            logits = raw_logits if raw_logits.flags.writeable else raw_logits.copy()
             logits[0, lang_mask] = -np.inf
             token = int(np.argmax(logits[0]))
 
             step = 0
             if len(outputs) > 1:
-                durations = outputs[1].copy()
+                raw_durations = outputs[1]
+                durations = raw_durations if raw_durations.flags.writeable else raw_durations.copy()
                 if token == self._blank_idx:
                     durations[0, 0] = -np.inf
                 step = int(np.argmax(durations[0]))
 
             if token != self._blank_idx:
                 history.append(token)
+                timed_tokens.append((token, pos))
                 lstm_state = cached_next_lstm
                 cached_pred = None
                 cached_next_lstm = None
@@ -261,6 +306,22 @@ class TinyASRSession:
             if step or token == self._blank_idx or emitted == self._max_tokens_per_step:
                 pos += step or 1
                 emitted = 0
+
+        if left_context_samples > 0:
+            frame_sec = (HOP_LENGTH * self._subsampling_factor) / float(TARGET_SAMPLE_RATE)
+            cutoff_sec = (left_context_samples / float(TARGET_SAMPLE_RATE)) - 0.02
+            words: list[list[Any]] = []
+            for tok_idx, tok_pos in timed_tokens:
+                if tok_idx == self._eou_idx or not (0 <= tok_idx < len(self._vocab)):
+                    continue
+                piece = self._vocab[tok_idx]
+                t_sec = tok_pos * frame_sec
+                if piece.startswith(" ") or not words:
+                    words.append([piece.lstrip(" "), t_sec])
+                else:
+                    words[-1][0] += piece
+            kept = [w[0] for w in words if w[0] and w[1] >= cutoff_sec]
+            return " ".join(kept).strip()
 
         pieces = [
             self._vocab[idx]
@@ -276,6 +337,8 @@ class TinyASRSession:
         *,
         sample_rate: int = TARGET_SAMPLE_RATE,
         cancel_event: Optional[threading.Event] = None,
+        left_context: Optional[np.ndarray] = None,
+        append_tail_silence: bool = True,
     ) -> str:
         """Transcribe a mono waveform in *language* completely locally."""
         lang_code = str(language or "").strip().lower()
@@ -289,23 +352,91 @@ class TinyASRSession:
         if not is_speech_present(arr):
             return ""
 
-        segments = split_long_audio(
-            arr,
-            max_samples=self._max_audio_samples,
-            target_chunk_samples=max(TARGET_SAMPLE_RATE * 10, self._max_audio_samples - TARGET_SAMPLE_RATE * 2),
-        )
+        ctx_arr: Optional[np.ndarray] = None
+        if left_context is not None:
+            raw_ctx = np.asarray(left_context, dtype=np.float32).reshape(-1)
+            if raw_ctx.size > 0:
+                ctx_16k = resample_to_16k(raw_ctx, sample_rate)
+                if ctx_16k.size > _MAX_LEFT_CONTEXT_SAMPLES:
+                    ctx_16k = ctx_16k[-_MAX_LEFT_CONTEXT_SAMPLES:]
+                ctx_arr = ctx_16k
+
+        max_audio = self._max_audio_samples
+        target_chunk = max(TARGET_SAMPLE_RATE * 10, max_audio - TARGET_SAMPLE_RATE * 2)
 
         with self._lock:
-            if self._encoder is None or self._decoder is None or self._joiner is None:
+            if self._close_pending or self._encoder is None or self._decoder is None or self._joiner is None:
                 raise TinyASRInferenceError("TinyASR session is closed.")
-            parts: list[str] = []
-            for seg in segments:
-                if cancel_event is not None and cancel_event.is_set():
-                    return ""
-                text = self._decode_segment(seg, lang_code, cancel_event=cancel_event)
-                if text:
-                    parts.append(text)
-        return " ".join(parts).strip()
+            self._active_calls += 1
+
+        try:
+            with self._infer_lock:
+                parts: list[str] = []
+                if ctx_arr is not None and ctx_arr.size > 0 and ctx_arr.size + arr.size <= max_audio:
+                    combined = np.concatenate((ctx_arr, arr))
+                    text = self._decode_segment(
+                        combined,
+                        lang_code,
+                        cancel_event=cancel_event,
+                        append_tail_silence=append_tail_silence,
+                        left_context_samples=ctx_arr.size,
+                    )
+                    return text.strip()
+
+                if ctx_arr is not None and ctx_arr.size > 0:
+                    # Respect max_audio_samples by capping left context before splitting.
+                    room_for_ctx = max(0, min(ctx_arr.size, max_audio // 4))
+                    if room_for_ctx > 0:
+                        arr = np.concatenate((ctx_arr[-room_for_ctx:], arr))
+                        initial_ctx_len = room_for_ctx
+                    else:
+                        initial_ctx_len = 0
+                else:
+                    initial_ctx_len = 0
+
+                segments = split_long_audio(
+                    arr,
+                    max_samples=max_audio - TAIL_SILENCE_SAMPLES if append_tail_silence else max_audio,
+                    target_chunk_samples=target_chunk,
+                )
+                prev_tail = np.empty(0, dtype=np.float32)
+                for idx, seg in enumerate(segments):
+                    if cancel_event is not None and cancel_event.is_set():
+                        return ""
+                    if idx == 0:
+                        seg_input = seg
+                        ctx_len = initial_ctx_len
+                    elif prev_tail.size > 0:
+                        usable_ctx = min(
+                            prev_tail.size,
+                            max(0, max_audio - seg.size - (TAIL_SILENCE_SAMPLES if append_tail_silence else 0)),
+                        )
+                        if usable_ctx > 0:
+                            seg_input = np.concatenate((prev_tail[-usable_ctx:], seg))
+                            ctx_len = usable_ctx
+                        else:
+                            seg_input = seg
+                            ctx_len = 0
+                    else:
+                        seg_input = seg
+                        ctx_len = 0
+
+                    text = self._decode_segment(
+                        seg_input,
+                        lang_code,
+                        cancel_event=cancel_event,
+                        append_tail_silence=append_tail_silence,
+                        left_context_samples=ctx_len,
+                    )
+                    if text:
+                        parts.append(text)
+                    prev_tail = seg[-_LONG_SPLIT_CONTEXT_SAMPLES:] if seg.size > 0 else np.empty(0, dtype=np.float32)
+                return " ".join(parts).strip()
+        finally:
+            with self._lock:
+                self._active_calls = max(0, self._active_calls - 1)
+                if self._close_pending and self._active_calls == 0:
+                    self._release_sessions_locked()
 
 
 class TinyASREngineCache:
@@ -322,6 +453,7 @@ class TinyASREngineCache:
         self._max_cached = max(1, int(max_cached_models))
         self._lock = threading.Lock()
         self._sessions: dict[str, TinyASRSession] = {}
+        self._session_dirs: dict[str, str] = {}
         self._order: list[str] = []
 
     @classmethod
@@ -345,6 +477,21 @@ class TinyASREngineCache:
         session_builder: Optional[Callable[[str], TinyASRSession]] = None,
     ) -> TinyASRSession:
         """Return the cached :class:`TinyASRSession` for *spec*, loading lazily if needed."""
+        model_dir = get_model_dir(stt_root, spec)
+        if model_dir:
+            with self._lock:
+                cached = self._sessions.get(spec.model_id)
+                cached_dir = self._session_dirs.get(spec.model_id)
+                if (
+                    cached is not None
+                    and cached_dir == model_dir
+                    and (Path(model_dir) / "encoder.int4.onnx").is_file()
+                ):
+                    if spec.model_id in self._order:
+                        self._order.remove(spec.model_id)
+                    self._order.append(spec.model_id)
+                    return cached
+
         status = validate_model_dir(spec, stt_root)
         if not status.valid:
             raise TinyASRInferenceError(
@@ -353,7 +500,7 @@ class TinyASREngineCache:
 
         with self._lock:
             cached = self._sessions.get(spec.model_id)
-            if cached is not None:
+            if cached is not None and self._session_dirs.get(spec.model_id) == status.model_dir:
                 if spec.model_id in self._order:
                     self._order.remove(spec.model_id)
                 self._order.append(spec.model_id)
@@ -364,6 +511,7 @@ class TinyASREngineCache:
             while len(self._order) >= self._max_cached:
                 oldest = self._order.pop(0)
                 old_session = self._sessions.pop(oldest, None)
+                self._session_dirs.pop(oldest, None)
                 if old_session is not None:
                     old_session.close()
                     evicted = True
@@ -376,6 +524,7 @@ class TinyASREngineCache:
                 else TinyASRSession(status.model_dir)
             )
             self._sessions[spec.model_id] = session
+            self._session_dirs[spec.model_id] = status.model_dir
             self._order.append(spec.model_id)
             return session
 
@@ -387,6 +536,8 @@ class TinyASREngineCache:
         *,
         sample_rate: int = TARGET_SAMPLE_RATE,
         cancel_event: Optional[threading.Event] = None,
+        left_context: Optional[np.ndarray] = None,
+        append_tail_silence: bool = True,
     ) -> str:
         """Load (or reuse) the TinyASR model for *lang_code* and transcribe locally."""
         spec = get_model_spec(lang_code)
@@ -396,6 +547,8 @@ class TinyASREngineCache:
             spec.lang_code,
             sample_rate=sample_rate,
             cancel_event=cancel_event,
+            left_context=left_context,
+            append_tail_silence=append_tail_silence,
         )
 
     def unload(self, model_id: Optional[str] = None) -> None:
@@ -406,9 +559,11 @@ class TinyASREngineCache:
                     sess.close()
                 had = bool(self._sessions)
                 self._sessions.clear()
+                self._session_dirs.clear()
                 self._order.clear()
             else:
                 sess = self._sessions.pop(model_id, None)
+                self._session_dirs.pop(model_id, None)
                 had = sess is not None
                 if model_id in self._order:
                     self._order.remove(model_id)

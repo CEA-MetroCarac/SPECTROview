@@ -575,3 +575,163 @@ def test_vm_get_2d_copy_points_returns_ungridded_sites_and_handles_modes(qapp, s
     assert vm.get_2d_copy_points(SELECTOR_RED) is None
 
 
+# ── Overlay RGB composite ────────────────────────────────────────────────────
+
+def test_compose_rgb_grid_channel_order_alpha_and_scales():
+    from spectroview.model.spectra.spectral_parameters import compose_rgb_grid
+
+    r = np.array([[0.0, 10.0], [5.0, np.nan]])
+    g = np.array([[100.0, 0.0], [50.0, np.nan]])
+    b = np.array([[1000.0, 500.0], [0.0, np.nan]])
+
+    rgba = compose_rgb_grid(
+        {
+            SELECTOR_RED: (r, 0.0, 10.0),
+            SELECTOR_GREEN: (g, 0.0, 100.0),
+            SELECTOR_BLUE: (b, 0.0, 1000.0),
+        },
+        zscale="linear",
+    )
+    assert rgba is not None and rgba.shape == (2, 2, 4)
+    # Channel order: 0=Red, 1=Green, 2=Blue, 3=Alpha
+    np.testing.assert_allclose(rgba[0, 0], [0.0, 1.0, 1.0, 1.0])
+    np.testing.assert_allclose(rgba[0, 1], [1.0, 0.0, 0.5, 1.0])
+    np.testing.assert_allclose(rgba[1, 0], [0.5, 0.5, 0.0, 1.0])
+    # All-NaN pixel is transparent
+    assert rgba[1, 1, 3] == 0.0
+
+    # 2-channel composite leaves inactive channel at 0
+    rb = compose_rgb_grid({SELECTOR_RED: (r, 0.0, 10.0), SELECTOR_BLUE: (b, 0.0, 1000.0)})
+    assert rb is not None and np.all(rb[:, :, 1] == 0.0)
+    assert rb[0, 1, 0] == pytest.approx(1.0)
+    assert rb[0, 1, 2] == pytest.approx(0.5)
+
+    # Log scaling compresses high dynamic range differently from linear
+    hi_dyn = np.array([[1.0, 10.0], [100.0, 1000.0]])
+    log_rgba = compose_rgb_grid(
+        {SELECTOR_RED: (hi_dyn, 1.0, 1000.0), SELECTOR_GREEN: (hi_dyn, 1.0, 1000.0)},
+        zscale="log",
+    )
+    assert log_rgba[0, 1, 0] == pytest.approx(1.0 / 3.0, abs=1e-6)
+    assert log_rgba[1, 0, 0] == pytest.approx(2.0 / 3.0, abs=1e-6)
+
+    assert compose_rgb_grid({}) is None
+    assert compose_rgb_grid({SELECTOR_RED: (np.full((2, 2), np.nan), 0.0, 1.0)}) is None
+
+
+def test_vm_rgb_overlay_requires_two_active_and_works_on_any_panel(qapp, sample_map_data):
+    from spectroview.model.spectra.spectral_parameters import PARAM_RGB_OVERLAY
+    from spectroview.viewmodel.maps.live_maps_worker import MSG_RGB_NEEDS_TWO
+
+    vm = VMLiveMaps(mode="map")
+    out = _collect(vm)
+    vm.set_map_data(sample_map_data)
+    vm.set_selector_range(SELECTOR_RED, 650.0, 750.0)
+    vm.set_selector_range(SELECTOR_BLUE, 1250.0, 1350.0)
+    vm.set_selector_range(SELECTOR_GREEN, 900.0, 1100.0)
+
+    # Only 1 selector active -> prompts for at least two
+    vm.set_selector_active(SELECTOR_RED, True)
+    vm.set_selector_parameter(SELECTOR_RED, PARAM_RGB_OVERLAY)
+    grid, msg = out["map"][SELECTOR_RED]
+    assert grid is None
+    assert msg == MSG_RGB_NEEDS_TWO
+
+    # Activating Blue updates Red's dependent Overlay RGB automatically (2-channel)
+    vm.set_selector_active(SELECTOR_BLUE, True)
+    rgba_rb, msg = out["map"][SELECTOR_RED]
+    assert rgba_rb is not None and rgba_rb.shape == (3, 4, 4)
+    assert msg == "OK"
+    assert np.all(rgba_rb[:, :, 1] == 0.0)  # Green inactive
+
+    # Activating Green adds Green channel to Red's Overlay RGB (3-channel)
+    vm.set_selector_active(SELECTOR_GREEN, True)
+    rgba_rgb, msg = out["map"][SELECTOR_RED]
+    assert rgba_rgb is not None and rgba_rgb.shape == (3, 4, 4)
+    assert msg == "OK"
+    assert np.any(rgba_rgb[:, :, 1] > 0.0)
+
+    # Switching Green to R/B ratio excludes hidden Green bracket from Red's Overlay RGB
+    vm.set_selector_parameter(SELECTOR_GREEN, PARAM_RB_RATIO)
+    rgba_no_green, _ = out["map"][SELECTOR_RED]
+    assert np.all(rgba_no_green[:, :, 1] == 0.0)
+
+    # Works identically when selected on Blue or Green panel
+    vm.set_selector_parameter(SELECTOR_BLUE, PARAM_RGB_OVERLAY)
+    assert out["map"][SELECTOR_BLUE][0].shape == (3, 4, 4)
+    vm.set_selector_parameter(SELECTOR_GREEN, PARAM_RGB_OVERLAY)
+    assert out["map"][SELECTOR_GREEN][0].shape == (3, 4, 4)
+    assert np.any(out["map"][SELECTOR_GREEN][0][:, :, 1] > 0.0)
+
+
+def test_vm_rgb_overlay_dependencies_zscale_cache_and_copy_points(qapp, sample_map_data, monkeypatch):
+    from spectroview.model.spectra.spectral_parameters import PARAM_RGB_OVERLAY
+
+    vm = VMLiveMaps(mode="map")
+    out = _collect(vm)
+    vm.set_map_data(sample_map_data)
+    vm.set_selector_range(SELECTOR_RED, 650.0, 750.0)
+    vm.set_selector_range(SELECTOR_BLUE, 1250.0, 1350.0)
+    vm.set_selector_range(SELECTOR_GREEN, 900.0, 1100.0)
+    vm.set_selector_active(SELECTOR_RED, True)
+    vm.set_selector_active(SELECTOR_BLUE, True)
+    vm.set_selector_active(SELECTOR_GREEN, True)
+    vm.set_selector_parameter(SELECTOR_GREEN, PARAM_RGB_OVERLAY)
+
+    # Moving Blue queues Green (Overlay RGB) as a dependent and reuses cached intensities
+    calls = []
+    real = vm._compute_values
+    monkeypatch.setattr(vm, "_compute_values", lambda rng, p: calls.append(rng) or real(rng, p))
+    vm.set_selector_range(SELECTOR_BLUE, 1200.0, 1400.0)
+    assert SELECTOR_GREEN in vm._pending_calc
+    vm._recalculate_pending()
+    assert calls == [(1200.0, 1400.0)]  # Red & Green served from versioned cache
+    assert vm._intensity_cache == {}
+
+    # Z-scale change updates Overlay RGB composite
+    before = out["map"][SELECTOR_GREEN][0].copy()
+    vm.set_zscale("log")
+    after = out["map"][SELECTOR_GREEN][0]
+    assert not np.allclose(before, after, equal_nan=True)
+
+    # Multi-channel copy payload for Overlay RGB
+    payload = vm.get_2d_copy_points(SELECTOR_GREEN)
+    assert isinstance(payload, dict)
+    np.testing.assert_allclose(payload["x"], sample_map_data.coords[:, 0])
+    np.testing.assert_allclose(payload["y"], sample_map_data.coords[:, 1])
+    assert list(payload["channels"].keys()) == [SELECTOR_RED, SELECTOR_GREEN, SELECTOR_BLUE]
+
+
+def test_vm_rgb_overlay_rejects_1d_and_spectra_mode(qapp):
+    from spectroview.model.spectra.spectral_parameters import PARAM_RGB_OVERLAY
+    from spectroview.viewmodel.maps.live_maps_worker import MSG_RGB_ONLY_2D
+
+    # 1D profile map
+    vm = VMLiveMaps(mode="map")
+    out = _collect(vm)
+    p1 = _make_profile_map(along="x", n=5)
+    p1.name = "p1"
+    p2 = _make_profile_map(along="x", n=5)
+    p2.name = "p2"
+    vm.set_map_data(p1)
+    vm.set_selector_active(SELECTOR_RED, True)
+    vm.set_selector_active(SELECTOR_BLUE, True)
+    vm.set_selector_parameter(SELECTOR_RED, PARAM_RGB_OVERLAY)
+    assert out["profile"][SELECTOR_RED][3] == MSG_RGB_ONLY_2D
+
+    # Multi-1D profile comparison
+    multi = {}
+    vm.multi_profile_data_ready.connect(lambda cid, e, xl, m: multi.update({cid: (e, xl, m)}))
+    vm.set_map_datas([p1, p2], primary_name="p1")
+    assert multi[SELECTOR_RED][2] == MSG_RGB_ONLY_2D
+
+    # Spectra workspace mode
+    vm_spec = VMLiveMaps(mode="spectra")
+    series = {}
+    vm_spec.series_data_ready.connect(lambda cid, v, l, m: series.update({cid: (v, m)}))
+    vm_spec.set_selector_active(SELECTOR_RED, True)
+    vm_spec.set_selector_parameter(SELECTOR_RED, PARAM_RGB_OVERLAY)
+    assert series[SELECTOR_RED][1] == MSG_RGB_ONLY_2D
+
+
+

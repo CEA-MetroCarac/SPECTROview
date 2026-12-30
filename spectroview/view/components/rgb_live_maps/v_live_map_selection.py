@@ -197,7 +197,11 @@ class LiveMapSelectionMixin:
 
     def _on_canvas_button_press(self, event):
         """Handle legend double-click editing and interactive map spectrum click start."""
-        if getattr(event, "dblclick", False) and self._is_event_on_legend(event):
+        if (
+            getattr(event, "dblclick", False)
+            and self._display_kind in ("series", "multi_profile")
+            and self._is_event_on_legend(event)
+        ):
             self.legend_edit_requested.emit()
             return
         if not self._is_selection_interactive():

@@ -35,6 +35,7 @@ from spectroview.model.spectra.spectral_parameters import (
     PARAM_PEAK_POSITION,
     PARAM_PEAK_POSITION_FIT,
     PARAM_RB_RATIO,
+    PARAM_RGB_OVERLAY,
     RAW_PARAMETERS,
     SELECTOR_BLUE,
     SELECTOR_COLORS,
@@ -51,6 +52,7 @@ from spectroview.model.spectra.spectral_parameters import (
     compute_map_grid,
     compute_series_spectral_parameter,
     compute_spectral_parameter,
+    compose_rgb_grid,
     is_fit_parameter,
 )
 
@@ -73,6 +75,7 @@ __all__ = [
     "PARAM_PEAK_POSITION",
     "PARAM_PEAK_POSITION_FIT",
     "PARAM_RB_RATIO",
+    "PARAM_RGB_OVERLAY",
     "RAW_PARAMETERS",
     "SELECTOR_BLUE",
     "SELECTOR_COLORS",
@@ -92,6 +95,7 @@ __all__ = [
     "compute_map_grid",
     "compute_series_spectral_parameter",
     "compute_spectral_parameter",
+    "compose_rgb_grid",
     "get_wafer_radius",
     "infer_wafer_diameter",
     "infer_wafer_diameter_from_dataframe",

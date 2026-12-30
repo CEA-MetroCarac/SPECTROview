@@ -39,6 +39,7 @@ from spectroview.model.spectra.spectral_parameters import (
     PARAM_PEAK_POSITION,
     PARAM_PEAK_POSITION_FIT,
     PARAM_RB_RATIO,
+    PARAM_RGB_OVERLAY,
     SELECTOR_BLUE,
     SELECTOR_COLORS,
     SELECTOR_GREEN,
@@ -114,6 +115,8 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
 
         # What is currently drawn: None, "map", "series", or "multi_profile"
         self._display_kind: Optional[str] = None
+        self._is_rgb_image: bool = False
+        self._rgb_channel_info: dict[str, tuple[float, float]] = {}
 
         self._status_msg = ""
         self._x_range = (0.0, 100.0)
@@ -173,6 +176,7 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
             PARAM_PEAK_HEIGHT_FIT: tr("Peak height (fit)"),
             PARAM_PEAK_AREA_FIT: tr("Peak area (fit)"),
             PARAM_RB_RATIO: tr("R/B ratio"),
+            PARAM_RGB_OVERLAY: tr("Overlay RGB"),
         }.get(param, tr(param))
 
     def color_display_name(self) -> str:
@@ -274,21 +278,7 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
         row2_layout.setSpacing(4)
 
         self.cbb_param = QComboBox(self)
-        for param in SPECTRAL_PARAMETERS:
-            self.cbb_param.addItem(self._param_display(param), param)
-        if self.color_id == SELECTOR_GREEN:
-            # Derived option: Red/Blue integrated-intensity ratio
-            self.cbb_param.insertSeparator(self.cbb_param.count())
-            self.cbb_param.addItem(self._param_display(PARAM_RB_RATIO), PARAM_RB_RATIO)
-            self.cbb_param.setItemData(
-                self.cbb_param.count() - 1,
-                tr(
-                    "Ratio of the Red and Blue integrated intensities (I_Red / I_Blue).\n"
-                    "Requires the Red and Blue range selectors to be active."
-                ),
-                Qt.ToolTipRole,
-            )
-        set_combo_by_data_or_text(self.cbb_param, PARAM_INTEGRATED_INTENSITY)
+        self._rebuild_param_combo(initial=True)
         self.cbb_param.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.cbb_param.currentIndexChanged.connect(
             lambda _idx: self._on_param_changed(self.get_selected_parameter())
@@ -494,9 +484,7 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
             pass
         self._request_relayout()
         if self._display_kind == "map" and self._grid is not None:
-            _dg, _norm, _interp, xscale, yscale, _aspect = self._resolve_2d_render_params(
-                self._grid, self._extent, self._vmin, self._vmax
-            )
+            _interp, xscale, yscale, _aspect = self._resolve_2d_axis_params(self._extent)
             self._apply_2d_axis_scales(
                 self._extent, xscale, yscale, bool(self._view_options.get("show_grid", False))
             )
@@ -591,26 +579,52 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
             )
             self.cbb_param.setToolTip(tr("Select spectral parameter for this graph"))
 
+    def _rebuild_param_combo(self, initial: bool = False):
+        """Populate parameter combobox cleanly for the current channel, mode, and language."""
+        prev_param = PARAM_INTEGRATED_INTENSITY if initial else self.get_selected_parameter()
+        self.cbb_param.blockSignals(True)
+        try:
+            self.cbb_param.clear()
+            for param in SPECTRAL_PARAMETERS:
+                self.cbb_param.addItem(self._param_display(param), param)
+
+            derived: list[tuple[str, str]] = []
+            if self.color_id == SELECTOR_GREEN:
+                derived.append((
+                    PARAM_RB_RATIO,
+                    tr(
+                        "Ratio of the Red and Blue integrated intensities (I_Red / I_Blue).\n"
+                        "Requires the Red and Blue range selectors to be active."
+                    ),
+                ))
+            if self.mode == "map":
+                derived.append((
+                    PARAM_RGB_OVERLAY,
+                    tr(
+                        "Additive RGB composite map of the active Red, Green, and Blue integrated intensities.\n"
+                        "Requires at least two active range selectors (2D maps only)."
+                    ),
+                ))
+
+            if derived:
+                self.cbb_param.insertSeparator(self.cbb_param.count())
+                for key, tip in derived:
+                    self.cbb_param.addItem(self._param_display(key), key)
+                    self.cbb_param.setItemData(self.cbb_param.count() - 1, tip, Qt.ToolTipRole)
+
+            if self.cbb_param.findData(prev_param) >= 0:
+                set_combo_by_data_or_text(self.cbb_param, prev_param)
+            else:
+                set_combo_by_data_or_text(self.cbb_param, PARAM_INTEGRATED_INTENSITY)
+        finally:
+            self.cbb_param.blockSignals(False)
+
     def _retranslate_subpanel(self, _lang: str = ""):
         """Refresh badge, parameter combo labels, tooltips, and cached plot annotations."""
         self.lbl_badge.setText(f" {self.color_display_name()} ")
-        self.cbb_param.blockSignals(True)
-        try:
-            for idx in range(self.cbb_param.count()):
-                key = self.cbb_param.itemData(idx)
-                if isinstance(key, str) and key:
-                    self.cbb_param.setItemText(idx, self._param_display(key))
-                    if key == PARAM_RB_RATIO:
-                        self.cbb_param.setItemData(
-                            idx,
-                            tr(
-                                "Ratio of the Red and Blue integrated intensities (I_Red / I_Blue).\n"
-                                "Requires the Red and Blue range selectors to be active."
-                            ),
-                            Qt.ToolTipRole,
-                        )
-        finally:
-            self.cbb_param.blockSignals(False)
+        self._rebuild_param_combo()
+        self._vis_controls_sig = None
+        self._sync_1d_controls_visibility()
         self._retranslate_mode_tooltips()
         if self._display_kind is not None:
             self.rerender_cached(theme=self._current_theme)
@@ -618,6 +632,8 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
     def set_mode(self, mode: str):
         """Configure subpanel for 'map' (2D heatmap) or 'spectra' (1D variation graph) mode."""
         self.mode = mode
+        if hasattr(self, "cbb_param"):
+            self._rebuild_param_combo()
         self._retranslate_mode_tooltips()
         self._sync_palette_visibility()
 
@@ -631,11 +647,18 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
     def _sync_1d_controls_visibility(self):
         """Show colormap picker on 2D heatmaps and normalization controls on 1D line plots."""
         is_1d_plot = self._display_kind in ("series", "multi_profile")
-        sig = (self.mode, is_1d_plot)
+        is_rgb_overlay = self.is_rgb_overlay_display()
+        sig = (self.mode, is_1d_plot, is_rgb_overlay)
         if self._vis_controls_sig == sig:
             return
         self._vis_controls_sig = sig
         self.cbb_palette.setVisible(self.mode == "map" and not is_1d_plot)
+        self.cbb_palette.setEnabled(not is_rgb_overlay)
+        self.cbb_palette.setToolTip(
+            tr("Fixed RGB composite channels (Red, Green, Blue)")
+            if is_rgb_overlay
+            else tr("Select colormap")
+        )
         self.btn_norm.setVisible(is_1d_plot)
         self.norm_xmin.setVisible(is_1d_plot)
         self.norm_xmax.setVisible(is_1d_plot)
@@ -692,6 +715,7 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
         self._series_x = None
         self._multi_entries = []
         self._display_kind = None
+        self._is_rgb_image = False
         self._valid_y_bounds = None
         self._valid_pos_y_bounds = None
         self._sync_1d_controls_visibility()
@@ -704,8 +728,25 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
         """True if this panel currently displays the Red/Blue ratio."""
         return self.get_selected_parameter() == PARAM_RB_RATIO
 
+    def is_rgb_overlay_display(self) -> bool:
+        """True if this panel currently displays the Overlay RGB composite."""
+        return self.get_selected_parameter() == PARAM_RGB_OVERLAY
+
+    def set_rgb_channel_info(self, info: dict):
+        """Update active RGB channel ranges for the header badge and optional legend."""
+        self._rgb_channel_info = dict(info or {})
+        self._refresh_range_label()
+        if (
+            self._display_kind == "map"
+            and self._is_rgb_image
+            and self._view_options.get("show_legend", False)
+        ):
+            self._sync_rgb_legend()
+            self._schedule_draw()
+
     def _on_param_changed(self, param: str):
         self._refresh_range_label()
+        self._sync_1d_controls_visibility()
         self.parameter_changed.emit(self.color_id, param)
 
     def _parse_copied_figure_size(self) -> Tuple[float, float]:
@@ -809,7 +850,22 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
         if kind == "map":
             if self._2d_data_provider is not None:
                 raw_pts = self._2d_data_provider(self.color_id)
-                if raw_pts is not None and len(raw_pts) == 3:
+                if isinstance(raw_pts, dict):
+                    x_raw = np.asarray(raw_pts.get("x", []), dtype=np.float64)
+                    y_raw = np.asarray(raw_pts.get("y", []), dtype=np.float64)
+                    channels = raw_pts.get("channels") or {}
+                    if len(x_raw) > 0 and len(x_raw) == len(y_raw) and channels:
+                        data = {"X (mm)": x_raw, "Y (mm)": y_raw}
+                        used: set[str] = {"X (mm)", "Y (mm)"}
+                        for cid in (SELECTOR_RED, SELECTOR_GREEN, SELECTOR_BLUE):
+                            if cid in channels:
+                                arr = np.asarray(channels[cid], dtype=np.float64)
+                                if len(arr) == len(x_raw):
+                                    col = self._unique_column_name(self._selector_color_display(cid), used)
+                                    data[col] = arr
+                        if len(data) > 2:
+                            return pd.DataFrame(data)
+                elif raw_pts is not None and len(raw_pts) == 3:
                     x_raw, y_raw, v_raw = (np.asarray(arr, dtype=np.float64) for arr in raw_pts)
                     if len(x_raw) > 0 and len(x_raw) == len(y_raw) == len(v_raw):
                         return pd.DataFrame({
@@ -820,9 +876,12 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
             if self._grid is None:
                 return None
             grid = np.asarray(self._grid, dtype=np.float64)
-            if grid.ndim != 2 or grid.shape[0] == 0 or grid.shape[1] == 0 or not np.any(np.isfinite(grid)):
+            is_rgba_grid = grid.ndim == 3 and grid.shape[2] in (3, 4)
+            if not is_rgba_grid and (grid.ndim != 2 or grid.shape[0] == 0 or grid.shape[1] == 0 or not np.any(np.isfinite(grid))):
                 return None
-            ny, nx = grid.shape
+            if is_rgba_grid and (grid.shape[0] == 0 or grid.shape[1] == 0 or not np.any(np.isfinite(grid[..., :3]))):
+                return None
+            ny, nx = grid.shape[:2]
             if self._extent and len(self._extent) >= 4:
                 x0, x1, y0, y1 = (float(self._extent[i]) for i in range(4))
                 dx = (x1 - x0) / nx
@@ -841,6 +900,22 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
                 xs = np.arange(nx, dtype=np.float64)
                 ys = np.arange(ny, dtype=np.float64)
             gx, gy = np.meshgrid(xs, ys)
+            if is_rgba_grid:
+                r = grid[..., 0].copy()
+                g = grid[..., 1].copy()
+                b = grid[..., 2].copy()
+                if grid.shape[2] == 4:
+                    transparent = grid[..., 3] <= 0.0
+                    r[transparent] = np.nan
+                    g[transparent] = np.nan
+                    b[transparent] = np.nan
+                return pd.DataFrame({
+                    "X (mm)": gx.ravel(),
+                    "Y (mm)": gy.ravel(),
+                    "R": r.ravel(),
+                    "G": g.ravel(),
+                    "B": b.ravel(),
+                })
             return pd.DataFrame({
                 "X (mm)": gx.ravel(),
                 "Y (mm)": gy.ravel(),
@@ -951,6 +1026,17 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
     def _refresh_range_label(self):
         if self.is_ratio_display():
             target = "I(Red) / I(Blue)"
+        elif self.is_rgb_overlay_display():
+            parts = [
+                lbl
+                for cid, lbl in (
+                    (SELECTOR_RED, "R"),
+                    (SELECTOR_GREEN, "G"),
+                    (SELECTOR_BLUE, "B"),
+                )
+                if cid in self._rgb_channel_info
+            ]
+            target = " + ".join(parts) if len(parts) >= 2 else "RGB"
         else:
             x_min, x_max = self._x_range
             target = f"[{x_min:.1f}, {x_max:.1f}]"
@@ -994,7 +1080,7 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
 
         # Options that require full axis/colorbar/scale recomputation
         if changed_keys & {"xscale", "yscale", "show_colorbar"}:
-            if changed_keys == {"show_colorbar"} and self._display_kind != "map":
+            if changed_keys == {"show_colorbar"} and (self._display_kind != "map" or self._is_rgb_image):
                 return
             self._request_relayout()
             self.rerender_cached(theme=self._current_theme)
@@ -1049,23 +1135,35 @@ class LiveMapSubpanel(LiveMap1DMixin, LiveMap2DMixin, LiveMapSelectionMixin, QFr
                 self.img.set_interpolation(
                     "bilinear" if self._view_options.get("heatmap_smoothing", False) else "none"
                 )
-            if "zscale" in changed_keys and self._grid is not None:
-                display_grid, norm, _interp, _xs, _ys, _asp = self._resolve_2d_render_params(
-                    self._grid, self._extent, self._vmin, self._vmax
-                )
-                self.img.set_data(display_grid)
-                self.img.set_norm(norm)
-                if self.cbar is not None:
-                    self.cbar.update_normal(self.img)
-                    self._apply_text_sizes()
-                    self._request_relayout()
-            # Ignore 1D-only option bursts on 2D heatmaps
-            if changed_keys <= {
-                "plot_style", "line_width", "dot_size",
-                "show_legend", "legend_loc", "legend_ncol", "legend_fontsize",
-                "custom_labels", "custom_colors", "share_y",
-            }:
-                return
+            if self._is_rgb_image:
+                if changed_keys & {"show_legend", "legend_loc", "legend_ncol", "legend_fontsize"}:
+                    new_loc = self._view_options.get("legend_loc", "best")
+                    if "outside" in str(prev_loc) or "outside" in str(new_loc):
+                        self._request_relayout()
+                    self._sync_rgb_legend(force_rebuild=True)
+                if changed_keys <= {
+                    "plot_style", "line_width", "dot_size",
+                    "custom_labels", "custom_colors", "share_y", "zscale",
+                }:
+                    return
+            else:
+                if "zscale" in changed_keys and self._grid is not None:
+                    display_grid, norm, _interp, _xs, _ys, _asp = self._resolve_2d_render_params(
+                        self._grid, self._extent, self._vmin, self._vmax
+                    )
+                    self.img.set_data(display_grid)
+                    self.img.set_norm(norm)
+                    if self.cbar is not None:
+                        self.cbar.update_normal(self.img)
+                        self._apply_text_sizes()
+                        self._request_relayout()
+                # Ignore 1D-only option bursts on 2D heatmaps
+                if changed_keys <= {
+                    "plot_style", "line_width", "dot_size",
+                    "show_legend", "legend_loc", "legend_ncol", "legend_fontsize",
+                    "custom_labels", "custom_colors", "share_y",
+                }:
+                    return
 
         if redraw:
             self._schedule_draw()

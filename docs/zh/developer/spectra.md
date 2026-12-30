@@ -125,6 +125,7 @@ self.btn_reinit.clicked.connect(lambda: self._apply_with_ctrl(vm.reinit_spectra)
 - **Spectra 工作区 (`mode="spectra"`)**：针对当前在 `VSpectraList` 中**选中的所有光谱**，绘制最多三条按颜色区分（红区、蓝区、绿区）的一维趋势曲线（`Spectrum #` 对比参数值）。
 - **Maps 工作区 (`mode="map"`)**：根据当前所选图谱的维度自动适配：对于二维图谱渲染二维空间参数热图，对于一维剖面图谱（线扫描）则绘制沿空间坐标（`X (mm)`、`Y (mm)` 或 `Distance (mm)`）变化的一维折线图。
 - **红/蓝强度比 (`R/B ratio`)**：在两个工作区的绿区通道子面板中均可用；逐元素计算积分强度比值 $I_{\mathrm{Red}} / I_{\mathrm{Blue}}$，对零值或接近零值的蓝区强度进行 `NaN` 掩膜处理，并在红区或蓝区边界括号移动时自动更新。当选中 `R/B ratio` 时，`VSpectraViewer` 会自动隐藏绿区边界括号，仅保留驱动该比值计算的红区与蓝区边界括号。
+- **RGB 叠加 (`PARAM_RGB_OVERLAY`)**：在二维图谱模式下对红、蓝、绿全部三个子面板可用；通过 `compose_rgb_grid()` 将两个或三个激活通道的积分强度按独立线性或对数 Z 轴缩放（`VLiveMaps.zscale_changed` → `VMLiveMaps.set_zscale()`）合成为加性 `(H, W, 4)` 浮点 RGBA 网格（若绿区通道显示 `R/B ratio` 则排除绿区）。在 `VSpectraViewer` 中保持所有激活选框可见，禁用 `cbb_palette` 并隐藏色标条，支持可选通道图例（`show_legend`），并在 `Ctrl + Click` 时导出多通道 `(X, Y, Red, Green, Blue)` 表格。
 
 ```mermaid
 graph TD

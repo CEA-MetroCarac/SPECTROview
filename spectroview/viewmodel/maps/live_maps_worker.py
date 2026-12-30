@@ -12,12 +12,14 @@ from spectroview.i18n import tr, tr_plural
 from spectroview.model.spectra.spectral_parameters import (
     PARAM_INTEGRATED_INTENSITY,
     PARAM_RB_RATIO,
+    PARAM_RGB_OVERLAY,
     SELECTOR_BLUE,
     SELECTOR_GREEN,
     SELECTOR_KEYS,
     SELECTOR_RED,
     MapGeometry,
     MapGridder,
+    compose_rgb_grid,
     compute_intensity_ratio,
     compute_map_grid,
     compute_spectral_parameter,
@@ -28,6 +30,8 @@ _EMPTY_EXTENT = [0.0, 1.0, 0.0, 1.0]
 _VERSIONED_CACHE_MAX = 64
 ASYNC_SPECTRUM_THRESHOLD = 25_000
 MSG_RATIO_NEEDS_RB = "Activate the Red and Blue range selectors to display the R/B ratio"
+MSG_RGB_NEEDS_TWO = "Activate at least two range selectors (Red, Blue, Green) to display Overlay RGB"
+MSG_RGB_ONLY_2D = "Overlay RGB is only available for 2D maps"
 
 # (values, labels, is_valid, message)
 _Result = Tuple[np.ndarray, list, bool, str]
@@ -141,6 +145,20 @@ class _LiveMapWorker(QRunnable):
             )
             return ratio, labels, True, msg
 
+        def active_rgb_sources() -> list[str]:
+            return [
+                cid for cid in (SELECTOR_RED, SELECTOR_GREEN, SELECTOR_BLUE)
+                if states[cid]["active"]
+                and not (cid == SELECTOR_GREEN and states[cid]["param"] == PARAM_RB_RATIO)
+            ]
+
+        def channel_range_error(color_id: str, msg: str) -> str:
+            if color_id == SELECTOR_RED:
+                return tr("Red range: {msg}", msg=msg)
+            if color_id == SELECTOR_BLUE:
+                return tr("Blue range: {msg}", msg=msg)
+            return tr("Green range: {msg}", msg=msg)
+
         def eval_selector(md_snap: dict, color_id: str) -> _Result:
             st = states[color_id]
             if color_id == SELECTOR_GREEN and st["param"] == PARAM_RB_RATIO:
@@ -155,6 +173,15 @@ class _LiveMapWorker(QRunnable):
                 profile_snaps = snap["profile_mds"]
                 primary_name = snap["primary_map_name"]
                 for cid in selector_order:
+                    if states[cid]["param"] == PARAM_RGB_OVERLAY:
+                        outputs.append((
+                            "multi_profile",
+                            cid,
+                            [],
+                            "X",
+                            tr(MSG_RGB_ONLY_2D),
+                        ))
+                        continue
                     entries = []
                     out_of_range_names = []
                     primary_msg = ""
@@ -229,7 +256,87 @@ class _LiveMapWorker(QRunnable):
             else:
                 md_snap = snap["current_md"]
                 geom = md_snap["geom"]
+                zscale = snap.get("zscale", "linear")
                 for cid in selector_order:
+                    if states[cid]["param"] == PARAM_RGB_OVERLAY:
+                        if geom.is_profile:
+                            outputs.append((
+                                "profile",
+                                cid,
+                                np.array([]),
+                                np.array([]),
+                                geom.axis_label,
+                                tr(MSG_RGB_ONLY_2D),
+                            ))
+                            continue
+                        sources = active_rgb_sources()
+                        if len(sources) < 2:
+                            outputs.append((
+                                "map_2d",
+                                cid,
+                                None,
+                                list(_EMPTY_EXTENT),
+                                0.0,
+                                1.0,
+                                tr(MSG_RGB_NEEDS_TWO),
+                            ))
+                            continue
+                        channel_grids: Dict[str, Tuple[np.ndarray, float, float]] = {}
+                        channel_notes: List[str] = []
+                        extent = list(_EMPTY_EXTENT)
+                        first_err = ""
+                        for src in sources:
+                            s_vals, _, s_ok, s_msg = integrated_for(md_snap, src)
+                            if not s_ok:
+                                err_txt = channel_range_error(src, s_msg or tr("Unable to calculate parameter"))
+                                channel_notes.append(err_txt)
+                                if not first_err:
+                                    first_err = err_txt
+                                continue
+                            g_c, g_ext, vmin_c, vmax_c = compute_map_grid(
+                                md_snap["coords"], s_vals, gridder=md_snap["gridder"]
+                            )
+                            if g_c is None:
+                                err_txt = channel_range_error(src, tr("All spectra unchecked or undefined"))
+                                channel_notes.append(err_txt)
+                                if not first_err:
+                                    first_err = err_txt
+                                continue
+                            extent = g_ext
+                            channel_grids[src] = (g_c, vmin_c, vmax_c)
+                        if len(channel_grids) < 2:
+                            outputs.append((
+                                "map_2d",
+                                cid,
+                                None,
+                                list(_EMPTY_EXTENT),
+                                0.0,
+                                1.0,
+                                first_err or tr("All spectra unchecked or undefined"),
+                            ))
+                            continue
+                        rgba = compose_rgb_grid(channel_grids, zscale=zscale)
+                        if rgba is None:
+                            outputs.append((
+                                "map_2d",
+                                cid,
+                                None,
+                                list(_EMPTY_EXTENT),
+                                0.0,
+                                1.0,
+                                tr("All spectra unchecked or undefined"),
+                            ))
+                        else:
+                            outputs.append((
+                                "map_2d",
+                                cid,
+                                rgba,
+                                extent,
+                                0.0,
+                                1.0,
+                                " · ".join(channel_notes) if channel_notes else "OK",
+                            ))
+                        continue
                     vals, _, ok, msg = eval_selector(md_snap, cid)
                     if geom.is_profile:
                         if not ok or len(vals) != len(geom.positions):
@@ -441,6 +548,7 @@ class LiveMapsAsyncMixin:
             "primary_map_name": self._primary_map_name,
             "excluded_status": self._format_excluded_status(),
             "md_versions": md_versions,
+            "zscale": getattr(self, "_zscale", "linear"),
         }
 
     def _on_async_batch_finished(self, gen_id: int, payload: dict):

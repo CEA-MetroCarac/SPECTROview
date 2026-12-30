@@ -1396,3 +1396,117 @@ def test_live_maps_export_button_and_formats(qapp, monkeypatch, tmp_path):
         live_maps.deleteLater()
 
 
+def test_overlay_rgb_combo_rendering_legend_copy_and_transitions(qapp):
+    """All 3 subpanels offer Overlay RGB in map mode, render RGBA without colorbar, and support fast updates."""
+    from spectroview.model.spectra.spectral_parameters import PARAM_RGB_OVERLAY
+
+    live_maps = VLiveMaps(mode="map")
+    try:
+        live_maps.show()
+        zscales = []
+        live_maps.zscale_changed.connect(zscales.append)
+
+        # Available on all 3 channels in map mode, hidden in spectra mode
+        for cid in (SELECTOR_RED, SELECTOR_BLUE, SELECTOR_GREEN):
+            p = live_maps.panels[cid]
+            assert p.cbb_param.findData(PARAM_RGB_OVERLAY) >= 0
+
+        live_maps.set_mode("spectra")
+        for cid in (SELECTOR_RED, SELECTOR_BLUE, SELECTOR_GREEN):
+            assert live_maps.panels[cid].cbb_param.findData(PARAM_RGB_OVERLAY) < 0
+
+        # Switching back to map mode restores cleanly without duplicates
+        live_maps.set_mode("map")
+        for cid in (SELECTOR_RED, SELECTOR_BLUE, SELECTOR_GREEN):
+            p = live_maps.panels[cid]
+            matches = [i for i in range(p.cbb_param.count()) if p.cbb_param.itemData(i) == PARAM_RGB_OVERLAY]
+            assert len(matches) == 1
+
+        live_maps.set_selector_range(SELECTOR_RED, 370.0, 390.0)
+        live_maps.set_selector_range(SELECTOR_BLUE, 500.0, 540.0)
+        live_maps.set_selector_range(SELECTOR_GREEN, 650.0, 820.0)
+        live_maps.set_selector_active(SELECTOR_RED, True)
+        live_maps.set_selector_active(SELECTOR_BLUE, True)
+
+        red = live_maps.panels[SELECTOR_RED]
+        red.set_selected_parameter(PARAM_RGB_OVERLAY)
+        assert red.is_rgb_overlay_display() is True
+        assert red.cbb_palette.isEnabled() is False
+        assert red.lbl_range.text() == "R + B"
+
+        live_maps.set_selector_active(SELECTOR_GREEN, True)
+        assert red.lbl_range.text() == "R + G + B"
+
+        # Scalar -> RGB drops colorbar and renders (H, W, 4) RGBA
+        scalar = np.array([[1.0, 2.0], [3.0, 4.0]])
+        live_maps.update_map_data(SELECTOR_RED, scalar, [0.0, 2.0, 0.0, 2.0], 1.0, 4.0, "OK")
+        assert red.cbar is not None
+
+        rgba = np.zeros((2, 2, 4), dtype=np.float64)
+        rgba[0, 0] = [1.0, 0.0, 0.0, 1.0]
+        rgba[0, 1] = [0.0, 1.0, 0.0, 1.0]
+        rgba[1, 0] = [0.0, 0.0, 1.0, 1.0]
+        rgba[1, 1] = [0.0, 0.0, 0.0, 0.0]
+        live_maps.update_map_data(SELECTOR_RED, rgba, [0.0, 2.0, 0.0, 2.0], 0.0, 1.0, "OK")
+        assert red.cbar is None
+        assert red._is_rgb_image is True
+        first_img = red.img
+        assert np.asarray(red.img.get_array()).shape == (2, 2, 4)
+
+        # Fast-path in-place update preserves AxesImage artist
+        rgba2 = rgba.copy()
+        rgba2[0, 0] = [0.5, 0.5, 1.0, 1.0]
+        live_maps.update_map_data(SELECTOR_RED, rgba2, [0.0, 2.0, 0.0, 2.0], 0.0, 1.0, "OK")
+        assert red.img is first_img
+
+        # Optional RGB channel legend appears when show_legend is toggled on
+        live_maps.set_view_options({"show_legend": True}, emit_signal=False)
+        assert red._legend is not None
+        labels = [t.get_text() for t in red._legend.get_texts()]
+        assert len(labels) == 3
+        assert "Red" in labels[0] and "Green" in labels[1] and "Blue" in labels[2]
+
+        # Smoothing and reset_view work on RGBA images
+        live_maps.set_view_options({"heatmap_smoothing": True}, emit_signal=False)
+        assert red.img.get_interpolation() == "bilinear"
+        red.reset_view()
+
+        # zscale_changed fires even with emit_signal=False and on reset
+        live_maps.set_view_options({"zscale": "log"}, emit_signal=False)
+        assert zscales[-1] == "log"
+        live_maps.reset_view_options()
+        assert zscales[-1] == "linear"
+
+        # Clipboard DataFrame fallback from RGBA grid masks transparent pixels as NaN
+        df_rgba = red.build_clipboard_dataframe()
+        assert list(df_rgba.columns) == ["X (mm)", "Y (mm)", "R", "G", "B"]
+        assert np.isnan(df_rgba["R"].iloc[3])
+
+        # Clipboard DataFrame from multi-channel provider dict
+        live_maps.set_2d_data_provider(
+            lambda _cid: {
+                "x": np.array([1.0, 2.0]),
+                "y": np.array([3.0, 4.0]),
+                "channels": {
+                    SELECTOR_RED: np.array([10.0, 20.0]),
+                    SELECTOR_GREEN: np.array([30.0, 40.0]),
+                    SELECTOR_BLUE: np.array([50.0, 60.0]),
+                },
+            }
+        )
+        df_prov = red.build_clipboard_dataframe()
+        assert list(df_prov.columns) == ["X (mm)", "Y (mm)", "Red", "Green", "Blue"]
+        np.testing.assert_allclose(df_prov["Green"], [30.0, 40.0])
+
+        # Switching back to scalar restores palette dropdown and colorbar
+        red.set_selected_parameter(PARAM_INTEGRATED_INTENSITY)
+        assert red.cbb_palette.isEnabled() is True
+        live_maps.update_map_data(SELECTOR_RED, scalar, [0.0, 2.0, 0.0, 2.0], 1.0, 4.0, "OK")
+        assert red._is_rgb_image is False
+        assert red.cbar is not None
+    finally:
+        live_maps.close()
+        live_maps.deleteLater()
+
+
+

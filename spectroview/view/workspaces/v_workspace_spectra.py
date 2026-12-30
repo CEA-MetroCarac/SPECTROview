@@ -315,6 +315,8 @@ class VWorkspaceSpectra(QWidget):
         self.v_spectra_viewer.range_changed.connect(self._on_range_selector_changed)
         self.v_spectra_viewer.range_drag_finished.connect(self._on_range_drag_finished)
         self.v_live_maps.parameter_change_requested.connect(self._on_range_selector_parameter_changed)
+        self.v_live_maps.zscale_changed.connect(self.vm_live_maps.set_zscale)
+        self.vm_live_maps.set_zscale(self.v_live_maps.get_view_options().get("zscale", "linear"))
         self.v_live_maps.set_2d_data_provider(self.vm_live_maps.get_2d_copy_points)
         self.vm_live_maps.map_data_ready.connect(self.v_live_maps.update_map_data)
         self.vm_live_maps.series_data_ready.connect(self.v_live_maps.update_series_data)
@@ -547,8 +549,10 @@ class VWorkspaceSpectra(QWidget):
                 try:
                     panel.set_selected_parameter(parameter)
                     panel._refresh_range_label()
+                    panel._sync_1d_controls_visibility()
                 finally:
                     panel.cbb_param.blockSignals(False)
+            self.v_live_maps.sync_rgb_channel_info()
         if hasattr(self, "v_spectra_viewer"):
             self.v_spectra_viewer.set_range_selector_parameter(color_id, parameter)
         self.vm_live_maps.set_selector_parameter(color_id, parameter)

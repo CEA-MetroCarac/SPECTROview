@@ -206,6 +206,41 @@ class TestVMLiveMapsAsyncOffload:
         finally:
             vm.shutdown()
 
+    def test_rgb_overlay_async_parity_and_zscale(self, qapp):
+        from spectroview.model.spectra.spectral_parameters import PARAM_RGB_OVERLAY
+
+        md = _make_2d_map(nx=5, ny=5)
+        vm_sync = VMLiveMaps(mode="map", async_threshold=10_000)
+        vm_async = VMLiveMaps(mode="map", async_threshold=20)
+        sync_out = []
+        async_out = []
+        vm_sync.map_data_ready.connect(lambda *args: sync_out.append(args))
+        vm_async.map_data_ready.connect(lambda *args: async_out.append(args))
+
+        try:
+            for vm in (vm_sync, vm_async):
+                vm.set_zscale("log")
+                vm.set_selector_range(SELECTOR_RED, 600.0, 800.0, immediate=True, calculate=False)
+                vm.set_selector_range(SELECTOR_BLUE, 1200.0, 1400.0, immediate=True, calculate=False)
+                vm.set_selector_range(SELECTOR_GREEN, 900.0, 1100.0, immediate=True, calculate=False)
+                vm.set_selector_parameter(SELECTOR_GREEN, PARAM_RGB_OVERLAY)
+                vm.set_selector_active(SELECTOR_RED, True, calculate=False)
+                vm.set_selector_active(SELECTOR_BLUE, True, calculate=False)
+                vm.set_selector_active(SELECTOR_GREEN, True, calculate=False)
+                vm.set_map_data(md)
+
+            assert len(sync_out) == 3
+            assert _wait_until(lambda: len(async_out) == 3 and not vm_async.is_async_busy())
+
+            for s, a in zip(sync_out, async_out):
+                assert a[0] == s[0]
+                np.testing.assert_allclose(a[1], s[1], equal_nan=True)
+                assert a[5] == s[5]
+            assert async_out[2][1].shape[-1] == 4
+        finally:
+            vm_sync.shutdown()
+            vm_async.shutdown()
+
     def test_shutdown_prevents_subsequent_work_and_drains_cleanly(self, qapp):
         md = _make_2d_map(nx=5, ny=5)
         vm = VMLiveMaps(mode="map", async_threshold=10)

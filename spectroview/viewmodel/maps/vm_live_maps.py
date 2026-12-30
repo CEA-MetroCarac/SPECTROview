@@ -27,6 +27,7 @@ from spectroview.model.m_settings import MSettings
 from spectroview.model.spectra.spectral_parameters import (
     PARAM_INTEGRATED_INTENSITY,
     PARAM_RB_RATIO,
+    PARAM_RGB_OVERLAY,
     SELECTOR_BLUE,
     SELECTOR_GREEN,
     SELECTOR_KEYS,
@@ -35,6 +36,7 @@ from spectroview.model.spectra.spectral_parameters import (
     MapGridder,
     analyze_map_geometry,
     build_map_gridder,
+    compose_rgb_grid,
     compute_intensity_ratio,
     compute_map_grid,
     compute_series_spectral_parameter,
@@ -46,6 +48,8 @@ from spectroview.viewmodel.maps.live_maps_worker import (
     _VERSIONED_CACHE_MAX,
     ASYNC_SPECTRUM_THRESHOLD,
     MSG_RATIO_NEEDS_RB,  # noqa: F401
+    MSG_RGB_NEEDS_TWO,  # noqa: F401
+    MSG_RGB_ONLY_2D,  # noqa: F401
     LiveMapsAsyncMixin,
     _LiveMapWorker,
     _LiveMapWorkerBridge,
@@ -107,6 +111,9 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
             },
         }
 
+        # Current Z scale (used by Overlay RGB composite normalization)
+        self._zscale: str = "linear"
+
         # Current MapData snapshot (Maps workspace) or list of MapData (Spectra workspace)
         self._current_md: Optional[MapData] = None
         self._current_mds: List[MapData] = []
@@ -164,6 +171,18 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
         """Switch between 'map' (2D spatial heatmap) and 'spectra' (1D variation series) modes."""
         self.mode = mode
 
+    def set_zscale(self, zscale: str):
+        """Update Z-scale ('linear' or 'log') and refresh any active Overlay RGB panels."""
+        norm_z = "log" if str(zscale).lower() == "log" else "linear"
+        if norm_z == self._zscale:
+            return
+        self._zscale = norm_z
+        self._recalculate_batch(
+            cid
+            for cid in SELECTOR_KEYS
+            if self._states[cid]["active"] and self._is_rgb_overlay_display(cid)
+        )
+
     # ── Dependency helpers ────────────────────────────────────────────
 
     def _is_ratio_display(self, color_id: str = SELECTOR_GREEN) -> bool:
@@ -173,15 +192,45 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
             and self._states[SELECTOR_GREEN]["param"] == PARAM_RB_RATIO
         )
 
+    def _is_rgb_overlay_display(self, color_id: str) -> bool:
+        """True if *color_id* currently displays the additive Overlay RGB composite."""
+        return self._states[color_id]["param"] == PARAM_RGB_OVERLAY
+
+    def _active_rgb_sources(self) -> List[str]:
+        """Return active RGB source channels in (Red, Green, Blue) order, excluding hidden R/B Green."""
+        return [
+            cid
+            for cid in (SELECTOR_RED, SELECTOR_GREEN, SELECTOR_BLUE)
+            if self._states[cid]["active"]
+            and not (cid == SELECTOR_GREEN and self._states[cid]["param"] == PARAM_RB_RATIO)
+        ]
+
+    @staticmethod
+    def _channel_range_error(color_id: str, msg: str) -> str:
+        """Format a localized per-channel range error message."""
+        if color_id == SELECTOR_RED:
+            return tr("Red range: {msg}", msg=msg)
+        if color_id == SELECTOR_BLUE:
+            return tr("Blue range: {msg}", msg=msg)
+        return tr("Green range: {msg}", msg=msg)
+
     def _dependents(self, color_id: str) -> Set[str]:
         """Selectors whose display depends on *color_id*'s range/state (besides itself)."""
+        deps: Set[str] = set()
         if (
             color_id in (SELECTOR_RED, SELECTOR_BLUE)
             and self._states[SELECTOR_GREEN]["active"]
             and self._is_ratio_display()
         ):
-            return {SELECTOR_GREEN}
-        return set()
+            deps.add(SELECTOR_GREEN)
+        for cid in SELECTOR_KEYS:
+            if (
+                cid != color_id
+                and self._states[cid]["active"]
+                and self._is_rgb_overlay_display(cid)
+            ):
+                deps.add(cid)
+        return deps
 
     def get_map_geometry(self) -> MapGeometry:
         """Return the (cached) spatial dimensionality of the current active map."""
@@ -533,9 +582,14 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
         if color_id not in self._states:
             return
         state = self._states[color_id]
+        old_param = state["param"]
         state["param"] = parameter
+        to_calc: Set[str] = set()
         if state["active"]:
-            self.recalculate(color_id)
+            to_calc.add(color_id)
+        if color_id == SELECTOR_GREEN and (old_param == PARAM_RB_RATIO) != (parameter == PARAM_RB_RATIO):
+            to_calc.update(self._dependents(color_id))
+        self._recalculate_batch(to_calc)
 
     # ── Calculation ───────────────────────────────────────────────────
 
@@ -596,6 +650,11 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
         state = self._states[color_id]
 
         if self.mode == "spectra":
+            if self._is_rgb_overlay_display(color_id):
+                self.series_data_ready.emit(
+                    color_id, np.array([]), [], tr(MSG_RGB_ONLY_2D)
+                )
+                return
             if not self._current_series_mds:
                 self.series_data_ready.emit(
                     color_id, np.array([]), [], "No spectra selected"
@@ -641,8 +700,91 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
             )
             return
 
+        if self._is_rgb_overlay_display(color_id):
+            self._emit_rgb_overlay_for_md(md, color_id)
+            return
+
         result = self._evaluate_selector_for_md(md, color_id)
         self._emit_result(color_id, *result)
+
+    def _emit_rgb_overlay_for_md(self, md: MapData, color_id: str):
+        """Compose and emit an additive RGBA Overlay RGB heatmap for *md*."""
+        geom = self._get_geometry_for(md)
+        if geom.is_profile:
+            self.profile_data_ready.emit(
+                color_id,
+                np.array([]),
+                np.array([]),
+                geom.axis_label,
+                tr(MSG_RGB_ONLY_2D),
+            )
+            return
+
+        sources = self._active_rgb_sources()
+        if len(sources) < 2:
+            self.map_data_ready.emit(
+                color_id,
+                None,
+                list(_EMPTY_EXTENT),
+                0.0,
+                1.0,
+                tr(MSG_RGB_NEEDS_TWO),
+            )
+            return
+
+        gridder = self._get_gridder_for(md)
+        channel_grids: Dict[str, Tuple[np.ndarray, float, float]] = {}
+        channel_notes: List[str] = []
+        extent = list(_EMPTY_EXTENT)
+        first_err = ""
+        for src in sources:
+            s_vals, _, s_ok, s_msg = self._integrated_intensity_for_md(md, src)
+            if not s_ok:
+                err_txt = self._channel_range_error(src, s_msg or tr("Unable to calculate parameter"))
+                channel_notes.append(err_txt)
+                if not first_err:
+                    first_err = err_txt
+                continue
+            g_c, g_ext, vmin_c, vmax_c = compute_map_grid(md.coords, s_vals, gridder=gridder)
+            if g_c is None:
+                err_txt = self._channel_range_error(src, tr("All spectra unchecked or undefined"))
+                channel_notes.append(err_txt)
+                if not first_err:
+                    first_err = err_txt
+                continue
+            extent = g_ext
+            channel_grids[src] = (g_c, vmin_c, vmax_c)
+
+        if len(channel_grids) < 2:
+            self.map_data_ready.emit(
+                color_id,
+                None,
+                list(_EMPTY_EXTENT),
+                0.0,
+                1.0,
+                first_err or tr("All spectra unchecked or undefined"),
+            )
+            return
+
+        rgba = compose_rgb_grid(channel_grids, zscale=self._zscale)
+        if rgba is None:
+            self.map_data_ready.emit(
+                color_id,
+                None,
+                list(_EMPTY_EXTENT),
+                0.0,
+                1.0,
+                tr("All spectra unchecked or undefined"),
+            )
+            return
+        self.map_data_ready.emit(
+            color_id,
+            rgba,
+            extent,
+            0.0,
+            1.0,
+            " · ".join(channel_notes) if channel_notes else "OK",
+        )
 
     def _evaluate_selector_for_md(self, md: MapData, color_id: str) -> _Result:
         """Evaluate the selector *color_id* on *md* (R/B ratio, cached intensity, or parameter)."""
@@ -653,10 +795,12 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
             return self._integrated_intensity_for_md(md, color_id)
         return self._compute_values_for_md(md, state["range"], state["param"])
 
-    def get_2d_copy_points(
-        self, color_id: str
-    ) -> Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]]:
-        """Return un-gridded ``(x, y, values)`` arrays for *color_id* in 2D map mode, or ``None``."""
+    def get_2d_copy_points(self, color_id: str):
+        """Return un-gridded 2D copy data for *color_id* in 2D map mode, or ``None``.
+
+        For scalar parameters returns ``(x, y, values)``.
+        For ``Overlay RGB`` returns ``{"x": x, "y": y, "channels": {color_id: values, ...}}``.
+        """
         if (
             self.mode != "map"
             or self._display_mode != "map_2d"
@@ -669,6 +813,21 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
         coords = np.asarray(md.coords, dtype=np.float64)
         if coords.ndim != 2 or coords.shape[1] < 2:
             return None
+        if self._is_rgb_overlay_display(color_id):
+            sources = self._active_rgb_sources()
+            channels: Dict[str, np.ndarray] = {}
+            for src in sources:
+                vals, _, ok, _ = self._integrated_intensity_for_md(md, src)
+                vals_arr = np.asarray(vals, dtype=np.float64)
+                if ok and len(vals_arr) == len(coords) and np.any(np.isfinite(vals_arr)):
+                    channels[src] = vals_arr
+            if len(channels) < 2:
+                return None
+            return {
+                "x": coords[:, 0].copy(),
+                "y": coords[:, 1].copy(),
+                "channels": channels,
+            }
         vals, _, ok, _ = self._evaluate_selector_for_md(md, color_id)
         vals_arr = np.asarray(vals, dtype=np.float64)
         if not ok or len(vals_arr) != len(coords) or not np.any(np.isfinite(vals_arr)):
@@ -677,6 +836,9 @@ class VMLiveMaps(QObject, LiveMapsAsyncMixin):
 
     def _recalculate_multi_profile(self, color_id: str):
         """Compute and emit stacked 1D profile entries for all selected 1D maps."""
+        if self._is_rgb_overlay_display(color_id):
+            self.multi_profile_data_ready.emit(color_id, [], "X", tr(MSG_RGB_ONLY_2D))
+            return
         entries = []
         out_of_range_names = []
         primary_msg = ""

@@ -62,6 +62,7 @@ class VLiveMaps(LiveMapsOptionsMenuMixin, QWidget):
     parameter_change_requested = Signal(str, str)  # (color_id, parameter)
     active_2d_map_requested = Signal(str)          # active 2D map name from switcher
     view_options_changed = Signal(dict)            # emitted on user/reset view option edits
+    zscale_changed = Signal(str)                   # emitted whenever Z scale changes ('linear' | 'log')
     spectra_selected = Signal(list)                # (X, Y) spectrum points clicked/dragged in Live Maps
     copy_data_requested = Signal(str)              # color_id when user Ctrl+Clicks a subpanel Copy button
 
@@ -211,7 +212,7 @@ class VLiveMaps(LiveMapsOptionsMenuMixin, QWidget):
 
         for color_id in SELECTOR_KEYS:
             panel = LiveMapSubpanel(color_id, self.maps_container, mode=self.mode)
-            panel.parameter_changed.connect(self.parameter_change_requested.emit)
+            panel.parameter_changed.connect(self._on_panel_parameter_changed)
             panel.legend_edit_requested.connect(self.open_legend_editor)
             panel.view_reset_requested.connect(self._sync_shared_y)
             panel.normalization_changed.connect(self._sync_shared_y)
@@ -248,6 +249,8 @@ class VLiveMaps(LiveMapsOptionsMenuMixin, QWidget):
         self._view_options[key] = value
         if key == "plot_theme":
             self._current_theme = value
+        if key == "zscale":
+            self.zscale_changed.emit("log" if value == "log" else "linear")
         self._apply_view_options_to_panels(changed_keys={key})
         if not self._is_setting_options:
             self.view_options_changed.emit(self.get_view_options())
@@ -265,6 +268,8 @@ class VLiveMaps(LiveMapsOptionsMenuMixin, QWidget):
             return
         self._view_options = new_opts
         self._current_theme = self._view_options["plot_theme"]
+        if "zscale" in changed_keys:
+            self.zscale_changed.emit("log" if new_opts.get("zscale") == "log" else "linear")
         self._is_setting_options = True
         try:
             self._sync_options_controls()
@@ -276,8 +281,11 @@ class VLiveMaps(LiveMapsOptionsMenuMixin, QWidget):
 
     def reset_view_options(self):
         """Reset all view options and custom legend labels/colors to defaults."""
+        prev_zscale = self._view_options.get("zscale", "linear")
         self._view_options = _copy_view_options()
         self._current_theme = self._view_options["plot_theme"]
+        if self._view_options.get("zscale", "linear") != prev_zscale:
+            self.zscale_changed.emit("log" if self._view_options.get("zscale") == "log" else "linear")
         self._is_setting_options = True
         try:
             self._sync_options_controls()
@@ -436,6 +444,25 @@ class VLiveMaps(LiveMapsOptionsMenuMixin, QWidget):
             if mode != "map":
                 panel.set_spatial_sites(None)
                 panel.set_selected_points([])
+        self.sync_rgb_channel_info()
+
+    def _on_panel_parameter_changed(self, color_id: str, parameter: str):
+        """Refresh active RGB channel metadata before forwarding parameter change."""
+        self.sync_rgb_channel_info()
+        self.parameter_change_requested.emit(color_id, parameter)
+
+    def sync_rgb_channel_info(self):
+        """Push active non-ratio channel intervals in (R, G, B) order to every subpanel."""
+        info = {}
+        for cid in (SELECTOR_RED, SELECTOR_GREEN, SELECTOR_BLUE):
+            if not self._active_states.get(cid, False):
+                continue
+            panel = self.panels.get(cid)
+            if cid == SELECTOR_GREEN and panel is not None and panel.is_ratio_display():
+                continue
+            info[cid] = self._ranges[cid]
+        for panel in self.panels.values():
+            panel.set_rgb_channel_info(info)
 
     def active_site_map_name(self) -> Optional[str]:
         """Return the name of the map currently backing interactive Live Maps selection."""
@@ -488,6 +515,7 @@ class VLiveMaps(LiveMapsOptionsMenuMixin, QWidget):
         panel = self.panels.get(color_id)
         if panel:
             panel.setVisible(is_active)
+        self.sync_rgb_channel_info()
         self._update_visibility()
 
     def set_selector_range(self, color_id: str, x_min: float, x_max: float):
@@ -496,6 +524,7 @@ class VLiveMaps(LiveMapsOptionsMenuMixin, QWidget):
         panel = self.panels.get(color_id)
         if panel:
             panel.set_range_text(x_min, x_max)
+        self.sync_rgb_channel_info()
 
     def _update_visibility(self):
         """Show or hide top bar, container, and placeholder based on active selectors."""

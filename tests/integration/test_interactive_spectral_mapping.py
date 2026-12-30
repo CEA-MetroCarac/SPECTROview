@@ -331,6 +331,61 @@ def test_spectra_workspace_green_bracket_hidden_on_rb_ratio(qapp):
         ws.deleteLater()
 
 
+def test_maps_workspace_overlay_rgb_live_updates(qapp, test_map_data):
+    """End-to-end Maps workspace test: Overlay RGB keeps all brackets visible and updates live."""
+    from spectroview.model.spectra.spectral_parameters import (
+        PARAM_RGB_OVERLAY,
+        SELECTOR_BLUE,
+        SELECTOR_GREEN,
+    )
+
+    ws = VWorkspaceMaps()
+    ws.show()
+    try:
+        ws.vm.store._maps[test_map_data.name] = test_map_data
+        ws.vm.maps[test_map_data.name] = None
+        ws.vm.maps_metadata[test_map_data.name] = {}
+        ws.bottom_tabs.setCurrentWidget(ws.v_live_maps)
+        ws.vm_live_maps.set_map_data(test_map_data)
+        viewer = ws.v_spectra_viewer
+        viewer.btn_range_red.setChecked(True)
+        viewer.btn_range_blue.setChecked(True)
+        viewer.btn_range_green.setChecked(True)
+        viewer.range_manager.set_range(SELECTOR_RED, 650.0, 750.0)
+        viewer.range_manager.set_range(SELECTOR_BLUE, 1050.0, 1150.0)
+        viewer.range_manager.set_range(SELECTOR_GREEN, 1250.0, 1350.0)
+        ws.vm_live_maps.flush_pending()
+
+        red_panel = ws.v_live_maps.panels[SELECTOR_RED]
+        red_panel.set_selected_parameter(PARAM_RGB_OVERLAY)
+        qapp.processEvents()
+
+        # RGBA image rendered without colorbar; all 3 brackets stay visible
+        assert red_panel._is_rgb_image is True
+        assert red_panel.cbar is None
+        assert np.asarray(red_panel.img.get_array()).ndim == 3
+        assert np.asarray(red_panel.img.get_array()).shape[2] == 4
+        assert len(viewer.range_manager._artists[SELECTOR_RED]) == 7
+        assert len(viewer.range_manager._artists[SELECTOR_BLUE]) == 7
+        assert len(viewer.range_manager._artists[SELECTOR_GREEN]) == 7
+
+        # Dragging Blue updates the RGB composite live
+        before = np.asarray(red_panel.img.get_array()).copy()
+        ws.vm_live_maps.set_selector_range(SELECTOR_BLUE, 900.0, 1100.0, immediate=True)
+        qapp.processEvents()
+        after = np.asarray(red_panel.img.get_array())
+        assert not np.allclose(before, after, equal_nan=True)
+
+        # Switching Z-scale to log updates the RGB composite live
+        ws.v_live_maps.set_view_options({"zscale": "log"}, emit_signal=False)
+        qapp.processEvents()
+        after_log = np.asarray(red_panel.img.get_array())
+        assert not np.allclose(after, after_log, equal_nan=True)
+    finally:
+        ws.close()
+        ws.deleteLater()
+
+
 def test_maps_workspace_multi_selection_gating_and_batch_delete(qapp, test_map_data, monkeypatch):
     """End-to-end multi-map Live Maps, tab visibility gating, point-click immunity, and batch delete."""
     from PySide6.QtWidgets import QMessageBox

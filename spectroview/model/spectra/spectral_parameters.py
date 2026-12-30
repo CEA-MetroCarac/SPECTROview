@@ -50,6 +50,10 @@ FIT_PARAMETERS = {
 # integrated intensities of the Red and Blue spectral ranges.
 PARAM_RB_RATIO = "R/B ratio"
 
+# Derived display option (all channels in 2D map mode): additive RGB composite
+# heatmap of the active Red, Green, and Blue integrated-intensity bands.
+PARAM_RGB_OVERLAY = "Overlay RGB"
+
 # Denominator values below RATIO_REL_EPS * max(|denominator|) are treated as
 # undefined (NaN) to avoid division-by-zero and noise-dominated ratios.
 RATIO_REL_EPS = 1e-3
@@ -74,6 +78,13 @@ SELECTOR_NAMES = {
     SELECTOR_RED: "Red",
     SELECTOR_BLUE: "Blue",
     SELECTOR_GREEN: "Green",
+}
+
+# RGBA channel order (0=Red, 1=Green, 2=Blue, 3=Alpha); differs from SELECTOR_KEYS UI order.
+_RGB_CHANNEL_INDEX = {
+    SELECTOR_RED: 0,
+    SELECTOR_GREEN: 1,
+    SELECTOR_BLUE: 2,
 }
 
 
@@ -719,3 +730,81 @@ def compute_intensity_ratio(
     ratio = np.full(num.shape, np.nan, dtype=np.float64)
     np.divide(num, den, out=ratio, where=valid)
     return ratio, int(ratio.size - np.count_nonzero(valid))
+
+
+def compose_rgb_grid(
+    channel_grids: Dict[str, Tuple[np.ndarray, float, float]],
+    zscale: str = "linear",
+) -> Optional[np.ndarray]:
+    """Compose active 2D channel grids into an additive ``(H, W, 4)`` float RGBA array.
+
+    Each channel is normalized independently to ``[0, 1]`` using its ``(vmin, vmax)``
+    bounds (linear or log10 scaling). Pixels where no channel is finite receive
+    ``alpha = 0`` so missing/inactive sites remain transparent.
+    """
+    if not channel_grids:
+        return None
+
+    target_shape: Optional[Tuple[int, int]] = None
+    for cid, entry in channel_grids.items():
+        if cid not in _RGB_CHANNEL_INDEX or entry is None:
+            continue
+        grid = entry[0]
+        if grid is not None and np.ndim(grid) == 2:
+            target_shape = (int(grid.shape[0]), int(grid.shape[1]))
+            break
+    if target_shape is None or target_shape[0] == 0 or target_shape[1] == 0:
+        return None
+
+    h, w = target_shape
+    rgba = np.zeros((h, w, 4), dtype=np.float64)
+    any_valid = np.zeros((h, w), dtype=bool)
+    use_log = str(zscale).lower() == "log"
+
+    for cid, entry in channel_grids.items():
+        ch_idx = _RGB_CHANNEL_INDEX.get(cid)
+        if ch_idx is None or entry is None:
+            continue
+        grid, vmin, vmax = entry
+        if grid is None or np.ndim(grid) != 2 or tuple(grid.shape) != target_shape:
+            continue
+
+        arr = np.asarray(grid, dtype=np.float64)
+        finite = np.isfinite(arr)
+        if not np.any(finite):
+            continue
+        any_valid |= finite
+
+        normed: Optional[np.ndarray] = None
+        if use_log and float(vmax) > 0.0:
+            pos_mask = finite & (arr > 0.0)
+            if np.any(pos_mask):
+                pos_min = float(np.min(arr[pos_mask]))
+                safe_vmin = max(float(vmin), pos_min) if float(vmin) > 0.0 else pos_min
+                safe_vmax = float(vmax)
+                if safe_vmin >= safe_vmax:
+                    safe_vmin = pos_min * 0.9 if pos_min > 0.0 else 1e-12
+                log_lo = np.log10(max(safe_vmin, 1e-300))
+                log_hi = np.log10(max(safe_vmax, safe_vmin * 1.01))
+                denom = log_hi - log_lo
+                normed = np.zeros((h, w), dtype=np.float64)
+                if denom > 1e-12:
+                    normed[pos_mask] = np.clip((np.log10(arr[pos_mask]) - log_lo) / denom, 0.0, 1.0)
+                else:
+                    normed[pos_mask] = 1.0
+
+        if normed is None:
+            lo = float(vmin)
+            hi = float(vmax)
+            span = hi - lo
+            if span > 1e-12:
+                normed = np.where(finite, np.clip((arr - lo) / span, 0.0, 1.0), 0.0)
+            else:
+                normed = np.where(finite, 1.0, 0.0)
+
+        rgba[:, :, ch_idx] = normed
+
+    if not np.any(any_valid):
+        return None
+    rgba[:, :, 3] = np.where(any_valid, 1.0, 0.0)
+    return rgba

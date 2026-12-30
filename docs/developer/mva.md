@@ -101,7 +101,7 @@ The MVA view uses a split-panel layout:
 
 - **Method Selection**: Radio buttons to switch between `CLS` (default), `PCA`, and `NMF`.
 - **Parameter Groups**: Dedicated group boxes for CLS (`VCLSControls`: reference table with live overlap/VIF diagnostics, solver parameters, and Map & Synthesis actions), PCA, and NMF, showing only the relevant controls for the selected method.
-- **Run Button**: Executes the analysis (offloading large matrices to `MVAThread`).
+- **Run & Reinit Buttons**: Execute the analysis (offloading large matrices to `MVAThread`), or click **Reinit** (`btn_reinit` / `reinit_requested`, kept enabled while busy) to cancel any active worker and run `vm_mva.clear_results()`, `v_mva.clear()`, and overlay refresh while preserving map context and CLS references.
 - **Export Section**: Sends scores (with spatial `(X, Y)` coordinates attached when available) to the `Graphs` workspace.
 
 ### **Right Panel (Tabbed Plots)**

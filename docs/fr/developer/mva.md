@@ -101,7 +101,7 @@ La vue MVA adopte une disposition à deux panneaux :
 
 - **Sélection de méthode** : Boutons radio basculant entre `CLS` (par défaut), `PCA` et `NMF`.
 - **Groupes de paramètres** : Boîtes distinctes pour CLS (`VCLSControls` : table des références avec diagnostic recouvrement/VIF, paramètres solveur et actions carte/synthèse), PCA et NMF n'affichant que les réglages pertinents.
-- **Bouton Run** : Exécute l'analyse (avec exécution asynchrone via `MVAThread` pour les grands jeux de données).
+- **Boutons Run et Réinit.** : Exécute l'analyse (avec exécution asynchrone via `MVAThread` pour les grands jeux de données), ou réinitialise via **Réinit.** (`btn_reinit` / `reinit_requested`, actif même pendant un calcul) pour annuler le worker et appeler `vm_mva.clear_results()`, `v_mva.clear()` et la mise à jour de superposition tout en conservant la carte active et les références CLS.
 - **Section Export** : Transfère les scores (avec coordonnées spatiales `(X, Y)` lorsqu'elles sont disponibles) vers l'espace `Graphs`.
 
 ### **Panneau droit (Onglets de tracés)**

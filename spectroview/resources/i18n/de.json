@@ -234,6 +234,7 @@
     "Clear Chat": "Chat leeren",
     "Clear Values (Del)": "Werte löschen (Entf)",
     "Clear all CLS reference spectra.": "Alle CLS-Referenzspektren löschen.",
+    "Clear all current MVA analysis results and overlays": "Alle aktuellen MVA-Analyseergebnisse und Überlagerungen löschen",
     "Clear current workspace": "Aktuellen Arbeitsbereich leeren",
     "Clear sorting and active table filters": "Sortierung und aktive Tabellenfilter löschen",
     "Click to apply checked filters to the selected dataframe": "Klicken, um markierte Filter auf den ausgewählten DataFrame anzuwenden",

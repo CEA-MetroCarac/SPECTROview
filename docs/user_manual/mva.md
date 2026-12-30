@@ -71,7 +71,7 @@ The **Multivariate Analysis (MVA)** tab features a **split-panel layout**:
 
 - **Method Selection**: Choose between `CLS` (default), `PCA`, and `NMF` using radio buttons.
 - **Parameter Controls**: All adjustable parameters are available as interactive GUI elements (spinboxes, checkboxes, reference table). Only the controls relevant to the selected method are displayed.
-- **Run Button**: Click "▶ Run Analysis" to execute the analysis with the current parameters (large maps automatically run on a background worker thread).
+- **Run Button**: Click "▶ Run Analysis" to execute the analysis with the current parameters (large maps automatically run on a background worker thread). Click the adjacent **Reinit** button to cancel any running MVA job and clear all current MVA results, plots, selections, and `Spectra Viewer` overlays (preserving loaded data and your CLS reference library).
 - **Export**: Send results (scores, with spatial `(X, Y)` coordinates when available) to the `Graphs` workspace for further analysis.
 
 #### **2.2. Right Panel - Tabbed Plots**

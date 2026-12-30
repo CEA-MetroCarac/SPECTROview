@@ -101,7 +101,7 @@ Die MVA-Ansicht verwendet ein zweigeteiltes Panel-Layout:
 
 - **Methodenauswahl**: Optionsfelder (Radio-Buttons) zum Umschalten zwischen `CLS` (Standard), `PCA` und `NMF`.
 - **Parametergruppen**: Separate Gruppenfelder für CLS- (`VCLSControls`: Referenztabelle mit Live-Überlappungs-/VIF-Diagnose, Solver-Optionen und **Karte & Synthese** (Map & Synthesis)), PCA- und NMF-Parameter, die jeweils nur die für die gewählte Methode relevanten Steuerelemente anzeigen.
-- **Schaltfläche „Analyse starten“** (Run Analysis): Führt die Analyse aus (große Matrizen werden an `MVAThread` übergeben).
+- **Schaltflächen „Analyse starten“ und „Zurücksetzen“** (Run Analysis / Reinit): Führt die Analyse aus (große Matrizen werden an `MVAThread` übergeben); **Zurücksetzen** (`btn_reinit` / `reinit_requested`, auch während eines Laufs aktiv) bricht laufende Jobs ab und führt `vm_mva.clear_results()`, `v_mva.clear()` sowie die Aktualisierung der Überlagerung aus, während Kartenkontext und CLS-Referenzen erhalten bleiben.
 - **Exportbereich**: Sendet die Scores (sofern vorhanden samt räumlicher `(X, Y)`-Koordinaten) an den Arbeitsbereich **Diagramme** (`Graphs`).
 
 ### **Rechtes Panel (Plot-Tabs)** { #right-panel-tabbed-plots }

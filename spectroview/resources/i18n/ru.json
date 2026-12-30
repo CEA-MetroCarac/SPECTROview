@@ -234,6 +234,7 @@
     "Clear Chat": "Очистить чат",
     "Clear Values (Del)": "Очистить значения (Del)",
     "Clear all CLS reference spectra.": "Очистить все опорные спектры CLS.",
+    "Clear all current MVA analysis results and overlays": "Очистить все текущие результаты и наложения анализа MVA",
     "Clear current workspace": "Очистить текущую рабочую область",
     "Clear sorting and active table filters": "Сбросить сортировку и активные фильтры таблицы",
     "Click to apply checked filters to the selected dataframe": "Нажмите, чтобы применить отмеченные фильтры к выбранному DataFrame",

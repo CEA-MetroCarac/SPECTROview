@@ -335,6 +335,7 @@ class VWorkspaceSpectra(QWidget):
         self.v_mva.run_pca_requested.connect(self.vm_mva.run_pca)
         self.v_mva.run_nmf_requested.connect(self.vm_mva.run_nmf)
         self.v_mva.run_cls_requested.connect(self.vm_mva.run_cls)
+        self.v_mva.reinit_requested.connect(self._on_mva_reinit_requested)
         self.v_mva.send_to_graphs_requested.connect(self.vm_mva.send_to_graphs)
         self.v_mva.spectra_selected.connect(self._on_mva_spectra_selected)
         self.v_mva.spectra_overlay_toggled.connect(self._refresh_mva_overlay_on_viewer)
@@ -638,6 +639,14 @@ class VWorkspaceSpectra(QWidget):
         if hasattr(self, "v_spectra_viewer") and getattr(self.v_spectra_viewer, "ax", None) is not None:
             xmin, xmax = self.v_spectra_viewer.ax.get_xlim()
             self.v_mva.cls_controls.set_fit_range(xmin, xmax)
+
+    def _on_mva_reinit_requested(self) -> None:
+        """Cancel any running MVA job and clear all MVA results, plots, and viewer overlays."""
+        if hasattr(self, "vm_mva"):
+            self.vm_mva.clear_results()
+        if hasattr(self, "v_mva"):
+            self.v_mva.clear()
+        self._refresh_mva_overlay_on_viewer()
 
     def _on_cls_derived_dataset(self, payload: dict):
         """Handle non-destructive CLS sum/subtract derived dataset creation."""

@@ -71,7 +71,7 @@ Der Tab **Multivariate Analyse (MVA)** verfügt über ein **zweigeteiltes Layout
 
 - **Methodenauswahl**: Wählen Sie über die Optionsfelder zwischen `CLS` (Standard), `PCA` und `NMF`.
 - **Parameter-Steuerelemente**: Alle anpassbaren Parameter stehen als interaktive Bedienelemente der Benutzeroberfläche (Zahlenfelder, Kontrollkästchen, Referenztabelle) zur Verfügung. Es werden jeweils nur die für die gewählte Methode relevanten Steuerelemente angezeigt.
-- **Start-Schaltfläche**: Klicken Sie auf ▶ **Analyse starten** (Run Analysis), um die Analyse mit den aktuellen Parametern auszuführen (große Karten laufen automatisch im Hintergrundthread).
+- **Start-Schaltfläche**: Klicken Sie auf ▶ **Analyse starten** (Run Analysis), um die Analyse mit den aktuellen Parametern auszuführen (große Karten laufen automatisch im Hintergrundthread). Über die danebenliegende Schaltfläche **Zurücksetzen** (*Reinit*) können Sie einen laufenden Auftrag abbrechen und alle aktuellen MVA-Ergebnisse, Diagramme, Auswahlen sowie `Spectra Viewer`-Überlagerungen löschen (geladene Daten und Ihre CLS-Referenzen bleiben erhalten).
 - **Export**: Senden Sie die Ergebnisse (Scores, sofern vorhanden samt räumlicher `(X, Y)`-Koordinaten) zur weiteren Auswertung an den Arbeitsbereich **Diagramme** (`Graphs`).
 
 #### **2.2. Rechtes Panel – Diagramm-Tabs** { #22-right-panel-tabbed-plots }

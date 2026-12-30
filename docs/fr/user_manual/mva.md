@@ -71,7 +71,7 @@ L'onglet **Multivariate Analysis (MVA)** repose sur une **disposition à deux pa
 
 - **Sélection de la méthode** : Choisissez entre `CLS` (par défaut), `PCA` et `NMF` à l'aide des boutons radio.
 - **Contrôles des paramètres** : Tous les paramètres réglables sont accessibles sous forme d'éléments graphiques interactifs (sélecteurs numériques, cases à cocher, table de références). Seuls les contrôles propres à la méthode sélectionnée sont affichés.
-- **Bouton d'exécution** : Cliquez sur « ▶ Run Analysis » pour lancer l'analyse avec les paramètres courants (les grandes cartes s'exécutent automatiquement en arrière-plan).
+- **Bouton d'exécution** : Cliquez sur « ▶ Run Analysis » pour lancer l'analyse avec les paramètres courants (les grandes cartes s'exécutent automatiquement en arrière-plan). Cliquez sur le bouton adjacent **Réinit.** (**Reinit**) pour interrompre un calcul en cours et effacer tous les résultats MVA actuels, graphiques, sélections et superpositions dans `Spectra Viewer` (les données chargées et vos références CLS sont conservées).
 - **Export** : Envoyez les résultats (scores, avec coordonnées spatiales `(X, Y)` lorsqu'elles existent) vers l'espace `Graphs` pour une analyse plus poussée.
 
 #### **2.2. Panneau droit — Onglets de graphiques**

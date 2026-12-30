@@ -234,6 +234,7 @@
     "Clear Chat": "清空对话",
     "Clear Values (Del)": "清除值 (Del)",
     "Clear all CLS reference spectra.": "清空所有 CLS 参考光谱。",
+    "Clear all current MVA analysis results and overlays": "清除当前所有 MVA 分析结果与叠加层",
     "Clear current workspace": "清空当前工作区",
     "Clear sorting and active table filters": "清除排序和当前表格筛选",
     "Click to apply checked filters to the selected dataframe": "点击将勾选的筛选条件应用到所选 DataFrame",

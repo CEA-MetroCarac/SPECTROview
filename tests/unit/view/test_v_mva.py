@@ -1253,30 +1253,37 @@ class TestMVACLSWorkflow:
 
             left_layout = mva.left_panel.layout()
             idx_cls = left_layout.indexOf(mva.cls_controls)
-            idx_run = left_layout.indexOf(mva.btn_run)
+            idx_run = left_layout.indexOf(mva.run_actions_row)
             idx_actions = left_layout.indexOf(mva.cls_controls.grp_actions)
             assert idx_cls >= 0 and idx_run >= 0 and idx_actions >= 0
             assert idx_cls < idx_run < idx_actions
 
-            # Visible in CLS mode with Run Analysis positioned visually above Map & Synthesis
+            # Visible in CLS mode with Run Analysis + Reinit on the same line above Map & Synthesis
             mva.rb_cls.setChecked(True)
             qapp.processEvents()
             assert not mva.cls_controls.grp_actions.isHidden()
+            assert not mva.btn_run.isHidden()
+            assert not mva.btn_reinit.isHidden()
+            assert mva.btn_reinit.geometry().left() >= mva.btn_run.geometry().right()
+            assert mva.btn_reinit.geometry().top() < mva.btn_run.geometry().bottom()
+            assert mva.btn_run.geometry().top() < mva.btn_reinit.geometry().bottom()
             assert (
-                mva.btn_run.geometry().bottom()
+                mva.run_actions_row.geometry().bottom()
                 < mva.cls_controls.grp_actions.geometry().top()
             )
 
-            # Hidden in PCA and NMF modes while Run Analysis stays visible
+            # Hidden in PCA and NMF modes while Run Analysis and Reinit stay visible
             mva.rb_pca.setChecked(True)
             qapp.processEvents()
             assert mva.cls_controls.grp_actions.isHidden()
             assert not mva.btn_run.isHidden()
+            assert not mva.btn_reinit.isHidden()
 
             mva.rb_nmf.setChecked(True)
             qapp.processEvents()
             assert mva.cls_controls.grp_actions.isHidden()
             assert not mva.btn_run.isHidden()
+            assert not mva.btn_reinit.isHidden()
 
             # Send to Graphs (all 3 methods) and Push to Map Viewer keep blue styling across themes
             from spectroview.model.m_settings import MSettings
@@ -1300,6 +1307,7 @@ class TestMVACLSWorkflow:
                     assert not mva.btn_send.icon().isNull(), theme_name
                     assert mva.cls_controls.btn_push_map_viewer.property("variant") == "primary", theme_name
                     assert "#1565C0" in mva.cls_controls.btn_push_map_viewer.styleSheet(), theme_name
+                    assert not mva.btn_reinit.icon().isNull(), theme_name
             finally:
                 tm.apply(orig_theme)
                 qapp.setStyleSheet(orig_qss)
@@ -1842,4 +1850,92 @@ class TestMVAInteractiveSyncAndOverlays:
         finally:
             ws.close()
             ws.deleteLater()
+            qapp.processEvents()
+
+    def test_reinit_button_clears_mva_results_plots_and_viewer_overlay(self, qapp):
+        ws = VWorkspaceMaps()
+        try:
+            x, y_a, y_b, _coords, _coeffs, fnames = self._build_grid_map(ws, "reinit_map", 3, 3)
+            ws.vm.select_map("reinit_map")
+            ws.vm_mva.set_plotted_spectra_provider(
+                lambda: {
+                    "type": "tensor_list",
+                    "x": [x, x],
+                    "y": [y_a, y_b],
+                    "fnames": ["r1", "r2"],
+                    "labels": ["R1", "R2"],
+                    "colors": None,
+                    "average_mode": False,
+                    "is_baseline_subtracted": False,
+                }
+            )
+            assert ws.vm_mva.add_cls_references_from_selection() == 2
+
+            # Run PCA and select a single spectrum so overlay & plots are populated
+            ws.vm_mva.run_pca(2, True)
+            ws.vm.set_selected_fnames([fnames[2]])
+            assert ws.vm_mva.has_results_for_current_context()
+            assert ws.v_mva.tab_summary._has_plot is True
+            assert ws.v_mva.tab_heatmap._has_plot is True
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
+
+            # Reinit clears results, plots, selection, and viewer overlay while preserving context & CLS refs
+            ws.v_mva.btn_reinit.click()
+            qapp.processEvents()
+            assert not ws.vm_mva.has_results_for_current_context()
+            assert ws.v_mva._pca_payload is None
+            assert ws.v_mva._nmf_payload is None
+            assert ws.v_mva._cls_payload is None
+            assert ws.v_mva._selected_fnames == []
+            assert all(not tab._has_plot for tab in ws.v_mva._all_plot_tabs())
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is None
+            assert ws.v_mva.lbl_status.text() == "Ready"
+            assert ws.vm_mva._current_map_name == "reinit_map"
+            assert len(ws.vm_mva.get_cls_references()) == 2
+
+            # Reinit button stays enabled while background busy so user can cancel & reset
+            ws.v_mva.set_busy(True)
+            assert not ws.v_mva.btn_run.isEnabled()
+            assert ws.v_mva.btn_reinit.isEnabled()
+            ws.v_mva.set_busy(False)
+
+            # A fresh CLS run still works immediately using preserved map context and references
+            cfg = ws.v_mva.cls_controls.build_config()
+            cfg.add_baseline = False
+            ws.vm_mva.run_cls(cfg)
+            ws.vm.set_selected_fnames([fnames[1]])
+            assert ws.vm_mva.has_results_for_current_context()
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
+            ws.v_mva.btn_reinit.click()
+            qapp.processEvents()
+            assert not ws.vm_mva.has_results_for_current_context()
+            assert ws.v_mva._cls_payload is None
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is None
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+        # Also verify Reinit wiring in Spectra workspace
+        ws_spec = VWorkspaceSpectra()
+        try:
+            x = np.linspace(200.0, 500.0, 30)
+            rng = np.random.default_rng(19)
+            names = [f"sp_{i}" for i in range(4)]
+            for name in names:
+                y = rng.uniform(1.0, 8.0, size=(1, len(x))).astype(np.float32)
+                ws_spec.vm.store.add_map(name, x, y, np.zeros((1, 2)), [name])
+            ws_spec.vm._emit_list_update()
+            ws_spec.vm_mva.run_pca(2, True)
+            ws_spec.vm.set_selected_fnames([names[0]])
+            assert ws_spec.v_spectra_viewer._get_active_mva_overlay() is not None
+
+            ws_spec.v_mva.btn_reinit.click()
+            qapp.processEvents()
+            assert not ws_spec.vm_mva.has_results_for_current_context()
+            assert all(not tab._has_plot for tab in ws_spec.v_mva._all_plot_tabs())
+            assert ws_spec.v_spectra_viewer._get_active_mva_overlay() is None
+        finally:
+            ws_spec.close()
+            ws_spec.deleteLater()
             qapp.processEvents()

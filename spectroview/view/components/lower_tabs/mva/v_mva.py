@@ -69,6 +69,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
     run_pca_requested = Signal(int, bool)             # n_components, center
     run_nmf_requested = Signal(int, int, float, int)  # n_components, max_iter, tol, seed
     run_cls_requested = Signal(object)                # CLSConfig
+    reinit_requested = Signal()                       # clear all current MVA results, plots, and overlays
     send_to_graphs_requested = Signal(str)            # df_name
     spectrum_inspected = Signal(str)                  # fname clicked in Scores/Heatmap (legacy)
     spectra_selected = Signal(list)                   # list[str] fnames selected in Scores/Heatmap
@@ -228,12 +229,26 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self.cls_controls = VCLSControls(self, embed_actions=False)
         left_layout.addWidget(self.cls_controls)
 
-        # Run button (placed above CLS Map & Synthesis groupbox)
+        # Run & Reinit buttons (placed above CLS Map & Synthesis groupbox)
+        self.run_actions_row = QWidget()
+        run_row_layout = QHBoxLayout(self.run_actions_row)
+        run_row_layout.setContentsMargins(0, 0, 0, 0)
+        run_row_layout.setSpacing(6)
+
         self.btn_run = QPushButton()
         bind_text(self.btn_run, "Run Analysis")
         self.btn_run.setMinimumHeight(30)
         self._apply_run_button_style()
-        left_layout.addWidget(self.btn_run)
+        run_row_layout.addWidget(self.btn_run, stretch=1)
+
+        self.btn_reinit = QPushButton()
+        bind_text(self.btn_reinit, "Reinit")
+        bind_tooltip(self.btn_reinit, "Clear all current MVA analysis results and overlays")
+        self.btn_reinit.setMinimumHeight(30)
+        self._apply_reinit_button_style()
+        run_row_layout.addWidget(self.btn_reinit)
+
+        left_layout.addWidget(self.run_actions_row)
 
         # Post-fit CLS Map & Synthesis actions (visible in CLS mode only)
         left_layout.addWidget(self.cls_controls.grp_actions)
@@ -456,6 +471,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self.rb_nmf.toggled.connect(self._on_method_changed)
         self.rb_cls.toggled.connect(self._on_method_changed)
         self.btn_run.clicked.connect(self._on_run)
+        self.btn_reinit.clicked.connect(self.reinit_requested.emit)
         self.btn_send.clicked.connect(self._on_send)
         self.cbb_score_x.currentIndexChanged.connect(self._replot_scores)
         self.cbb_score_y.currentIndexChanged.connect(self._replot_scores)
@@ -771,6 +787,11 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
             """
         )
 
+    def _apply_reinit_button_style(self) -> None:
+        """Refresh themed icon on the Reinit button."""
+        tok = current_tokens()
+        self.btn_reinit.setIcon(Icons.undo(color=tok.text_primary))
+
     def _apply_send_button_style(self) -> None:
         """Apply a consistent blue primary action style to the Send to Graphs button."""
         self.btn_send.setProperty("variant", "primary")
@@ -805,6 +826,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         """Update icons and colors on theme change."""
         tok = current_tokens()
         self._apply_run_button_style()
+        self._apply_reinit_button_style()
         self._apply_send_button_style()
         self.lbl_status.setStyleSheet(f"color: {tok.text_muted}; font-style: italic;")
         self.cls_controls.apply_theme(theme)

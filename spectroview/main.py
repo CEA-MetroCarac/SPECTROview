@@ -211,14 +211,6 @@ class Main(QMainWindow):
             self.v_spectra_workspace.vm.receive_spectra
         )
 
-        # Spectra → Maps MVA: cross-workspace CLS reference spectrum snapshots
-        if hasattr(self.v_maps_workspace, "vm_mva") and hasattr(
-            self.v_spectra_workspace.vm, "get_reference_spectra_snapshots"
-        ):
-            self.v_maps_workspace.vm_mva.set_cross_workspace_spectra_provider(
-                self.v_spectra_workspace.vm.get_reference_spectra_snapshots
-            )
-
         # Connect Maps to Main: tab switching
         self.v_maps_workspace.vm.switch_to_graphs_tab.connect(
             lambda: self.tabWidget.setCurrentWidget(self.v_graphs_workspace)

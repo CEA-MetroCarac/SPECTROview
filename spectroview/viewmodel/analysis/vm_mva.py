@@ -3,9 +3,9 @@
 Updated for the SpectraStore tensor-centric architecture and supports:
   • PCA (unsupervised, >= 2 active spectra)
   • NMF (unsupervised, >= 2 active spectra)
-  • CLS / E-CLS (supervised, >= 1 active spectrum, 4 reference sources,
-    live collinearity diagnostics, Map Viewer push, and non-destructive
-    Sum / Subtract dataset synthesis)
+  • CLS / E-CLS (supervised, >= 1 active spectrum, selected/averaged viewer
+    references + external files via m_io, live collinearity diagnostics,
+    Map Viewer push, and non-destructive Sum / Subtract dataset synthesis)
 
 Supports two workspace modes:
   • Spectra workspace  – each MapData holds 1 spectrum → MVA across active spectra.
@@ -82,7 +82,7 @@ class VMMVA(QObject):
         # Injected dependencies
         self._store: SpectraStore | None = None
         self._selected_fnames_provider: Callable[[], list[str]] | None = None
-        self._cross_workspace_spectra_provider: Callable[[], list[dict]] | None = None
+        self._plotted_spectra_provider: Callable[[], dict | None] | None = None
 
         # Workspace mode
         self._maps_mode: bool = False
@@ -125,11 +125,11 @@ class VMMVA(QObject):
         """Register callable returning currently highlighted spectrum fnames in the workspace."""
         self._selected_fnames_provider = provider
 
-    def set_cross_workspace_spectra_provider(
-        self, provider: Callable[[], list[dict]] | None
+    def set_plotted_spectra_provider(
+        self, provider: Callable[[], dict | None] | None
     ):
-        """Register read-only provider returning snapshotted spectra from the Spectra workspace."""
-        self._cross_workspace_spectra_provider = provider
+        """Register read-only provider returning the spectra currently plotted in VSpectraViewer."""
+        self._plotted_spectra_provider = provider
 
     def shutdown(self) -> None:
         """Cancel and release any running background MVAThread."""
@@ -345,73 +345,203 @@ class VMMVA(QObject):
         """Return shallow copy of configured CLS references."""
         return list(self._cls_references)
 
-    def add_cls_references_from_workspace(self) -> int:
-        """Snapshot selected active spectra from the current workspace as CLS references."""
-        if self._store is None:
+    def _fallback_selection_snapshot(self) -> dict | None:
+        """Build a selection snapshot from the store when no viewer snapshot is available."""
+        if self._store is None or self._selected_fnames_provider is None:
+            return None
+        selected = self._selected_fnames_provider() or []
+        if not selected:
+            return None
+
+        if self._maps_mode:
+            if not self._current_map_name:
+                return None
+            md = self._store.get_map_data(self._current_map_name)
+            if md is None:
+                return None
+            idx_map = md.fname_to_index_map()
+            indices = [
+                idx_map[fn]
+                for fn in selected
+                if fn in idx_map and md.is_active[idx_map[fn]]
+            ]
+            if not indices:
+                return None
+            x_arr = md.x_axis.astype(np.float64, copy=True)
+            y_mat = md.y_matrix[indices].astype(np.float64, copy=True)
+            fnames = [md.fnames[i] for i in indices]
+            labels = [
+                md.labels[i] if md.labels and md.labels[i] else md.fnames[i]
+                for i in indices
+            ]
+            colors = [
+                md.colors[i] if md.colors and md.colors[i] else None
+                for i in indices
+            ]
+            return {
+                "type": "tensor",
+                "x": x_arr,
+                "y": y_mat,
+                "fnames": fnames,
+                "labels": labels,
+                "colors": colors,
+                "average_mode": False,
+                "is_baseline_subtracted": _is_map_baseline_subtracted(md),
+            }
+
+        xs: list[np.ndarray] = []
+        ys: list[np.ndarray] = []
+        fnames = []
+        labels = []
+        colors = []
+        bl_flags = []
+        for fn in selected:
+            md = self._store.get_map_data(fn)
+            if md is None or not md.is_active[0]:
+                continue
+            xs.append(md.x_axis.astype(np.float64, copy=True))
+            ys.append(md.y_matrix[0].astype(np.float64, copy=True))
+            fnames.append(fn)
+            labels.append(md.labels[0] if md.labels and md.labels[0] else fn)
+            colors.append(md.colors[0] if md.colors and md.colors[0] else None)
+            bl_flags.append(_is_map_baseline_subtracted(md))
+        if not ys:
+            return None
+        return {
+            "type": "tensor_list",
+            "x": xs,
+            "y": ys,
+            "fnames": fnames,
+            "labels": labels,
+            "colors": colors,
+            "average_mode": False,
+            "is_baseline_subtracted": all(bl_flags),
+        }
+
+    def add_cls_references_from_selection(
+        self, *, average: bool | None = None, custom_name: str = ""
+    ) -> int:
+        """Add currently plotted/selected spectra (or their average) as CLS references."""
+        if self._store is None and self._plotted_spectra_provider is None:
             self.notify.emit(tr("No store available."))
             return 0
 
-        added = 0
-        if self._maps_mode:
-            if not self._current_map_name:
+        snapshot = (
+            self._plotted_spectra_provider()
+            if self._plotted_spectra_provider is not None
+            else None
+        )
+        if snapshot is None:
+            snapshot = self._fallback_selection_snapshot()
+
+        if snapshot is None:
+            if self._store is None:
+                self.notify.emit(tr("No store available."))
+            elif self._maps_mode and not self._current_map_name:
                 self.notify.emit(tr("No map selected."))
-                return 0
-            md = self._store.get_map_data(self._current_map_name)
-            if md is None:
-                self.notify.emit(
-                    tr("Map '{name}' not found in store.", name=self._current_map_name)
-                )
-                return 0
-            selected = (
-                self._selected_fnames_provider()
-                if self._selected_fnames_provider is not None
-                else []
-            )
-            if not selected:
+            else:
                 self.notify.emit(tr("No spectrum selected."))
+            return 0
+
+        x_val = snapshot.get("x")
+        y_val = snapshot.get("y")
+        if x_val is None or y_val is None or len(y_val) == 0:
+            self.notify.emit(tr("No spectrum selected."))
+            return 0
+
+        fnames = list(snapshot.get("fnames") or [])
+        labels = list(snapshot.get("labels") or [])
+        colors = list(snapshot.get("colors") or [])
+        is_bl_sub = bool(snapshot.get("is_baseline_subtracted", False))
+        use_average = (
+            bool(snapshot.get("average_mode", False))
+            if average is None
+            else bool(average)
+        )
+
+        if use_average:
+            x_avg, y_avg, n_used, err = compute_average_spectrum(x_val, y_val)
+            if err in ("incompatible_axes", "incompatible_dimensions") and isinstance(
+                x_val, list
+            ):
+                xs = [np.asarray(xa, dtype=np.float64) for xa in x_val]
+                ys = [np.asarray(ya, dtype=np.float64) for ya in y_val]
+                lo = max(float(np.min(xa)) for xa in xs)
+                hi = min(float(np.max(xa)) for xa in xs)
+                if lo >= hi:
+                    self.notify.emit(
+                        tr("Selected spectra have no overlapping spectral range.")
+                    )
+                    return 0
+                x_ref = np.sort(xs[0])
+                x_avg = x_ref[(x_ref >= lo) & (x_ref <= hi)]
+                if x_avg.size < 2:
+                    self.notify.emit(
+                        tr("Selected spectra have no overlapping spectral range.")
+                    )
+                    return 0
+                aligned = []
+                for xa, ya in zip(xs, ys):
+                    ord_i = np.argsort(xa, kind="mergesort")
+                    aligned.append(np.interp(x_avg, xa[ord_i], ya[ord_i]))
+                y_avg = np.mean(np.vstack(aligned), axis=0)
+                n_used = len(aligned)
+            elif err is not None or x_avg is None or y_avg is None:
+                self.notify.emit(tr("Failed to average selected spectra."))
                 return 0
-            idx_map = md.fname_to_index_map()
-            x_arr = md.x_axis
-            y_mat = md.y_matrix
-            for fn in selected:
-                idx = idx_map.get(fn)
-                if idx is None or not md.is_active[idx]:
-                    continue
-                self._append_reference(
-                    CLSReference(
-                        name=fn,
-                        x=x_arr,
-                        y=y_mat[idx],
-                        color=md.colors[idx] if md.colors and md.colors[idx] else None,
-                        source_kind="workspace",
-                        source_id=fn,
-                        is_baseline_subtracted=_is_map_baseline_subtracted(md),
-                    )
+
+            if custom_name.strip():
+                ref_name = custom_name.strip()
+            elif n_used == 1 and (labels or fnames):
+                ref_name = (
+                    labels[0]
+                    if labels and labels[0]
+                    else fnames[0]
                 )
-                added += 1
-        else:
-            selected = (
-                self._selected_fnames_provider()
-                if self._selected_fnames_provider is not None
-                else []
+            elif self._maps_mode and self._current_map_name:
+                ref_name = f"{self._current_map_name}_Avg_{n_used}"
+            else:
+                ref_name = f"Avg_{n_used}"
+
+            self._append_reference(
+                CLSReference(
+                    name=ref_name,
+                    x=x_avg,
+                    y=y_avg,
+                    source_kind="selection_avg",
+                    source_id=ref_name,
+                    is_baseline_subtracted=is_bl_sub,
+                )
             )
-            targets = selected if selected else list(self._store.map_names)
-            for name in targets:
-                md = self._store.get_map_data(name)
-                if md is None or not md.is_active[0]:
-                    continue
-                self._append_reference(
-                    CLSReference(
-                        name=name,
-                        x=md.x_axis,
-                        y=md.y_matrix[0],
-                        color=md.colors[0] if md.colors and md.colors[0] else None,
-                        source_kind="workspace",
-                        source_id=name,
-                        is_baseline_subtracted=_is_map_baseline_subtracted(md),
-                    )
+            self._emit_cls_references_changed()
+            self.notify.emit(
+                tr(
+                    "Added averaged CLS reference '{name}' ({count} spectra).",
+                    name=self._cls_references[-1].name,
+                    count=n_used,
                 )
-                added += 1
+            )
+            return 1
+
+        added = 0
+        for i in range(len(y_val)):
+            x_i = x_val[i] if isinstance(x_val, list) else x_val
+            y_i = y_val[i]
+            fname_i = fnames[i] if i < len(fnames) else f"Spectrum_{i + 1}"
+            label_i = labels[i] if (i < len(labels) and labels[i]) else fname_i
+            color_i = colors[i] if (i < len(colors) and colors[i]) else None
+            self._append_reference(
+                CLSReference(
+                    name=label_i,
+                    x=x_i,
+                    y=y_i,
+                    color=color_i,
+                    source_kind="selection",
+                    source_id=fname_i,
+                    is_baseline_subtracted=is_bl_sub,
+                )
+            )
+            added += 1
 
         if added:
             self._emit_cls_references_changed()
@@ -422,146 +552,7 @@ class VMMVA(QObject):
                     added,
                 )
             )
-        else:
-            self.notify.emit(tr("No active spectra available to add as CLS references."))
         return added
-
-    def add_cls_references_from_spectra_workspace(self) -> int:
-        """Snapshot pure-component spectra from the Spectra workspace (cross-workspace)."""
-        if self._cross_workspace_spectra_provider is None:
-            self.notify.emit(tr("Spectra workspace reference provider is not available."))
-            return 0
-
-        snapshots = self._cross_workspace_spectra_provider() or []
-        if not snapshots:
-            self.notify.emit(tr("No active spectra found in the Spectra workspace."))
-            return 0
-
-        added = 0
-        for item in snapshots:
-            if item.get("x") is None or item.get("y") is None:
-                continue
-            self._append_reference(
-                CLSReference(
-                    name=str(item.get("name", "Ref")),
-                    x=item["x"],
-                    y=item["y"],
-                    color=item.get("color"),
-                    source_kind="cross_workspace",
-                    source_id=str(item.get("name", "")),
-                    is_baseline_subtracted=item.get("is_baseline_subtracted"),
-                )
-            )
-            added += 1
-
-        if added:
-            self._emit_cls_references_changed()
-            self.notify.emit(
-                tr_plural(
-                    "Added {count} reference from Spectra workspace.",
-                    "Added {count} references from Spectra workspace.",
-                    added,
-                )
-            )
-        return added
-
-    def add_cls_reference_roi_average(self, custom_name: str = "") -> bool:
-        """Average currently selected spectra in the active workspace into one CLS reference."""
-        if self._store is None:
-            self.notify.emit(tr("No store available."))
-            return False
-
-        selected = (
-            self._selected_fnames_provider()
-            if self._selected_fnames_provider is not None
-            else []
-        )
-        if not selected:
-            self.notify.emit(tr("Select at least 1 spectrum to create an ROI average reference."))
-            return False
-
-        xs: list[np.ndarray] = []
-        ys: list[np.ndarray] = []
-        bl_sub_flag = False
-        default_name = "ROI_Avg"
-
-        if self._maps_mode:
-            if not self._current_map_name:
-                self.notify.emit(tr("No map selected."))
-                return False
-            md = self._store.get_map_data(self._current_map_name)
-            if md is None:
-                self.notify.emit(
-                    tr("Map '{name}' not found in store.", name=self._current_map_name)
-                )
-                return False
-            idx_map = md.fname_to_index_map()
-            indices = [idx_map[fn] for fn in selected if fn in idx_map and md.is_active[idx_map[fn]]]
-            if not indices:
-                self.notify.emit(tr("No active spectra in current selection."))
-                return False
-            x_arr = md.x_axis.astype(np.float64)
-            y_sub = md.y_matrix[indices].astype(np.float64)
-            x_avg, y_avg, n_used, err = compute_average_spectrum(x_arr, y_sub)
-            if err is not None or x_avg is None or y_avg is None:
-                self.notify.emit(tr("Failed to average selected spectra."))
-                return False
-            bl_sub_flag = _is_map_baseline_subtracted(md)
-            default_name = f"{self._current_map_name}_ROI_{n_used}"
-        else:
-            for fn in selected:
-                md = self._store.get_map_data(fn)
-                if md is None or not md.is_active[0]:
-                    continue
-                xs.append(md.x_axis.astype(np.float64))
-                ys.append(md.y_matrix[0].astype(np.float64))
-            if not ys:
-                self.notify.emit(tr("No active spectra in current selection."))
-                return False
-            x_avg, y_avg, n_used, err = compute_average_spectrum(xs, ys)
-            if err == "incompatible_axes" or err == "incompatible_dimensions":
-                # Strict overlap average across heterogeneous Spectra x-axes
-                lo = max(float(np.min(xa)) for xa in xs)
-                hi = min(float(np.max(xa)) for xa in xs)
-                if lo >= hi:
-                    self.notify.emit(tr("Selected spectra have no overlapping spectral range."))
-                    return False
-                x_ref = np.sort(xs[0])
-                x_avg = x_ref[(x_ref >= lo) & (x_ref <= hi)]
-                if x_avg.size < 2:
-                    self.notify.emit(tr("Selected spectra have no overlapping spectral range."))
-                    return False
-                aligned = []
-                for xa, ya in zip(xs, ys):
-                    ord_i = np.argsort(xa, kind="mergesort")
-                    aligned.append(np.interp(x_avg, xa[ord_i], ya[ord_i]))
-                y_avg = np.mean(np.vstack(aligned), axis=0)
-                n_used = len(aligned)
-            elif err is not None or x_avg is None or y_avg is None:
-                self.notify.emit(tr("Failed to average selected spectra."))
-                return False
-            default_name = f"ROI_Avg_{n_used}"
-
-        ref_name = custom_name.strip() or default_name
-        self._append_reference(
-            CLSReference(
-                name=ref_name,
-                x=x_avg,
-                y=y_avg,
-                source_kind="roi_avg",
-                source_id=ref_name,
-                is_baseline_subtracted=bl_sub_flag,
-            )
-        )
-        self._emit_cls_references_changed()
-        self.notify.emit(
-            tr(
-                "Added ROI average CLS reference '{name}' ({count} spectra).",
-                name=self._cls_references[-1].name,
-                count=n_used,
-            )
-        )
-        return True
 
     def load_cls_reference_files(self, paths: list[str]) -> int:
         """Load external spectrum files as CLS references via ``m_io`` without altering the store."""

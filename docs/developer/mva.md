@@ -7,7 +7,7 @@ This document provides a technical overview of the Multivariate Analysis (MVA) f
 The MVA feature follows the MVVM (Model-View-ViewModel) architectural pattern:
 
 - **Model** (`spectroview/model/analysis/m_mva.py`, `spectroview/model/analysis/m_cls.py`): Contains the core mathematics for MVA techniques — Principal Component Analysis (PCA), Non-negative Matrix Factorization (NMF), and Classical Least Squares (CLS / E-CLS). `m_cls.py` provides a pure-NumPy vectorized Schur-complement Extended CLS engine with orthonormal Legendre baseline projection, hybrid Gram-matrix Coordinate Descent (HALS) + deferred `scipy.optimize.nnls` active-set fallback, $O(K^2)$ trace-based residual/$R^2$/$\Delta\%$ metrics, and Variance Inflation Factor (VIF) collinearity diagnostics. Uses standard numerical libraries (`numpy`, `scipy`) without requiring extra dependencies like `scikit-learn`.
-- **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`, `spectroview/viewmodel/analysis/vm_mva_thread.py`): Orchestrates the data flow. It extracts preprocessed data from active spectra, invokes the Model to perform calculations (dispatching runs above `ASYNC_ELEMENTS_THRESHOLD = 250_000` elements to the background `MVAThread` `QThread` worker), caches results, manages CLS reference spectra from all four loading sources, pushes CLS map metrics into `Map Viewer`, synthesizes non-destructive summed/subtracted datasets, and computes per-spectrum reconstruction errors.
+- **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`, `spectroview/viewmodel/analysis/vm_mva_thread.py`): Orchestrates the data flow. It extracts preprocessed data from active spectra, invokes the Model to perform calculations (dispatching runs above `ASYNC_ELEMENTS_THRESHOLD = 250_000` elements to the background `MVAThread` `QThread` worker), caches results, manages CLS reference spectra from the active `Spectra Viewer` selection (or its averaged spectrum when **Average selected spectra** is enabled) and external files loaded via `m_io`, pushes CLS map metrics into `Map Viewer`, synthesizes non-destructive summed/subtracted datasets, and computes per-spectrum reconstruction errors.
 - **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_cls_controls.py`, `v_mva_plots.py`, `v_mva_options.py`): Provides the user interface with a 7-tab plot panel (Summary, Scree Plot, Loadings, Spectrum Fit, Heatmap, Scores, Residuals), interactive parameter and CLS reference controls (`VCLSControls`), and a themed bottom plot control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard / `Ctrl + Click` TSV data copy, and Export figure) for each plot.
 
 ## **Algorithm Implementation**
@@ -70,10 +70,8 @@ $$Y \approx C L + B P^T$$
 
 - **Implementation Details** (`m_cls.py`): Projects both the data matrix $Y$ and normalized reference loadings $L$ orthogonally away from a discrete orthonormal Legendre polynomial basis $P$ (orders `0..4`) via a Schur complement, eliminating baseline coupling from the component Gram matrix. For non-negative fits (`non_negative=True`), it uses a fast vectorized batched Gram-matrix Coordinate Descent (HALS) solver with a deferred Lawson–Hanson active-set fallback (`scipy.optimize.nnls`) for any rare unconverged rows. Tiny batches (`N <= 16`) compute exact direct residuals to avoid floating-point cancellation on high-offset backgrounds, while large hyperspectral maps use the $O(K^2)$ trace identity for speed.
 - **Reference Loading Sources**:
-  - Active selection in the current workspace.
-  - Cross-workspace `Spectra → Maps` provider (`main.py::setup_connections()` injects `get_reference_spectra_snapshots`).
-  - External spectrum files loaded via `m_io`.
-  - In-situ average spectrum computed over the current ROI selection.
+  - **Add Selected** (`+ Add Selected`): Snapshots the currently selected spectrum or spectra plotted in `VSpectraViewer` via `get_plotted_spectra_snapshot()`. When **Average selected spectra** is active in the viewer, it computes and adds the averaged spectrum as a single loading.
+  - External spectrum files loaded via `m_io` (open-file button).
 - **Parameters**:
   - *Reference normalization*: `none`, `max`, `l2`, or `area`.
   - *Non-negative scores (NNLS)*: Enforce physically non-negative component weights.

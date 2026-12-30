@@ -631,6 +631,44 @@ class VSpectraViewer(
         finally:
             self._force_autoscale = prev_force
 
+    def is_average_mode_active(self) -> bool:
+        """Return True when 'Average selected spectra' mode is currently active."""
+        return bool(
+            getattr(self, "_average_mode", False)
+            or (hasattr(self, "btn_average") and self.btn_average.isChecked())
+        )
+
+    def get_plotted_spectra_snapshot(self) -> dict | None:
+        """Return a read-only snapshot of the spectra currently plotted in the viewer."""
+        td = getattr(self, "_tensor_data", None)
+        if not isinstance(td, dict):
+            return None
+        x_val = td.get("x")
+        y_val = td.get("y")
+        if x_val is None or y_val is None or len(y_val) == 0:
+            return None
+        proxies = list(td.get("proxies") or [])
+        is_bl_sub = False
+        if proxies:
+            flags = []
+            for proxy in proxies:
+                flag = getattr(getattr(proxy, "baseline", None), "is_subtracted", False)
+                if isinstance(flag, np.ndarray):
+                    flags.append(bool(np.any(flag)))
+                else:
+                    flags.append(bool(flag))
+            is_bl_sub = all(flags)
+        return {
+            "type": td.get("type"),
+            "x": x_val,
+            "y": y_val,
+            "fnames": list(td.get("fnames") or []),
+            "labels": list(td.get("labels") or []),
+            "colors": list(td.get("colors") or []),
+            "average_mode": self.is_average_mode_active(),
+            "is_baseline_subtracted": is_bl_sub,
+        }
+
     @staticmethod
     def _extract_data_xbounds(x_val):
         """Return finite (min_x, max_x) bounds for a 1D array or list of arrays."""

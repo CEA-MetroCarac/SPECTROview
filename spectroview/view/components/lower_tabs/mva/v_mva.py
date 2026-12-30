@@ -91,21 +91,27 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         main_layout.setContentsMargins(4, 4, 4, 4)
 
         splitter = QSplitter(Qt.Horizontal)
+        self.splitter = splitter
         main_layout.addWidget(splitter)
 
         # ── LEFT PANEL: Controls ──────────────────────────────────────
         left_scroll_area = QScrollArea()
         left_scroll_area.setFrameShape(QScrollArea.NoFrame)
         left_scroll_area.setWidgetResizable(True)
-        left_scroll_area.setMaximumWidth(340)
+        left_scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        left_scroll_area.setMinimumWidth(400)
+        left_scroll_area.setMaximumWidth(460)
+        self.left_scroll_area = left_scroll_area
 
         left_panel = QWidget()
+        self.left_panel = left_panel
         left_layout = QVBoxLayout(left_panel)
-        left_layout.setContentsMargins(4, 4, 4, 4)
-        left_layout.setSpacing(4)
+        left_layout.setContentsMargins(4, 4, 10, 4)
+        left_layout.setSpacing(6)
 
         # Method selection
         method_layout = QHBoxLayout()
+        method_layout.setSpacing(8)
         lbl_method = QLabel()
         bind_text(lbl_method, "Method:")
         method_layout.addWidget(lbl_method)
@@ -118,9 +124,13 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self.method_group.addButton(self.rb_nmf)
         self.method_group.addButton(self.rb_cls)
 
-        method_layout.addWidget(self.rb_pca)
-        method_layout.addWidget(self.rb_nmf)
-        method_layout.addWidget(self.rb_cls)
+        for rb in (self.rb_pca, self.rb_nmf, self.rb_cls):
+            rb.setStyleSheet(
+                "QRadioButton { spacing: 5px; min-height: 20px; }"
+            )
+            rb.setMinimumWidth(56)
+            method_layout.addWidget(rb)
+        method_layout.addStretch(1)
         left_layout.addLayout(method_layout)
 
         # ── PCA Parameters ────────────────────────────────────────────
@@ -301,6 +311,9 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         fit_layout.addWidget(self.btn_prev_fit_spec)
 
         self.cbb_fit_spectrum = QComboBox()
+        self.cbb_fit_spectrum.setSizeAdjustPolicy(
+            QComboBox.AdjustToMinimumContentsLengthWithIcon
+        )
         self.cbb_fit_spectrum.setMinimumWidth(140)
         self.cbb_fit_spectrum.currentIndexChanged.connect(self._replot_spectrum_fit)
         fit_layout.addWidget(self.cbb_fit_spectrum, stretch=1)
@@ -384,7 +397,11 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         left_scroll_area.setWidget(left_panel)
         splitter.addWidget(left_scroll_area)
         splitter.addWidget(right_panel)
-        splitter.setSizes([300, 700])
+        splitter.setCollapsible(0, False)
+        splitter.setCollapsible(1, False)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([400, 630])
 
         # ── Internal connections ──────────────────────────────────────
         self.rb_pca.toggled.connect(self._on_method_changed)

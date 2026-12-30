@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -40,9 +41,7 @@ class VCLSControls(QWidget):
     """Compact left-panel controls for Classical Least Squares (CLS / E-CLS) fitting."""
 
     # Reference actions
-    add_workspace_refs_requested = Signal()
-    add_spectra_tab_refs_requested = Signal()
-    add_roi_average_ref_requested = Signal()
+    add_selected_refs_requested = Signal()
     load_ref_files_requested = Signal()
     clear_refs_requested = Signal()
     ref_enabled_changed = Signal(int, bool)
@@ -74,45 +73,21 @@ class VCLSControls(QWidget):
         self.grp_refs = QGroupBox()
         bind_title(self.grp_refs, "Reference Spectra (Loadings)")
         refs_layout = QVBoxLayout(self.grp_refs)
-        refs_layout.setContentsMargins(6, 6, 6, 6)
+        refs_layout.setContentsMargins(6, 8, 6, 6)
         refs_layout.setSpacing(4)
 
-        # Toolbar row 1: workspace & cross-workspace sources
-        src_row1 = QHBoxLayout()
-        src_row1.setSpacing(3)
-        self.btn_add_ws = QPushButton()
-        bind_text(self.btn_add_ws, "+ Workspace")
+        # Single toolbar row: add currently plotted spectra (or average), load files, clear
+        src_row = QHBoxLayout()
+        src_row.setSpacing(4)
+        self.btn_add_selected = QPushButton()
+        bind_text(self.btn_add_selected, "+ Add Selected")
         bind_tooltip(
-            self.btn_add_ws,
-            "Add currently selected active spectra from this workspace as CLS references.",
+            self.btn_add_selected,
+            "Add currently selected spectra plotted in the Spectra Viewer.\n"
+            "If 'Average selected spectra' is active, adds the averaged spectrum as a loading.",
         )
-        self.btn_add_ws.clicked.connect(self.add_workspace_refs_requested.emit)
-        src_row1.addWidget(self.btn_add_ws, stretch=1)
-
-        self.btn_add_spectra_tab = QPushButton()
-        bind_text(self.btn_add_spectra_tab, "+ Spectra Tab")
-        bind_tooltip(
-            self.btn_add_spectra_tab,
-            "Import pure-component reference spectra directly from the Spectra workspace.",
-        )
-        self.btn_add_spectra_tab.clicked.connect(
-            self.add_spectra_tab_refs_requested.emit
-        )
-        self.btn_add_spectra_tab.setVisible(False)
-        src_row1.addWidget(self.btn_add_spectra_tab, stretch=1)
-        refs_layout.addLayout(src_row1)
-
-        # Toolbar row 2: ROI average, external files, clear
-        src_row2 = QHBoxLayout()
-        src_row2.setSpacing(3)
-        self.btn_add_roi = QPushButton()
-        bind_text(self.btn_add_roi, "+ ROI Avg")
-        bind_tooltip(
-            self.btn_add_roi,
-            "Average the currently selected spectra into a single CLS reference loading.",
-        )
-        self.btn_add_roi.clicked.connect(self.add_roi_average_ref_requested.emit)
-        src_row2.addWidget(self.btn_add_roi, stretch=1)
+        self.btn_add_selected.clicked.connect(self.add_selected_refs_requested.emit)
+        src_row.addWidget(self.btn_add_selected, stretch=1)
 
         self.btn_load_files = QToolButton()
         self.btn_load_files.setIcon(Icons.open())
@@ -123,7 +98,7 @@ class VCLSControls(QWidget):
             "Load external reference spectrum files (.txt, .csv, .spc, .wdf, .l6s, .ngs, .dat).",
         )
         self.btn_load_files.clicked.connect(self.load_ref_files_requested.emit)
-        src_row2.addWidget(self.btn_load_files)
+        src_row.addWidget(self.btn_load_files)
 
         self.btn_clear_refs = QToolButton()
         self.btn_clear_refs.setIcon(Icons.trash())
@@ -131,26 +106,32 @@ class VCLSControls(QWidget):
         self.btn_clear_refs.setFixedSize(26, 24)
         bind_tooltip(self.btn_clear_refs, "Clear all CLS reference spectra.")
         self.btn_clear_refs.clicked.connect(self.clear_refs_requested.emit)
-        src_row2.addWidget(self.btn_clear_refs)
-        refs_layout.addLayout(src_row2)
+        src_row.addWidget(self.btn_clear_refs)
+        refs_layout.addLayout(src_row)
 
         # Reference table: [✓] | Color | Name | [×]
         self.tbl_refs = QTableWidget(0, 4, self.grp_refs)
+        self.tbl_refs.setObjectName("clsRefsTable")
+        self.tbl_refs.setStyleSheet(
+            "QTableWidget#clsRefsTable::item { padding: 0px 2px; }"
+        )
+        self.tbl_refs.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.tbl_refs.setHorizontalHeaderLabels(["", "", tr("Name"), ""])
         self.tbl_refs.verticalHeader().setVisible(False)
-        self.tbl_refs.verticalHeader().setDefaultSectionSize(24)
+        self.tbl_refs.verticalHeader().setDefaultSectionSize(26)
         self.tbl_refs.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tbl_refs.setSelectionMode(QAbstractItemView.SingleSelection)
         self.tbl_refs.setMinimumHeight(96)
         self.tbl_refs.setMaximumHeight(160)
         hdr = self.tbl_refs.horizontalHeader()
+        hdr.setMinimumSectionSize(24)
         hdr.setSectionResizeMode(0, QHeaderView.Fixed)
         hdr.setSectionResizeMode(1, QHeaderView.Fixed)
         hdr.setSectionResizeMode(2, QHeaderView.Stretch)
         hdr.setSectionResizeMode(3, QHeaderView.Fixed)
-        self.tbl_refs.setColumnWidth(0, 26)
+        self.tbl_refs.setColumnWidth(0, 28)
         self.tbl_refs.setColumnWidth(1, 28)
-        self.tbl_refs.setColumnWidth(3, 24)
+        self.tbl_refs.setColumnWidth(3, 28)
         self.tbl_refs.itemChanged.connect(self._on_table_item_changed)
         refs_layout.addWidget(self.tbl_refs)
 
@@ -166,11 +147,12 @@ class VCLSControls(QWidget):
         self.grp_options = QGroupBox()
         bind_title(self.grp_options, "CLS Parameters")
         opt_layout = QVBoxLayout(self.grp_options)
-        opt_layout.setContentsMargins(6, 6, 6, 6)
+        opt_layout.setContentsMargins(6, 8, 6, 6)
         opt_layout.setSpacing(4)
 
         # Range row
         range_hdr = QHBoxLayout()
+        range_hdr.setSpacing(6)
         self.cb_full_overlap = QCheckBox()
         bind_text(self.cb_full_overlap, "Full overlap")
         self.cb_full_overlap.setChecked(True)
@@ -192,16 +174,21 @@ class VCLSControls(QWidget):
         opt_layout.addLayout(range_hdr)
 
         range_row = QHBoxLayout()
+        range_row.setSpacing(4)
         self.spin_xmin = QDoubleSpinBox()
         self.spin_xmin.setRange(-1e9, 1e9)
         self.spin_xmin.setDecimals(2)
         self.spin_xmin.setValue(0.0)
+        self.spin_xmin.setMinimumWidth(52)
+        self.spin_xmin.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.spin_xmin.setEnabled(False)
         self.spin_xmin.valueChanged.connect(self._emit_options_changed)
         self.spin_xmax = QDoubleSpinBox()
         self.spin_xmax.setRange(-1e9, 1e9)
         self.spin_xmax.setDecimals(2)
         self.spin_xmax.setValue(1000.0)
+        self.spin_xmax.setMinimumWidth(52)
+        self.spin_xmax.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.spin_xmax.setEnabled(False)
         self.spin_xmax.valueChanged.connect(self._emit_options_changed)
         lbl_min = QLabel()
@@ -220,6 +207,10 @@ class VCLSControls(QWidget):
         bind_text(lbl_norm, "Ref. norm:")
         norm_row.addWidget(lbl_norm)
         self.cbb_ref_norm = QComboBox()
+        self.cbb_ref_norm.setSizeAdjustPolicy(
+            QComboBox.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.cbb_ref_norm.setMinimumWidth(80)
         bind_combo_items(
             self.cbb_ref_norm,
             [
@@ -296,7 +287,7 @@ class VCLSControls(QWidget):
         self.grp_actions = QGroupBox()
         bind_title(self.grp_actions, "Map & Synthesis")
         act_layout = QVBoxLayout(self.grp_actions)
-        act_layout.setContentsMargins(6, 6, 6, 6)
+        act_layout.setContentsMargins(6, 8, 6, 6)
         act_layout.setSpacing(4)
 
         self.btn_push_map_viewer = QPushButton()
@@ -339,9 +330,8 @@ class VCLSControls(QWidget):
     # ── Public API ────────────────────────────────────────────────────
 
     def set_maps_mode(self, enabled: bool) -> None:
-        """Toggle Maps-specific cross-workspace reference and Map Viewer buttons."""
+        """Toggle Maps-specific Map Viewer push button."""
         self._maps_mode = bool(enabled)
-        self.btn_add_spectra_tab.setVisible(self._maps_mode)
         self.btn_push_map_viewer.setVisible(self._maps_mode)
 
     def set_fit_range(self, x_min: float, x_max: float) -> None:
@@ -392,20 +382,22 @@ class VCLSControls(QWidget):
             for row, ref in enumerate(refs):
                 # Col 0: enabled checkbox
                 chk = QCheckBox()
+                chk.setStyleSheet("QCheckBox { spacing: 0px; }")
                 chk.setChecked(bool(ref.enabled))
                 chk.toggled.connect(
                     lambda state, r=row: self.ref_enabled_changed.emit(r, bool(state))
                 )
                 chk_wrap = QWidget()
                 cw_l = QHBoxLayout(chk_wrap)
-                cw_l.setContentsMargins(5, 0, 0, 0)
+                cw_l.setContentsMargins(0, 0, 0, 0)
+                cw_l.setAlignment(Qt.AlignCenter)
                 cw_l.addWidget(chk)
                 self.tbl_refs.setCellWidget(row, 0, chk_wrap)
 
                 # Col 1: color swatch button
                 color_hex = ref.color or "#4C9BE8"
                 btn_color = QPushButton("")
-                btn_color.setFixedSize(18, 18)
+                btn_color.setFixedSize(16, 16)
                 btn_color.setStyleSheet(
                     f"background-color: {color_hex}; border: 1px solid {tok.border}; border-radius: 3px;"
                 )
@@ -415,7 +407,7 @@ class VCLSControls(QWidget):
                 )
                 col_wrap = QWidget()
                 cl_l = QHBoxLayout(col_wrap)
-                cl_l.setContentsMargins(4, 0, 4, 0)
+                cl_l.setContentsMargins(0, 0, 0, 0)
                 cl_l.setAlignment(Qt.AlignCenter)
                 cl_l.addWidget(btn_color)
                 self.tbl_refs.setCellWidget(row, 1, col_wrap)
@@ -440,7 +432,7 @@ class VCLSControls(QWidget):
                 )
                 del_wrap = QWidget()
                 dl_l = QHBoxLayout(del_wrap)
-                dl_l.setContentsMargins(1, 0, 1, 0)
+                dl_l.setContentsMargins(0, 0, 0, 0)
                 dl_l.setAlignment(Qt.AlignCenter)
                 dl_l.addWidget(btn_del)
                 self.tbl_refs.setCellWidget(row, 3, del_wrap)

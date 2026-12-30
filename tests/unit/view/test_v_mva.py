@@ -681,10 +681,19 @@ class TestMVACLSWorkflow:
             ws.vm.store.add_map("Mix1", x, y_mix.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["Mix1"])
 
             ws.v_mva.rb_cls.setChecked(True)
-            # Add references from workspace selection
+            # Simplified reference toolbar check
+            ctrl = ws.v_mva.cls_controls
+            assert hasattr(ctrl, "btn_add_selected")
+            assert hasattr(ctrl, "btn_load_files")
+            assert hasattr(ctrl, "btn_clear_refs")
+            assert not hasattr(ctrl, "btn_add_ws")
+            assert not hasattr(ctrl, "btn_add_spectra_tab")
+            assert not hasattr(ctrl, "btn_add_roi")
+
+            # Add references from currently plotted Spectra Viewer selection
             ws.vm.set_selected_fnames(["RefA", "RefB"])
-            assert ws.vm_mva.add_cls_references_from_workspace() == 2
-            assert ws.v_mva.cls_controls.tbl_refs.rowCount() == 2
+            assert ws.vm_mva.add_cls_references_from_selection() == 2
+            assert ctrl.tbl_refs.rowCount() == 2
 
             # Deactivate refs in target store so only Mix1 (N=1!) is active
             ws.vm.store.get_map_data("RefA").is_active[0] = False
@@ -729,32 +738,22 @@ class TestMVACLSWorkflow:
             ws.deleteLater()
             qapp.processEvents()
 
-    def test_maps_cls_cross_workspace_file_roi_push_and_synthesis(self, qapp, tmp_path):
+    def test_maps_cls_selection_average_file_push_and_synthesis(self, qapp, tmp_path):
         from spectroview.i18n import set_combo_by_data_or_text
 
-        ws_spec = VWorkspaceSpectra()
         ws_maps = VWorkspaceMaps()
         try:
             x = np.linspace(250.0, 650.0, 100)
             y_sub = self._lorentz(x, 380.0, 12.0)
             y_ovl = self._lorentz(x, 520.0, 10.0)
 
-            # Pure standard in Spectra workspace
-            ws_spec.vm.store.add_map("Std_Sub", x, y_sub.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["Std_Sub"])
-            ws_spec.vm.set_selected_fnames(["Std_Sub"])
-
             # External reference file
             ext_file = tmp_path / "Std_Ovl.txt"
             np.savetxt(ext_file, np.column_stack([x, y_ovl]), delimiter="\t")
 
-            # Wire cross-workspace provider (same as main.py)
-            ws_maps.vm_mva.set_cross_workspace_spectra_provider(
-                ws_spec.vm.get_reference_spectra_snapshots
-            )
-
-            # Create 4-pixel 2D map with spatial coords
+            # Create 4-pixel 2D map with spatial coords (pixel 0 is pure Sub, pixel 2 is pure Ovl)
             coords = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
-            coeffs = np.array([[2.0, 0.0], [1.0, 1.0], [0.0, 3.0], [0.5, 2.5]])
+            coeffs = np.array([[1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.5, 2.5]])
             Y_map = (coeffs @ np.vstack([y_sub, y_ovl]) + 10.0).astype(np.float32)
             fnames = [f"film_({c[0]}, {c[1]})" for c in coords]
             ws_maps.vm.store.add_map("film", x, Y_map, coords, fnames)
@@ -763,14 +762,24 @@ class TestMVACLSWorkflow:
             )
             ws_maps.vm.select_map("film")
 
-            # Add cross-workspace ref + external file ref + ROI avg ref
-            assert ws_maps.vm_mva.add_cls_references_from_spectra_workspace() == 1
-            assert ws_maps.vm_mva.load_cls_reference_files([str(ext_file)]) == 1
-            ws_maps.vm.set_selected_fnames([fnames[0], fnames[1]])
-            assert ws_maps.vm_mva.add_cls_reference_roi_average("ROI_ref") is True
-            ws_maps.vm_mva.remove_cls_reference(2)  # drop ROI ref so fit uses clean 2 standards
+            # Add selected spectrum plotted in VSpectraViewer (average mode OFF)
+            ws_maps.vm.set_selected_fnames([fnames[0]])
+            assert ws_maps.v_spectra_viewer.is_average_mode_active() is False
+            assert ws_maps.vm_mva.add_cls_references_from_selection() == 1
 
-            # Rename & recolor reference
+            # Load external reference file via m_io
+            assert ws_maps.vm_mva.load_cls_reference_files([str(ext_file)]) == 1
+
+            # Activate "Average selected spectra" in VSpectraViewer -> adds averaged loading
+            ws_maps.vm.set_selected_fnames([fnames[0], fnames[1]])
+            ws_maps.v_spectra_viewer.btn_average.setChecked(True)
+            assert ws_maps.v_spectra_viewer.is_average_mode_active() is True
+            assert ws_maps.vm_mva.add_cls_references_from_selection() == 1
+            assert ws_maps.vm_mva.get_cls_references()[2].source_kind == "selection_avg"
+            ws_maps.v_spectra_viewer.btn_average.setChecked(False)
+            ws_maps.vm_mva.remove_cls_reference(2)  # drop averaged ref so fit uses clean 2 standards
+
+            # Rename & recolor reference (note: pixel 0 has +10 baseline offset handled by baseline_order=0)
             ws_maps.vm_mva.rename_cls_reference(0, "Sub")
             ws_maps.vm_mva.set_cls_reference_color(0, "#FF5500")
             assert ws_maps.vm_mva.get_cls_references()[0].name == "Sub"
@@ -829,10 +838,60 @@ class TestMVACLSWorkflow:
             assert "film_CLS_sum" in ws_maps.vm.maps
             assert np.array_equal(ws_maps.vm.store.get_map_data("film").Y0, orig_map_y0)
         finally:
-            ws_spec.close()
-            ws_spec.deleteLater()
             ws_maps.close()
             ws_maps.deleteLater()
+            qapp.processEvents()
+
+    def test_cls_left_panel_no_horizontal_overflow_or_cell_clipping_across_languages(self, qapp):
+        from PySide6.QtWidgets import QCheckBox, QPushButton, QToolButton
+        from spectroview.i18n import set_language
+        from spectroview.model.analysis.m_cls import CLSReference
+        from spectroview.model.m_settings import MSettings
+        from spectroview.view.theme import ThemeManager
+
+        orig_qss = qapp.styleSheet()
+        ThemeManager(MSettings()).apply("dark")
+        mva = VMVA()
+        try:
+            mva.set_maps_mode(True)
+            mva.resize(980, 380)
+            mva.show()
+            mva.rb_cls.setChecked(True)
+            x = np.linspace(50.0, 950.0, 100)
+            mva.cls_controls.update_references({
+                "references": [
+                    CLSReference("2_MoS2_map_(1757.0, 65.7)", x, np.ones(100), color="#FF0000"),
+                    CLSReference("2_MoS2_map_ROI_1", x, np.ones(100), color="#00AA00"),
+                ],
+                "n_enabled": 2,
+                "overlap": (57.3, 954.0, 571),
+                "max_vif": 5.0,
+                "condition_number": 10.0,
+                "warnings": [],
+            })
+
+            for lang in ("en", "fr", "de", "ru", "zh"):
+                set_language(lang, persist=False)
+                qapp.processEvents()
+                c = mva.cls_controls
+                assert mva.left_scroll_area.horizontalScrollBar().maximum() == 0, (
+                    f"{lang}: vp={mva.left_scroll_area.viewport().width()} "
+                    f"lp={mva.left_panel.width()} lp_min={mva.left_panel.minimumSizeHint().width()} "
+                    f"opt={c.grp_options.minimumSizeHint().width()}"
+                )
+                assert mva.rb_cls.geometry().right() <= mva.left_panel.rect().right(), lang
+                tbl = c.tbl_refs
+                chk = tbl.cellWidget(0, 0).findChild(QCheckBox)
+                btn_color = tbl.cellWidget(0, 1).findChild(QPushButton)
+                btn_del = tbl.cellWidget(0, 3).findChild(QToolButton)
+                assert chk is not None and chk.width() >= 15, lang
+                assert btn_color is not None and btn_color.width() >= 16, lang
+                assert btn_del is not None and btn_del.width() >= 18, lang
+        finally:
+            set_language("en", persist=False)
+            mva.close()
+            mva.deleteLater()
+            qapp.setStyleSheet(orig_qss)
             qapp.processEvents()
 
     def test_background_mva_thread_runs_cls(self, qapp, qtbot):
@@ -851,15 +910,21 @@ class TestMVACLSWorkflow:
         vm = VMMVA()
         try:
             vm.set_store(store)
-            vm.set_cross_workspace_spectra_provider(
-                lambda: [
-                    {"name": "r1", "x": x, "y": y1},
-                    {"name": "r2", "x": x, "y": y2},
-                ]
+            vm.set_plotted_spectra_provider(
+                lambda: {
+                    "type": "tensor_list",
+                    "x": [x, x],
+                    "y": [y1, y2],
+                    "fnames": ["r1", "r2"],
+                    "labels": ["r1", "r2"],
+                    "colors": [None, None],
+                    "average_mode": False,
+                    "is_baseline_subtracted": False,
+                }
             )
             vm.set_maps_mode(True)
             vm.set_current_map_name("m_async")
-            vm.add_cls_references_from_spectra_workspace()
+            assert vm.add_cls_references_from_selection() == 2
             vm.ASYNC_ELEMENTS_THRESHOLD = 10  # force MVAThread path
 
             with qtbot.waitSignal(vm.cls_results_ready, timeout=5000) as blocker:

@@ -328,6 +328,9 @@ class VWorkspaceSpectra(QWidget):
         # ═════════════════════════════════════════════════════════════════
         self.vm_mva.set_store(self.vm.store)  # inject SpectraStore reference
         self.vm_mva.set_selected_fnames_provider(lambda: list(self.vm.selected_fnames))
+        self.vm_mva.set_plotted_spectra_provider(
+            self.v_spectra_viewer.get_plotted_spectra_snapshot
+        )
         self.v_mva.run_pca_requested.connect(self.vm_mva.run_pca)
         self.v_mva.run_nmf_requested.connect(self.vm_mva.run_nmf)
         self.v_mva.run_cls_requested.connect(self.vm_mva.run_cls)
@@ -335,14 +338,8 @@ class VWorkspaceSpectra(QWidget):
         self.v_mva.spectrum_inspected.connect(self._on_mva_spectrum_inspected)
 
         cls_ui = self.v_mva.cls_controls
-        cls_ui.add_workspace_refs_requested.connect(
-            self.vm_mva.add_cls_references_from_workspace
-        )
-        cls_ui.add_spectra_tab_refs_requested.connect(
-            self.vm_mva.add_cls_references_from_spectra_workspace
-        )
-        cls_ui.add_roi_average_ref_requested.connect(
-            self.vm_mva.add_cls_reference_roi_average
+        cls_ui.add_selected_refs_requested.connect(
+            self.vm_mva.add_cls_references_from_selection
         )
         cls_ui.load_ref_files_requested.connect(self._pick_cls_reference_files)
         cls_ui.clear_refs_requested.connect(self.vm_mva.clear_cls_references)

@@ -7,7 +7,7 @@
 MVA 功能遵循 MVVM (Model-View-ViewModel) 架构模式：
 
 - **Model** (`spectroview/model/analysis/m_mva.py`, `spectroview/model/analysis/m_cls.py`)：包含 MVA 技术的核心数学实现，涵盖主成分分析 (PCA)、非负矩阵分解 (NMF) 和经典最小二乘法 (CLS / E-CLS)。`m_cls.py` 提供纯 NumPy 向量化的 Schur 补扩展 CLS 引擎，集成正交归一化勒让德多项式基线投影、混合 Gram 矩阵坐标下降 (HALS) 与延迟加载的 `scipy.optimize.nnls` 主动集回退、基于 $O(K^2)$ 迹恒等式的残差/$R^2$/$\Delta\%$ 指标以及方差膨胀因子 (VIF) 共线性诊断。仅使用标准数值计算库（`numpy`、`scipy`），无需引入 `scikit-learn` 等额外依赖。
-- **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`, `spectroview/viewmodel/analysis/vm_mva_thread.py`)：负责编排数据流。它从激活光谱中提取经过预处理的数据，调用 Model 执行分解计算（数据规模超过 `ASYNC_ELEMENTS_THRESHOLD = 250_000` 个元素时自动调度至后台 `QThread` 工作线程 `MVAThread`），缓存计算结果，管理来自四种来源的 CLS 参考光谱，将 CLS 图谱指标推送至 `Map Viewer`，非破坏性地合成相加/相减数据集，并计算逐条光谱的重构误差。
+- **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`, `spectroview/viewmodel/analysis/vm_mva_thread.py`)：负责编排数据流。它从激活光谱中提取经过预处理的数据，调用 Model 执行分解计算（数据规模超过 `ASYNC_ELEMENTS_THRESHOLD = 250_000` 个元素时自动调度至后台 `QThread` 工作线程 `MVAThread`），缓存计算结果，管理来自 `Spectra Viewer` 当前所选光谱（启用**平均所选光谱**时则取其平均光谱）及通过 `m_io` 加载的外部文件的 CLS 参考光谱，将 CLS 图谱指标推送至 `Map Viewer`，非破坏性地合成相加/相减数据集，并计算逐条光谱的重构误差。
 - **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_cls_controls.py`, `v_mva_plots.py`, `v_mva_options.py`)：提供用户界面，包含 7 个分页绘图面板（**摘要** (Summary)、**碎石图** (Scree Plot)、**载荷 (Loadings)**、**单谱拟合** (Spectrum Fit)、**热图** (Heatmap)、**得分 (Scores)**、**残差** (Residuals)）、交互式参数与 CLS 参考光谱控件（`VCLSControls`），以及每个图表底部的主题化控制栏（重置视图/Home、平移、缩放、实时坐标、复制到剪贴板 / `Ctrl + Click` 复制 TSV 数据和导出图像）。
 
 ## **算法实现** { #algorithm-implementation }
@@ -72,10 +72,8 @@ $$Y \approx C L + B P^T$$
 
 - **实现细节** (`m_cls.py`)：通过 Schur 补将数据矩阵 $Y$ 与归一化参考载荷 $L$ 正交投影至离散正交归一化勒让德多项式基 $P$（阶数 `0..4`）之外，从而将基线与组分 Gram 矩阵解耦。在非负约束（`non_negative=True`）下，先由向量化批量 Gram 矩阵坐标下降 (HALS) 求解，仅对极少数未收敛行回退至延迟加载的 Lawson–Hanson 主动集算法（`scipy.optimize.nnls`）。小批量（`N <= 16`）直接计算残差范数以避免高背景下的浮点抵消误差，大型高光谱图谱则采用 $O(K^2)$ 迹恒等式实现高速计算。
 - **参考光谱加载来源**：
-  - 当前工作区已勾选的激活光谱。
-  - 跨工作区 `Spectra → Maps` 数据源（由 `main.py::setup_connections()` 注入 `get_reference_spectra_snapshots`）。
-  - 通过 `m_io` 加载的外部光谱文件。
-  - 基于当前 ROI 范围计算的现场平均光谱。
+  - **添加所选光谱**（`+ Add Selected`）：通过 `get_plotted_spectra_snapshot()` 获取当前在 `VSpectraViewer` 中绘制的所选光谱；若已启用**平均所选光谱**，则将平均光谱作为单个参考载荷添加。
+  - 通过 `m_io` 加载的外部光谱文件（打开文件按钮）。
 - **参数**：
   - *Reference normalization*：`none`、`max`、`l2` 或 `area`。
   - **非负得分 (NNLS)** (Non-negative scores (NNLS))：强制组分权重满足物理非负约束。

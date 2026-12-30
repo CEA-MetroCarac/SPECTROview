@@ -545,34 +545,7 @@ class VMWorkspaceSpectra(
             )
             self.settings.set_last_directory(dir_path)
 
-    # ── CLS cross-workspace reference provider & derived datasets ─────
-
-    def get_reference_spectra_snapshots(self) -> list[dict]:
-        """Return snapshotted pure-component spectra for cross-workspace CLS fitting.
-
-        Uses currently highlighted active spectra; falls back to all active spectra
-        when none are highlighted.
-        """
-        selected = self._get_selected_spectra()
-        targets = selected if selected else self._get_active_spectra()
-        snapshots: list[dict] = []
-        for name in targets:
-            md = self.store.get_map_data(name)
-            if md is None or not md.is_active[0]:
-                continue
-            is_sub = (
-                bool(np.any(md.is_baseline_subtracted))
-                if isinstance(md.is_baseline_subtracted, np.ndarray)
-                else bool(md.is_baseline_subtracted)
-            )
-            snapshots.append({
-                "name": name,
-                "x": md.x_axis.astype(np.float64, copy=True),
-                "y": md.y_matrix[0].astype(np.float64, copy=True),
-                "color": md.colors[0] if md.colors and md.colors[0] else None,
-                "is_baseline_subtracted": is_sub,
-            })
-        return snapshots
+    # ── CLS derived datasets ──────────────────────────────────────────
 
     def ingest_derived_spectra(self, payload: dict) -> list[str]:
         """Add non-destructive CLS-synthesized or subtracted spectra into the store."""

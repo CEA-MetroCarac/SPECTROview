@@ -18,8 +18,16 @@ References
        pp. 788-791, 1999.
 """
 from dataclasses import dataclass
+from typing import Sequence
 
 import numpy as np
+
+from spectroview.model.analysis.m_cls import (
+    CLSConfig,
+    CLSReference,
+    CLSResult,
+    MCLS,
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -226,3 +234,15 @@ class MMVA:
             X_reconstructed += mean_spectrum
         residuals = X - X_reconstructed
         return np.linalg.norm(residuals, axis=1)
+
+    # ── CLS ───────────────────────────────────────────────────────────
+
+    @staticmethod
+    def run_cls(
+        Y: np.ndarray,
+        x_axis: np.ndarray,
+        references: Sequence[CLSReference],
+        config: CLSConfig | None = None,
+    ) -> CLSResult:
+        """Classical Least Squares (CLS / E-CLS) fitting via :class:`MCLS`."""
+        return MCLS.run_cls(Y, x_axis, references, config=config)

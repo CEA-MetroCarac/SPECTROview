@@ -1,5 +1,11 @@
-"""Model analysis subpackage: multivariate analysis (PCA/NMF) and optical/spectroscopic calculators."""
+"""Model analysis subpackage: multivariate analysis (PCA/NMF/CLS) and optical/spectroscopic calculators."""
 
+from spectroview.model.analysis.m_cls import (
+    CLSConfig,
+    CLSReference,
+    CLSResult,
+    MCLS,
+)
 from spectroview.model.analysis.m_mva import MMVA, NMFResult, PCAResult
 from spectroview.model.analysis.m_quick_calculators import (
     calc_penetration_depth,
@@ -9,6 +15,10 @@ from spectroview.model.analysis.m_quick_calculators import (
 )
 
 __all__ = [
+    "CLSConfig",
+    "CLSReference",
+    "CLSResult",
+    "MCLS",
     "MMVA",
     "NMFResult",
     "PCAResult",

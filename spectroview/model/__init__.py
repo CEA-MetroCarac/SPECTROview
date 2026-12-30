@@ -4,7 +4,7 @@ Subpackages:
     - ``io``: File detection, format readers (WDF, SPC, L6S, NGS), and ``WorkspaceIO``.
     - ``spectra``: ``SpectraStore``, ``MapData``, spectral parameters, heatmaps, and peak models.
     - ``graphs``: ``MGraph`` schema, patch validation, style partitioning, recipes, and templates.
-    - ``analysis``: Multivariate analysis (PCA/NMF) and spectroscopic quick calculators.
+    - ``analysis``: Multivariate analysis (PCA/NMF/CLS) and spectroscopic quick calculators.
     - ``system``: Installation detection, TLS trust store, auto-updater, and OS patches.
 """
 
@@ -32,6 +32,10 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "MMVA": ("spectroview.model.analysis.m_mva", "MMVA"),
     "PCAResult": ("spectroview.model.analysis.m_mva", "PCAResult"),
     "NMFResult": ("spectroview.model.analysis.m_mva", "NMFResult"),
+    "MCLS": ("spectroview.model.analysis.m_cls", "MCLS"),
+    "CLSReference": ("spectroview.model.analysis.m_cls", "CLSReference"),
+    "CLSConfig": ("spectroview.model.analysis.m_cls", "CLSConfig"),
+    "CLSResult": ("spectroview.model.analysis.m_cls", "CLSResult"),
     "InstallationManager": ("spectroview.model.system.m_installation", "InstallationManager"),
     "InstallType": ("spectroview.model.system.m_installation", "InstallType"),
     "UpdateManager": ("spectroview.model.system.m_update_manager", "UpdateManager"),

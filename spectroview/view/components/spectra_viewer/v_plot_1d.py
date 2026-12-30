@@ -377,8 +377,9 @@ class SpectraPlot1DMixin:
                 self.ax.plot(
                     x + x_offset,
                     active_y_base + y_offset,
-                    "g--",
-                    lw=1.5,
+                    color=fg_color,
+                    ls="--",
+                    lw=lw,
                     label=tr("baseline"),
                 )
 

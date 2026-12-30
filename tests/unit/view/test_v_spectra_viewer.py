@@ -1338,6 +1338,38 @@ def test_line_width_default_and_step(viewer):
     assert viewer.get_options_state()["lw"] == pytest.approx(0.75)
 
 
+def test_baseline_line_style_color_and_follows_line_width(viewer):
+    """Verify baseline renders as a dashed fg_color line matching spin_lw."""
+    import matplotlib.colors as mcolors
+    from spectroview.i18n import set_combo_by_data_or_text
+
+    data = _tensor_data(1)
+    data["y_baseline"] = np.full_like(data["x"], 0.2)[None, :]
+    set_combo_by_data_or_text(viewer.cbb_theme, "Light Mode")
+    viewer.set_plot_data(data)
+
+    bl_lines = [ln for ln in viewer.ax.get_lines() if ln.get_label() == "baseline"]
+    assert len(bl_lines) == 1
+    assert bl_lines[0].get_linestyle() == "--"
+    assert bl_lines[0].get_linewidth() == pytest.approx(0.75)
+    assert mcolors.to_hex(bl_lines[0].get_color()) == "#000000"
+
+    # Changing "Line width" updates the baseline width dynamically
+    viewer.spin_lw.setValue(2.0)
+    bl_lines = [ln for ln in viewer.ax.get_lines() if ln.get_label() == "baseline"]
+    assert len(bl_lines) == 1
+    assert bl_lines[0].get_linewidth() == pytest.approx(2.0)
+
+    # Dark Mode uses the light plot foreground so the dashed baseline stays visible
+    set_combo_by_data_or_text(viewer.cbb_theme, "Dark Mode")
+    bl_lines = [ln for ln in viewer.ax.get_lines() if ln.get_label() == "baseline"]
+    assert len(bl_lines) == 1
+    assert bl_lines[0].get_linestyle() == "--"
+    assert bl_lines[0].get_linewidth() == pytest.approx(2.0)
+    r, g, b = mcolors.to_rgb(bl_lines[0].get_color())
+    assert (r + g + b) / 3.0 > 0.7
+
+
 def test_yscale_button_default_and_layout_position(viewer):
     """Verify btn_yscale_log defaults to unchecked (Linear) above btn_average and btn_eraser."""
     from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text

@@ -112,7 +112,7 @@ class ApplicationDatasetsMixin:
 
     def load_files(self, workspace: str, file_paths: List[str]) -> Dict[str, Any]:
         def mutate():
-            from spectroview.ai_agent.utils.security import (
+            from spectroview.ai_features.utils.security import (
                 ALLOWED_LOAD_EXTENSIONS,
                 validate_safe_file_path,
             )
@@ -553,7 +553,7 @@ class ApplicationDatasetsMixin:
         self, workspace: str, output_path: str, overwrite: bool = False
     ) -> Dict[str, Any]:
         def write():
-            from spectroview.ai_agent.utils.security import validate_safe_file_path
+            from spectroview.ai_features.utils.security import validate_safe_file_path
             from spectroview.model.io.workspace_io import WorkspaceIO
 
             target = self._require_workspace(workspace)
@@ -651,7 +651,7 @@ class ApplicationDatasetsMixin:
             if md is None:
                 self._dataset_not_found(dataset_id)
 
-            from spectroview.ai_agent.utils.security import validate_safe_file_path
+            from spectroview.ai_features.utils.security import validate_safe_file_path
 
             try:
                 path = validate_safe_file_path(
@@ -701,7 +701,7 @@ class ApplicationDatasetsMixin:
         self, input_path: str, output_path: str, overwrite: bool = False
     ) -> Dict[str, Any]:
         def write():
-            from spectroview.ai_agent.utils.security import (
+            from spectroview.ai_features.utils.security import (
                 ALLOWED_LOAD_EXTENSIONS,
                 validate_safe_file_path,
             )

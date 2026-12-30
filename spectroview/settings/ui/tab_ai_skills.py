@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from spectroview.ai_agent.m_skill_registry import SkillDiagnostic, SkillSpec
+from spectroview.ai_features.skills.m_skill_registry import SkillDiagnostic, SkillSpec
 from spectroview.i18n import (
     bind_combo_items,
     bind_header_labels,

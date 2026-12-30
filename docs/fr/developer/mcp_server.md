@@ -83,7 +83,7 @@ l'application arrête le serveur.
   ne créent jamais de dossier parent implicitement et refusent d'écraser un
   fichier existant sans `overwrite=true`.
 - La suppression de jeux de données ou de graphiques n'est jamais implicite.
-- Tous les points d'entrée fichier IA/MCP valident les chemins et extensions via `spectroview/ai_agent/utils/security.py` (blocage des chemins UNC/périphériques, octets nuls, répertoires système ou d'identifiants sensibles et écritures dans le paquet `spectroview/`). `WorkspaceIO.load_workspace` applique des limites anti-bombe ZIP et anti-traversée (5 000 entrées max, 2 Go décompressés, ratio >200× au-delà de 10 Mo), et `LocalMCPRuntime` borne Uvicorn (`timeout_keep_alive=15`, `limit_concurrency=32`).
+- Tous les points d'entrée fichier IA/MCP valident les chemins et extensions via `spectroview/ai_features/utils/security.py` (blocage des chemins UNC/périphériques, octets nuls, répertoires système ou d'identifiants sensibles et écritures dans le paquet `spectroview/`). `WorkspaceIO.load_workspace` applique des limites anti-bombe ZIP et anti-traversée (5 000 entrées max, 2 Go décompressés, ratio >200× au-delà de 10 Mo), et `LocalMCPRuntime` borne Uvicorn (`timeout_keep_alive=15`, `limit_concurrency=32`).
 
 ## Outils
 
@@ -275,7 +275,7 @@ carte active plutôt qu'un seul pixel sélectionné.
 
 Les clients MCP externes (`LocalMCPRuntime`) et le chat IA intégré (`VMChat` +
 `VChatPanel`) partagent exactement la même fabrique `create_desktop_mcp_server`
-(`spectroview/ai_agent/config/servers.yaml`). Lorsque `Main` crée
+(`spectroview/ai_features/config/servers.yaml`). Lorsque `Main` crée
 `VChatPanel`, il lui attache `self.application_api`, ce qui permet à
 `VMChatContext` de déléguer directement les 74 outils, 11 ressources (via
 `get_context`) et 3 invites à `SpectroviewApplicationAPI`. `MCPHub._submit()`
@@ -292,7 +292,7 @@ les tests unitaires isolés.
 1. Réutiliser ou ajouter l'opération métier dans un Model/ViewModel ou `spectroview.api`.
 2. Ajouter la méthode correspondante dans le mixin approprié de
    `spectroview/application/service_*.py` (imports lourds différés).
-3. Enregistrer l'outil/ressource/invite typé dans `spectroview/ai_agent/mcp/desktop_tools.py`
+3. Enregistrer l'outil/ressource/invite typé dans `spectroview/ai_features/mcp/desktop_tools.py`
    (ou `server.py` pour les outils partagés) avec ses `ToolAnnotations`.
 4. Ajouter les tests unitaires et les tests de flux MCP bout-en-bout.
 5. Mettre à jour `hidden_imports` dans `main.spec` et les cinq langues de cette page.

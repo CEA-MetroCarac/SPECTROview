@@ -308,7 +308,7 @@ def audit_untranslated_ui_literals(source_root: Optional[Path] = None) -> list[s
     targets = (
         sorted((pkg_root / "view").rglob("*.py"))
         + sorted((pkg_root / "settings" / "ui").rglob("*.py"))
-        + sorted((pkg_root / "ai_agent").glob("v_*.py"))
+        + sorted((pkg_root / "ai_features").rglob("v_*.py"))
         + ([pkg_root / "main.py"] if (pkg_root / "main.py").is_file() else [])
     )
 

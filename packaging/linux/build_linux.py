@@ -85,8 +85,8 @@ def verify_linux_bundle(dist_dir: Path) -> None:
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "zh.json",
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "de.json",
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "ru.json",
-        dist_dir / "_internal" / "spectroview" / "ai_agent" / "config" / "model.yaml",
-        dist_dir / "_internal" / "spectroview" / "ai_agent" / "prompts" / "system.md",
+        dist_dir / "_internal" / "spectroview" / "ai_features" / "config" / "model.yaml",
+        dist_dir / "_internal" / "spectroview" / "ai_features" / "prompts" / "system.md",
         dist_dir / "_internal" / "certifi" / "cacert.pem",
     ]
     missing = [str(p) for p in required if not p.exists()]

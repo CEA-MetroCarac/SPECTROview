@@ -51,8 +51,8 @@ spectroview/
 │   └── theme/         # ThemeManager, QSS templates, light/dark/soft-dark
 ├── api/               # Public programmatic API (analysis, fitting, graphs, io, preprocessing, settings…)
 ├── fit_engine/        # Vectorized Batch Fit: vbf_engine, optimizer, models, baseline, vbf_thread …
-├── ai_agent/          # Optional LLM chat: agent/ (AppContext + commands), mcp/ (server,
-│                      #   hub, config), prompts/rules/knowledge/examples/, config/, utils/
+├── ai_features/       # Modular AI features: agent/, chat/ (VChatPanel/VMChat/MConversation),
+│                      #   llm/ (clients/prompts), skills/, mcp/ (server/hub/config/runtime), stt/, utils/
 └── resources/         # icons/, *.mplstyle
 ```
 

@@ -158,7 +158,7 @@ def _apply_derived_columns(df: Any, derived_args: Optional[List[str]]) -> List[s
     if not derived_args or df is None or df.empty:
         return []
 
-    from spectroview.ai_agent.utils.safe_eval import evaluate_pandas_expression
+    from spectroview.ai_features.utils.safe_eval import evaluate_pandas_expression
 
     pairs: List[tuple[str, str]] = []
     for raw in derived_args:

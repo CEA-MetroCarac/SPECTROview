@@ -1,0 +1,37 @@
+# SPECTROview AI Agent — Prompt Assembly Settings
+#
+# This file controls how the PromptManager loads and assembles the system
+# prompt. All settings here are developer-facing and version-controllable.
+# They can be changed without modifying any Python source code.
+#
+# Which Markdown fragments make up the prompt is chosen in code, by
+# VMChat._build_system_prompt() — it selects one of two tiers (full, or
+# simplified for small local models). See ai_features/README.md.
+
+# ---------------------------------------------------------------------------
+# Caching
+# ---------------------------------------------------------------------------
+# Enable in-memory caching of loaded Markdown files.
+# When true, each .md file is read from disk once and cached.
+# Auto-reload (below) can still invalidate stale cache entries.
+enable_cache: true
+
+# ---------------------------------------------------------------------------
+# Auto-reload (development mode)
+# ---------------------------------------------------------------------------
+# When true, the PromptManager checks the file modification timestamp
+# before serving a cached file. If the file has been modified since last
+# read, the cache is invalidated and the file is reloaded from disk.
+#
+# Set to true during development so prompt edits take effect immediately
+# without restarting the application.
+# Set to false in production to eliminate the OS stat() call overhead.
+auto_reload: true
+
+# ---------------------------------------------------------------------------
+# Prompt debug logging
+# ---------------------------------------------------------------------------
+# When true, the fully assembled system prompt is logged every time it is
+# built. Useful for verifying prompt content during development.
+# Always set to false in production.
+debug_prompt: false

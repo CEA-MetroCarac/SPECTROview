@@ -35,7 +35,7 @@ def test_main_spec_declares_macos_microphone_usage_description():
     spec_text = (Path(__file__).resolve().parents[2] / "main.spec").read_text(encoding="utf-8")
     assert '"NSMicrophoneUsageDescription"' in spec_text
     assert '"onnxruntime"' in spec_text
-    assert '"spectroview.ai_agent.stt.m_audio_recorder"' in spec_text
+    assert '"spectroview.ai_features.stt.m_audio_recorder"' in spec_text
     assert 'v_audio_recorder' not in spec_text
 
 
@@ -62,8 +62,8 @@ def test_verify_app_bundle_and_stage_dmg_contents(tmp_path):
     contents = app_dir / "Contents"
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Frameworks" / "spectroview" / "resources" / "i18n").mkdir(parents=True)
-    (contents / "Frameworks" / "spectroview" / "ai_agent" / "config").mkdir(parents=True)
-    (contents / "Frameworks" / "spectroview" / "ai_agent" / "prompts").mkdir(parents=True)
+    (contents / "Frameworks" / "spectroview" / "ai_features" / "config").mkdir(parents=True)
+    (contents / "Frameworks" / "spectroview" / "ai_features" / "prompts").mkdir(parents=True)
     (contents / "Frameworks" / "certifi").mkdir(parents=True)
 
     with pytest.raises(RuntimeError, match="missing required files"):
@@ -74,8 +74,8 @@ def test_verify_app_bundle_and_stage_dmg_contents(tmp_path):
     (contents / "Frameworks" / "spectroview" / "resources" / "build_info.json").write_text("{}", encoding="utf-8")
     for _lang in ("fr", "zh", "de", "ru"):
         (contents / "Frameworks" / "spectroview" / "resources" / "i18n" / f"{_lang}.json").write_text("{}", encoding="utf-8")
-    (contents / "Frameworks" / "spectroview" / "ai_agent" / "config" / "model.yaml").write_text("m: 1", encoding="utf-8")
-    (contents / "Frameworks" / "spectroview" / "ai_agent" / "prompts" / "system.md").write_text("# hi", encoding="utf-8")
+    (contents / "Frameworks" / "spectroview" / "ai_features" / "config" / "model.yaml").write_text("m: 1", encoding="utf-8")
+    (contents / "Frameworks" / "spectroview" / "ai_features" / "prompts" / "system.md").write_text("# hi", encoding="utf-8")
     (contents / "Frameworks" / "certifi" / "cacert.pem").write_text("CERT", encoding="utf-8")
 
     bm.verify_app_bundle(app_dir)

@@ -245,7 +245,7 @@ class SpectraResultsMixin:
             return
 
         try:
-            from spectroview.ai_agent.utils.safe_eval import safe_dataframe_eval
+            from spectroview.ai_features.utils.safe_eval import safe_dataframe_eval
 
             result = safe_dataframe_eval(self.df_fit_results, expression)
 

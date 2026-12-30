@@ -21,7 +21,7 @@ from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
 
 from spectroview import PLOT_STYLES
-from spectroview.ai_agent.mcp.server import create_desktop_mcp_server
+from spectroview.ai_features.mcp.server import create_desktop_mcp_server
 from spectroview.application.dispatch import QtMainThreadDispatcher
 from spectroview.application.service import SpectroviewApplicationAPI
 from spectroview.model.graphs.m_plot_recipe_store import MPlotRecipeStore
@@ -556,7 +556,7 @@ class TestEndToEndWorkflows:
 
     def test_live_http_runtime_roundtrip(self, qapp, settings, tmp_path):
         import socket
-        from spectroview.ai_agent.mcp.runtime import LocalMCPRuntime
+        from spectroview.ai_features.mcp.runtime import LocalMCPRuntime
 
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))

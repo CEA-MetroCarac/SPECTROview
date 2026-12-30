@@ -154,22 +154,16 @@ spectroview/
 │   ├── vm_settings.py      # Compatibility facade -> spectroview.settings.vm_settings
 │   └── utils.py            # Backward-compatible re-export facade -> viewmodel.common & v_metadata_tooltip
 │
-├── ai_agent/               # AI Data Chat module (multi-provider; runtime-optional)
-│   ├── __init__.py              # Module docstring, keeps import guarded
-│   ├── m_llm_client.py          # Multi-provider LLM clients (Ollama/OpenAI/Anthropic) + QThread workers
-│   ├── m_conversation.py        # Conversation model (+ m_conversation_store.py: history)
-│   ├── m_prompt_manager.py      # System-prompt / rules / knowledge assembly
-│   ├── m_skill_registry.py      # Built-in & user AI skill discovery and resource queries
-│   ├── m_skill_manager.py       # Safe CRUD, validation, import & migration for user skills
-│   ├── mcp/server.py            # Shared FastMCP chat + full desktop tool profiles
-│   ├── mcp/desktop_tools.py     # Full desktop MCP tools, resources & workflow prompts
-│   ├── mcp/hub.py               # Persistent asyncio MCP client hub & schema compaction
-│   ├── mcp/config.py            # Validated servers.yaml loader with env/path expansion
-│   ├── mcp/runtime.py           # Opt-in loopback Streamable HTTP lifecycle
-│   ├── config/, prompts/, rules/, knowledge/, examples/, utils/  # Prompt assets + helpers (see ai_agent.md)
-│   ├── vm_chat.py               # Chat ViewModel (prompt-tier selection, agentic loop)
-│   ├── v_chat_panel.py          # Standalone AI chat window (+ v_history_dialog.py)
-│   └── v_chat_widgets.py        # Collapsible tool timeline, detail drawers & Markdown view
+├── ai_features/               # Modular AI features package (runtime-optional)
+│   ├── __init__.py              # Package docstring, keeps heavy imports deferred
+│   ├── agent/                   # Qt-free agent contract (commands.py, ports.py)
+│   ├── chat/                    # AI Chat MVVM (m_conversation*, vm_chat, v_chat_panel, v_chat_widgets, v_history_dialog)
+│   ├── llm/                     # Shared LLM backends (m_llm_client.py) & prompt assembly (m_prompt_manager.py)
+│   ├── skills/                  # Built-in & user AI skills (m_skill_registry.py, m_skill_manager.py)
+│   ├── mcp/                     # FastMCP server, desktop_tools, hub, config, loopback runtime
+│   ├── stt/                     # Local offline TinyASR speech-to-text subsystem
+│   ├── utils/                   # Shared helpers (cache, df_summary, plot_utils, safe_eval, security)
+│   └── config/, prompts/, rules/, knowledge/, examples/  # Static assets (see ai_agent.md)
 │
 ├── view/                   # Qt widgets and UI layout (PEP 562 lazy facade)
 │   ├── __init__.py               # Lazy exports for workspaces, components & theme
@@ -336,7 +330,7 @@ Beim Import von `main.py` wird transitiv jedes von dort erreichbare Modul gelade
 
 | Paket | Importkosten | Aktueller Importort |
 |---|---|---|
-| `anthropic`, `openai`, `ollama`, `mcp` | ~4,5 s insgesamt | `Main.open_ai_chat()`, `_load_*()` in `ai_agent/m_llm_client.py`, `MCPHub._open_session()` |
+| `anthropic`, `openai`, `ollama`, `mcp` | ~4,5 s insgesamt | `Main.open_ai_chat()`, `_load_*()` in `ai_features/llm/m_llm_client.py`, `MCPHub._open_session()` |
 | `scipy.stats`, `scipy.interpolate`, `scipy.linalg` | ~1,3 s insgesamt | `PlotRenderer._plot_histogram()` / `WaferPlot.plot()`, `SpectraStore.batch_preprocess()`, `VMMVA._build_from_all_maps()`, `build_heatmap_grid()`, `optimizer._batched_solve()` |
 
 `scipy` stellt hierbei eine besondere Anforderung: Ein rein verzögerter Import würde die Wartezeit lediglich auf das *erste* Histogramm oder den ersten Wafer-Plot verschieben, was das Öffnen eines gespeicherten `.graphs`-Arbeitsbereichs spürbar verlangsamt hat. `Main.showEvent()` startet daher unmittelbar nach dem ersten Zeichnen der Oberfläche einen Daemon-Thread (`_prewarm_heavy_imports`), der die drei `scipy`-Untermodule vorab lädt — das Fenster erscheint nach ~2 s, und ~1 s später ist `scipy` bereit, sodass jedes funktionslokale `import scipy...` beim Auslösen durch den Benutzer direkt aus `sys.modules` bedient wird. Die LLM-SDKs werden bewusst *nicht* vorgewärmt: Die meisten Sitzungen öffnen den Chat gar nicht, und das Chat-Panel zeigt ohnehin einen Ladezustand an.
@@ -495,7 +489,7 @@ Alle Threads senden Fortschrittssignale, die das ViewModel an die Fortschrittsle
 | `_LiveMapWorker` | `viewmodel/maps/live_maps_worker.py` | Asynchroner `QRunnable` (`QThreadPool`) für Berechnungen in **Live-Karten** (Live Maps) auf großen Datensätzen ($\ge 25,000$ Spektren) |
 | `UnifiedUpdateCheckWorker` / `UnifiedUpdateDownloadWorker` | `model/system/m_update_manager.py` | Plattformübergreifende Release-Prüfungen (mit ETag-Cache) und SHA-256-verifizierte Downloads |
 | `UpdateCheckerWorker` | `model/system/m_update_checker.py` | Ältere pip/wheel-Hintergrundprüfer und -Updater (Abwärtskompatibilität) |
-| `LLMWorker` / `APIWorker` / `AnthropicWorker` | `ai_agent/m_llm_client.py` | Streaming-Chat-Anfragen für AI Data Chat — ein Worker pro Backend (Ollama / OpenAI-kompatibel / Anthropic) |
+| `LLMWorker` / `APIWorker` / `AnthropicWorker` | `ai_features/llm/m_llm_client.py` | Streaming-Chat-Anfragen für AI Data Chat — ein Worker pro Backend (Ollama / OpenAI-kompatibel / Anthropic) |
 | `_ConnectionTestWorker` | `settings/vm_settings.py` | Nicht-blockierende Hintergrundprüfung der Verbindung zu LLM-Anbietern |
 
 **Thread-Lebenszyklus**:

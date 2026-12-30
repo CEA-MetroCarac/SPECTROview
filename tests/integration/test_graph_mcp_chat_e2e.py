@@ -20,8 +20,8 @@ import matplotlib.pyplot as plt
 from mcp import ClientSession
 from mcp.client._memory import InMemoryTransport
 
-from spectroview.ai_agent.mcp.server import create_desktop_mcp_server
-from spectroview.ai_agent.v_chat_panel import VChatPanel
+from spectroview.ai_features.mcp.server import create_desktop_mcp_server
+from spectroview.ai_features.chat.v_chat_panel import VChatPanel
 from spectroview.model.m_settings import MSettings
 
 

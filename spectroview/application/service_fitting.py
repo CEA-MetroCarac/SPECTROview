@@ -474,7 +474,7 @@ class ApplicationFittingMixin:
                     return np.nanmean(mat, axis=0)
                 return np.nanpercentile(mat, 95, axis=0)
 
-            from spectroview.ai_agent.utils.cache import mapdata_fingerprint
+            from spectroview.ai_features.utils.cache import mapdata_fingerprint
 
             peak_cache = getattr(self, "_peak_cache", None)
             peak_cache_key = (
@@ -948,7 +948,7 @@ class ApplicationFittingMixin:
 
     def list_fit_model_templates(self, folder: Optional[str] = None) -> Dict[str, Any]:
         def read():
-            from spectroview.ai_agent.utils.security import validate_safe_directory_path
+            from spectroview.ai_features.utils.security import validate_safe_directory_path
             from spectroview.model.spectra.m_fit_model_manager import MFitModelManager
 
             if folder:
@@ -978,7 +978,7 @@ class ApplicationFittingMixin:
             target_workspace, vm = self._require_spectral_vm(workspace)
             if vm._is_fitting:
                 raise ApplicationAPIError("FIT_IN_PROGRESS", "Cannot load fit model while fitting is active.")
-            from spectroview.ai_agent.utils.security import validate_safe_file_path
+            from spectroview.ai_features.utils.security import validate_safe_file_path
 
             try:
                 tpl_path = validate_safe_file_path(
@@ -1033,7 +1033,7 @@ class ApplicationFittingMixin:
             mds = self._target_mds(target_workspace, vm, apply_all=False)
             if not mds or not mds[0].fit_model:
                 raise ApplicationAPIError("FIT_NOT_CONFIGURED", "No fit model is configured on the active target.")
-            from spectroview.ai_agent.utils.security import validate_safe_file_path
+            from spectroview.ai_features.utils.security import validate_safe_file_path
 
             try:
                 out_p = validate_safe_file_path(
@@ -1677,7 +1677,7 @@ class ApplicationFittingMixin:
                     or (column_name not in before_cols and vm.df_fit_results[column_name].isna().all())
                 )
                 if col_failed:
-                    from spectroview.ai_agent.utils.safe_eval import evaluate_pandas_expression
+                    from spectroview.ai_features.utils.safe_eval import evaluate_pandas_expression
 
                     val, err = evaluate_pandas_expression(vm.df_fit_results, str(expression))
                     if err is None:
@@ -1763,7 +1763,7 @@ class ApplicationFittingMixin:
                     raise ApplicationAPIError(
                         "FIT_RESULTS_NOT_AVAILABLE", "Collect fit results before exporting them."
                     )
-            from spectroview.ai_agent.utils.security import validate_safe_file_path
+            from spectroview.ai_features.utils.security import validate_safe_file_path
 
             try:
                 path = validate_safe_file_path(

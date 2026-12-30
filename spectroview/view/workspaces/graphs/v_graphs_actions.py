@@ -203,7 +203,7 @@ class GraphsActionsMixin:
 
     def _on_recipe_applied(self, configs: list) -> None:
         """Apply every plot config in a saved recipe against the currently selected DataFrame."""
-        from spectroview.ai_agent.utils.plot_utils import normalize_plot_config
+        from spectroview.ai_features.utils.plot_utils import normalize_plot_config
 
         df_name = self.vm.selected_df_name
         if not df_name:

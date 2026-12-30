@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from spectroview.ai_agent.agent.commands import CreatePlot, DeletePlots, UpdatePlot
+from spectroview.ai_features.agent.commands import CreatePlot, DeletePlots, UpdatePlot
 from spectroview.application.dispatch import DirectDispatcher, Dispatcher
 from spectroview.application.errors import ApplicationAPIError
 from spectroview.application.service_analysis import ApplicationAnalysisMixin
@@ -80,7 +80,7 @@ class SpectroviewApplicationAPI(
         self._dispatcher: Dispatcher = dispatcher or DirectDispatcher()
         self._ready = True
         self._skill_registry: Optional[Any] = None
-        from spectroview.ai_agent.utils.cache import BoundedLRUCache
+        from spectroview.ai_features.utils.cache import BoundedLRUCache
 
         self._spatial_cache = BoundedLRUCache(maxsize=64)
         self._analysis_cache = BoundedLRUCache(maxsize=64)
@@ -95,7 +95,7 @@ class SpectroviewApplicationAPI(
     def skill_registry(self):
         """Lazily initialized dual-source ``SkillRegistry`` backed by app settings."""
         if self._skill_registry is None:
-            from spectroview.ai_agent.m_skill_registry import SkillRegistry
+            from spectroview.ai_features.skills.m_skill_registry import SkillRegistry
 
             app_settings = getattr(self._application, "settings", None)
             if app_settings is not None:
@@ -365,7 +365,7 @@ class SpectroviewApplicationAPI(
 
     def _classify_spatial_cached(self, xs: Any, ys: Any, metadata: Optional[dict] = None) -> Dict[str, Any]:
         """Classify spatial map geometry with deterministic content-hash caching."""
-        from spectroview.ai_agent.utils.cache import coords_fingerprint
+        from spectroview.ai_features.utils.cache import coords_fingerprint
         from spectroview.model.spectra.heatmap import classify_spatial_map
 
         key = coords_fingerprint(xs, ys, metadata)
@@ -459,7 +459,7 @@ class SpectroviewApplicationAPI(
                 "spectrum_names_truncated": len(md.fnames) > 12,
             }
             if include_metadata:
-                from spectroview.ai_agent.utils.security import sanitize_metadata_value
+                from spectroview.ai_features.utils.security import sanitize_metadata_value
 
                 raw_meta = copy.deepcopy(md.map_metadata) if md.map_metadata else {}
                 payload["metadata"] = (

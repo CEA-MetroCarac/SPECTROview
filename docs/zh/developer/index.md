@@ -154,22 +154,16 @@ spectroview/
 │   ├── vm_settings.py      # Compatibility facade -> spectroview.settings.vm_settings
 │   └── utils.py            # Backward-compatible re-export facade -> viewmodel.common & v_metadata_tooltip
 │
-├── ai_agent/               # AI Data Chat module (multi-provider; runtime-optional)
-│   ├── __init__.py              # Module docstring, keeps import guarded
-│   ├── m_llm_client.py          # Multi-provider LLM clients (Ollama/OpenAI/Anthropic) + QThread workers
-│   ├── m_conversation.py        # Conversation model (+ m_conversation_store.py: history)
-│   ├── m_prompt_manager.py      # System-prompt / rules / knowledge assembly
-│   ├── m_skill_registry.py      # Built-in & user AI skill discovery and resource queries
-│   ├── m_skill_manager.py       # Safe CRUD, validation, import & migration for user skills
-│   ├── mcp/server.py            # Shared FastMCP chat + full desktop tool profiles
-│   ├── mcp/desktop_tools.py     # Full desktop MCP tools, resources & workflow prompts
-│   ├── mcp/hub.py               # Persistent asyncio MCP client hub & schema compaction
-│   ├── mcp/config.py            # Validated servers.yaml loader with env/path expansion
-│   ├── mcp/runtime.py           # Opt-in loopback Streamable HTTP lifecycle
-│   ├── config/, prompts/, rules/, knowledge/, examples/, utils/  # Prompt assets + helpers (see ai_agent.md)
-│   ├── vm_chat.py               # Chat ViewModel (prompt-tier selection, agentic loop)
-│   ├── v_chat_panel.py          # Standalone AI chat window (+ v_history_dialog.py)
-│   └── v_chat_widgets.py        # Collapsible tool timeline, detail drawers & Markdown view
+├── ai_features/               # Modular AI features package (runtime-optional)
+│   ├── __init__.py              # Package docstring, keeps heavy imports deferred
+│   ├── agent/                   # Qt-free agent contract (commands.py, ports.py)
+│   ├── chat/                    # AI Chat MVVM (m_conversation*, vm_chat, v_chat_panel, v_chat_widgets, v_history_dialog)
+│   ├── llm/                     # Shared LLM backends (m_llm_client.py) & prompt assembly (m_prompt_manager.py)
+│   ├── skills/                  # Built-in & user AI skills (m_skill_registry.py, m_skill_manager.py)
+│   ├── mcp/                     # FastMCP server, desktop_tools, hub, config, loopback runtime
+│   ├── stt/                     # Local offline TinyASR speech-to-text subsystem
+│   ├── utils/                   # Shared helpers (cache, df_summary, plot_utils, safe_eval, security)
+│   └── config/, prompts/, rules/, knowledge/, examples/  # Static assets (see ai_agent.md)
 │
 ├── view/                   # Qt widgets and UI layout (PEP 562 lazy facade)
 │   ├── __init__.py               # Lazy exports for workspaces, components & theme
@@ -335,7 +329,7 @@ graph LR
 
 | 依赖包 | 导入耗时 | 当前延迟导入位置 |
 |---|---|---|
-| `anthropic`、`openai`、`ollama`、`mcp` | 合计约 4.5 s | `Main.open_ai_chat()`、`ai_agent/m_llm_client.py` 中的 `_load_*()`、`MCPHub._open_session()` |
+| `anthropic`、`openai`、`ollama`、`mcp` | 合计约 4.5 s | `Main.open_ai_chat()`、`ai_features/llm/m_llm_client.py` 中的 `_load_*()`、`MCPHub._open_session()` |
 | `scipy.stats`、`scipy.interpolate`、`scipy.linalg` | 合计约 1.3 s | `PlotRenderer._plot_histogram()` / `WaferPlot.plot()`、`SpectraStore.batch_preprocess()`、`VMMVA._build_from_all_maps()`、`build_heatmap_grid()`、`optimizer._batched_solve()` |
 
 `scipy` 还带来一个额外约束：如果只做纯延迟导入，卡顿只会转移到*首次*绘制直方图或晶圆图时才发生，这曾导致打开已保存的 `.graphs` 工作区明显变慢。因此，`Main.showEvent()` 会在界面首次绘制完成后立即启动一个守护线程（`_prewarm_heavy_imports`），在后台预导入上述三个 `scipy` 子模块——主窗口约在 2 s 内即可弹出，而约 1 s 后 `scipy` 已就绪，因此等到用户触发相关操作时，函数局部的每一次 `import scipy...` 都会直接命中 `sys.modules` 缓存。而 LLM SDK 则刻意*不作*预热：大多数会话并不会打开 AI 对话功能，且对话面板本身已具备加载状态提示。
@@ -494,7 +488,7 @@ metadata = {
 | `_LiveMapWorker` | `viewmodel/maps/live_maps_worker.py` | 面向大数据集（$\ge 25,000$ 条光谱）的实时图谱计算异步 `QRunnable`（`QThreadPool`） |
 | `UnifiedUpdateCheckWorker` / `UnifiedUpdateDownloadWorker` | `model/system/m_update_manager.py` | 多平台版本发布检查（ETag 缓存）及 SHA-256 校验下载 |
 | `UpdateCheckerWorker` | `model/system/m_update_checker.py` | 旧版 pip/wheel 后台检查与更新工作线程（保留用于向后兼容） |
-| `LLMWorker` / `APIWorker` / `AnthropicWorker` | `ai_agent/m_llm_client.py` | AI 数据对话的流式聊天请求——每个后端对应一个工作线程（Ollama / OpenAI 兼容接口 / Anthropic） |
+| `LLMWorker` / `APIWorker` / `AnthropicWorker` | `ai_features/llm/m_llm_client.py` | AI 数据对话的流式聊天请求——每个后端对应一个工作线程（Ollama / OpenAI 兼容接口 / Anthropic） |
 | `_ConnectionTestWorker` | `settings/vm_settings.py` | 非阻塞的后台 LLM 服务商连接校验 |
 
 **线程生命周期**：

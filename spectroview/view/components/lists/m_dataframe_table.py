@@ -1005,7 +1005,7 @@ class DataFrameTableModel(QAbstractTableModel):
 
         mask = np.ones(n, dtype=bool)
         if self._filter_expressions:
-            from spectroview.ai_agent.utils.safe_eval import safe_dataframe_query
+            from spectroview.ai_features.utils.safe_eval import safe_dataframe_query
 
             for expr in self._filter_expressions:
                 expr_clean = expr.strip()
@@ -1920,7 +1920,7 @@ class DataFrameTableModel(QAbstractTableModel):
         self, ranges: list[QItemSelectionRange], expr: str
     ) -> tuple[bool, str]:
         """Apply a sandboxed vectorized expression (using ``x`` / ``val``) to selected numeric cells."""
-        from spectroview.ai_agent.utils.safe_eval import evaluate_pandas_expression
+        from spectroview.ai_features.utils.safe_eval import evaluate_pandas_expression
 
         expr_clean = str(expr).strip()
         if not expr_clean:

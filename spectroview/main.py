@@ -82,9 +82,9 @@ from spectroview.view.theme import ThemeManager, setup_application_font
 from spectroview import get_app_icon
 
 try:
-    LLM_AVAILABLE = importlib.util.find_spec("spectroview.ai_agent.v_chat_panel") is not None
-    LLM_ERROR_MSG = "" if LLM_AVAILABLE else "spectroview.ai_agent.v_chat_panel not found"
-except ImportError as e:      # the ai_agent package itself is absent
+    LLM_AVAILABLE = importlib.util.find_spec("spectroview.ai_features.chat.v_chat_panel") is not None
+    LLM_ERROR_MSG = "" if LLM_AVAILABLE else "spectroview.ai_features.chat.v_chat_panel not found"
+except ImportError as e:      # the ai_features package itself is absent
     LLM_AVAILABLE = False
     LLM_ERROR_MSG = str(e)
 
@@ -521,7 +521,7 @@ class Main(QMainWindow):
 
         try:
             # Lazy: mcp + uvicorn stay off the normal startup import path.
-            from spectroview.ai_agent.mcp.runtime import LocalMCPRuntime
+            from spectroview.ai_features.mcp.runtime import LocalMCPRuntime
             runtime = LocalMCPRuntime(self.application_api, port=port)
             runtime.start()
             self._mcp_runtime = runtime
@@ -553,7 +553,7 @@ class Main(QMainWindow):
         try:
             if not LLM_AVAILABLE:
                 raise ImportError(LLM_ERROR_MSG)
-            from spectroview.ai_agent.v_chat_panel import VChatPanel
+            from spectroview.ai_features.chat.v_chat_panel import VChatPanel
         except ImportError:
             return False
 

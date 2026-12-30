@@ -578,7 +578,7 @@ class SettingsDialog(QDialog):
             idx = self._stack.indexOf(self._tab_general)
         elif name_lower in ("fit", "fitting", "fit_settings"):
             idx = self._stack.indexOf(self._tab_fit)
-        elif name_lower in ("ai", "ai_agent", "chat"):
+        elif name_lower in ("ai", "ai_agent", "ai_features", "chat"):
             idx = self._stack.indexOf(self._tab_ai)
         elif name_lower in ("skills", "ai_skills", "ai skills"):
             idx = self._stack.indexOf(self._tab_ai_skills)

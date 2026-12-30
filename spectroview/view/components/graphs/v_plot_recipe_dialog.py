@@ -1,6 +1,6 @@
 #spectroview/view/components/v_plot_recipe_dialog.py
 """Full management dialog for saved plot recipes — modeled closely on
-spectroview/ai_agent/v_history_dialog.py (search, Apply/Rename/Duplicate/
+spectroview/ai_features/chat/v_history_dialog.py (search, Apply/Rename/Duplicate/
 Delete), reused from both the AI chat panel and (in a lighter, apply-only
 form) the Graphs workspace.
 """

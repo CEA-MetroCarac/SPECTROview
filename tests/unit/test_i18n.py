@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 import spectroview.main as main_mod
-from spectroview.ai_agent.v_chat_panel import VChatPanel
+from spectroview.ai_features.chat.v_chat_panel import VChatPanel
 from spectroview.api import settings as api_settings
 from spectroview.i18n import (
     SUPPORTED_LANGUAGES,

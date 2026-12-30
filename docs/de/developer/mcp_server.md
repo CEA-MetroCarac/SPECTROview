@@ -82,7 +82,7 @@ der Anwendung stoppt den Endpunkt.
   erstellen keine Elternordner implizit und überschreiben bestehende Dateien
   nur mit `overwrite=true`.
 - Das Löschen von Datensätzen oder Diagrammen erfolgt niemals implizit.
-- Alle KI-/MCP-Dateizugriffe validieren Pfade und Erweiterungen über `spectroview/ai_agent/utils/security.py` (blockiert UNC-/Gerätepfade, Null-Bytes, sensible System-/Zugangsdatenpfade sowie Schreibzugriffe in das `spectroview/`-Paket). `WorkspaceIO.load_workspace` erzwingt Archiv-Schutzgrenzen (max. 5.000 Einträge, 2 GB entpackt, Pfad-Traversal-Schutz, Kompressionsverhältnis >200× ab 10 MB), und `LocalMCPRuntime` begrenzt Uvicorn (`timeout_keep_alive=15`, `limit_concurrency=32`).
+- Alle KI-/MCP-Dateizugriffe validieren Pfade und Erweiterungen über `spectroview/ai_features/utils/security.py` (blockiert UNC-/Gerätepfade, Null-Bytes, sensible System-/Zugangsdatenpfade sowie Schreibzugriffe in das `spectroview/`-Paket). `WorkspaceIO.load_workspace` erzwingt Archiv-Schutzgrenzen (max. 5.000 Einträge, 2 GB entpackt, Pfad-Traversal-Schutz, Kompressionsverhältnis >200× ab 10 MB), und `LocalMCPRuntime` begrenzt Uvicorn (`timeout_keep_alive=15`, `limit_concurrency=32`).
 
 ## Tools { #tools }
 
@@ -275,7 +275,7 @@ der aktiven Karte an.
 
 Sowohl externe MCP-Clients (`LocalMCPRuntime`) als auch der integrierte KI-Chat
 (`VMChat` + `VChatPanel`) nutzen exakt dieselbe Factory
-`create_desktop_mcp_server` (`spectroview/ai_agent/config/servers.yaml`).
+`create_desktop_mcp_server` (`spectroview/ai_features/config/servers.yaml`).
 `Main` übergibt `self.application_api` an `VChatPanel`, sodass `VMChatContext`
 alle 74 Tools, 11 Ressourcen (über `get_context`) und 3 Workflow-Prompts direkt
 an `SpectroviewApplicationAPI` delegiert. `MCPHub._submit()` pumpt
@@ -290,7 +290,7 @@ DataFrame-Unit-Tests erhalten.
 
 1. Domänenlogik in Model/ViewModel oder `spectroview.api` wiederverwenden oder ergänzen.
 2. Methode im passenden Mixin unter `spectroview/application/service_*.py` ergänzen (schwere Imports verzögert).
-3. Typisiertes Tool/Ressource/Prompt in `spectroview/ai_agent/mcp/desktop_tools.py` mit `ToolAnnotations` registrieren.
+3. Typisiertes Tool/Ressource/Prompt in `spectroview/ai_features/mcp/desktop_tools.py` mit `ToolAnnotations` registrieren.
 4. Unit- und End-to-End-MCP-Tests ergänzen.
 5. Neue Module in `main.spec` (`hidden_imports`) und alle fünf Sprachversionen dieser Seite aktualisieren.
 

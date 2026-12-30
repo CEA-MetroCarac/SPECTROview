@@ -24,15 +24,15 @@ from mcp.client._memory import InMemoryTransport
 from PySide6.QtCore import QEvent
 
 from spectroview import PLOT_STYLES
-from spectroview.ai_agent.m_llm_client import (
+from spectroview.ai_features.llm.m_llm_client import (
     API_PROVIDERS,
     anthropic_messages,
     anthropic_tools,
 )
-from spectroview.ai_agent.mcp.hub import CONTEXT_TOOL
-from spectroview.ai_agent.mcp.server import create_desktop_mcp_server
-from spectroview.ai_agent.v_chat_panel import VChatPanel
-from spectroview.ai_agent.vm_chat import VMChat
+from spectroview.ai_features.mcp.hub import CONTEXT_TOOL
+from spectroview.ai_features.mcp.server import create_desktop_mcp_server
+from spectroview.ai_features.chat.v_chat_panel import VChatPanel
+from spectroview.ai_features.chat.vm_chat import VMChat
 import importlib.util
 from spectroview.model.m_settings import MSettings
 
@@ -256,7 +256,7 @@ class TestParityProvidersAndModes:
 
     def test_vchat_panel_checks_anthropic_availability(self, live_chat_env, monkeypatch):
         panel, vm, *_ = live_chat_env
-        import spectroview.ai_agent.v_chat_panel as mod
+        import spectroview.ai_features.chat.v_chat_panel as mod
 
         monkeypatch.setattr(mod, "ANTHROPIC_AVAILABLE", False)
         monkeypatch.setattr(mod, "OPENAI_AVAILABLE", True)

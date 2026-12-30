@@ -59,7 +59,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 - 读写工具严格分离并通过 `read_only_hint`、`destructive_hint`、`idempotent_hint`、`open_world_hint` 标注。
 - 所有写盘工具（`export_results`、`export_spectral_data`、`export_graph`、`compose_multipanel_figure`、`save_workspace`、`save_fit_model_template`、`convert_renishaw_map`）均要求显式路径、不会隐式创建父目录，且仅在 `overwrite=true` 时才允许覆盖已有文件。
 - 不会从只读请求中隐式删除数据集或图表。
-- 所有 AI/MCP 文件读写入口均通过 `spectroview/ai_agent/utils/security.py` 校验路径与扩展名（阻止 UNC/设备路径、空字节、敏感系统或凭据目录以及向 `spectroview/` 包目录写入）。`WorkspaceIO.load_workspace` 实施压缩包安全限制（最多 5,000 个条目、解压上限 2 GB、拒绝路径穿越、大于 10 MB 时检查 >200× 压缩比），`LocalMCPRuntime` 为 Uvicorn 设置 `timeout_keep_alive=15` 和 `limit_concurrency=32`。
+- 所有 AI/MCP 文件读写入口均通过 `spectroview/ai_features/utils/security.py` 校验路径与扩展名（阻止 UNC/设备路径、空字节、敏感系统或凭据目录以及向 `spectroview/` 包目录写入）。`WorkspaceIO.load_workspace` 实施压缩包安全限制（最多 5,000 个条目、解压上限 2 GB、拒绝路径穿越、大于 10 MB 时检查 >200× 压缩比），`LocalMCPRuntime` 为 Uvicorn 设置 `timeout_keep_alive=15` 和 `limit_concurrency=32`。
 
 ## 工具列表 { #tools }
 
@@ -235,13 +235,13 @@ HTTP/ASGI 线程从不直接读写 Qt 状态。`QtMainThreadDispatcher` 将调�
 
 ## 与现有 AI 对话的兼容性 { #existing-ai-chat-compatibility }
 
-外部 MCP 客户端（`LocalMCPRuntime`）与内置 AI 对话（`VMChat` + `VChatPanel`）共用同一个 `create_desktop_mcp_server` 工厂（`spectroview/ai_agent/config/servers.yaml`）。`Main` 创建 `VChatPanel` 时注入 `self.application_api`，因此 `VMChatContext` 将全部 74 个工具、11 个资源（通过 `get_context`）及 3 个工作流提示直接委派给 `SpectroviewApplicationAPI`。`MCPHub._submit()` 在 Qt 主线程调用期间驱动 `QCoreApplication.processEvents()` 以避免与 `QtMainThreadDispatcher` 死锁，且 `MAX_APP_AGENT_TURNS = 200`（可通过 `MSettings.get_ai_max_agent_turns()` 在 `50`–`1000` 间配置）支持完整的多步骤科研工作流。精简的六工具工厂 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的 DataFrame 单元测试使用。
+外部 MCP 客户端（`LocalMCPRuntime`）与内置 AI 对话（`VMChat` + `VChatPanel`）共用同一个 `create_desktop_mcp_server` 工厂（`spectroview/ai_features/config/servers.yaml`）。`Main` 创建 `VChatPanel` 时注入 `self.application_api`，因此 `VMChatContext` 将全部 74 个工具、11 个资源（通过 `get_context`）及 3 个工作流提示直接委派给 `SpectroviewApplicationAPI`。`MCPHub._submit()` 在 Qt 主线程调用期间驱动 `QCoreApplication.processEvents()` 以避免与 `QtMainThreadDispatcher` 死锁，且 `MAX_APP_AGENT_TURNS = 200`（可通过 `MSettings.get_ai_max_agent_turns()` 在 `50`–`1000` 间配置）支持完整的多步骤科研工作流。精简的六工具工厂 `create_mcp_server(..., include_application_tools=False)` 仅保留供独立的 DataFrame 单元测试使用。
 
 ## 新增功能步骤 { #adding-a-capability }
 
 1. 在 Model/ViewModel 或 `spectroview.api` 中复用或添加领域操作。
 2. 在对应的 `spectroview/application/service_*.py` Mixin 中添加方法（重型依赖延迟导入）。
-3. 在 `spectroview/ai_agent/mcp/desktop_tools.py` 注册带 `ToolAnnotations` 的类型化工具/资源/提示。
+3. 在 `spectroview/ai_features/mcp/desktop_tools.py` 注册带 `ToolAnnotations` 的类型化工具/资源/提示。
 4. 补充单元测试与端到端 MCP 工作流测试。
 5. 同步更新 `main.spec` 的 `hidden_imports` 以及本文档的五种语言版本。
 

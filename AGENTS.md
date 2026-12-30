@@ -26,7 +26,7 @@ The application strictly enforces Model-View-ViewModel separation across all wor
 - **`spectroview/fit_engine/`**: Tensor-based batched Levenberg-Marquardt optimizer (`vbf_engine.py`, `optimizer.py`, `models.py`, `vbf_thread.py`). Fits $N$ spectra simultaneously as `(N, M[, K])` tensors without per-spectrum Python loops.
 - **`spectroview/api/`**: Public programmatic API (`spectra.py`, `2dmap.py`, `graphs.py`, `fitting.py`, `preprocessing.py`, `io.py`, `settings.py`). Backward compatibility is strictly maintained.
 - **`spectroview/application/`**: Clean application service facade and thread-safe queued dispatch boundary.
-- **`spectroview/ai_agent/`**: In-app LLM chat assistant feature with MCP server, tool calling, and local prompts.
+- **`spectroview/ai_features/`**: Modular AI features package (`agent/`, `chat/`, `llm/`, `mcp/`, `skills/`, `stt/`, `utils/`, and prompt assets).
 
 ### Fundamental Architectural Invariants
 1. **MVVM Integrity**: View $\rightarrow$ ViewModel $\rightarrow$ Model one-direction dependency. ViewModel never imports View; Model never imports View or ViewModel.

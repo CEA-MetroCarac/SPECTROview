@@ -4,8 +4,8 @@
 .spectroview/
 SPECTROview_AICHAT/
 TEMPLATE/
-spectroview/ai_agent/CHATLOG/*.json
-spectroview/ai_agent/TEMPLATE/
+spectroview/ai_features/CHATLOG/*.json
+spectroview/ai_features/TEMPLATE/
 build/
 dist/
 release_artifacts/

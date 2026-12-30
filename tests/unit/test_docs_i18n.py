@@ -620,7 +620,7 @@ def test_data_visualization_page_covers_all_plot_styles_and_lightbox():
 
 
 def test_mcp_server_docs_cover_all_registered_tools():
-    mcp_dir = REPO_ROOT / "spectroview" / "ai_agent" / "mcp"
+    mcp_dir = REPO_ROOT / "spectroview" / "ai_features" / "mcp"
     tools: set[str] = set()
     for py_file in sorted(mcp_dir.glob("*.py")):
         tree = ast.parse(py_file.read_text(encoding="utf-8"))

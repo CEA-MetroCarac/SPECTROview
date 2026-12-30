@@ -24,7 +24,7 @@ class ApplicationAnalysisMixin:
         top_n_correlations: int = 15,
     ) -> Dict[str, Any]:
         def read():
-            from spectroview.ai_agent.utils.cache import dataframe_fingerprint
+            from spectroview.ai_features.utils.cache import dataframe_fingerprint
             from spectroview.application.service import _json_value
 
             key = df_name or self._graphs_vm.selected_df_name or ""
@@ -159,7 +159,7 @@ class ApplicationAnalysisMixin:
         new_columns: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         def mutate():
-            from spectroview.ai_agent.utils.safe_eval import (
+            from spectroview.ai_features.utils.safe_eval import (
                 evaluate_pandas_expression,
                 safe_dataframe_eval,
                 safe_dataframe_query,

@@ -43,8 +43,8 @@ def test_filenames_and_debian_version_normalization():
 def test_verify_linux_bundle_and_stage_appdir_and_deb(tmp_path):
     dist_dir = tmp_path / "dist" / "SPECTROview"
     (dist_dir / "_internal" / "spectroview" / "resources" / "i18n").mkdir(parents=True)
-    (dist_dir / "_internal" / "spectroview" / "ai_agent" / "config").mkdir(parents=True)
-    (dist_dir / "_internal" / "spectroview" / "ai_agent" / "prompts").mkdir(parents=True)
+    (dist_dir / "_internal" / "spectroview" / "ai_features" / "config").mkdir(parents=True)
+    (dist_dir / "_internal" / "spectroview" / "ai_features" / "prompts").mkdir(parents=True)
     (dist_dir / "_internal" / "certifi").mkdir(parents=True)
 
     with pytest.raises(RuntimeError, match="missing required assets"):
@@ -54,8 +54,8 @@ def test_verify_linux_bundle_and_stage_appdir_and_deb(tmp_path):
     (dist_dir / "_internal" / "spectroview" / "resources" / "build_info.json").write_text("{}", encoding="utf-8")
     for _lang in ("fr", "zh", "de", "ru"):
         (dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / f"{_lang}.json").write_text("{}", encoding="utf-8")
-    (dist_dir / "_internal" / "spectroview" / "ai_agent" / "config" / "model.yaml").write_text("m: 1", encoding="utf-8")
-    (dist_dir / "_internal" / "spectroview" / "ai_agent" / "prompts" / "system.md").write_text("# hi", encoding="utf-8")
+    (dist_dir / "_internal" / "spectroview" / "ai_features" / "config" / "model.yaml").write_text("m: 1", encoding="utf-8")
+    (dist_dir / "_internal" / "spectroview" / "ai_features" / "prompts" / "system.md").write_text("# hi", encoding="utf-8")
     (dist_dir / "_internal" / "certifi" / "cacert.pem").write_text("CERT", encoding="utf-8")
 
     bl.verify_linux_bundle(dist_dir)

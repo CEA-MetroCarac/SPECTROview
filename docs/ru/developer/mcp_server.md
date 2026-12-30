@@ -81,7 +81,7 @@ SPECTROview должен оставаться запущенным. Отключ
   создают родительские папки неявно и перезаписывают файлы только при
   `overwrite=true`.
 - Удаление данных и графиков никогда не выполняется неявно.
-- Все файловые точки входа ИИ/MCP проверяют пути и расширения через `spectroview/ai_agent/utils/security.py` (блокировка UNC/устройств, нулевых байтов, чувствительных системных путей и ключей, а также записи внутрь пакета `spectroview/`). `WorkspaceIO.load_workspace` применяет защиту от ZIP-бомб и выхода за каталог (до 5 000 элементов, 2 ГБ после распаковки, коэффициент сжатия >200× свыше 10 МБ), а `LocalMCPRuntime` ограничивает Uvicorn (`timeout_keep_alive=15`, `limit_concurrency=32`).
+- Все файловые точки входа ИИ/MCP проверяют пути и расширения через `spectroview/ai_features/utils/security.py` (блокировка UNC/устройств, нулевых байтов, чувствительных системных путей и ключей, а также записи внутрь пакета `spectroview/`). `WorkspaceIO.load_workspace` применяет защиту от ZIP-бомб и выхода за каталог (до 5 000 элементов, 2 ГБ после распаковки, коэффициент сжатия >200× свыше 10 МБ), а `LocalMCPRuntime` ограничивает Uvicorn (`timeout_keep_alive=15`, `limit_concurrency=32`).
 
 ## Инструменты { #tools }
 
@@ -274,7 +274,7 @@ HTTP/ASGI-поток никогда не обращается к состоян�
 
 И внешние MCP-клиенты (`LocalMCPRuntime`), и встроенный ИИ-чат (`VMChat` +
 `VChatPanel`) используют одну и ту же фабрику `create_desktop_mcp_server`
-(`spectroview/ai_agent/config/servers.yaml`). `Main` передаёт
+(`spectroview/ai_features/config/servers.yaml`). `Main` передаёт
 `self.application_api` в `VChatPanel`, поэтому `VMChatContext` напрямую
 делегирует все 74 инструмента, 11 ресурсов (через `get_context`) и 3 промпта
 в `SpectroviewApplicationAPI`. `MCPHub._submit()` вызывает
@@ -289,7 +289,7 @@ HTTP/ASGI-поток никогда не обращается к состоян�
 
 1. Переиспользуйте или добавьте операцию в Model/ViewModel или `spectroview.api`.
 2. Добавьте метод в нужный миксин `spectroview/application/service_*.py` (тяжёлые импорты — ленивые).
-3. Зарегистрируйте типизированный инструмент/ресурс/промпт в `spectroview/ai_agent/mcp/desktop_tools.py` с `ToolAnnotations`.
+3. Зарегистрируйте типизированный инструмент/ресурс/промпт в `spectroview/ai_features/mcp/desktop_tools.py` с `ToolAnnotations`.
 4. Добавьте модульные и сквозные MCP-тесты.
 5. Обновите `hidden_imports` в `main.spec` и все пять языковых версий этой страницы.
 

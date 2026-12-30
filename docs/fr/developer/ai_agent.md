@@ -62,7 +62,7 @@ Un second axe distinct mérite d'être souligné : **les petits modèles locaux 
 
 ## **Vue d'ensemble de l'architecture**
 
-La fonctionnalité IA suit le même patron **MVVM** strict que le reste de l'application. Tout le code lié à l'IA vit dans le paquet `spectroview/ai_agent/`, isolé des espaces principaux.
+La fonctionnalité IA suit le même patron **MVVM** strict que le reste de l'application. Tout le code lié à l'IA vit dans le paquet `spectroview/ai_features/`, isolé des espaces principaux.
 ```mermaid
 graph TD
     TB["VMenuBar (bouton barre d'outils)"] -->|"ai_chat_requested"| Main["main.py"]
@@ -131,48 +131,44 @@ Aucune API LLM ne gérant nativement les ressources MCP, le hub expose leur lect
 ## **Structure du module**
 
 ```
-spectroview/ai_agent/
-├── __init__.py              # Docstring uniquement — garde le module optionnel
-├── config/                  # Configuration YAML (model.yaml, settings.yaml, servers.yaml)
-├── examples/                # Exemples de conversations few-shot (Markdown)
-│   ├── plotting_examples.md #   Profil complet : 13 exemples avec appels d'outils
-│   └── examples_small.md    #   Profil simplifié : ~8 exemples concis couvrant les outils de tracé compacts
-├── knowledge/               # Connaissances domaine statiques (Markdown ; profil complet uniquement)
-├── prompts/                 # Identité centrale et instructions thématiques (Markdown)
-│   ├── system.md, chat.md, plotting.md   # Profil complet (défaut ; aussi utilisé par le cloud)
-│   └── system_small.md      #   Profil simplifié — fichier unique consolidé pour petits modèles
-├── rules/                   # Contraintes comportementales (Markdown)
-├── agent/                   # Cœur sans Qt
-│   ├── commands.py          #   Dataclasses CreatePlot / UpdatePlot / DeletePlots
-│   └── ports.py             #   Protocole AppContext + RecordingContext (doublure de test)
-├── utils/
-│   ├── plot_utils.py        # normalize_plot_config / expand_comma_styles — coercition de types
-│   ├── safe_eval.py         # evaluate_pandas_expression() — validé par AST, query/eval/repli restreint
-│   ├── security.py          # validation chemins/UNC/extensions, assainissement prompt/métadonnées & HTML
-│   ├── cache.py             # BoundedLRUCache + empreintes DataFrame/MapData
-│   └── df_summary.py        # compact_dataframe_schema() pour prompt ; summarize_dataframe_columns() pour ressource
-├── m_llm_client.py          # Couche Model : connexions LLM + workers QThread
-│                            #   - LLMWorker (Ollama)
-│                            #   - APIWorker (compatible OpenAI)
-│                            #   - AnthropicWorker (SDK Anthropic)
-│                            #   - anthropic_tools()/anthropic_messages() — traduction de protocole
-│                            #   - LLMClient (façade unifiée)
-│                            #   - get_ollama_model_info() — appel `ollama show` pour détection de taille
-├── m_conversation.py        # Modèle de données : conversation unique (messages, sauvegarde/chargement JSON)
-├── m_conversation_store.py  # Magasin : parcours/liste/chargement des conversations sauvegardées
-├── m_skill_registry.py      # Découverte, filtrage et requêtes des compétences intégrées et utilisateur
-├── m_skill_manager.py       # CRUD sécurisé, validation, import et migration des compétences utilisateur
+spectroview/ai_features/
+├── __init__.py              # Docstring only — keeps heavy/Qt imports deferred
+├── agent/                   # Qt-free agent contract
+│   ├── commands.py          #   CreatePlot / UpdatePlot / DeletePlots dataclasses
+│   └── ports.py             #   AppContext protocol + RecordingContext (the test fake)
+├── chat/                    # AI Chat feature (strict MVVM)
+│   ├── m_conversation.py       #   Data model: single conversation (messages, save/load JSON)
+│   ├── m_conversation_store.py #   Conversation store: scan/list/load saved conversations
+│   ├── vm_chat.py              #   ViewModel: prompt-tier selection, small-model detection, agentic loop
+│   ├── v_chat_panel.py         #   View: standalone AI chat window (Qt.Window QWidget) + _StatusWorker
+│   ├── v_chat_widgets.py       #   View: _MessageCard, _ThinkingDots, _ChatLineEdit, _ComposerFrame, tool timeline, Markdown view
+│   └── v_history_dialog.py     #   View: history browser dialog (QDialog) with search, pinning, and batch delete
+├── llm/                     # Shared multi-provider LLM & prompt infrastructure
+│   ├── m_llm_client.py         #   LLMClient, LLMWorker (Ollama), APIWorker (OpenAI-compat), AnthropicWorker
+│   └── m_prompt_manager.py     #   Prompt caching and assembly for Markdown fragments & YAML config
+├── skills/                  # Dual-source AI Skills subsystem
+│   ├── m_skill_registry.py     #   Built-in & user skill discovery, filtering, and resource queries
+│   └── m_skill_manager.py      #   Safe CRUD, validation, import, and migration for user skills
 ├── mcp/
-│   ├── server.py            # Serveur FastMCP de SPECTROview : 74 outils + 11 ressources + 3 invites (profil bureau)
-│   ├── desktop_tools.py     # Outils, ressources et invites MCP bureau complets
-│   ├── hub.py               # Client MCP : une boucle en thread, une session par serveur
-│   ├── config.py            # servers.yaml -> liste ServerSpec validée
-│   └── runtime.py           # Cycle de vie HTTP Streamable sur loopback (opt-in)
-├── m_prompt_manager.py      # Cache et assemblage des fragments Markdown de prompt
-├── vm_chat.py               # ViewModel : choix du profil de prompt, détection petit modèle, boucle agentique
-├── v_chat_panel.py          # View : fenêtre de discussion autonome (QWidget Qt.Window)
-├── v_chat_widgets.py        # View : chronologie d'outils repliable, tiroirs JSON paresseux, vue Markdown
-└── v_history_dialog.py      # View : navigateur d'historique (QDialog) avec horodatage, épinglage, recherche
+│   ├── server.py               #   SPECTROview's FastMCP server: 74 tools + 11 resources + 3 prompts (desktop profile)
+│   ├── desktop_tools.py        #   Full desktop MCP tools, resources, and workflow prompts
+│   ├── hub.py                  #   MCP client: one loop thread, one session per server
+│   ├── config.py               #   servers.yaml -> validated ServerSpec list
+│   └── runtime.py              #   Opt-in loopback Streamable HTTP lifecycle
+├── stt/                     # Local offline Speech-to-Text (TinyASR) subsystem
+│   ├── m_stt_models.py, m_stt_downloader.py, m_audio_preprocess.py, m_tinyasr_engine.py
+│   ├── m_vad_segmenter.py, m_audio_recorder.py, v_audio_waveform.py, vm_stt.py
+├── utils/
+│   ├── plot_utils.py           #   normalize_plot_config / expand_comma_styles
+│   ├── safe_eval.py            #   AST-validated pandas expression evaluator
+│   ├── security.py             #   Path/UNC/extension validation, prompt/metadata & chat HTML sanitizers
+│   ├── cache.py                #   BoundedLRUCache + DataFrame/MapData content fingerprints
+│   └── df_summary.py           #   compact_dataframe_schema() & summarize_dataframe_columns()
+├── config/                  # YAML configuration (model.yaml, settings.yaml, servers.yaml)
+├── examples/                # Few-shot conversation examples (Markdown)
+├── knowledge/               # Static domain facts (Markdown; full tier only)
+├── prompts/                 # Core identity + per-topic instructions (Markdown)
+└── rules/                   # Behavioural constraints (Markdown)
 ```
 
 ### **Rôle des fichiers**
@@ -262,7 +258,7 @@ Après ces améliorations : **3/3 exécutions ont réussi**, produisant chacune 
 
 ### **`LLMWorker` / `APIWorker` / `AnthropicWorker` — Threads d'arrière-plan**
 
-**Fichier** : `spectroview/ai_agent/m_llm_client.py`
+**Fichier** : `spectroview/ai_features/llm/m_llm_client.py`
 
 Trois sous-classes de `QThread`, une par moteur. Chacune exécute une requête de discussion en streaming (ou non-streaming avec outils pour Anthropic).
 
@@ -288,7 +284,7 @@ Trois sous-classes de `QThread`, une par moteur. Chacune exécute une requête d
 
 ### **`LLMClient` — Façade de connexion**
 
-**Fichier** : `spectroview/ai_agent/m_llm_client.py`
+**Fichier** : `spectroview/ai_features/llm/m_llm_client.py`
 
 Façade légère sans dépendance Qt gérant le fournisseur actif, les clés API et le cycle de vie des workers.
 
@@ -312,7 +308,7 @@ Façade légère sans dépendance Qt gérant le fournisseur actif, les clés API
 
 ### **`PromptManager` — Assemblage des prompts**
 
-**Fichier** : `spectroview/ai_agent/m_prompt_manager.py`
+**Fichier** : `spectroview/ai_features/llm/m_prompt_manager.py`
 
 Gestionnaire avec mise en cache lisant les sections Markdown sur disque et les concaténant selon les listes fournies.
 
@@ -326,7 +322,7 @@ Gestionnaire avec mise en cache lisant les sections Markdown sur disque et les c
 
 ### **`VMChat` — ViewModel**
 
-**Fichier** : `spectroview/ai_agent/vm_chat.py`
+**Fichier** : `spectroview/ai_features/chat/vm_chat.py`
 
 Gère une session de discussion reliée aux DataFrames chargés, strictement via signaux Qt :
 
@@ -385,7 +381,7 @@ Les conversations sont enregistrées automatiquement au format JSON dans le doss
 
 ### **`ChatResult` — Réponse analysée**
 
-**Fichier** : `spectroview/ai_agent/vm_chat.py`
+**Fichier** : `spectroview/ai_features/chat/vm_chat.py`
 
 ```python
 class ChatResult:
@@ -401,7 +397,7 @@ class ChatResult:
 
 ### **`VChatPanel` — Fenêtre de discussion autonome**
 
-**Fichier** : `spectroview/ai_agent/v_chat_panel.py`
+**Fichier** : `spectroview/ai_features/chat/v_chat_panel.py`
 
 Fenêtre indépendante `QWidget` (`Qt.Window`, sans parent) ouverte par `Main.open_ai_chat()` et fermée explicitement dans `Main.closeEvent()`.
 
@@ -411,7 +407,7 @@ Fenêtre indépendante `QWidget` (`Qt.Window`, sans parent) ouverte par `Main.op
 
 **Éditeur (`chatComposerFrame`)** : carte arrondie (6 px) à marges compactes `(6, 4, 6, 4)` dans un conteneur `(4, 2, 4, 4)`, regroupant la zone multi-lignes auto-extensible (`_ChatLineEdit`) et la barre inférieure (`cbb_provider`, `cbb_model`, `btn_refresh_models`, `cbb_stt_lang`, `btn_mic`, `btn_send`).
 
-### **Reconnaissance vocale locale (`spectroview/ai_agent/stt/`)**
+### **Reconnaissance vocale locale (`spectroview/ai_features/stt/`)**
 
 L'ancienne dictée Google Speech / `SpeechRecognition` / `PyAudio` a été entièrement supprimée et remplacée par un pipeline local modulaire **TinyASR** INT4 ONNX :
 
@@ -539,10 +535,10 @@ L'**importation** et l'**instanciation du widget** sont toutes deux différées 
 
 ```python
 # main.py — niveau module : sonde uniquement, aucune exécution
-LLM_AVAILABLE = importlib.util.find_spec("spectroview.ai_agent.v_chat_panel") is not None
+LLM_AVAILABLE = importlib.util.find_spec("spectroview.ai_features.chat.v_chat_panel") is not None
 
 # main.py — dans open_ai_chat()
-from spectroview.ai_agent.v_chat_panel import VChatPanel
+from spectroview.ai_features.chat.v_chat_panel import VChatPanel
 if self._chat_panel is None:
     self._chat_panel = VChatPanel(None, application_api=self.application_api)
     self._chat_panel.plot_requested.connect(self._on_chat_plot_requested)
@@ -658,13 +654,13 @@ Avec **MCP Tool Calling**, aucun JSON libre n'est extrait du texte brut :
 
 ## **Connecter un autre serveur MCP**
 
-Ajoutez un bloc dans `spectroview/ai_agent/config/servers.yaml` puis redémarrez :
+Ajoutez un bloc dans `spectroview/ai_features/config/servers.yaml` puis redémarrez :
 
 ```yaml
 servers:
   - id: spectroview          # Outils propres à SPECTROview — à conserver
     transport: in-process
-    factory: spectroview.ai_agent.mcp.server:create_desktop_mcp_server
+    factory: spectroview.ai_features.mcp.server:create_desktop_mcp_server
     enabled: true
 
   - id: filesystem

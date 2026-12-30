@@ -63,12 +63,12 @@ spectroview = [
     "resources/icons/*.ico",
     "resources/icons/*.svg",
     "resources/i18n/*.json",
-    "ai_agent/config/*.yaml",
-    "ai_agent/prompts/*.md",
-    "ai_agent/rules/*.md",
-    "ai_agent/knowledge/*.md",
-    "ai_agent/examples/*.md",
-    # NOTE: ai_agent/TEMPLATE/ and ai_agent/CHATLOG/ are deliberately NOT
+    "ai_features/config/*.yaml",
+    "ai_features/prompts/*.md",
+    "ai_features/rules/*.md",
+    "ai_features/knowledge/*.md",
+    "ai_features/examples/*.md",
+    # NOTE: ai_features/TEMPLATE/ and ai_features/CHATLOG/ are deliberately NOT
     # packaged. Both are gitignored user data (saved recipes and chat history)
     # written at runtime, so a glob here could only bundle whoever built the
     # wheel's own files into a published release.

@@ -54,7 +54,7 @@ class _ConnectionTestWorker(QThread):
 
     def run(self) -> None:
         try:
-            from spectroview.ai_agent.m_llm_client import test_provider_connection
+            from spectroview.ai_features.llm.m_llm_client import test_provider_connection
             success, msg = test_provider_connection(
                 self.provider, self.api_key, self.base_url, self.model
             )
@@ -84,12 +84,12 @@ class _STTDownloadWorker(QThread):
         self._cancel_event.set()
 
     def run(self) -> None:
-        from spectroview.ai_agent.stt.m_stt_downloader import (
+        from spectroview.ai_features.stt.m_stt_downloader import (
             DownloadCancelledError,
             DownloadError,
             download_model,
         )
-        from spectroview.ai_agent.stt.m_stt_models import get_model_spec
+        from spectroview.ai_features.stt.m_stt_models import get_model_spec
 
         spec = get_model_spec(self.lang_code)
 
@@ -144,7 +144,7 @@ class VMSettings(QObject):
 
     def _get_skill_registry(self):
         if self._skill_registry is None:
-            from spectroview.ai_agent.m_skill_registry import SkillRegistry
+            from spectroview.ai_features.skills.m_skill_registry import SkillRegistry
 
             self._skill_registry = SkillRegistry.from_settings(self.settings)
         return self._skill_registry
@@ -251,7 +251,7 @@ class VMSettings(QObject):
     def read_skill_file(self, skill_dir, rel_path: str = "SKILL.md") -> str:
         """Read a skill's ``SKILL.md`` or an allowlisted resource file safely."""
         from pathlib import Path
-        from spectroview.ai_agent.m_skill_registry import _is_within_dir
+        from spectroview.ai_features.skills.m_skill_registry import _is_within_dir
 
         base = Path(skill_dir).resolve()
         clean = (rel_path or "SKILL.md").strip().replace("\\", "/")
@@ -273,7 +273,7 @@ class VMSettings(QObject):
         overwrite: bool = False,
         working_folder: Optional[str] = None,
     ):
-        from spectroview.ai_agent.m_skill_manager import create_user_skill as _create
+        from spectroview.ai_features.skills.m_skill_manager import create_user_skill as _create
 
         skills_dir = self._require_skills_folder(working_folder)
         created = _create(
@@ -298,7 +298,7 @@ class VMSettings(QObject):
         *,
         working_folder: Optional[str] = None,
     ):
-        from spectroview.ai_agent.m_skill_manager import save_user_skill_markdown
+        from spectroview.ai_features.skills.m_skill_manager import save_user_skill_markdown
 
         skills_dir = self._require_skills_folder(working_folder)
         diag = save_user_skill_markdown(skill_dir, skills_dir, raw_text)
@@ -314,7 +314,7 @@ class VMSettings(QObject):
         overwrite: bool = False,
         working_folder: Optional[str] = None,
     ):
-        from spectroview.ai_agent.m_skill_manager import duplicate_skill_to_user as _dup
+        from spectroview.ai_features.skills.m_skill_manager import duplicate_skill_to_user as _dup
 
         skills_dir = self._require_skills_folder(working_folder)
         reg = self._get_skill_registry()
@@ -334,7 +334,7 @@ class VMSettings(QObject):
         overwrite: bool = False,
         working_folder: Optional[str] = None,
     ):
-        from spectroview.ai_agent.m_skill_manager import import_skill_from_folder as _imp
+        from spectroview.ai_features.skills.m_skill_manager import import_skill_from_folder as _imp
 
         skills_dir = self._require_skills_folder(working_folder)
         installed, warnings = _imp(folder_path, skills_dir, overwrite=overwrite)
@@ -349,7 +349,7 @@ class VMSettings(QObject):
         overwrite: bool = False,
         working_folder: Optional[str] = None,
     ):
-        from spectroview.ai_agent.m_skill_manager import import_skill_from_zip as _imp
+        from spectroview.ai_features.skills.m_skill_manager import import_skill_from_zip as _imp
 
         skills_dir = self._require_skills_folder(working_folder)
         installed, warnings = _imp(zip_path, skills_dir, overwrite=overwrite)
@@ -363,7 +363,7 @@ class VMSettings(QObject):
         *,
         working_folder: Optional[str] = None,
     ) -> bool:
-        from spectroview.ai_agent.m_skill_manager import delete_user_skill as _del
+        from spectroview.ai_features.skills.m_skill_manager import delete_user_skill as _del
 
         skills_dir = self._require_skills_folder(working_folder)
         deleted = _del(skill_name, skills_dir)
@@ -384,7 +384,7 @@ class VMSettings(QObject):
         overwrite: bool = False,
         working_folder: Optional[str] = None,
     ):
-        from spectroview.ai_agent.m_skill_manager import add_resource_file
+        from spectroview.ai_features.skills.m_skill_manager import add_resource_file
 
         skills_dir = self._require_skills_folder(working_folder)
         dst = add_resource_file(skill_dir, skills_dir, src_path, subdir=subdir, overwrite=overwrite)
@@ -399,7 +399,7 @@ class VMSettings(QObject):
         *,
         working_folder: Optional[str] = None,
     ) -> bool:
-        from spectroview.ai_agent.m_skill_manager import remove_resource_file
+        from spectroview.ai_features.skills.m_skill_manager import remove_resource_file
 
         skills_dir = self._require_skills_folder(working_folder)
         removed = remove_resource_file(skill_dir, skills_dir, rel_path)
@@ -409,7 +409,7 @@ class VMSettings(QObject):
         return removed
 
     def list_user_skills_in_folder(self, working_folder: str) -> list[str]:
-        from spectroview.ai_agent.m_skill_manager import list_user_skill_dirs
+        from spectroview.ai_features.skills.m_skill_manager import list_user_skill_dirs
 
         return [p.name for p in list_user_skill_dirs(working_folder)]
 
@@ -420,7 +420,7 @@ class VMSettings(QObject):
         *,
         overwrite: bool = False,
     ) -> dict:
-        from spectroview.ai_agent.m_skill_manager import migrate_user_skills as _mig
+        from spectroview.ai_features.skills.m_skill_manager import migrate_user_skills as _mig
 
         report = _mig(old_working_folder, new_working_folder, overwrite=overwrite)
         self._get_skill_registry().reload()
@@ -446,7 +446,7 @@ class VMSettings(QObject):
 
     def list_stt_models(self, working_folder: Optional[str] = None):
         """Return ``list[STTModelStatus]`` for all supported TinyASR languages."""
-        from spectroview.ai_agent.stt.m_stt_models import list_model_statuses
+        from spectroview.ai_features.stt.m_stt_models import list_model_statuses
 
         stt_root = self.get_stt_model_folder(working_folder)
         return list_model_statuses(stt_root)
@@ -521,8 +521,8 @@ class VMSettings(QObject):
         self, lang_code: str, working_folder: Optional[str] = None
     ) -> bool:
         """Unload any cached session for *lang_code* and remove its files from disk."""
-        from spectroview.ai_agent.stt.m_stt_models import delete_model_dir, get_model_spec
-        from spectroview.ai_agent.stt.m_tinyasr_engine import TinyASREngineCache
+        from spectroview.ai_features.stt.m_stt_models import delete_model_dir, get_model_spec
+        from spectroview.ai_features.stt.m_tinyasr_engine import TinyASREngineCache
 
         self.cancel_stt_download(lang_code)
         stt_root = self.get_stt_model_folder(working_folder)

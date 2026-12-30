@@ -6,8 +6,8 @@ import socket
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from spectroview.ai_agent.agent.ports import RecordingContext
-from spectroview.ai_agent.mcp.runtime import LocalMCPRuntime
+from spectroview.ai_features.agent.ports import RecordingContext
+from spectroview.ai_features.mcp.runtime import LocalMCPRuntime
 
 
 def _free_port():

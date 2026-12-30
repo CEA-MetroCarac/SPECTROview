@@ -332,7 +332,7 @@ class ApplicationGraphsMixin:
                 export_with_theme_override,
             )
 
-            from spectroview.ai_agent.utils.security import validate_safe_file_path
+            from spectroview.ai_features.utils.security import validate_safe_file_path
 
             gid = int(graph_id)
             try:
@@ -436,7 +436,7 @@ class ApplicationGraphsMixin:
             )
             from spectroview.viewmodel.common.export_utils import export_figure_to_file
 
-            from spectroview.ai_agent.utils.security import validate_safe_file_path
+            from spectroview.ai_features.utils.security import validate_safe_file_path
 
             if not graph_ids:
                 raise ApplicationAPIError("INVALID_GRAPH_IDS", "At least one graph_id is required.")

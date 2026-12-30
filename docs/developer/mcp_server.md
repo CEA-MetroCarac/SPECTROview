@@ -84,7 +84,7 @@ closing SPECTROview stops the endpoint.
   path, never create parent directories implicitly, and refuse to overwrite an
   existing file unless `overwrite=true` is supplied.
 - Dataset or graph deletion is never inferred from a read request.
-- All AI/MCP file-access entry points validate paths and extensions via `spectroview/ai_agent/utils/security.py` (blocking UNC/device paths, null bytes, sensitive OS or credential locations, and writes inside the installed `spectroview/` package). `WorkspaceIO.load_workspace` enforces archive safety limits (5,000 members max, 2 GB uncompressed cap, path-traversal rejection, and compression-ratio guard >200× above 10 MB), and `LocalMCPRuntime` caps Uvicorn connections (`timeout_keep_alive=15`, `limit_concurrency=32`).
+- All AI/MCP file-access entry points validate paths and extensions via `spectroview/ai_features/utils/security.py` (blocking UNC/device paths, null bytes, sensitive OS or credential locations, and writes inside the installed `spectroview/` package). `WorkspaceIO.load_workspace` enforces archive safety limits (5,000 members max, 2 GB uncompressed cap, path-traversal rejection, and compression-ratio guard >200× above 10 MB), and `LocalMCPRuntime` caps Uvicorn connections (`timeout_keep_alive=15`, `limit_concurrency=32`).
 
 ## Tools
 
@@ -277,7 +277,7 @@ the active map rather than only a single selected pixel.
 
 Both external MCP clients (`LocalMCPRuntime`) and the integrated AI Chat
 (`VMChat` + `VChatPanel`) share the exact same `create_desktop_mcp_server`
-factory (`spectroview/ai_agent/config/servers.yaml`). When `Main` creates
+factory (`spectroview/ai_features/config/servers.yaml`). When `Main` creates
 `VChatPanel`, it attaches `self.application_api`, so `VMChatContext` delegates
 all 74 tools, 11 resources (via `get_context`), and 3 workflow prompts directly
 to `SpectroviewApplicationAPI`. `MCPHub._submit()` pumps
@@ -293,7 +293,7 @@ remains available for isolated DataFrame-only unit tests.
 1. Reuse or add a domain operation in a Model/ViewModel or `spectroview.api`.
 2. Add a domain-shaped method to the appropriate mixin in
    `spectroview/application/service_*.py` (keeping heavy imports lazy).
-3. Register a typed tool/resource/prompt in `spectroview/ai_agent/mcp/desktop_tools.py`
+3. Register a typed tool/resource/prompt in `spectroview/ai_features/mcp/desktop_tools.py`
    (or `server.py` for shared tools) with explicit `ToolAnnotations`.
 4. Add unit tests and end-to-end MCP workflow tests.
 5. Mirror new modules in `main.spec`'s `hidden_imports` and update all five

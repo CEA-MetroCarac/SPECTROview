@@ -586,14 +586,14 @@ class MSettings:
 
     def get_stt_language(self) -> str:
         """Return the persisted TinyASR dictation language code (default ``'en'``)."""
-        from spectroview.ai_agent.stt.m_stt_models import normalize_stt_language
+        from spectroview.ai_features.stt.m_stt_models import normalize_stt_language
 
         raw = self.get_ai_value("stt_language", "en", str)
         return normalize_stt_language(raw)
 
     def set_stt_language(self, lang_code: str) -> None:
         """Persist the preferred TinyASR dictation language code."""
-        from spectroview.ai_agent.stt.m_stt_models import normalize_stt_language
+        from spectroview.ai_features.stt.m_stt_models import normalize_stt_language
 
         self.set_ai_value("stt_language", normalize_stt_language(lang_code))
 

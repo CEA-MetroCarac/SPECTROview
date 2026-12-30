@@ -26,12 +26,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from spectroview.ai_agent.stt.m_stt_models import (
+from spectroview.ai_features.stt.m_stt_models import (
     SUPPORTED_STT_MODELS,
     STTModelSpec,
     STTModelStatus,
 )
-from spectroview.ai_agent.stt.m_tinyasr_engine import is_onnxruntime_available
+from spectroview.ai_features.stt.m_tinyasr_engine import is_onnxruntime_available
 from spectroview.i18n import (
     bind_combo_items,
     bind_text,

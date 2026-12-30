@@ -635,7 +635,7 @@ class TestPeakProfilesUI:
 
 class TestAISkillsTab:
     def test_lists_builtin_and_user_skills_and_protects_builtins(self, qapp, tmp_path):
-        from spectroview.ai_agent.m_skill_manager import create_user_skill
+        from spectroview.ai_features.skills.m_skill_manager import create_user_skill
 
         vm = VMSettings()
         vm.settings.set_working_folder(str(tmp_path))

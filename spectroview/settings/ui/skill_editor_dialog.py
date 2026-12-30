@@ -28,13 +28,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from spectroview.ai_agent.m_skill_manager import (
+from spectroview.ai_features.skills.m_skill_manager import (
     SKILL_TEMPLATES,
     format_skill_markdown,
     normalize_skill_name,
     validate_skill_markdown,
 )
-from spectroview.ai_agent.m_skill_registry import SkillSpec, _parse_frontmatter
+from spectroview.ai_features.skills.m_skill_registry import SkillSpec, _parse_frontmatter
 from spectroview.i18n import (
     bind_combo_items,
     bind_placeholder,

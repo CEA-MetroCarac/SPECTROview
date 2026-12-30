@@ -19,8 +19,8 @@ import numpy as np
 import pytest
 from PySide6.QtCore import QEvent
 
-from spectroview.ai_agent.v_chat_panel import VChatPanel
-from spectroview.ai_agent.vm_chat import VMChat
+from spectroview.ai_features.chat.v_chat_panel import VChatPanel
+from spectroview.ai_features.chat.vm_chat import VMChat
 from spectroview.model.m_settings import MSettings
 
 _WF_SPEC = importlib.util.spec_from_file_location(

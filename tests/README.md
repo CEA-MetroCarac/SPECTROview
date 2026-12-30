@@ -35,7 +35,7 @@ tests/
 │   │   └── test_vm_*.py               #   VMFitModelBuilder / VMMVA / VMLiveMaps
 │   ├── view/                          # Headless Qt widget, rendering, Live Maps,
 │   │   └── test_*.py                  #   CustomizeGraphDialog, export, theme & markdown checks
-│   ├── ai_agent/                      # AI chat agent & desktop MCP server suites
+│   ├── ai_features/                   # AI chat, LLM, skills, STT & desktop MCP server suites
 │   │   ├── test_ai_agent_*.py
 │   │   ├── test_desktop_mcp_server.py
 │   │   └── test_v_chat_panel.py

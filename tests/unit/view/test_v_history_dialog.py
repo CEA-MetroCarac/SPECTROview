@@ -1,5 +1,5 @@
-from spectroview.ai_agent.m_conversation_store import MConversationStore
-from spectroview.ai_agent.v_history_dialog import VHistoryDialog, _ConversationItemWidget
+from spectroview.ai_features.chat.m_conversation_store import MConversationStore
+from spectroview.ai_features.chat.v_history_dialog import VHistoryDialog, _ConversationItemWidget
 
 
 def test_v_history_dialog_render_and_filter(tmp_path, qapp):
@@ -110,7 +110,7 @@ def test_v_history_dialog_pin_persists_across_reopen_and_delete_all(tmp_path, qa
 
 
 def test_active_conversation_pin_rename_delete_stay_in_sync(tmp_path, qapp, monkeypatch):
-    from spectroview.ai_agent.v_chat_panel import VChatPanel
+    from spectroview.ai_features.chat.v_chat_panel import VChatPanel
     from spectroview.model.m_settings import MSettings
 
     settings = MSettings()

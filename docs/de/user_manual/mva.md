@@ -34,7 +34,7 @@ Ein leistungsfähiger Zerlegungsalgorithmus, der die Spektraldaten in einzelne, 
 Ein überwachtes Mischungs-Fit-Verfahren, das den Beitrag bekannter reiner Referenzspektren (Loadings) in jedem gemessenen Spektrum quantifiziert — optional zusammen mit einer simultan angepassten Polynom-Basislinie (Extended CLS / E-CLS).
 
 - **Referenzspektren (Loadings)** (Reference Spectra (Loadings)): Fügen Sie ein oder mehrere reine Referenzspektren hinzu über:
-    - **+ Auswahl hinzufügen** (+ Add Selected): Übernimmt das bzw. die aktuell im `Spectra Viewer` dargestellten ausgewählten Spektren. Ist **Ausgewählte Spektren mitteln** (Average selected spectra) im Viewer aktiv, wird das gemittelte Spektrum als einzelne Referenz hinzugefügt.
+    - **+ Ausgewählte Spektren** (+ Add selected spectra): Übernimmt das bzw. die aktuell im `Spectra Viewer` dargestellten ausgewählten Spektren. Ist **Ausgewählte Spektren mitteln** (Average selected spectra) im Viewer aktiv, wird das gemittelte Spektrum als einzelne Referenz hinzugefügt.
     - *Load Files...* *(Datei-öffnen-Symbol)*: Lädt externe Spektraldateien über `m_io` von der Festplatte (TXT, CSV, WDF, SPC, L6S, NGS, DAT).
     - Ein Live-Überlappungs- und **VIF**-Badge (*Variance Inflation Factor*) warnt, falls die Referenzen zu wenig überlappen oder stark kollinear sind.
 - **CLS-Parameter** (CLS Parameters):

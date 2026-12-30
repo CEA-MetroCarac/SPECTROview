@@ -260,7 +260,7 @@ def apply_filters(self, df_name, filters):
 
 当 DataFrame 包含 `Slot` 列时（半导体数据集中非常常见）：
 
-1. View 会显示槽位复选框以及 **添加多晶圆图** (Add Multi-Wafer) 按钮。
+1. View 会显示槽位复选框并启用始终可见的 **添加多晶圆图** (Add Multi-Wafer) 按钮（所选 DataFrame 不含 `Slot` 列时为禁用状态）。
 2. 用户勾选所需槽位（例如 1、3、5、7）。
 3. `create_multi_wafer_graphs()` 为每个槽位创建一个晶圆图，并将 `Slot == N` 筛选条件合并进基础筛选条件中。
 4. 所有晶圆图将同时显示在 MDI 区域中。

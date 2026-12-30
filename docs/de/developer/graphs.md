@@ -260,7 +260,7 @@ Filter werden **pro Diagramm** in `MGraph.filters` gespeichert, sodass jeder Plo
 
 Enthält ein DataFrame eine Spalte `Slot` (häufig in Halbleiter-Datensätzen):
 
-1. Die View zeigt Slot-Kontrollkästchen sowie die Schaltfläche **Multi-Wafer hinzufügen** (Add Multi-Wafer) an.
+1. Die View zeigt Slot-Kontrollkästchen an und aktiviert die stets sichtbare Schaltfläche **Multi-Wafer hinzufügen** (Add Multi-Wafer; deaktiviert, wenn der ausgewählte DataFrame keine Spalte `Slot` enthält).
 2. Der Nutzer wählt die gewünschten Slots aus (z. B. 1, 3, 5, 7).
 3. `create_multi_wafer_graphs()` erzeugt einen Wafer-Plot pro Slot, jeweils mit einem in die Basisfilter integrierten Filter `Slot == N`.
 4. Alle Wafer-Plots erscheinen gleichzeitig im MDI-Bereich.

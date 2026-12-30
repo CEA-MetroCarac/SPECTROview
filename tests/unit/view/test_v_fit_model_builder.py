@@ -191,7 +191,7 @@ class TestVFitModelBuilderCopyPasteFeedback:
             # Initial state
             assert builder.btn_fit.property("variant") == "success"
             assert "#2E7D32" in builder.btn_fit.styleSheet()
-            for btn in (builder.btn_extract, builder.btn_base_subtract):
+            for btn in (builder.btn_xcorrect, builder.btn_extract, builder.btn_base_subtract):
                 assert btn.property("variant") == "primary"
                 assert "#1565C0" in btn.styleSheet()
                 assert not btn.icon().isNull()
@@ -202,7 +202,7 @@ class TestVFitModelBuilderCopyPasteFeedback:
                 builder.apply_theme(theme_name)
                 assert builder.btn_fit.property("variant") == "success", theme_name
                 assert "#2E7D32" in builder.btn_fit.styleSheet(), theme_name
-                for btn in (builder.btn_extract, builder.btn_base_subtract):
+                for btn in (builder.btn_xcorrect, builder.btn_extract, builder.btn_base_subtract):
                     assert btn.property("variant") == "primary", theme_name
                     assert "#1565C0" in btn.styleSheet(), theme_name
                     assert not btn.icon().isNull(), theme_name

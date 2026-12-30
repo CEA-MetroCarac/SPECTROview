@@ -279,7 +279,7 @@ Filters are **saved per-graph** in `MGraph.filters`, so each plot can have diffe
 
 When a DataFrame contains a `Slot` column (common in semiconductor datasets):
 
-1. The View shows slot checkboxes and the "Add Multi-Wafer" button.
+1. The View shows slot checkboxes and enables the always-visible "Add Multi-Wafer" button (disabled when the selected DataFrame lacks a `'Slot'` column).
 2. The user selects slots (e.g., 1, 3, 5, 7).
 3. `create_multi_wafer_graphs()` creates one wafer plot per slot, each with a `Slot == N` filter merged into the base filters.
 4. All wafer plots appear simultaneously in the MDI area.

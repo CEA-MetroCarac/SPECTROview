@@ -34,7 +34,7 @@ Algorithme de décomposition puissant qui factorise les données spectrales en c
 Méthode supervisée d'ajustement de mélange quantifiant la contribution de spectres de référence purs connus (*loadings*) dans chaque spectre mesuré, avec ligne de base polynomiale ajustée simultanément en option (Extended CLS / E-CLS).
 
 - **Spectres de référence (`Loadings`)** : Ajoutez un ou plusieurs spectres purs via :
-  - **+ Add Selected** : ajoute le ou les spectres actuellement sélectionnés et affichés dans `Spectra Viewer`. Lorsque **Average selected spectra** est activé dans le visualiseur, le spectre moyen est ajouté comme une référence unique.
+  - **+ Add selected spectra** : ajoute le ou les spectres actuellement sélectionnés et affichés dans `Spectra Viewer`. Lorsque **Average selected spectra** est activé dans le visualiseur, le spectre moyen est ajouté comme une référence unique.
   - **Load Files...** *(icône d'ouverture de fichier)* : charge des fichiers spectraux externes depuis le disque via `m_io` (TXT, CSV, WDF, SPC, L6S, NGS, DAT).
   - Un badge en direct de recouvrement et de **VIF** (*Variance Inflation Factor*) avertit si les références ne se recouvrent pas suffisamment ou présentent une forte colinéarité.
 - **Paramètres CLS** :

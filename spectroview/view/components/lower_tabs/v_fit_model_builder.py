@@ -939,6 +939,10 @@ class VFitModelBuilder(QWidget):
                 border: 1px solid rgba(25, 118, 210, 90);
             }
             """
+        self.btn_xcorrect.setProperty("variant", "primary")
+        self.btn_xcorrect.setStyleSheet(blue_qss)
+        self.btn_xcorrect.setIcon(Icons.check(color="#FFFFFF"))
+
         self.btn_extract.setProperty("variant", "primary")
         self.btn_extract.setStyleSheet(blue_qss)
         self.btn_extract.setIcon(Icons.cut(color="#FFFFFF"))
@@ -965,7 +969,7 @@ class VFitModelBuilder(QWidget):
     def _apply_initial_icons(self):
         """Set default vector icons with dynamic paint-time theme coloring."""
         tok = current_tokens()
-        self.btn_xcorrect.setIcon(Icons.check())
+        self.btn_xcorrect.setIcon(Icons.check(color="#FFFFFF"))
         self.btn_undo_corr.setIcon(Icons.undo())
         self.btn_extract.setIcon(Icons.cut(color="#FFFFFF"))
         self.btn_base_delete.setIcon(Icons.trash(color=tok.error))
@@ -988,10 +992,9 @@ class VFitModelBuilder(QWidget):
         tok = current_tokens()
         icon_color = tok.text_primary
 
-        # X-correction buttons
-        self.btn_xcorrect.setIcon(Icons.check(color=icon_color))
+        # X-correction buttons (Correct styled blue by _apply_blue_action_button_styles)
         self.btn_undo_corr.setIcon(Icons.undo(color=icon_color))
-        # Spectral range & Baseline subtract (styled blue with white icons)
+        # X-correct, Spectral range & Baseline subtract (styled blue with white icons)
         self._apply_blue_action_button_styles()
         # Baseline buttons
         self.btn_base_delete.setIcon(Icons.trash(color=tok.error))

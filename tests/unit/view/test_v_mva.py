@@ -689,6 +689,12 @@ class TestMVACLSWorkflow:
             # Simplified reference toolbar check
             ctrl = ws.v_mva.cls_controls
             assert hasattr(ctrl, "btn_add_selected")
+            assert ctrl.btn_add_selected.text() == "+ Add selected spectra"
+            assert ctrl.btn_add_selected.property("variant") == "primary"
+            assert "#1565C0" in ctrl.btn_add_selected.styleSheet()
+            ctrl.apply_theme("dark")
+            assert ctrl.btn_add_selected.property("variant") == "primary"
+            assert "#1565C0" in ctrl.btn_add_selected.styleSheet()
             assert hasattr(ctrl, "btn_load_files")
             assert hasattr(ctrl, "btn_clear_refs")
             assert not hasattr(ctrl, "btn_add_ws")

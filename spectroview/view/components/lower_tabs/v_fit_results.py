@@ -232,6 +232,65 @@ class VFitResults(QWidget):
         splitter.setSizes([380, 620])
 
         main_layout.addWidget(splitter)
+        self._apply_action_button_styles()
+
+    def _apply_action_button_styles(self) -> None:
+        """Apply consistent blue/green action styles to Collect and Save buttons."""
+        self.btn_collect.setProperty("variant", "primary")
+        self.btn_collect.setIcon(Icons.get("collect", color="#FFFFFF"))
+        self.btn_collect.setStyleSheet(
+            """
+            QPushButton {
+                background-color: #1565C0;
+                color: #FFFFFF;
+                border: 1px solid #1976D2;
+                border-radius: 6px;
+                padding: 2px 8px;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #1976D2;
+                border-color: #64B5F6;
+            }
+            QPushButton:pressed {
+                background-color: #0D47A1;
+                border-color: #1565C0;
+            }
+            QPushButton:disabled {
+                background-color: rgba(21, 101, 192, 90);
+                color: rgba(255, 255, 255, 140);
+                border: 1px solid rgba(25, 118, 210, 90);
+            }
+            """
+        )
+
+        self.btn_save.setProperty("variant", "success")
+        self.btn_save.setIcon(Icons.save(color="#FFFFFF"))
+        self.btn_save.setStyleSheet(
+            """
+            QPushButton {
+                background-color: #2E7D32;
+                color: #FFFFFF;
+                border: 1px solid #388E3C;
+                border-radius: 6px;
+                padding: 2px 8px;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #388E3C;
+                border-color: #4AD994;
+            }
+            QPushButton:pressed {
+                background-color: #1B5E20;
+                border-color: #2E7D32;
+            }
+            QPushButton:disabled {
+                background-color: rgba(46, 125, 50, 90);
+                color: rgba(255, 255, 255, 140);
+                border: 1px solid rgba(56, 142, 60, 90);
+            }
+            """
+        )
 
     def _on_collect_clicked(self):
         """Warn before overwriting manual edits when re-collecting fit results."""
@@ -328,11 +387,10 @@ class VFitResults(QWidget):
         """Update button icons on theme change."""
         tok = current_tokens()
         c = tok.text_primary
-        self.btn_collect.setIcon(Icons.get("collect", color=c))
+        self._apply_action_button_styles()
         self.btn_split.setIcon(Icons.cut(color=c))
         self.btn_add.setIcon(Icons.plus(color=c))
         self.btn_compute.setIcon(Icons.calc(color=c))
         self.btn_send.setIcon(Icons.send(color=c))
-        self.btn_save.setIcon(Icons.save(color=c))
         if hasattr(self, "df_table"):
             self.df_table.apply_theme(theme)

@@ -1551,3 +1551,37 @@ class TestRefreshDataframeUpdatesGraphs:
             tm.apply(orig_theme)
             qapp.setStyleSheet(orig_qss)
             qapp.processEvents()
+
+    def test_add_multi_wafer_button_always_visible_and_enabled_only_with_slot_column(
+        self, ws, tmp_path
+    ):
+        import pandas as pd
+
+        ws.show()
+        # Initial state: always visible, disabled, tooltip clarifies 'Slot' requirement
+        assert not ws.btn_add_multi_wafer.isHidden()
+        assert not ws.btn_add_multi_wafer.isEnabled()
+        assert "'Slot'" in ws.btn_add_multi_wafer.toolTip()
+
+        no_slot_csv = tmp_path / "no_slot.csv"
+        pd.DataFrame({"X": [1, 2], "Y": [3, 4]}).to_csv(no_slot_csv, index=False, sep=";")
+        slot_csv = tmp_path / "with_slot.csv"
+        pd.DataFrame({"X": [1, 2], "Y": [3, 4], "Z": [5, 6], "Slot": [2, 3]}).to_csv(
+            slot_csv, index=False, sep=";"
+        )
+        ws.vm.load_dataframes([str(no_slot_csv), str(slot_csv)])
+
+        # Select DataFrame without 'Slot' column
+        ws.df_listbox.setCurrentItem(ws.df_listbox.findItems("no_slot", Qt.MatchExactly)[0])
+        assert not ws.btn_add_multi_wafer.isHidden()
+        assert not ws.btn_add_multi_wafer.isEnabled()
+
+        # Select DataFrame with 'Slot' column
+        ws.df_listbox.setCurrentItem(ws.df_listbox.findItems("with_slot", Qt.MatchExactly)[0])
+        assert not ws.btn_add_multi_wafer.isHidden()
+        assert ws.btn_add_multi_wafer.isEnabled()
+
+        # Switch back to DataFrame without 'Slot' column
+        ws.df_listbox.setCurrentItem(ws.df_listbox.findItems("no_slot", Qt.MatchExactly)[0])
+        assert not ws.btn_add_multi_wafer.isHidden()
+        assert not ws.btn_add_multi_wafer.isEnabled()

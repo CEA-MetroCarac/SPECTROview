@@ -361,24 +361,24 @@ class GraphsDataFramesMixin:
 
         if not self.vm.selected_df_name:
             self.slot_selector_widget.setVisible(False)
-            self.btn_add_multi_wafer.setVisible(False)
+            self.btn_add_multi_wafer.setEnabled(False)
             return
 
         if not self.vm.has_slot_column(self.vm.selected_df_name):
             self.slot_selector_widget.setVisible(False)
-            self.btn_add_multi_wafer.setVisible(False)
+            self.btn_add_multi_wafer.setEnabled(False)
             return
 
         unique_slots = self.vm.get_unique_slots(self.vm.selected_df_name)
 
         if not unique_slots:
             self.slot_selector_widget.setVisible(False)
-            self.btn_add_multi_wafer.setVisible(False)
+            self.btn_add_multi_wafer.setEnabled(False)
             return
 
         self.slot_selector_widget.setVisible(True)
         self.select_all_checkbox.setVisible(True)
-        self.btn_add_multi_wafer.setVisible(True)
+        self.btn_add_multi_wafer.setEnabled(True)
 
         row, col = 0, 0
         for slot in unique_slots:

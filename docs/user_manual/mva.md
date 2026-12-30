@@ -32,7 +32,7 @@ A powerful decomposition algorithm that factors the spectral data into distinct,
 A supervised mixture-fitting method that quantifies how strongly known pure-component reference spectra (loadings) contribute to each measured spectrum, with an optional simultaneous polynomial baseline (Extended CLS / E-CLS).
 
 - **Reference Spectra (Loadings)**: Add one or more pure-component spectra using:
-  - **+ Add Selected**: Add the currently selected spectrum or spectra plotted in `Spectra Viewer`. When **Average selected spectra** is active in the viewer, the averaged spectrum is added as a single loading.
+  - **+ Add selected spectra**: Add the currently selected spectrum or spectra plotted in `Spectra Viewer`. When **Average selected spectra** is active in the viewer, the averaged spectrum is added as a single loading.
   - **Load Files...** *(open-file icon)*: Load external spectrum files from disk via `m_io` (TXT, CSV, WDF, SPC, L6S, NGS, DAT).
   - A live overlap and **VIF** (Variance Inflation Factor) badge warns when reference spectra share insufficient wavenumber overlap or are strongly collinear.
 - **CLS Parameters**:

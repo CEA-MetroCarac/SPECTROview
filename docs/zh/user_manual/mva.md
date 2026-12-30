@@ -34,7 +34,7 @@
 一种有监督混合光谱拟合方法，用于定量评估已知纯组分参考光谱（载荷）在每条实测光谱中的贡献权重，并支持同步拟合多项式基线（Extended CLS / E-CLS）。
 
 - **参考光谱（载荷）** (Reference Spectra (Loadings))：通过以下方式添加一条或多条纯组分光谱：
-    - **+ 添加所选光谱** (+ Add Selected)：添加当前在 `Spectra Viewer` 中绘制的所选光谱；若查看器中启用了**平均所选光谱** (Average selected spectra)，则将平均光谱作为单个参考载荷添加。
+    - **+ 添加所选光谱** (+ Add selected spectra)：添加当前在 `Spectra Viewer` 中绘制的所选光谱；若查看器中启用了**平均所选光谱** (Average selected spectra)，则将平均光谱作为单个参考载荷添加。
     - *Load Files...* *（打开文件图标）*：通过 `m_io` 从磁盘加载外部光谱文件（TXT、CSV、WDF、SPC、L6S、NGS、DAT）。
     - 实时重叠区间与 **VIF**（方差膨胀因子）角标会在参考光谱重叠不足或高度共线时给出提示。
 - **CLS 参数** (CLS Parameters)：

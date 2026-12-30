@@ -72,7 +72,7 @@ $$Y \approx C L + B P^T$$
 
 - **Implementierungsdetails** (`m_cls.py`): Projiziert sowohl die Datenmatrix $Y$ als auch die normierten Referenzspektren $L$ mittels Schur-Komplement orthogonal aus einer diskreten orthonormalen Legendre-Polynombasis $P$ (Ordnungen `0..4`) heraus und entkoppelt so die Basislinie von der Gram-Matrix der Komponenten. Bei nicht-negativen Fits (`non_negative=True`) arbeitet ein schneller vektorisierter Batch-Gram-Matrix-Koordinatenabstieg (HALS) mit verzögertem Lawson–Hanson-Active-Set-Fallback (`scipy.optimize.nnls`) für seltene nicht konvergierte Zeilen. Kleine Batches (`N <= 16`) berechnen das Residuum direkt, um Auslöschung auf hohem Untergrund zu vermeiden, während große Hyperspektralkarten die $O(K^2)$-Spuridentität nutzen.
 - **Quellen für Referenzspektren**:
-  - **Auswahl hinzufügen** (`+ Add Selected`): Übernimmt das bzw. die aktuell im `VSpectraViewer` dargestellten ausgewählten Spektren über `get_plotted_spectra_snapshot()`. Ist **Ausgewählte Spektren mitteln** aktiv, wird das gemittelte Spektrum als einzelne Referenz hinzugefügt.
+  - **Ausgewählte Spektren** (`+ Add selected spectra`): Übernimmt das bzw. die aktuell im `VSpectraViewer` dargestellten ausgewählten Spektren über `get_plotted_spectra_snapshot()`. Ist **Ausgewählte Spektren mitteln** aktiv, wird das gemittelte Spektrum als einzelne Referenz hinzugefügt.
   - Externe Spektraldateien über `m_io` (Datei-öffnen-Schaltfläche).
 - **Parameter**:
   - *Reference normalization*: `none`, `max`, `l2` oder `area`.

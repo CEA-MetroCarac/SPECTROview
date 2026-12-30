@@ -70,7 +70,7 @@ $$Y \approx C L + B P^T$$
 
 - **Implementation Details** (`m_cls.py`): Projects both the data matrix $Y$ and normalized reference loadings $L$ orthogonally away from a discrete orthonormal Legendre polynomial basis $P$ (orders `0..4`) via a Schur complement, eliminating baseline coupling from the component Gram matrix. For non-negative fits (`non_negative=True`), it uses a fast vectorized batched Gram-matrix Coordinate Descent (HALS) solver with a deferred Lawson–Hanson active-set fallback (`scipy.optimize.nnls`) for any rare unconverged rows. Tiny batches (`N <= 16`) compute exact direct residuals to avoid floating-point cancellation on high-offset backgrounds, while large hyperspectral maps use the $O(K^2)$ trace identity for speed.
 - **Reference Loading Sources**:
-  - **Add Selected** (`+ Add Selected`): Snapshots the currently selected spectrum or spectra plotted in `VSpectraViewer` via `get_plotted_spectra_snapshot()`. When **Average selected spectra** is active in the viewer, it computes and adds the averaged spectrum as a single loading.
+  - **Add selected spectra** (`+ Add selected spectra`): Snapshots the currently selected spectrum or spectra plotted in `VSpectraViewer` via `get_plotted_spectra_snapshot()`. When **Average selected spectra** is active in the viewer, it computes and adds the averaged spectrum as a single loading.
   - External spectrum files loaded via `m_io` (open-file button).
 - **Parameters**:
   - *Reference normalization*: `none`, `max`, `l2`, or `area`.

@@ -72,7 +72,7 @@ $$Y \approx C L + B P^T$$
 
 - **Détails d'implémentation** (`m_cls.py`) : Projette orthogonalement la matrice de données $Y$ et les références normalisées $L$ hors d'une base polynomiale de Legendre orthonormée discrète $P$ (ordres `0..4`) via un complément de Schur, ce qui découple la ligne de base de la matrice de Gram des composantes. En mode non négatif (`non_negative=True`), un solveur vectorisé par descente de coordonnées sur matrice de Gram (HALS) traite le lot complet, avec repli actif différé de Lawson–Hanson (`scipy.optimize.nnls`) pour les rares spectres non convergés. Les petits lots (`N <= 16`) évaluent le résidu directement pour éviter l'annulation numérique sur fond élevé, tandis que les grandes cartes hyperspectrales exploitent l'identité de trace en $O(K^2)$.
 - **Sources de chargement des références** :
-  - **Add Selected** (`+ Add Selected`) : capture le ou les spectres actuellement sélectionnés et affichés dans `VSpectraViewer` via `get_plotted_spectra_snapshot()`. Lorsque **Average selected spectra** est activé, le spectre moyen est ajouté comme une référence unique.
+  - **Add selected spectra** (`+ Add selected spectra`) : capture le ou les spectres actuellement sélectionnés et affichés dans `VSpectraViewer` via `get_plotted_spectra_snapshot()`. Lorsque **Average selected spectra** est activé, le spectre moyen est ajouté comme une référence unique.
   - Fichiers spectraux externes chargés via `m_io` (bouton d'ouverture de fichier).
 - **Paramètres** :
   - *Reference normalization* : `none`, `max`, `l2` ou `area`.

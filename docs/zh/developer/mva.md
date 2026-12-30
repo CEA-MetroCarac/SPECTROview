@@ -72,7 +72,7 @@ $$Y \approx C L + B P^T$$
 
 - **实现细节** (`m_cls.py`)：通过 Schur 补将数据矩阵 $Y$ 与归一化参考载荷 $L$ 正交投影至离散正交归一化勒让德多项式基 $P$（阶数 `0..4`）之外，从而将基线与组分 Gram 矩阵解耦。在非负约束（`non_negative=True`）下，先由向量化批量 Gram 矩阵坐标下降 (HALS) 求解，仅对极少数未收敛行回退至延迟加载的 Lawson–Hanson 主动集算法（`scipy.optimize.nnls`）。小批量（`N <= 16`）直接计算残差范数以避免高背景下的浮点抵消误差，大型高光谱图谱则采用 $O(K^2)$ 迹恒等式实现高速计算。
 - **参考光谱加载来源**：
-  - **添加所选光谱**（`+ Add Selected`）：通过 `get_plotted_spectra_snapshot()` 获取当前在 `VSpectraViewer` 中绘制的所选光谱；若已启用**平均所选光谱**，则将平均光谱作为单个参考载荷添加。
+  - **添加所选光谱**（`+ Add selected spectra`）：通过 `get_plotted_spectra_snapshot()` 获取当前在 `VSpectraViewer` 中绘制的所选光谱；若已启用**平均所选光谱**，则将平均光谱作为单个参考载荷添加。
   - 通过 `m_io` 加载的外部光谱文件（打开文件按钮）。
 - **参数**：
   - *Reference normalization*：`none`、`max`、`l2` 或 `area`。

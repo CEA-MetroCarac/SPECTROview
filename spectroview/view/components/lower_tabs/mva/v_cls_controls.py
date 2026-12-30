@@ -134,12 +134,13 @@ class VCLSControls(QWidget):
         src_row = QHBoxLayout()
         src_row.setSpacing(4)
         self.btn_add_selected = QPushButton()
-        bind_text(self.btn_add_selected, "+ Add Selected")
+        bind_text(self.btn_add_selected, "+ Add selected spectra")
         bind_tooltip(
             self.btn_add_selected,
             "Add currently selected spectra plotted in the Spectra Viewer.\n"
             "If 'Average selected spectra' is active, adds the averaged spectrum as a loading.",
         )
+        self._apply_add_button_style()
         self.btn_add_selected.clicked.connect(self.add_selected_refs_requested.emit)
         src_row.addWidget(self.btn_add_selected, stretch=1)
 
@@ -548,8 +549,38 @@ class VCLSControls(QWidget):
         self.tbl_refs.setHorizontalHeaderLabels(["", "", tr("Name"), ""])
         self._render_diagnostics_badge()
 
+    def _apply_add_button_style(self) -> None:
+        """Apply a consistent blue primary action style to the Add selected spectra button."""
+        self.btn_add_selected.setProperty("variant", "primary")
+        self.btn_add_selected.setStyleSheet(
+            """
+            QPushButton {
+                background-color: #1565C0;
+                color: #FFFFFF;
+                border: 1px solid #1976D2;
+                border-radius: 6px;
+                padding: 2px 8px;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #1976D2;
+                border-color: #64B5F6;
+            }
+            QPushButton:pressed {
+                background-color: #0D47A1;
+                border-color: #1565C0;
+            }
+            QPushButton:disabled {
+                background-color: rgba(21, 101, 192, 90);
+                color: rgba(255, 255, 255, 140);
+                border: 1px solid rgba(25, 118, 210, 90);
+            }
+            """
+        )
+
     def apply_theme(self, _theme: str = "") -> None:
         tok = current_tokens()
+        self._apply_add_button_style()
         self.btn_load_files.setIcon(Icons.open(color=tok.text_primary))
         self.btn_clear_refs.setIcon(Icons.trash(color=tok.text_primary))
         self._render_diagnostics_badge()

@@ -260,7 +260,7 @@ Les filtres sont **enregistrés par graphique** dans `MGraph.filters`, permettan
 
 Lorsqu'un DataFrame contient une colonne `Slot` (fréquent dans les jeux de données semi-conducteurs) :
 
-1. La View affiche des cases à cocher par slot et le bouton « Add Multi-Wafer ».
+1. La View affiche des cases à cocher par slot et active le bouton « Add Multi-Wafer » (toujours visible, désactivé si le DataFrame sélectionné ne contient pas de colonne « Slot »).
 2. L'utilisateur sélectionne les slots (ex. 1, 3, 5, 7).
 3. `create_multi_wafer_graphs()` crée un tracé wafer par slot avec le filtre `Slot == N` fusionné aux filtres de base.
 4. Tous les tracés apparaissent simultanément dans la zone MDI.

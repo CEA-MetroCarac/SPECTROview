@@ -475,28 +475,32 @@ class GraphsUIMixin:
         parent_layout.addLayout(graph_list_layout)
 
         action_buttons_layout = QHBoxLayout()
+        action_buttons_layout.setSpacing(4)
 
         self.btn_add_plot = QPushButton()
         bind_text(self.btn_add_plot, "Add plot")
         self.btn_add_plot.setIcon(Icons.plus())
-        self.btn_add_plot.setIconSize(QSize(20, 20))
+        self.btn_add_plot.setIconSize(QSize(16, 16))
         bind_tooltip(self.btn_add_plot, "Add new plot with current configuration")
         self.btn_add_plot.setMinimumHeight(25)
 
         self.btn_update_plot = QPushButton()
         bind_text(self.btn_update_plot, "Update plot")
         self.btn_update_plot.setIcon(Icons.refresh())
-        self.btn_update_plot.setIconSize(QSize(20, 20))
+        self.btn_update_plot.setIconSize(QSize(16, 16))
         bind_tooltip(self.btn_update_plot, "Update selected plot with current configuration")
         self.btn_update_plot.setMinimumHeight(25)
 
         self.btn_add_multi_wafer = QPushButton()
         bind_text(self.btn_add_multi_wafer, "Add Multi-Wafer")
         self.btn_add_multi_wafer.setIcon(Icons.plus())
-        self.btn_add_multi_wafer.setIconSize(QSize(20, 20))
-        bind_tooltip(self.btn_add_multi_wafer, "Create wafer plots for selected slots")
+        self.btn_add_multi_wafer.setIconSize(QSize(16, 16))
+        bind_tooltip(
+            self.btn_add_multi_wafer,
+            "Create wafer plots for selected slots (only active when the selected DataFrame has a 'Slot' column)",
+        )
         self.btn_add_multi_wafer.setMinimumHeight(25)
-        self.btn_add_multi_wafer.setVisible(False)  # Initially hidden
+        self.btn_add_multi_wafer.setEnabled(False)  # Active only when selected df has 'Slot' column
 
         action_buttons_layout.addWidget(self.btn_add_plot)
         action_buttons_layout.addWidget(self.btn_update_plot)
@@ -540,7 +544,7 @@ class GraphsUIMixin:
                 color: #FFFFFF;
                 border: 1px solid #388E3C;
                 border-radius: 6px;
-                padding: 2px 6px;
+                padding: 2px 4px;
                 font-weight: 600;
             }
             QPushButton:hover {
@@ -568,7 +572,7 @@ class GraphsUIMixin:
                 color: #FFFFFF;
                 border: 1px solid #1976D2;
                 border-radius: 6px;
-                padding: 2px 6px;
+                padding: 2px 4px;
                 font-weight: 600;
             }
             QPushButton:hover {

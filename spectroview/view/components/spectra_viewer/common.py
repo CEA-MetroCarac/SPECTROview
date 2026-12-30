@@ -9,7 +9,12 @@ from typing import TYPE_CHECKING
 import matplotlib as mpl
 import numpy as np
 
-from spectroview import DEFAULT_COLORS
+from spectroview import (
+    DEFAULT_COLORS,
+    PLOT_POLICY_DARK,
+    PLOT_POLICY_GRAY,
+    PLOT_POLICY_LIGHT,
+)
 from spectroview.i18n import tr
 
 if TYPE_CHECKING:
@@ -20,6 +25,39 @@ if TYPE_CHECKING:
 def get_cached_style_dict(style_path: str) -> dict:
     """Cache parsed mplstyle files to prevent disk re-reading on every plot/theme switch."""
     return dict(mpl.rc_params_from_file(style_path))
+
+
+def normalize_plot_background(value: str | None) -> str:
+    """Normalize plot background labels/aliases to canonical theme names."""
+    raw = str(value or "").strip().lower()
+    if raw in ("dark", "dark mode", "dark theme", "soft dark mode"):
+        return "Dark Mode"
+    if raw in (
+        "gray",
+        "gray mode",
+        "gray theme",
+        "grey",
+        "grey mode",
+        "modern_gray",
+        "modern gray",
+    ):
+        return "Gray Mode"
+    return "Light Mode"
+
+
+def resolve_plot_policy_path(style_name: str | None) -> str:
+    """Return the Matplotlib style file path for a plot background setting."""
+    canonical = normalize_plot_background(style_name)
+    if canonical == "Dark Mode":
+        return PLOT_POLICY_DARK
+    if canonical == "Gray Mode":
+        return PLOT_POLICY_GRAY
+    return PLOT_POLICY_LIGHT
+
+
+def is_dark_plot_background(style_name: str | None) -> bool:
+    """Return True for dark-family plot backgrounds (Dark Mode or Gray Mode)."""
+    return normalize_plot_background(style_name) in ("Dark Mode", "Gray Mode")
 
 
 # Precompiled regex for numeric tokens and file extensions in filenames

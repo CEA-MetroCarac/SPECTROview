@@ -10,7 +10,6 @@ import numpy as np
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QComboBox
 
-from spectroview import PLOT_POLICY_DARK, PLOT_POLICY_LIGHT
 from spectroview.i18n import combo_data_or_text, tr
 from spectroview.view.components.spectra_viewer.common import (
     SPECTRA_DISCRETE_PALETTES,
@@ -18,6 +17,7 @@ from spectroview.view.components.spectra_viewer.common import (
     extract_series_parameter_values,
     record_token_selection,
     refresh_token_combobox,
+    resolve_plot_policy_path,
     token_pattern,
 )
 
@@ -124,10 +124,7 @@ class SpectraHeatmapMixin:
         from scipy.interpolate import interp1d
 
         style_name = combo_data_or_text(self.cbb_theme)
-        if style_name == "Dark Mode":
-            style_path = PLOT_POLICY_DARK
-        else:
-            style_path = PLOT_POLICY_LIGHT
+        style_path = resolve_plot_policy_path(style_name)
 
         fg_color = plt.rcParams.get("axes.labelcolor", "black")
 

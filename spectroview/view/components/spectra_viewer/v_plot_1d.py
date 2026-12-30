@@ -22,6 +22,7 @@ from spectroview.view.components.spectra_viewer.common import (
     compute_normalized_y_tensor,
     get_colors_for_palette,
     get_palette_color_choices,
+    is_dark_plot_background,
 )
 from spectroview.viewmodel.common.spectral_utils import (
     compute_average_spectrum,
@@ -338,7 +339,7 @@ class SpectraPlot1DMixin:
                 else self._resolve_series_colors(n_specs)
             )
         t_colors = self._tensor_data.get("colors") or []
-        is_dark = combo_data_or_text(self.cbb_theme) == "Dark Mode"
+        is_dark = is_dark_plot_background(combo_data_or_text(self.cbb_theme))
 
         for spec_idx in range(min(n_specs, self.spin_max_legend_items.value())):
             x_val = self._tensor_data.get("x")
@@ -1047,7 +1048,7 @@ class SpectraPlot1DMixin:
             y_upper_draw = y_upper_plot
             y_lower_draw = y_lower_plot
 
-        is_dark_plot = combo_data_or_text(self.cbb_theme) == "Dark Mode"
+        is_dark_plot = is_dark_plot_background(combo_data_or_text(self.cbb_theme))
         avg_color = "#38BDF8" if is_dark_plot else "#0066CC"
         base_lw = self.spin_lw.value()
         avg_lw = max(base_lw * 1.8, 1.5)

@@ -1013,8 +1013,9 @@ def test_3d_view_rendering_modes_and_interactive_rotation(viewer):
     viewer.btn_norm.setChecked(False)
 
     # Dot plot style and Dark Mode
+    from spectroview.i18n import set_combo_by_data_or_text
     viewer.cbb_plotstyle.setCurrentText("dot")
-    viewer.cbb_theme.setCurrentText("Dark Mode")
+    set_combo_by_data_or_text(viewer.cbb_theme, "Dark Mode")
     viewer.canvas.draw()
     assert len(viewer.ax.collections) >= 1
 
@@ -1339,7 +1340,7 @@ def test_line_width_default_and_step(viewer):
 
 def test_yscale_button_default_and_layout_position(viewer):
     """Verify btn_yscale_log defaults to unchecked (Linear) above btn_average and btn_eraser."""
-    from spectroview.i18n import combo_data_or_text
+    from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text
 
     assert viewer.btn_yscale_log.isCheckable()
     assert not viewer.btn_yscale_log.isChecked()
@@ -1406,7 +1407,7 @@ def test_yscale_button_and_combobox_bidirectional_sync(viewer):
 
 def test_yscale_set_options_state_and_cross_viewer_sync(qapp):
     """Verify set_options_state and allOptionsSyncChanged synchronize btn_yscale_log across viewers."""
-    from spectroview.i18n import combo_data_or_text
+    from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text
 
     v1 = VSpectraViewer()
     v2 = VSpectraViewer()
@@ -1432,7 +1433,7 @@ def test_yscale_set_options_state_and_cross_viewer_sync(qapp):
 
 def test_yscale_sync_under_translated_language(viewer):
     """Verify Y-scale button and combobox remain synced under non-English i18n (e.g. zh)."""
-    from spectroview.i18n import combo_data_or_text, get_language, set_language
+    from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text, get_language, set_language
 
     prev_lang = get_language()
     try:
@@ -1930,7 +1931,7 @@ def test_spectra_viewer_export_button(viewer):
     """Verify btn_export initialization, empty warning, dialog launch, retheme round-trip, and theme icons."""
     from unittest.mock import MagicMock, patch
     from PySide6.QtWidgets import QDialog
-    from spectroview.i18n import combo_data_or_text
+    from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text
 
     assert hasattr(viewer, "btn_export")
     assert not viewer.btn_export.icon().isNull()
@@ -1975,7 +1976,7 @@ def test_spectra_viewer_export_button(viewer):
     retheme_cb("light")
     assert combo_data_or_text(viewer.cbb_theme) == "Light Mode"
     assert viewer._is_copying is False
-    viewer.cbb_theme.setCurrentText(orig_theme)
+    set_combo_by_data_or_text(viewer.cbb_theme, orig_theme)
 
     # Heatmap and 3D stems
     data_multi = _tensor_data(2)
@@ -3222,5 +3223,89 @@ def test_residual_across_disjoint_spectral_ranges_models_and_amplitudes(viewer):
     data_zero = dict(data_small, y=y_gauss[None, :], y0=y_gauss[None, :])
     viewer.set_plot_data(data_zero)
     assert viewer.ax_residual.get_ylim() == pytest.approx((-1.0, 1.0))
+
+
+def test_gray_plot_background_1d_residual_average_3d_heatmap_and_export(viewer):
+    """Gray Mode applies #454545 background and dark-family contrast across 1D, residual, average, 3D, heatmap, and export."""
+    from matplotlib.colors import to_hex
+    from PySide6.QtWidgets import QDialog
+    from unittest.mock import MagicMock, patch
+    from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text
+
+    # 1D + residual subplot
+    viewer.act_residual.setChecked(True)
+    x = np.linspace(100.0, 500.0, 80)
+    viewer.set_plot_data(_fitted_tensor_data(x=x, residual_curve=5.0 * np.sin(x / 20.0), peak_center=300.0))
+    set_combo_by_data_or_text(viewer.cbb_theme, "Gray Mode")
+    viewer.canvas.draw()
+    assert combo_data_or_text(viewer.cbb_theme) == "Gray Mode"
+    assert viewer.cbb_theme.currentText() == "Gray"
+    assert to_hex(viewer.figure.patch.get_facecolor()) == "#454545"
+    assert to_hex(viewer.ax.get_facecolor()) == "#454545"
+    assert to_hex(viewer.ax_residual.get_facecolor()) == "#454545"
+    assert viewer.ax_residual.lines[0].get_color().lower() == "#38bdf8"
+    viewer.act_residual.setChecked(False)
+
+    # Average mode uses high-contrast #38BDF8 curve on Gray background
+    viewer.btn_average.setChecked(True)
+    viewer.canvas.draw()
+    assert viewer.ax.lines[0].get_color().lower() == "#38bdf8"
+    viewer.btn_average.setChecked(False)
+
+    # 3D mode applies gray panes & #454545 axes facecolor
+    viewer.set_plot_data(_tensor_data(2))
+    viewer.btn_3d.setChecked(True)
+    viewer.canvas.draw()
+    assert to_hex(viewer.ax.get_facecolor()) == "#454545"
+    assert viewer.ax.xaxis.pane.get_facecolor()[:3] == pytest.approx((0.32, 0.32, 0.34), abs=1e-2)
+    viewer.btn_3d.setChecked(False)
+
+    # Heatmap mode applies #454545 figure/axes facecolor
+    viewer.btn_heatmap.setChecked(True)
+    viewer.canvas.draw()
+    assert to_hex(viewer.figure.patch.get_facecolor()) == "#454545"
+    assert to_hex(viewer.ax.get_facecolor()) == "#454545"
+    viewer.btn_heatmap.setChecked(False)
+
+    # Export dialog preserves Gray Mode across retheme callback
+    mock_dialog = MagicMock()
+    mock_dialog.exec.return_value = QDialog.DialogCode.Accepted
+    with patch(
+        "spectroview.view.components.spectra_viewer.v_spectra_viewer.VFigureExportDialog",
+        return_value=mock_dialog,
+    ) as mock_cls:
+        viewer.btn_export.click()
+        kwargs = mock_cls.call_args.kwargs
+        assert kwargs["current_theme_key"] == "gray"
+        retheme_cb = kwargs["retheme_callback"]
+        retheme_cb("dark")
+        assert combo_data_or_text(viewer.cbb_theme) == "Dark Mode"
+        retheme_cb("gray")
+        assert combo_data_or_text(viewer.cbb_theme) == "Gray Mode"
+
+
+def test_copy_figure_background_gray_swap_and_restore(viewer, monkeypatch):
+    """_emit_copy renders with #454545 when Copied figure background is Gray and restores Light."""
+    from matplotlib.colors import to_hex
+    from spectroview.i18n import set_combo_by_data_or_text
+    import spectroview.view.components.spectra_viewer.v_spectra_viewer as sv_mod
+
+    viewer.set_plot_data(_tensor_data(1))
+    set_combo_by_data_or_text(viewer.cbb_theme, "Light Mode")
+    set_combo_by_data_or_text(viewer.cbb_copy_theme, "Gray Mode")
+    assert viewer.cbb_copy_theme.currentText() == "Gray"
+    assert to_hex(viewer.figure.patch.get_facecolor()) == "#ffffff"
+
+    captured_bg = []
+
+    def _fake_copy(canvas, size_ratio=None):
+        captured_bg.append(to_hex(canvas.figure.patch.get_facecolor()))
+
+    monkeypatch.setattr(sv_mod, "copy_fig_to_clb", _fake_copy)
+    viewer._emit_copy()
+
+    assert captured_bg == ["#454545"]
+    assert to_hex(viewer.figure.patch.get_facecolor()) == "#ffffff"
+    assert viewer.cbb_theme.currentText() == "Light"
 
 

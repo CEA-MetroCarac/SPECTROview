@@ -53,6 +53,24 @@ def _normalize_app_theme(theme: Optional[str]) -> str:
     return _DEFAULT_THEME
 
 
+def _normalize_view_plot_theme(theme: Optional[str]) -> str:
+    """Normalize saved/alias SpectraViewer plot background names."""
+    raw = str(theme or "").strip().lower()
+    if raw in ("dark", "dark mode", "dark theme", "soft dark mode"):
+        return "Dark Mode"
+    if raw in (
+        "gray",
+        "gray mode",
+        "gray theme",
+        "grey",
+        "grey mode",
+        "modern_gray",
+        "modern gray",
+    ):
+        return "Gray Mode"
+    return "Light Mode"
+
+
 LIVE_MAPS_VIEW_OPTION_DEFAULTS = {
     "plot_theme": "Light Mode",
     "xscale": "linear",
@@ -116,12 +134,14 @@ class MSettings:
     # ---------- View Options ----------
     def load_view_options(self) -> dict:
         """Load view options of spectra viewer from settings"""
-        theme = self.settings.value("view_options/theme", "Light Mode", str)
-        if theme == "Soft Dark Mode":
-            theme = "Dark Mode"
-        copy_theme = self.settings.value("view_options/copy_fig_theme", "Light Mode", str)
-        if copy_theme == "Soft Dark Mode":
+        theme = _normalize_view_plot_theme(
+            self.settings.value("view_options/theme", "Light Mode", str)
+        )
+        raw_copy = self.settings.value("view_options/copy_fig_theme", "Light Mode", str)
+        if raw_copy == "Soft Dark Mode":
             copy_theme = "Light Mode"
+        else:
+            copy_theme = _normalize_view_plot_theme(raw_copy)
         return {
             "theme": theme,
             "xaxis": self.settings.value("view_options/xaxis", "Wavenumber (cm⁻¹)", str),

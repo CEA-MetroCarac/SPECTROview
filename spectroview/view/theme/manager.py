@@ -29,7 +29,7 @@ _CLASSIC_THEMES = {"classic_dark", "classic_light"}
 # Mapping from theme key → spectra-viewer combobox display name.
 _VIEWER_THEME_NAMES = {
     "dark":          "Dark Mode",
-    "gray":          "Dark Mode",
+    "gray":          "Gray Mode",
     "light":         "Light Mode",
     "classic_dark":  "Dark Mode",
     "classic_light": "Light Mode",

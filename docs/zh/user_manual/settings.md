@@ -51,7 +51,7 @@
 
 #### **界面主题** { #interface-theme }
 
-- **主题**：可在 **现代深色** (Modern Dark)、**现代中性灰** (Modern Gray)（默认）、**现代浅色** (Modern Light)、**经典深色** (Classic Dark) 或 **经典浅色** (Classic Light) 之间选择。选定后将立即更新当前界面主题，并与顶部菜单栏中的主题按钮保持完全同步。绘图画布主题独立于界面主题，默认为 **浅色模式** (Light Mode)；您可以随时通过光谱画布下方 `View Options` 工具栏中的 **图表主题** (Plot theme) 选择器将其切换为 **深色模式** (Dark Mode)（您的选择将在跨会话间自动保留）。
+- **主题**：可在 **现代深色** (Modern Dark)、**现代中性灰** (Modern Gray)（默认）、**现代浅色** (Modern Light)、**经典深色** (Classic Dark) 或 **经典浅色** (Classic Light) 之间选择。选定后将立即更新当前界面主题，并与顶部菜单栏中的主题按钮保持完全同步。绘图画布背景独立于界面主题，默认为 **浅色** (Light)；您可以随时通过光谱画布下方 `View Options` 工具栏中的 **图表背景** (Plot background) 选择器在 **浅色**、**灰色** (Gray) 与 **深色** (Dark) 之间切换（您的选择将在跨会话间自动保留）。
 
 #### **界面语言** (Interface Language) { #interface-language }
 

@@ -18,10 +18,6 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
-from spectroview import (
-    PLOT_POLICY_DARK,
-    PLOT_POLICY_LIGHT,
-)
 from spectroview.i18n import (
     bind_combo_items,
     bind_placeholder,
@@ -36,6 +32,8 @@ from spectroview.view.components.spectra_viewer.common import (
     SPECTRA_COLOR_PALETTES,
     SPECTRA_CUSTOM_PALETTES,
     get_cached_style_dict,
+    normalize_plot_background,
+    resolve_plot_policy_path,
 )
 from spectroview.view.theme import current_tokens
 
@@ -129,11 +127,15 @@ class SpectraOptionsMenuMixin:
         self.cbb_theme = QComboBox(left_col)
         bind_combo_items(
             self.cbb_theme,
-            [("Light Mode", "Light Mode"), ("Dark Mode", "Dark Mode")],
+            [
+                ("Light", "Light Mode"),
+                ("Gray", "Gray Mode"),
+                ("Dark", "Dark Mode"),
+            ],
         )
         self.cbb_theme.currentIndexChanged.connect(self._apply_plot_style)
         left_layout.addWidget(
-            self._wrap_menu_row(left_col, "Plot Theme:", self.cbb_theme)
+            self._wrap_menu_row(left_col, "Plot background:", self.cbb_theme)
         )
 
         self.cbb_xaxis = QComboBox(left_col)
@@ -251,11 +253,17 @@ class SpectraOptionsMenuMixin:
         self.cbb_copy_theme = QComboBox(left_col)
         bind_combo_items(
             self.cbb_copy_theme,
-            [("Light Mode", "Light Mode"), ("Dark Mode", "Dark Mode")],
+            [
+                ("Light", "Light Mode"),
+                ("Gray", "Gray Mode"),
+                ("Dark", "Dark Mode"),
+            ],
         )
         self.cbb_copy_theme.currentIndexChanged.connect(self._emit_view_options)
         left_layout.addWidget(
-            self._wrap_menu_row(left_col, "Copied figure theme:", self.cbb_copy_theme)
+            self._wrap_menu_row(
+                left_col, "Copied figure background:", self.cbb_copy_theme
+            )
         )
         left_layout.addStretch(1)
 
@@ -483,8 +491,8 @@ class SpectraOptionsMenuMixin:
             widget.blockSignals(False)
 
         theme_val = state.get("theme")
-        if theme_val == "Soft Dark Mode":
-            theme_val = "Dark Mode"
+        if theme_val is not None:
+            theme_val = normalize_plot_background(theme_val)
         _update(self.cbb_theme, lambda v: set_combo_by_data_or_text(self.cbb_theme, v), theme_val)
         _update(self.cbb_xaxis, lambda v: set_combo_by_data_or_text(self.cbb_xaxis, v), state.get("xaxis"))
         _update(self.cbb_yaxis, lambda v: set_combo_by_data_or_text(self.cbb_yaxis, v), state.get("yaxis"))
@@ -582,10 +590,13 @@ class SpectraOptionsMenuMixin:
                 state.get("max_legend_items", 15),
             )
         if hasattr(self, "cbb_copy_theme"):
+            copy_theme_val = normalize_plot_background(
+                state.get("copy_fig_theme", "Light Mode")
+            )
             _update(
                 self.cbb_copy_theme,
                 lambda v: set_combo_by_data_or_text(self.cbb_copy_theme, v),
-                state.get("copy_fig_theme", "Light Mode"),
+                copy_theme_val,
             )
         want_heatmap = bool(state.get("heatmap", False))
         want_3d = bool(state.get("view_3d", False)) and not want_heatmap
@@ -683,10 +694,7 @@ class SpectraOptionsMenuMixin:
     def _apply_plot_style(self):
         self._has_applied_plot_style = True
         style_name = combo_data_or_text(self.cbb_theme)
-        if style_name == "Dark Mode":
-            style_path = PLOT_POLICY_DARK
-        else:
-            style_path = PLOT_POLICY_LIGHT
+        style_path = resolve_plot_policy_path(style_name)
 
         # Parse the style file from cached dict without modifying global rcParams
         style_dict = get_cached_style_dict(style_path)

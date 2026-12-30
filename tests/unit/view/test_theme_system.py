@@ -52,7 +52,7 @@ def test_theme_manager_is_dark():
     mgr._current = "gray"
     assert mgr.is_dark is True
     assert mgr.workspace_theme == "dark"
-    assert mgr.viewer_theme_name == "Dark Mode"
+    assert mgr.viewer_theme_name == "Gray Mode"
     assert mgr.icon_color == "#ECECEE"
 
     mgr._current = "classic_dark"
@@ -169,14 +169,44 @@ def test_export_dialog_themes(qtbot):
 
 
 def test_spectra_viewer_themes_and_migration(qtbot):
+    from matplotlib.colors import to_hex
+    from PySide6.QtWidgets import QLabel
+    from spectroview.i18n import combo_data_or_text
+
     viewer = VSpectraViewer()
     qtbot.addWidget(viewer)
     items = [viewer.cbb_theme.itemText(i) for i in range(viewer.cbb_theme.count())]
-    assert items == ["Light Mode", "Dark Mode"]
+    datas = [viewer.cbb_theme.itemData(i) for i in range(viewer.cbb_theme.count())]
+    assert items == ["Light", "Gray", "Dark"]
+    assert datas == ["Light Mode", "Gray Mode", "Dark Mode"]
+
+    labels = [lbl.text() for lbl in viewer._options_panel.findChildren(QLabel)]
+    assert "Plot background:" in labels
+    assert "Copied figure background:" in labels
+
+    copy_items = [viewer.cbb_copy_theme.itemText(i) for i in range(viewer.cbb_copy_theme.count())]
+    copy_datas = [viewer.cbb_copy_theme.itemData(i) for i in range(viewer.cbb_copy_theme.count())]
+    assert copy_items == ["Light", "Gray", "Dark"]
+    assert copy_datas == ["Light Mode", "Gray Mode", "Dark Mode"]
 
     # Test migration via set_options_state
     viewer.set_options_state({"theme": "Soft Dark Mode"})
-    assert viewer.cbb_theme.currentText() == "Dark Mode"
+    assert combo_data_or_text(viewer.cbb_theme) == "Dark Mode"
+    assert viewer.cbb_theme.currentText() == "Dark"
+
+    # Test Gray alias and canonical selection + #454545 background
+    viewer.set_options_state({"theme": "Gray", "copy_fig_theme": "Gray"})
+    assert combo_data_or_text(viewer.cbb_theme) == "Gray Mode"
+    assert viewer.cbb_theme.currentText() == "Gray"
+    assert combo_data_or_text(viewer.cbb_copy_theme) == "Gray Mode"
+    assert viewer.cbb_copy_theme.currentText() == "Gray"
+    assert to_hex(viewer.figure.patch.get_facecolor()) == "#454545"
+    assert to_hex(viewer.ax.get_facecolor()) == "#454545"
+    assert "#454545" in viewer.canvas_card.styleSheet()
+
+    viewer.set_options_state({"theme": "Gray Mode"})
+    assert combo_data_or_text(viewer.cbb_theme) == "Gray Mode"
+    assert viewer.cbb_theme.currentText() == "Gray"
 
 
 def test_progressbar_contrast_and_tokens():

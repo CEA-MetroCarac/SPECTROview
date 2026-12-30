@@ -870,4 +870,80 @@ class TestMapViewerLineProfile:
             viewer.close()
             viewer.deleteLater()
 
+    def test_gray_plot_background_map_line_profile_stats_and_export(self, qapp, tmp_path, monkeypatch):
+        """Gray Mode styles MapViewer canvas/card (#454545), Line Profile (#60A5FA), stats box (#3A3A3A), and export round-trip."""
+        from matplotlib.colors import to_hex
+        from PySide6.QtWidgets import QDialog
+        from spectroview.i18n import set_combo_by_data_or_text
+        import spectroview.view.components.graphs.v_export_dialog as exp_mod
+        from spectroview.view.components.map_viewer.map_selection import get_drag_box_edgecolor
+        from spectroview.view.components.spectra_viewer.common import is_dark_plot_background
+
+        viewer = VMapViewer()
+        try:
+            set_combo_by_data_or_text(viewer.cbb_map_type, "Line Profile")
+            viewer.set_map_data(_line_profile_df(axis="X", n=8), "gray_prof")
+            viewer.action_show_stats.setChecked(True)
+            viewer.apply_plot_style("Gray")
+            viewer._do_plot_heatmap()
+            assert viewer.current_style == "Gray Mode"
+            assert to_hex(viewer.figure.patch.get_facecolor()) == "#454545"
+            assert to_hex(viewer.ax.get_facecolor()) == "#454545"
+            assert "#454545" in viewer.canvas_card.styleSheet()
+            assert viewer._profile_curve.get_color().upper() == "#60A5FA"
+            assert viewer._last_stats_text_artist is not None
+            assert to_hex(viewer._last_stats_text_artist.get_bbox_patch().get_facecolor()) == "#3a3a3a"
+            assert get_drag_box_edgecolor(is_dark_plot_background(viewer.current_style)) == get_drag_box_edgecolor(True)
+
+            # Export swap/restore preserves Gray Mode
+            target = str(tmp_path / "gray_map.png")
+            monkeypatch.setattr(
+                exp_mod.QFileDialog,
+                "getSaveFileName",
+                staticmethod(lambda *a, **k: (target, "")),
+            )
+
+            def _fake_exec(dlg):
+                assert dlg._current_theme_key == "gray"
+                dlg.panel.combo_format.setCurrentText("PNG")
+                dlg.panel.combo_theme.setCurrentText("Light Mode")
+                dlg._on_export_clicked()
+                return QDialog.DialogCode.Accepted
+
+            monkeypatch.setattr(exp_mod.VFigureExportDialog, "exec", _fake_exec)
+            viewer.btn_export.click()
+            assert viewer.current_style == "Gray Mode"
+            assert (tmp_path / "gray_map.png").is_file()
+
+            # Copy figure swap/restore with linked SpectraViewer cbb_copy_theme = Gray Mode
+            from types import SimpleNamespace
+            from PySide6.QtWidgets import QComboBox
+            from spectroview.i18n import bind_combo_items
+            import spectroview.view.components.map_viewer.v_map_interactions as mi_mod
+
+            copy_combo = QComboBox()
+            bind_combo_items(
+                copy_combo,
+                [("Light", "Light Mode"), ("Gray", "Gray Mode"), ("Dark", "Dark Mode")],
+            )
+            set_combo_by_data_or_text(copy_combo, "Gray Mode")
+            viewer.v_spectra_viewer_ref = SimpleNamespace(cbb_copy_theme=copy_combo)
+            viewer.apply_plot_style("Light Mode")
+            viewer._do_plot_heatmap()
+            assert to_hex(viewer.figure.patch.get_facecolor()) == "#ffffff"
+
+            copied_bg = []
+            monkeypatch.setattr(
+                mi_mod,
+                "copy_fig_to_clb",
+                lambda canvas: copied_bg.append(to_hex(canvas.figure.patch.get_facecolor())),
+            )
+            viewer._copy_figure_to_clipboard()
+            assert copied_bg == ["#454545"]
+            assert viewer.current_style == "Light Mode"
+            assert to_hex(viewer.figure.patch.get_facecolor()) == "#ffffff"
+        finally:
+            viewer.close()
+            viewer.deleteLater()
+
 

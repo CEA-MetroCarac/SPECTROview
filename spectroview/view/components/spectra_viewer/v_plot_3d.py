@@ -12,13 +12,14 @@ from mpl_toolkits.mplot3d import proj3d
 from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 import numpy as np
 
-from spectroview import PLOT_POLICY_DARK, PLOT_POLICY_LIGHT
 from spectroview.fit_engine.baseline import has_defined_baseline
 from spectroview.fit_engine.evaluator import eval_peak_initial
 from spectroview.i18n import combo_data_or_text, tr
 from spectroview.view.components.spectra_viewer.common import (
     get_cached_style_dict,
     non_singular_bounds,
+    normalize_plot_background,
+    resolve_plot_policy_path,
 )
 from spectroview.viewmodel.common.spectral_utils import interp_monotonic_1d
 
@@ -121,9 +122,8 @@ class SpectraPlot3DMixin:
             if hasattr(self, "cbb_theme")
             else "Light Mode"
         )
-        style_path = (
-            PLOT_POLICY_DARK if style_name == "Dark Mode" else PLOT_POLICY_LIGHT
-        )
+        norm_style = normalize_plot_background(style_name)
+        style_path = resolve_plot_policy_path(norm_style)
         style_dict = get_cached_style_dict(style_path)
 
         axes_bg = style_dict.get("axes.facecolor", "white")
@@ -132,13 +132,20 @@ class SpectraPlot3DMixin:
         label_color = style_dict.get("axes.labelcolor", "black")
 
         self.ax.set_facecolor(axes_bg)
-        if style_name == "Dark Mode":
+        if norm_style == "Dark Mode":
             pane_colors = (
                 (0.18, 0.18, 0.20, 0.55),
                 (0.16, 0.16, 0.18, 0.55),
                 (0.14, 0.14, 0.16, 0.55),
             )
             grid_color = (1.0, 1.0, 1.0, 0.18)
+        elif norm_style == "Gray Mode":
+            pane_colors = (
+                (0.32, 0.32, 0.34, 0.55),
+                (0.30, 0.30, 0.32, 0.55),
+                (0.28, 0.28, 0.30, 0.55),
+            )
+            grid_color = (1.0, 1.0, 1.0, 0.22)
         else:
             pane_colors = (
                 (0.95, 0.95, 0.95, 0.50),
@@ -195,9 +202,7 @@ class SpectraPlot3DMixin:
             if hasattr(self, "cbb_theme")
             else "Light Mode"
         )
-        style_path = (
-            PLOT_POLICY_DARK if style_name == "Dark Mode" else PLOT_POLICY_LIGHT
-        )
+        style_path = resolve_plot_policy_path(style_name)
         with plt.style.context(style_path):
             if is_3d:
                 self.ax = self.figure.add_subplot(

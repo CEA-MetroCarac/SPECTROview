@@ -163,7 +163,9 @@ def test_legend_outside_view_options_saved_and_synced(main_window):
 
 
 def test_plot_theme_defaults_to_light_mode(main_window):
-    """Confirm plot theme defaults to 'Light Mode' regardless of global app theme."""
+    """Confirm plot background defaults to 'Light Mode' ('Light') regardless of global app theme."""
+    from spectroview.i18n import combo_data_or_text
+
     settings = main_window.settings
     settings.set_theme("dark")
     settings.save_view_options({})
@@ -171,17 +173,21 @@ def test_plot_theme_defaults_to_light_mode(main_window):
     main_window.v_spectra_workspace.v_spectra_viewer.set_options_state(persisted_view_options)
     main_window.v_maps_workspace.v_spectra_viewer.set_options_state(persisted_view_options)
     main_window.v_maps_workspace.v_map_viewer.apply_plot_style(
-        main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText()
+        combo_data_or_text(main_window.v_maps_workspace.v_spectra_viewer.cbb_theme)
     )
     main_window._propagate_theme(settings.get_theme())
 
-    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light Mode"
-    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light Mode"
+    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light"
+    assert combo_data_or_text(main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme) == "Light Mode"
+    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light"
+    assert combo_data_or_text(main_window.v_maps_workspace.v_spectra_viewer.cbb_theme) == "Light Mode"
     assert main_window.v_maps_workspace.v_map_viewer.current_style == "Light Mode"
 
 
 def test_plot_theme_persists_across_app_restart(main_window):
-    """Confirm user-selected plot theme persists across application startup even when app theme is different."""
+    """Confirm user-selected plot background persists across application startup even when app theme is different."""
+    from spectroview.i18n import combo_data_or_text
+
     settings = main_window.settings
     settings.set_theme("dark")
     settings.save_view_options({"theme": "Dark Mode"})
@@ -191,55 +197,86 @@ def test_plot_theme_persists_across_app_restart(main_window):
     main_window.v_spectra_workspace.v_spectra_viewer.set_options_state(persisted_view_options)
     main_window.v_maps_workspace.v_spectra_viewer.set_options_state(persisted_view_options)
     main_window.v_maps_workspace.v_map_viewer.apply_plot_style(
-        main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText()
+        combo_data_or_text(main_window.v_maps_workspace.v_spectra_viewer.cbb_theme)
     )
     main_window._propagate_theme(settings.get_theme())
 
     assert main_window.settings.get_theme() == "dark"
-    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark Mode"
-    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark Mode"
+    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark"
+    assert combo_data_or_text(main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme) == "Dark Mode"
+    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark"
+    assert combo_data_or_text(main_window.v_maps_workspace.v_spectra_viewer.cbb_theme) == "Dark Mode"
     assert main_window.v_maps_workspace.v_map_viewer.current_style == "Dark Mode"
     assert main_window.settings.load_view_options()["theme"] == "Dark Mode"
 
 
-def test_app_theme_toggle_does_not_change_plot_theme(main_window):
-    """Confirm toggling application theme leaves plot theme completely independent."""
-    # Initial state: plot theme is Light Mode
-    main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.setCurrentText("Light Mode")
-    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light Mode"
+def test_plot_background_gray_syncs_and_persists(main_window):
+    """Confirm 'Gray' ('Gray Mode') syncs across workspaces and MapViewer, persists, and stays independent."""
+    from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text
 
-    # Toggle app theme to dark: plot theme must remain Light Mode
+    spectra_viewer = main_window.v_spectra_workspace.v_spectra_viewer
+    maps_viewer = main_window.v_maps_workspace.v_spectra_viewer
+    map_viewer = main_window.v_maps_workspace.v_map_viewer
+
+    set_combo_by_data_or_text(spectra_viewer.cbb_theme, "Gray Mode")
+    assert spectra_viewer.cbb_theme.currentText() == "Gray"
+    assert combo_data_or_text(spectra_viewer.cbb_theme) == "Gray Mode"
+    assert maps_viewer.cbb_theme.currentText() == "Gray"
+    assert combo_data_or_text(maps_viewer.cbb_theme) == "Gray Mode"
+    assert map_viewer.current_style == "Gray Mode"
+    assert main_window.settings.load_view_options()["theme"] == "Gray Mode"
+
+    # Global app theme switches leave plot background untouched
+    for app_theme in ("dark", "light", "gray"):
+        main_window.toggle_theme(app_theme)
+        assert combo_data_or_text(spectra_viewer.cbb_theme) == "Gray Mode"
+        assert combo_data_or_text(maps_viewer.cbb_theme) == "Gray Mode"
+        assert map_viewer.current_style == "Gray Mode"
+
+
+def test_app_theme_toggle_does_not_change_plot_theme(main_window):
+    """Confirm toggling application theme leaves plot background completely independent."""
+    from spectroview.i18n import combo_data_or_text, set_combo_by_data_or_text
+
+    # Initial state: plot background is Light Mode
+    set_combo_by_data_or_text(main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme, "Light Mode")
+    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light"
+
+    # Toggle app theme to dark: plot background must remain Light Mode
     main_window.toggle_theme("dark")
     assert main_window.settings.get_theme() == "dark"
-    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light Mode"
-    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light Mode"
+    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light"
+    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light"
     assert main_window.v_maps_workspace.v_map_viewer.current_style == "Light Mode"
 
-    # User explicitly changes plot theme to Dark Mode
-    main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.setCurrentText("Dark Mode")
-    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark Mode"
-    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark Mode"
+    # User explicitly changes plot background to Dark Mode
+    set_combo_by_data_or_text(main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme, "Dark Mode")
+    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark"
+    assert combo_data_or_text(main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme) == "Dark Mode"
+    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark"
     assert main_window.v_maps_workspace.v_map_viewer.current_style == "Dark Mode"
 
-    # Toggle app theme to light: plot theme must remain Dark Mode
+    # Toggle app theme to light: plot background must remain Dark Mode
     main_window.toggle_theme("light")
     assert main_window.settings.get_theme() == "light"
-    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark Mode"
-    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark Mode"
+    assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark"
+    assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Dark"
     assert main_window.v_maps_workspace.v_map_viewer.current_style == "Dark Mode"
 
 
 def test_runtime_theme_switch_across_dark_gray_light_preserves_plot_theme(main_window):
-    """Verify runtime switching dark -> gray -> light -> gray updates app theme without changing plot theme."""
-    main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.setCurrentText("Light Mode")
+    """Verify runtime switching dark -> gray -> light -> gray updates app theme without changing plot background."""
+    from spectroview.i18n import set_combo_by_data_or_text
+
+    set_combo_by_data_or_text(main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme, "Light Mode")
 
     for expected in ("dark", "gray", "light", "gray"):
         main_window.toggle_theme(expected)
         assert main_window.theme_mgr.current_theme == expected
         assert main_window.settings.get_theme() == expected
         assert main_window.menu_bar._current_theme == expected
-        assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light Mode"
-        assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light Mode"
+        assert main_window.v_spectra_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light"
+        assert main_window.v_maps_workspace.v_spectra_viewer.cbb_theme.currentText() == "Light"
 
     # Default toggle from gray switches to light since Modern Gray is a dark-family theme
     main_window.toggle_theme()

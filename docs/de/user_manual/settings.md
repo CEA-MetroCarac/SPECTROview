@@ -51,7 +51,7 @@ Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak
 
 #### **Oberflächen-Design** { #interface-theme }
 
-- **Design**: Wählen Sie zwischen **Modern Dunkel** (Modern Dark), **Modern Grau** (Modern Gray, Standard), **Modern Hell** (Modern Light), **Klassisch Dunkel** (Classic Dark) oder **Klassisch Hell** (Classic Light). Die Auswahl aktualisiert das aktive Design sofort und hält die Design-Schaltfläche in der oberen Menüleiste vollständig synchron. Das Design der Plot-Zeichenfläche ist vom Oberflächen-Design unabhängig und verwendet standardmäßig die Option **Heller Modus** (Light Mode); Sie können es jederzeit über das Auswahlfeld **Plot-Theme** (Plot theme) in der Werkzeugleiste `View Options` unter dem Spektrum-Canvas auf **Dunkler Modus** (Dark Mode) umstellen (Ihre Auswahl bleibt sitzungsübergreifend erhalten).
+- **Design**: Wählen Sie zwischen **Modern Dunkel** (Modern Dark), **Modern Grau** (Modern Gray, Standard), **Modern Hell** (Modern Light), **Klassisch Dunkel** (Classic Dark) oder **Klassisch Hell** (Classic Light). Die Auswahl aktualisiert das aktive Design sofort und hält die Design-Schaltfläche in der oberen Menüleiste vollständig synchron. Der Hintergrund der Plot-Zeichenfläche ist vom Oberflächen-Design unabhängig und verwendet standardmäßig **Hell** (Light); Sie können ihn jederzeit über das Auswahlfeld **Plot-Hintergrund** (Plot background) in der Werkzeugleiste `View Options` unter dem Spektrum-Canvas zwischen **Hell**, **Grau** (Gray) und **Dunkel** (Dark) umschalten (Ihre Auswahl bleibt sitzungsübergreifend erhalten).
 
 #### **Oberflächensprache** { #interface-language }
 

@@ -51,7 +51,7 @@ Définissez un dossier racine unique pour l'ensemble des modèles, profils de pi
 
 #### **Thème de l'interface**
 
-- **Theme** : Choisissez entre **Modern Dark**, **Modern Gray** (par défaut), **Modern Light**, **Classic Dark** ou **Classic Light**. Le choix met immédiatement à jour le thème actif et reste synchronisé avec le bouton de la barre de menus supérieure. Le thème du canevas des graphiques est indépendant du thème de l'interface et utilise par défaut **Light Mode** ; vous pouvez le basculer en **Dark Mode** à tout moment via le sélecteur **Plot theme** dans la barre `View Options` sous le canevas des spectres (votre choix est conservé entre les sessions).
+- **Theme** : Choisissez entre **Modern Dark**, **Modern Gray** (par défaut), **Modern Light**, **Classic Dark** ou **Classic Light**. Le choix met immédiatement à jour le thème actif et reste synchronisé avec le bouton de la barre de menus supérieure. L'arrière-plan du canevas des graphiques est indépendant du thème de l'interface et utilise par défaut **Light** ; vous pouvez le basculer entre **Light**, **Gray** et **Dark** à tout moment via le sélecteur **Plot background** dans la barre `View Options` sous le canevas des spectres (votre choix est conservé entre les sessions).
 
 #### **Langue de l'interface**
 

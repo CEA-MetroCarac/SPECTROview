@@ -20,6 +20,10 @@ from spectroview.view.components.map_viewer.map_selection import (
     resolve_1d_range_selection,
     resolve_xy_selection,
 )
+from spectroview.view.components.spectra_viewer.common import (
+    is_dark_plot_background,
+    normalize_plot_background,
+)
 from spectroview.view.theme import Icons
 from spectroview.viewmodel.common.export_utils import copy_fig_to_clb
 
@@ -148,7 +152,7 @@ class MapInteractionMixin:
             self.toolbar.locLabel.setText(msg)
 
         if not self.toolbar.mode and np.isfinite(z_val):
-            is_dark = self.current_style == "Dark Mode"
+            is_dark = is_dark_plot_background(self.current_style)
             ring_color = "#FFFFFF" if is_dark else "#111827"
             if self._hover_marker is None or getattr(self._hover_marker, "axes", None) is not self.ax:
                 (self._hover_marker,) = self.ax.plot(
@@ -189,7 +193,9 @@ class MapInteractionMixin:
                 and self._selector.rect_start is not None
             ):
                 self._hide_hover_marker(redraw=False)
-                edgecolor = get_drag_box_edgecolor(self.current_style == 'Dark Mode')
+                edgecolor = get_drag_box_edgecolor(
+                    is_dark_plot_background(self.current_style)
+                )
                 self._selector.ax = self.ax
                 self._selector.update_move(event, edgecolor=edgecolor, span_mode=True)
             else:
@@ -199,7 +205,9 @@ class MapInteractionMixin:
         self._update_coordinates(event)
         if self.toolbar.mode or self._selector is None:
             return
-        edgecolor = get_drag_box_edgecolor(self.current_style == 'Dark Mode')
+        edgecolor = get_drag_box_edgecolor(
+            is_dark_plot_background(self.current_style)
+        )
         self._selector.ax = self.ax
         self._selector.update_move(event, edgecolor=edgecolor)
 
@@ -334,7 +342,10 @@ class MapInteractionMixin:
             if hasattr(sv, 'cbb_copy_theme'):
                 target_theme = combo_data_or_text(sv.cbb_copy_theme)
 
-        original_theme = getattr(self, 'current_style', "Light Mode")
+        target_theme = normalize_plot_background(target_theme)
+        original_theme = normalize_plot_background(
+            getattr(self, 'current_style', "Light Mode")
+        )
 
         if target_theme != original_theme:
             try:
@@ -375,8 +386,22 @@ class MapInteractionMixin:
             if hasattr(sv, "cbb_copy_theme"):
                 target_style = combo_data_or_text(sv.cbb_copy_theme) or original_style
 
-        current_theme_key = "dark" if original_style == "Dark Mode" else "light"
-        default_theme_key = "dark" if target_style == "Dark Mode" else "light"
+        _theme_to_key = {
+            "Light Mode": "light",
+            "Gray Mode": "gray",
+            "Dark Mode": "dark",
+        }
+        _key_to_theme = {
+            "light": "Light Mode",
+            "gray": "Gray Mode",
+            "dark": "Dark Mode",
+        }
+        current_theme_key = _theme_to_key.get(
+            normalize_plot_background(original_style), "light"
+        )
+        default_theme_key = (
+            "dark" if normalize_plot_background(target_style) == "Dark Mode" else "light"
+        )
 
         if self.map_df_name:
             param = combo_data_or_text(self.cbb_zparameter) or "heatmap"
@@ -385,7 +410,7 @@ class MapInteractionMixin:
             stem = "map"
 
         def _retheme(theme_key: str) -> None:
-            self.current_style = "Dark Mode" if theme_key == "dark" else "Light Mode"
+            self.current_style = _key_to_theme.get(theme_key, "Light Mode")
             self._do_plot_heatmap()
             self.canvas.draw()
 

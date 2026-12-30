@@ -36,7 +36,7 @@ In the `SpectraViewer`, you can **interact** with the spectra plot using your mo
 </div>
 <br>
 
-- Regardless of the current global theme (dark or light), you can change the theme of the spectra plot in the `View Options` menu. Similarly, when you copy the figure to the clipboard, you can specify the theme (dark or light) for the copied figure.
+- Regardless of the current global theme (dark, gray, or light), you can change the **Plot background** (Light, Gray, or Dark) of the spectra plot in the `View Options` menu. Similarly, when you copy the figure to the clipboard, you can specify the **Copied figure background** (Light, Gray, or Dark) for the copied figure.
 - You can show or deactivate best-fit curves or the legend box at any time by clicking the corresponding buttons in the `SpectraViewer` toolbar.
 - When the legend box is shown, double-click anywhere inside it to open the batch legend editor. From one dialog you can change the palette, maximum number of legend entries, and the labels and colors of up to 100 selected spectra. **Automatic** colors follow the active palette; manually selected colors remain fixed. Select **OK** to apply all changes or **Cancel** to discard them.
 

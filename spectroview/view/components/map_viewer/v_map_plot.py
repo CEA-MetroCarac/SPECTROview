@@ -9,10 +9,14 @@ from matplotlib.colors import LogNorm
 from matplotlib.ticker import MaxNLocator
 import numpy as np
 
-from spectroview import PLOT_POLICY_DARK, PLOT_POLICY_LIGHT
 from spectroview.i18n import combo_data_or_text, tr
 from spectroview.model.spectra.heatmap import MAP_TYPE_LINE_PROFILE, is_wafer_map_type
 from spectroview.view.components.common.v_notification import show_notification
+from spectroview.view.components.spectra_viewer.common import (
+    is_dark_plot_background,
+    normalize_plot_background,
+    resolve_plot_policy_path,
+)
 from spectroview.view.theme import current_tokens
 
 
@@ -25,7 +29,7 @@ class MapPlotMixin:
             return
 
         if style_name is not None:
-            self.current_style = style_name
+            self.current_style = normalize_plot_background(style_name)
 
         # Manually replot heatmap to update colorbars and contents with new style
         if self.map_df is None or self.map_df.empty:
@@ -35,7 +39,7 @@ class MapPlotMixin:
 
     def _line_profile_style(self, n_points: int) -> tuple[str, float, float]:
         """Return (color, linewidth, markersize) adapted to theme and point count."""
-        color = "#60A5FA" if self.current_style == "Dark Mode" else "#2563EB"
+        color = "#60A5FA" if is_dark_plot_background(self.current_style) else "#2563EB"
         if n_points <= 35:
             return color, 1.6, 4.5
         if n_points <= 120:
@@ -193,10 +197,7 @@ class MapPlotMixin:
 
     def _do_plot_heatmap(self):
         """Wrapper to plot using local style context, isolating from global rcParams."""
-        if self.current_style == 'Dark Mode':
-            style_path = PLOT_POLICY_DARK
-        else:
-            style_path = PLOT_POLICY_LIGHT
+        style_path = resolve_plot_policy_path(self.current_style)
         with plt.style.context(style_path):
             self._do_plot_heatmap_internal()
 
@@ -644,10 +645,13 @@ class MapPlotMixin:
         )
 
         # Place theme-aware text box on axes
-        is_dark = self.current_style == "Dark Mode"
-        box_fc = "#2A2A2A" if is_dark else "white"
-        box_ec = "#888888" if is_dark else "black"
-        txt_color = "#FFFFFF" if is_dark else "black"
+        norm_style = normalize_plot_background(self.current_style)
+        if norm_style == "Dark Mode":
+            box_fc, box_ec, txt_color = "#2A2A2A", "#888888", "#FFFFFF"
+        elif norm_style == "Gray Mode":
+            box_fc, box_ec, txt_color = "#3A3A3A", "#9A9A9A", "#FFFFFF"
+        else:
+            box_fc, box_ec, txt_color = "white", "black", "black"
         self._last_stats_text_artist = self.ax.text(
             0.02, 0.98, txt,
             transform=self.ax.transAxes,

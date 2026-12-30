@@ -30,10 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from spectroview import (
-    PLOT_POLICY_DARK,
-    PLOT_POLICY_LIGHT,
-)
+from spectroview import PLOT_POLICY_LIGHT
 from spectroview.i18n import (
     bind_placeholder,
     bind_tooltip,
@@ -50,7 +47,11 @@ from spectroview.view.components.graphs.v_export_dialog import VFigureExportDial
 from spectroview.view.components.rgb_live_maps.v_range_bracket_mixin import (
     SpectraRangeBracketMixin,
 )
-from spectroview.view.components.spectra_viewer.common import get_cached_style_dict
+from spectroview.view.components.spectra_viewer.common import (
+    get_cached_style_dict,
+    normalize_plot_background,
+    resolve_plot_policy_path,
+)
 from spectroview.view.components.spectra_viewer.v_interactions import (
     SpectraInteractionMixin,
 )
@@ -675,9 +676,7 @@ class VSpectraViewer(
             if hasattr(self, "cbb_theme")
             else "Light Mode"
         )
-        style_path = (
-            PLOT_POLICY_DARK if style_name == "Dark Mode" else PLOT_POLICY_LIGHT
-        )
+        style_path = resolve_plot_policy_path(style_name)
         style_dict = get_cached_style_dict(style_path)
 
         if visible:
@@ -760,10 +759,7 @@ class VSpectraViewer(
 
     def _plot(self):
         style_name = combo_data_or_text(self.cbb_theme)
-        if style_name == "Dark Mode":
-            style_path = PLOT_POLICY_DARK
-        else:
-            style_path = PLOT_POLICY_LIGHT
+        style_path = resolve_plot_policy_path(style_name)
         with plt.style.context(style_path):
             self._plot_internal()
 
@@ -995,12 +991,14 @@ class VSpectraViewer(
             width = float(self.width_entry.text()) if self.width_entry.text() else 5.5
             height = float(self.height_entry.text()) if self.height_entry.text() else 4.0
 
-            target_theme = (
+            target_theme = normalize_plot_background(
                 combo_data_or_text(self.cbb_copy_theme)
                 if hasattr(self, "cbb_copy_theme")
                 else "Light Mode"
             )
-            original_theme = combo_data_or_text(self.cbb_theme)
+            original_theme = normalize_plot_background(
+                combo_data_or_text(self.cbb_theme)
+            )
 
             if target_theme != original_theme:
                 self._is_copying = True
@@ -1051,8 +1049,22 @@ class VSpectraViewer(
             if hasattr(self, "cbb_copy_theme")
             else original_theme
         ) or original_theme
-        current_theme_key = "dark" if original_theme == "Dark Mode" else "light"
-        default_theme_key = "dark" if target_theme == "Dark Mode" else "light"
+        _theme_to_key = {
+            "Light Mode": "light",
+            "Gray Mode": "gray",
+            "Dark Mode": "dark",
+        }
+        _key_to_theme = {
+            "light": "Light Mode",
+            "gray": "Gray Mode",
+            "dark": "Dark Mode",
+        }
+        current_theme_key = _theme_to_key.get(
+            normalize_plot_background(original_theme), "light"
+        )
+        default_theme_key = (
+            "dark" if normalize_plot_background(target_theme) == "Dark Mode" else "light"
+        )
 
         fnames = self._tensor_data.get("fnames") or []
         map_name = self._tensor_data.get("map_name")
@@ -1070,7 +1082,7 @@ class VSpectraViewer(
             stem = f"{stem}_average"
 
         def _retheme(theme_key: str) -> None:
-            theme_name = "Dark Mode" if theme_key == "dark" else "Light Mode"
+            theme_name = _key_to_theme.get(theme_key, "Light Mode")
             self._is_copying = True
             try:
                 self.cbb_theme.blockSignals(True)

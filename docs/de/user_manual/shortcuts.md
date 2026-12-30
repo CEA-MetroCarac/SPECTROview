@@ -37,7 +37,7 @@ Im `SpectraViewer` können Sie mit der Maus direkt mit dem Spektrendiagramm **in
 </div>
 <br>
 
-- Unabhängig vom aktuell eingestellten globalen Design (dunkel oder hell) können Sie das Design des Spektrendiagramms im Menü `View Options` ändern. Ebenso können Sie beim Kopieren der Abbildung in die Zwischenablage festlegen, welches Design (dunkel oder hell) die kopierte Abbildung verwenden soll.
+- Unabhängig vom aktuell eingestellten globalen Design (dunkel, grau oder hell) können Sie den **Plot-Hintergrund** (Plot background: Hell, Grau oder Dunkel) des Spektrendiagramms im Menü `View Options` ändern. Ebenso können Sie beim Kopieren der Abbildung in die Zwischenablage den **Hintergrund kopierter Abbildung** (Copied figure background: Hell, Grau oder Dunkel) festlegen.
 - Sie können die Fit-Kurven oder das Legendenfeld jederzeit ein- oder ausblenden, indem Sie auf die entsprechenden Schaltflächen in der Symbolleiste von `SpectraViewer` klicken.
 - Wenn das Legendenfeld angezeigt wird, doppelklicken Sie auf eine beliebige Stelle darin, um den Editor zur Stapelbearbeitung der Legende zu öffnen. In einem einzigen Dialogfeld können Sie die Farbpalette, die maximale Anzahl an Legendeneinträgen sowie die Beschriftungen und Farben von bis zu 100 ausgewählten Spektren ändern. **Automatisch** (Automatic) zugewiesene Farben folgen der aktiven Palette; manuell festgelegte Farben bleiben fest. Wählen Sie **OK**, um alle Änderungen zu übernehmen, oder **Abbrechen** (Cancel), um sie zu verwerfen.
 

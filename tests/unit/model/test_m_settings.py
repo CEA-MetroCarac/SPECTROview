@@ -216,6 +216,25 @@ class TestViewOptions:
         assert reloaded["color_palette"] == "plasma"
         assert reloaded["max_legend_items"] == 27
 
+    def test_theme_normalization_and_gray_persistence(self, settings):
+        settings.save_view_options({"theme": "Gray Mode"})
+        assert MSettings().load_view_options()["theme"] == "Gray Mode"
+
+        settings.save_view_options({"theme": "Gray"})
+        assert MSettings().load_view_options()["theme"] == "Gray Mode"
+
+        settings.save_view_options({"theme": "Soft Dark Mode"})
+        assert MSettings().load_view_options()["theme"] == "Dark Mode"
+
+        settings.save_view_options({"copy_fig_theme": "Gray Mode"})
+        assert MSettings().load_view_options()["copy_fig_theme"] == "Gray Mode"
+
+        settings.save_view_options({"copy_fig_theme": "Gray"})
+        assert MSettings().load_view_options()["copy_fig_theme"] == "Gray Mode"
+
+        settings.save_view_options({"copy_fig_theme": "Soft Dark Mode"})
+        assert MSettings().load_view_options()["copy_fig_theme"] == "Light Mode"
+
 
 class TestExportOptions:
     def test_defaults(self, settings):

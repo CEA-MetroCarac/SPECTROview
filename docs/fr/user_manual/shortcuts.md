@@ -37,7 +37,7 @@ Dans `SpectraViewer`, vous pouvez **interagir** directement avec le tracé des s
 </div>
 <br>
 
-- Quel que soit le thème global actif (sombre ou clair), vous pouvez changer le thème du graphique spectral dans le menu `View Options`. De même, lorsque vous copiez la figure dans le presse-papiers, vous pouvez choisir le thème (clair ou sombre) de l'image copiée.
+- Quel que soit le thème global actif (sombre, gris ou clair), vous pouvez changer l'arrière-plan **Plot background** (Light, Gray ou Dark) du graphique spectral dans le menu `View Options`. De même, lorsque vous copiez la figure dans le presse-papiers, vous pouvez choisir **Copied figure background** (Light, Gray ou Dark) pour l'image copiée.
 - Vous pouvez afficher ou masquer à tout moment les courbes d'ajustement optimal ou la boîte de légende à l'aide des boutons correspondants de la barre d'outils de `SpectraViewer`.
 - Lorsque la légende est affichée, double-cliquez n'importe où à l'intérieur pour ouvrir l'éditeur de légende par lots. Dans une seule fenêtre, vous pouvez modifier la palette, le nombre maximal d'entrées ainsi que les libellés et couleurs d'un lot allant jusqu'à 100 spectres sélectionnés. Les couleurs **Automatic** suivent la palette active ; les couleurs choisies manuellement restent figées. Cliquez sur **OK** pour tout appliquer ou sur **Cancel** pour annuler.
 

@@ -33,6 +33,11 @@
     - *Sum Selected Components* / *Subtract Selected Components*：以非破坏方式创建新数据集，包含所选组分的重构总和或扣除后的残差光谱。
 - **可用可视化图表**：摘要仪表盘、参考载荷图、**单谱拟合** (Spectrum Fit：实测/总和/基线/单组分叠加图、残差子图与 `◀ / ▶` 切换按钮)、二维空间组分与拟合误差热图、得分图以及残差图。
 
+<p align="center">
+  <img src="../../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="Si 衬底上 MoS2 薄片的 CLS 单谱拟合" width="900"><br>
+  <em>基于 <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> 中 MoS₂/Si 混合像素的 CLS <strong>单谱拟合</strong>（两个载荷：红色 <code>MoS2</code>、绿色 <code>Si</code>，同步线性基线，<code>R² = 0.996</code>，<code>Δ(%) = 5.27%</code>）。</em>
+</p>
+
 #### **1.2. 主成分分析 (PCA)** { #12-principal-component-analysis-pca }
 
 一种通过正交变换对复杂光谱数据集进行降维的统计方法，能够揭示数据中最显著的方差变化模式。该实现基于奇异值分解 (SVD)。
@@ -92,6 +97,21 @@
   - **PCA**：叠加均值谱 `Mean`（启用均值中心化时）和围绕零线的有符号成分贡献（`scores[i, k] * loadings[k]`），以及完整重构曲线。
   - **NMF**：叠加非负可加成分（`W[i, k] * H[k]`）及完整重构曲线。
   - 选择多个光谱时会自动隐藏单谱叠加以免画面拥挤；切换图谱时会自动清除旧的 MVA 结果与叠加层，同时保留已配置的 CLS 参考光谱库。
+
+<p align="center">
+  <img src="../../assets/user_manual/MVA/mva_cls_heatmap_overlay.png" alt="CLS 热图同步选区与 Spectra Viewer 载荷叠加" width="900"><br>
+  <em>Modern Gray — 在 CLS <strong>热图</strong>中选中单个 MoS₂/Si 像素，与 <code>Map Viewer</code>（红色矩形框）同步，并在 <code>Spectra Viewer</code> 中叠加缩放后的 <code>MoS2</code>/<code>Si</code> 载荷、<code>Baseline</code>、<code>Sum Fit</code> 及彩色读数框。</em>
+</p>
+
+<p align="center">
+  <img src="../../assets/user_manual/MVA/mva_scores_multiselect_sync.png" alt="CLS 得分图多点选区与 Map Viewer 及 Spectra Viewer 同步" width="900"><br>
+  <em>Modern Gray — 在 CLS <strong>得分 (Scores)</strong> 散点图（<code>MoS2</code> vs <code>Si</code>）中多选薄片区域，<code>Map Viewer</code> 同步高亮对应像素，<code>Spectra Viewer</code> 叠加显示所有选中光谱（自动隐藏单谱载荷叠加）。</em>
+</p>
+
+<p align="center">
+  <img src="../../assets/user_manual/MVA/mva_pca_heatmap_overlay.png" alt="PCA 热图选区与 Spectra Viewer 有符号载荷贡献叠加" width="900"><br>
+  <em>Modern Gray — 对同一 MoS₂/Si 图谱执行 PCA（3 个主成分、均值中心化），展示 <code>PC1</code> 空间得分图及 <code>Spectra Viewer</code> 中的有符号 <code>PC1</code>/<code>PC2</code>/<code>PC3</code> 载荷贡献、虚线 <code>Mean</code> 与点划线 <code>Reconstruction</code>。</em>
+</p>
 - 添加 CLS 参考光谱时请留意实时重叠区间与 **VIF** 角标：VIF 偏高表明参考光谱存在强重叠，此时可通过**使用缩放范围**收窄 X 拟合区间、降低基线**阶数**或移除共线参考光谱来提升稳定性（也可通过 Python API / `CLSConfig` 启用 `ridge_alpha` 岭正则化）。
 - 使用**推送至图谱查看器**（`Maps`）即可利用完整的晶圆图/线扫描工具分析 CLS 组分与误差图，或使用 *Subtract Selected Components* 在不修改原始数据的前提下扣除已知基底或背景信号。
 - 使用**碎石图**（PCA）确定最佳主成分数量（观察累计方差解释率曲线中的“拐点”）。

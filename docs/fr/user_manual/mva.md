@@ -33,6 +33,11 @@ Méthode supervisée d'ajustement de mélange quantifiant la contribution de spe
   - **Sum Selected Components** / **Subtract Selected Components** : crée de façon non destructive un nouveau jeu de données dérivé contenant la somme reconstruite des composantes sélectionnées ou le résidu après leur soustraction.
 - **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), spectres de référence (`Loadings`), **Spectrum Fit** (superposition observé / somme / ligne de base / composantes avec résidu et navigation `◀ / ▶`), cartes thermiques spatiales 2D des composantes et erreurs d'ajustement, scores (`Scores`) et résidus (`Residuals`).
 
+<p align="center">
+  <img src="../../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="Spectrum Fit CLS d'un flocon MoS2 sur substrat Si" width="900"><br>
+  <em><strong>Spectrum Fit</strong> CLS d'un pixel mixte MoS₂ sur Si issu de <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> avec deux références (<code>MoS2</code> en rouge, <code>Si</code> en vert) et ligne de base linéaire simultanée (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</em>
+</p>
+
 #### **1.2. Analyse en Composantes Principales — ACP (`PCA`)**
 
 Procédure statistique qui transforme orthogonalement et réduit la dimensionnalité de jeux de données spectraux complexes, révélant les principaux axes de variance. L'implémentation repose sur la décomposition en valeurs singulières (SVD).
@@ -92,6 +97,21 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
   - **PCA** : superpose le spectre moyen `Mean` (lorsque le centrage est activé) et les contributions signées (`scores[i, k] * loadings[k]`) autour de zéro, ainsi que `Reconstruction`.
   - **NMF** : superpose les composantes additives non négatives (`W[i, k] * H[k]`) et la courbe `Reconstruction`.
   - La sélection multiple masque automatiquement la superposition mono-spectre pour préserver la lisibilité ; le changement de carte efface les résultats et superpositions obsolètes tout en conservant vos références CLS.
+
+<p align="center">
+  <img src="../../assets/user_manual/MVA/mva_cls_heatmap_overlay.png" alt="Sélection Heatmap CLS synchronisée et superposition dans Spectra Viewer" width="900"><br>
+  <em>Modern Gray — Pixel MoS₂ sur Si sélectionné sur la <strong>Heatmap</strong> CLS, synchronisé avec <code>Map Viewer</code> (contour rouge), et superposé dans <code>Spectra Viewer</code> avec les loadings <code>MoS2</code> / <code>Si</code>, <code>Baseline</code>, <code>Sum Fit</code> et l'encadré coloré.</em>
+</p>
+
+<p align="center">
+  <img src="../../assets/user_manual/MVA/mva_scores_multiselect_sync.png" alt="Sélection multiple sur Scores CLS synchronisée avec Map Viewer et Spectra Viewer" width="900"><br>
+  <em>Modern Gray — Sélection multiple sur le nuage <strong>Scores</strong> CLS (<code>MoS2</code> vs <code>Si</code>) surlignant le flocon dans <code>Map Viewer</code> et affichant les spectres correspondants dans <code>Spectra Viewer</code> (superposition mono-spectre masquée automatiquement).</em>
+</p>
+
+<p align="center">
+  <img src="../../assets/user_manual/MVA/mva_pca_heatmap_overlay.png" alt="Heatmap PCA et superposition des contributions signées dans Spectra Viewer" width="900"><br>
+  <em>Modern Gray — PCA (3 composantes, centrée) sur la même carte MoS₂ sur Si affichant la carte <code>PC1</code>, les contributions signées <code>PC1</code>/<code>PC2</code>/<code>PC3</code>, la moyenne <code>Mean</code> en pointillés et la courbe <code>Reconstruction</code> dans <code>Spectra Viewer</code>.</em>
+</p>
 - Surveillez le badge de recouvrement et de **VIF** lors de l'ajout de références CLS : une valeur élevée signale des références fortement corrélées ; resserrer la plage X via **Use Zoom**, abaisser **Ord** ou retirer des références colinéaires stabilise alors les scores (la régularisation `ridge_alpha` reste accessible via l'API Python / `CLSConfig`).
 - Utilisez **Push to Map Viewer** (`Maps`) pour explorer les cartes de composantes et d'erreur avec les outils wafer/profil complets, ou **Subtract Selected Components** pour soustraire un substrat ou un fond connu sans altérer le jeu de données d'origine.
 - Utilisez le **Scree Plot** (PCA) pour déterminer le nombre optimal de composantes (repérez le « coude » sur la courbe de variance cumulée).

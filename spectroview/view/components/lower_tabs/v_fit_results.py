@@ -74,17 +74,32 @@ class VFitResults(QWidget):
         decimals_layout.addStretch()
         left_layout.addLayout(decimals_layout)
 
-        # Row 1: Collect Results button
+        # Row 1: Collect & Save Fit Results buttons on one compact row
+        primary_actions_layout = QHBoxLayout()
+        primary_actions_layout.setSpacing(6)
+
         self.btn_collect = QPushButton()
         bind_text(self.btn_collect, "Collect Fit Results")
         self.btn_collect.setIcon(Icons.get("collect"))
-        self.btn_collect.setMinimumHeight(50)
+        self.btn_collect.setIconSize(QSize(16, 16))
+        self.btn_collect.setMinimumHeight(32)
         bind_tooltip(
             self.btn_collect,
             "Collect fit parameters from all fitted spectra into the results table.",
         )
         self.btn_collect.clicked.connect(self._on_collect_clicked)
-        left_layout.addWidget(self.btn_collect)
+
+        self.btn_save = QPushButton()
+        bind_text(self.btn_save, "Save Fit Results")
+        bind_tooltip(self.btn_save, "Save fit results to Excel file")
+        self.btn_save.setIcon(Icons.save())
+        self.btn_save.setIconSize(QSize(16, 16))
+        self.btn_save.setMinimumHeight(32)
+        self.btn_save.clicked.connect(self.save_results_requested.emit)
+
+        primary_actions_layout.addWidget(self.btn_collect, 1)
+        primary_actions_layout.addWidget(self.btn_save, 1)
+        left_layout.addLayout(primary_actions_layout)
 
         # Row 2: Split filename controls
         lbl_split = QLabel()
@@ -192,17 +207,8 @@ class VFitResults(QWidget):
 
         left_layout.addLayout(send_layout)
 
-        # Row 5: Save button at bottom
+        # Keep controls neatly top-aligned
         left_layout.addStretch()
-
-        self.btn_save = QPushButton()
-        bind_text(self.btn_save, "Save Fit Results")
-        bind_tooltip(self.btn_save, "Save fit results to Excel file")
-        self.btn_save.setIcon(Icons.save())
-        self.btn_save.setIconSize(QSize(24, 24))
-        self.btn_save.setMinimumHeight(40)
-        self.btn_save.clicked.connect(self.save_results_requested.emit)
-        left_layout.addWidget(self.btn_save)
 
         # Right panel - Results table
         right_panel = QWidget()
@@ -245,7 +251,7 @@ class VFitResults(QWidget):
                 color: #FFFFFF;
                 border: 1px solid #1976D2;
                 border-radius: 6px;
-                padding: 2px 8px;
+                padding: 2px 6px;
                 font-weight: 600;
             }
             QPushButton:hover {
@@ -273,7 +279,7 @@ class VFitResults(QWidget):
                 color: #FFFFFF;
                 border: 1px solid #388E3C;
                 border-radius: 6px;
-                padding: 2px 8px;
+                padding: 2px 6px;
                 font-weight: 600;
             }
             QPushButton:hover {

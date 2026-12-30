@@ -48,3 +48,30 @@ class TestFitResultsDecimals:
             tm.apply(orig_theme)
             qapp.setStyleSheet(orig_qss)
             qapp.processEvents()
+
+    def test_collect_and_save_buttons_share_row_and_compact_height(self, qapp):
+        from PySide6.QtCore import QSize
+        from PySide6.QtWidgets import QHBoxLayout
+
+        w = VFitResults()
+        try:
+            parent_layout = w.btn_collect.parentWidget().layout()
+            found_row = None
+            for i in range(parent_layout.count()):
+                item = parent_layout.itemAt(i)
+                sub = item.layout()
+                if isinstance(sub, QHBoxLayout) and sub.indexOf(w.btn_collect) >= 0:
+                    found_row = sub
+                    break
+
+            assert found_row is not None
+            assert found_row.indexOf(w.btn_save) >= 0
+            assert found_row.indexOf(w.btn_collect) < found_row.indexOf(w.btn_save)
+            assert w.btn_collect.minimumHeight() == 32
+            assert w.btn_save.minimumHeight() == 32
+            assert w.btn_collect.iconSize() == QSize(16, 16)
+            assert w.btn_save.iconSize() == QSize(16, 16)
+        finally:
+            w.close()
+            w.deleteLater()
+            qapp.processEvents()

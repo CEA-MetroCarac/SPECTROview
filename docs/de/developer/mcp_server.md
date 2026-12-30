@@ -142,7 +142,7 @@ oder einen stabilen Fehlercode:
 | `configure_baseline` | Einen der 7 Baseline-Modi konfigurieren (`Linear` verankert sich an Endpunkten ohne `points`) | Destruktives Schreiben |
 | `subtract_baseline` | Konfigurierte Baseline abziehen | Destruktives Schreiben |
 | `apply_x_correction` | Gemessenen Si-Peak auf 520,7 cm⁻¹ ausrichten (`apply_all=True` oder rückgängig) | Schreiben |
-| `reset_preprocessing` | `all`, `baseline`, `normalization` oder `x_correction` zurücksetzen | Destruktives Schreiben |
+| `reset_preprocessing` | `all`, `baseline`, `intensity_correction` (Alias: `normalization`) oder `x_correction` zurücksetzen | Destruktives Schreiben |
 | `detect_peaks` | Rauschadaptive Peak-Erkennung (SNR, empirische FWHM, Asymmetrie, Baseline, `calibration_hint`; `p95`-Scan bei weggelassenem `spectrum`; verzögertes `scipy.signal`/`scipy.ndimage`) | Lesen |
 | `list_fitting_models` | Alle 8 VBF-Modelle, Parameter, 7 Baseline-Modi und Standardwerte | Lesen |
 | `get_fit_configuration` | Aktuelles Fit-Modell lesen | Lesen |

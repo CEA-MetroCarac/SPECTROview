@@ -329,7 +329,7 @@ def main() -> None:
                 "range_min": md.range_min,
                 "range_max": md.range_max,
                 "xcorrection_value": float(md.xcorrection_value),
-                "intensity_norm_factor": float(md.intensity_norm_factor),
+                "intensity_correction_factor": float(md.intensity_correction_factor),
                 "has_fit_model": bool(md.fit_model),
                 "has_fit_results": bool(md.has_fit_results()),
                 "x_axis": {

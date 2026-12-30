@@ -705,16 +705,16 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
         self.clear_map_cache_requested.emit(self.current_map_name)
         self.map_data_updated.emit(self.get_current_map_dataframe())
 
-    def apply_y_normalization(self, norm_factor: float, apply_all: bool = False):
-        """Override to update map visualizer after applying normalization."""
-        super().apply_y_normalization(norm_factor, apply_all)
+    def apply_intensity_correction(self, factor: float, apply_all: bool = False):
+        """Override to update map visualizer after applying intensity correction."""
+        super().apply_intensity_correction(factor, apply_all)
         if self.current_map_name:
             self.clear_map_cache_requested.emit(self.current_map_name)
         self.map_data_updated.emit(self.get_current_map_dataframe())
 
-    def undo_y_normalization(self, apply_all: bool = False):
-        """Override to update map visualizer after undoing normalization."""
-        super().undo_y_normalization(apply_all)
+    def undo_intensity_correction(self, apply_all: bool = False):
+        """Override to update map visualizer after undoing intensity correction."""
+        super().undo_intensity_correction(apply_all)
         if self.current_map_name:
             self.clear_map_cache_requested.emit(self.current_map_name)
         self.map_data_updated.emit(self.get_current_map_dataframe())

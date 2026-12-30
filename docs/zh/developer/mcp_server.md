@@ -118,7 +118,7 @@ Streamable HTTP 取代了已弃用的 SSE 传输协议。Uvicorn 运行在守护
 | `configure_baseline` | 配置（并可选扣除）7 种基线模式之一（省略 `points` 时 `Linear` 自动锚定端点） | 破坏性写入 |
 | `subtract_baseline` | 扣除已配置的基线 | 破坏性写入 |
 | `apply_x_correction` | 将实测 Si 峰校准至 520.7 cm⁻¹（支持 `apply_all=True` 或撤销） | 写入 |
-| `reset_preprocessing` | 重置 `all`、`baseline`、`normalization` 或 `x_correction` | 破坏性写入 |
+| `reset_preprocessing` | 重置 `all`、`baseline`、`intensity_correction`（别名：`normalization`）或 `x_correction` | 破坏性写入 |
 | `detect_peaks` | 噪声自适应寻峰（信噪比、实测 FWHM、不对称度、基线、`calibration_hint`；省略 `spectrum` 时扫描图谱 `p95`；惰性 `scipy.signal`/`scipy.ndimage`） | 只读 |
 | `list_fitting_models` | 列出 8 种 VBF 模型、参数名、7 种基线模式及默认设置 | 只读 |
 | `get_fit_configuration` | 读取当前拟合模型配置 | 只读 |

@@ -220,7 +220,7 @@ spectroview/
 │   │   │   ├── v_mva.py               # PCA/NMF controls and tab coordinator
 │   │   │   ├── v_mva_plots.py         # MVA _PlotTab widget & Matplotlib plotting mixin
 │   │   │   ├── v_mva_options.py       # MVA bottom control bar & view-options gear menu
-│   │   │   └── v_moretab.py           # Metadata & normalization tab panel
+│   │   │   └── v_moretab.py           # Metadata & intensity correction tab panel
 │   │   ├── map_viewer/                # Map viewer package (2D/wafer heatmap, interactions, dialog)
 │   │   │   ├── __init__.py            # Package exports (VMapViewer, VMapViewerDialog, selection helpers)
 │   │   │   ├── map_selection.py       # Shared spatial geometry, selection resolution & overlay helper
@@ -426,7 +426,7 @@ classDiagram
 | `VDataFilter` | `graphs/v_data_filter.py` | Динамический конструктор фильтров на основе `pandas` `.query()` |
 | `VFitResults` | `lower_tabs/v_fit_results.py` | Таблица результатов аппроксимации с цветовой индикацией |
 | `VMVA` | `lower_tabs/v_mva.py` | Элементы управления PCA/NMF и встроенное построение графиков |
-| `VMoreTab` | `lower_tabs/v_moretab.py` | Отображение метаданных спектра и управление нормировкой по оси Y |
+| `VMoreTab` | `lower_tabs/v_moretab.py` | Отображение метаданных спектра и управление коррекцией интенсивности |
 | `CustomizeGraphDialog` | `customize_graph/customize_graph_dialog.py` | Синглтон-диалог для настройки аннотаций, легенд и осей графика |
 
 ---

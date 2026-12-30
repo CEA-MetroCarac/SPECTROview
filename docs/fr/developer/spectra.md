@@ -190,7 +190,7 @@ send_df_to_graphs         = Signal(str, object)   # transmet un DataFrame à Gra
 |-----------|----------|
 | **Chargement** | `load_files(paths)` |
 | **Sélection** | `set_selected_fnames()`, `set_selected_indices()`, `_get_selected_spectra()`, `_get_active_spectra()` |
-| **Prétraitement** | `apply_spectral_range()`, `apply_x_correction()`, `undo_x_correction()`, `apply_y_normalization()` |
+| **Prétraitement** | `apply_spectral_range()`, `apply_x_correction()`, `undo_x_correction()`, `apply_intensity_correction()`, `undo_intensity_correction()` |
 | **Ligne de base** | `set_baseline_settings()`, `preview_baseline()`, `add_baseline_point()`, `remove_baseline_point()`, `subtract_baseline()`, `delete_baseline()`, `copy_baseline()`, `paste_baseline()` |
 | **Pics** | `add_peak_at()`, `remove_peak_at()`, `update_peak_label()`, `update_peak_model()`, `update_peak_param()`, `delete_peak()`, `copy_peaks()`, `paste_peaks()`, `delete_peaks()` |
 | **Ajustement** | `fit()`, `stop_fit()`, `_run_fit_thread()`, `_on_fit_finished()` |

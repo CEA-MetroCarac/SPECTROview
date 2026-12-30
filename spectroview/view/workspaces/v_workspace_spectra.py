@@ -300,11 +300,11 @@ class VWorkspaceSpectra(QWidget):
         vm.notify.connect(self._show_notification)
 
         # MetaData connections
-        self.v_more_tab.normalize_requested.connect(
-            lambda factor: self._apply_with_ctrl(lambda apply_all: vm.apply_y_normalization(factor, apply_all))
+        self.v_more_tab.intensity_correction_requested.connect(
+            lambda factor: self._apply_with_ctrl(lambda apply_all: vm.apply_intensity_correction(factor, apply_all))
         )
-        self.v_more_tab.undo_normalization_requested.connect(
-            lambda: self._apply_with_ctrl(vm.undo_y_normalization)
+        self.v_more_tab.undo_intensity_correction_requested.connect(
+            lambda: self._apply_with_ctrl(vm.undo_intensity_correction)
         )
 
         # ═════════════════════════════════════════════════════════════════

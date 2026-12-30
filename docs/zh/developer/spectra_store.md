@@ -91,7 +91,7 @@ class MapData:
 | `is_baseline_subtracted` | `bool` 或 `bool[N]` | 指示 `Y` 是否已完成基线扣除 |
 | `range_min` / `range_max` | `float` | 当前光谱裁剪范围边界 |
 | `xcorrection_value` | `float` | 已施加的 X 轴平移校正值（cm⁻¹） |
-| `intensity_norm_factor` | `float` | 强度乘法归一化因子 |
+| `intensity_correction_factor` | `float` | 强度校正除数因子（默认 1.0） |
 | `map_metadata` | `dict` | 来自 WDF/SPC 文件的采集元数据 |
 
 ### 拟合结果（VBF 引擎运行后填充） { #fit-results-filled-after-vbf-engine-runs }

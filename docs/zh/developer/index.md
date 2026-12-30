@@ -220,7 +220,7 @@ spectroview/
 │   │   │   ├── v_mva.py               # PCA/NMF controls and tab coordinator
 │   │   │   ├── v_mva_plots.py         # MVA _PlotTab widget & Matplotlib plotting mixin
 │   │   │   ├── v_mva_options.py       # MVA bottom control bar & view-options gear menu
-│   │   │   └── v_moretab.py           # Metadata & normalization tab panel
+│   │   │   └── v_moretab.py           # Metadata & intensity correction tab panel
 │   │   ├── map_viewer/                # Map viewer package (2D/wafer heatmap, interactions, dialog)
 │   │   │   ├── __init__.py            # Package exports (VMapViewer, VMapViewerDialog, selection helpers)
 │   │   │   ├── map_selection.py       # Shared spatial geometry, selection resolution & overlay helper
@@ -426,7 +426,7 @@ classDiagram
 | `VDataFilter` | `graphs/v_data_filter.py` | 动态 `pandas` `.query()` 查询筛选构建器 |
 | `VFitResults` | `lower_tabs/v_fit_results.py` | 按收敛状态着色的拟合结果表格 |
 | `VMVA` | `lower_tabs/v_mva.py` | PCA/NMF 控制面板与嵌入式绘图视图 |
-| `VMoreTab` | `lower_tabs/v_moretab.py` | 光谱元数据显示与 Y 轴归一化控制面板 |
+| `VMoreTab` | `lower_tabs/v_moretab.py` | 光谱元数据显示与强度校正控制面板 |
 | `CustomizeGraphDialog` | `customize_graph/customize_graph_dialog.py` | 用于图表标注、图例与坐标轴自定义的单例对话框 |
 
 ---

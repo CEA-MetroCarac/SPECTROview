@@ -438,5 +438,5 @@ L'onglet `More` rassemble des outils auxiliaires et des métadonnées, répartis
 </div>
 
 - **À gauche** : Affiche l'ensemble des métadonnées extraites directement des fichiers `.wdf`, `.spc`, `.l6s`, `.l6m`, `.ngs` ou `.ngc`, montrant les paramètres instrumentaux exacts utilisés lors de l'acquisition.
-- **Au centre** : Affiche les propriétés détaillées et les statistiques du spectre actuellement sélectionné.
-- **À droite** : Donne accès à des outils de prétraitement complémentaires, tels que la normalisation globale d'intensité et la détection des pics parasites dus aux rayons cosmiques.
+- **Au centre** : Affiche les propriétés détaillées et l'état de prétraitement du spectre actuellement sélectionné (étiquette, couleur, correction en X, chemin source, **Facteur de correction d'intensité** et paramètres de ligne de base).
+- **À droite** : Donne accès aux contrôles de **Facteur de correction d'intensité** pour diviser l'ensemble de l'intensité du spectre sélectionné par un facteur numérique via **Appliquer**, ou l'annuler via **Annuler** (maintenez `Ctrl` en cliquant pour appliquer/annuler sur tous les spectres actifs).

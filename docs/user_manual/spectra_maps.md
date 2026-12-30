@@ -430,6 +430,6 @@ The `More` tab provides access to auxiliary tools and metadata, divided into thr
 </div>
 
 - **Left**: Displays comprehensive metadata extracted directly from loaded `.wdf`, `.spc`, `.l6s`, `.l6m`, `.ngs`, or `.ngc` files, showing the exact instrument settings used during acquisition.
-- **Middle**: Displays detailed properties and statistical information about the currently selected spectrum.
-- **Right**: Provides access to additional pre-processing utilities, such as global intensity normalization algorithms and cosmic ray artifact detection.
+- **Middle**: Displays detailed properties and preprocessing state for the currently selected spectrum (label, color, X-correction, source path, **Intensity Correction Factor**, and baseline settings).
+- **Right**: Provides **Intensity Correction Factor** controls to divide the entire intensity of the selected spectrum by a numeric factor via **Apply**, or revert it via **Undo** (hold `Ctrl` while clicking to apply/undo across all active spectra).
 

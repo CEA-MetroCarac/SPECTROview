@@ -411,7 +411,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         )
 
         # Keep this dialog's griddata cache in sync with the same invalidation
-        # signal the main viewer listens to (baseline/fit/normalization changes, etc.)
+        # signal the main viewer listens to (baseline/fit/intensity correction changes, etc.)
         self.vm.clear_map_cache_requested.connect(dialog.clear_cache_for_map)
 
         # Set current map data in dialog (shared references - no duplication)

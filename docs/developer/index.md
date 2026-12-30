@@ -220,7 +220,7 @@ spectroview/
 │   │   │   ├── v_mva.py               # PCA/NMF controls and tab coordinator
 │   │   │   ├── v_mva_plots.py         # MVA _PlotTab widget & Matplotlib plotting mixin
 │   │   │   ├── v_mva_options.py       # MVA bottom control bar & view-options gear menu
-│   │   │   └── v_moretab.py           # Metadata & normalization tab panel
+│   │   │   └── v_moretab.py           # Metadata & intensity correction tab panel
 │   │   ├── map_viewer/                # Map viewer package (2D/wafer heatmap, interactions, dialog)
 │   │   │   ├── __init__.py            # Package exports (VMapViewer, VMapViewerDialog, selection helpers)
 │   │   │   ├── map_selection.py       # Shared spatial geometry, selection resolution & overlay helper
@@ -426,7 +426,7 @@ Workspaces are composed from **shared components** that follow the same signal-b
 | `VDataFilter` | `graphs/v_data_filter.py` | Dynamic `pandas` `.query()` filter builder |
 | `VFitResults` | `lower_tabs/v_fit_results.py` | Color-coded fit results table |
 | `VMVA` | `lower_tabs/v_mva.py` | PCA/NMF controls and embedded plotting |
-| `VMoreTab` | `lower_tabs/v_moretab.py` | Spectrum metadata display and Y-normalization controls |
+| `VMoreTab` | `lower_tabs/v_moretab.py` | Spectrum metadata display and intensity correction controls |
 | `CustomizeGraphDialog` | `customize_graph/customize_graph_dialog.py` | Singleton dialog for graph annotation, legends, and axis customization |
 
 ---

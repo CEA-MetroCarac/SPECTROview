@@ -144,7 +144,7 @@ or a stable error code and message:
 | `configure_baseline` | Configure (and optionally subtract) any of the 7 baseline modes (`Linear` auto-anchors endpoints when `points` omitted) | Destructive write |
 | `subtract_baseline` | Subtract an already-configured baseline | Destructive write |
 | `apply_x_correction` | Align a measured Si peak to 520.7 cm⁻¹ (supports `apply_all=True` or undo) | Write |
-| `reset_preprocessing` | Reset `all`, `baseline`, `normalization`, or `x_correction` | Destructive write |
+| `reset_preprocessing` | Reset `all`, `baseline`, `intensity_correction` (alias: `normalization`), or `x_correction` | Destructive write |
 | `detect_peaks` | Noise-adaptive peak detection (SNR, empirical FWHM, asymmetry, baseline, `calibration_hint`; scans map `p95` when `spectrum` omitted; lazy `scipy.signal`/`scipy.ndimage`) | Read |
 | `list_fitting_models` | List all 8 VBF models, parameter names, 7 baseline modes, defaults | Read |
 | `get_fit_configuration` | Read current fit model dictionary | Read |

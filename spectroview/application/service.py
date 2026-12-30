@@ -448,7 +448,7 @@ class SpectroviewApplicationAPI(
                 "processed": md.x is not None or md.Y is not None,
                 "crop_range": [md.range_min, md.range_max],
                 "x_correction": float(getattr(md, "xcorrection_value", 0.0) or 0.0),
-                "normalization_factor": md.intensity_norm_factor,
+                "intensity_correction_factor": md.intensity_correction_factor,
                 "baseline_configured": md.baseline_config is not None,
                 "baseline_subtracted_count": subtracted_count,
                 "fit_configured": bool(md.fit_model and md.fit_model.get("peak_models")),

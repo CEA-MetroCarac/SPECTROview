@@ -91,7 +91,7 @@ class MapData:
 | `is_baseline_subtracted` | `bool` oder `bool[N]` | Gibt an, ob von `Y` bereits eine Basislinie subtrahiert wurde |
 | `range_min` / `range_max` | `float` | Aktuelle Grenzen für den spektralen Zuschnitt |
 | `xcorrection_value` | `float` | Angewendete X-Achsen-Verschiebung (cm⁻¹) |
-| `intensity_norm_factor` | `float` | Multiplikativer Faktor zur Intensitätsnormierung |
+| `intensity_correction_factor` | `float` | Divisor-Faktor zur Intensitätskorrektur (Standard 1.0) |
 | `map_metadata` | `dict` | Messmetadaten aus WDF-/SPC-Dateien |
 
 ### Fit-Ergebnisse (nach Ausführung der VBF-Engine befüllt) { #fit-results-filled-after-vbf-engine-runs }

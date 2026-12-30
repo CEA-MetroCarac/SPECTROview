@@ -460,49 +460,45 @@ class SpectraPreprocessingMixin:
         self.show_xcorrection_value.emit(0.0)
         self._emit_selected_spectra()
 
-    def apply_y_normalization(self, norm_factor: float, apply_all: bool = False):
-        """Apply intensity normalization for selected spectra."""
+    def apply_intensity_correction(self, factor: float, apply_all: bool = False):
+        """Apply intensity correction factor (divide intensity by factor) for selected spectra."""
         fnames = (
             self._get_active_spectra() if apply_all else self._get_selected_spectra()
         )
 
         for md in self._get_unique_map_data(fnames):
-            # Undo existing normalization if there is one
-            if (
-                getattr(md, "intensity_norm_factor", 1.0) != 1.0
-                and getattr(md, "intensity_norm_factor", 1.0) != 0
-            ):
+            # Undo existing intensity correction if there is one
+            prev_factor = getattr(md, "intensity_correction_factor", 1.0)
+            if prev_factor != 1.0 and prev_factor != 0:
                 if md.Y is not None:
-                    md.Y = (md.Y * md.intensity_norm_factor).astype(np.float32, copy=False)
+                    md.Y = (md.Y * prev_factor).astype(np.float32, copy=False)
                 if md.Y0 is not None:
-                    md.Y0 = (md.Y0 * md.intensity_norm_factor).astype(np.float32, copy=False)
+                    md.Y0 = (md.Y0 * prev_factor).astype(np.float32, copy=False)
 
-            # Apply new normalization (divide by factor)
-            md.intensity_norm_factor = norm_factor
-            if norm_factor != 0:
+            # Apply new intensity correction (divide by factor)
+            md.intensity_correction_factor = factor
+            if factor != 0:
                 if md.Y is not None:
-                    md.Y = (md.Y / norm_factor).astype(np.float32, copy=False)
+                    md.Y = (md.Y / factor).astype(np.float32, copy=False)
                 if md.Y0 is not None:
-                    md.Y0 = (md.Y0 / norm_factor).astype(np.float32, copy=False)
+                    md.Y0 = (md.Y0 / factor).astype(np.float32, copy=False)
 
         self._emit_selected_spectra()
 
-    def undo_y_normalization(self, apply_all: bool = False):
-        """Undo intensity normalization for selected spectra."""
+    def undo_intensity_correction(self, apply_all: bool = False):
+        """Undo intensity correction for selected spectra."""
         fnames = (
             self._get_active_spectra() if apply_all else self._get_selected_spectra()
         )
 
         for md in self._get_unique_map_data(fnames):
-            if (
-                getattr(md, "intensity_norm_factor", 1.0) != 1.0
-                and getattr(md, "intensity_norm_factor", 1.0) != 0
-            ):
+            prev_factor = getattr(md, "intensity_correction_factor", 1.0)
+            if prev_factor != 1.0 and prev_factor != 0:
                 if md.Y is not None:
-                    md.Y = (md.Y * md.intensity_norm_factor).astype(np.float32, copy=False)
+                    md.Y = (md.Y * prev_factor).astype(np.float32, copy=False)
                 if md.Y0 is not None:
-                    md.Y0 = (md.Y0 * md.intensity_norm_factor).astype(np.float32, copy=False)
-                md.intensity_norm_factor = 1.0
+                    md.Y0 = (md.Y0 * prev_factor).astype(np.float32, copy=False)
+                md.intensity_correction_factor = 1.0
 
         self._emit_selected_spectra()
 

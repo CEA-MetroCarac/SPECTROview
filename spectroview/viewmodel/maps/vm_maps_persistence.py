@@ -155,8 +155,11 @@ class MapsPersistenceMixin:
                     md.xcorrection_value = float(
                         first_s.get("xcorrection_value", 0.0)
                     )
-                    md.intensity_norm_factor = float(
-                        first_s.get("intensity_norm_factor", 1.0)
+                    md.intensity_correction_factor = float(
+                        first_s.get(
+                            "intensity_correction_factor",
+                            first_s.get("intensity_norm_factor", 1.0),
+                        )
                     )
 
                     is_sub_list = []

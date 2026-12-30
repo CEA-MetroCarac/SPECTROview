@@ -91,7 +91,7 @@ class MapData:
 | `is_baseline_subtracted` | `bool` или `bool[N]` | Была ли из `Y` вычтена базовая линия |
 | `range_min` / `range_max` | `float` | Текущие границы обрезки спектрального диапазона |
 | `xcorrection_value` | `float` | Применённый сдвиг по оси X (cm⁻¹) |
-| `intensity_norm_factor` | `float` | Мультипликативный коэффициент нормировки интенсивности |
+| `intensity_correction_factor` | `float` | Делитель для коррекции интенсивности (по умолчанию 1.0) |
 | `map_metadata` | `dict` | Метаданные измерения из файлов WDF/SPC |
 
 ### Результаты аппроксимации (заполняются после запуска движка VBF) { #fit-results-filled-after-vbf-engine-runs }

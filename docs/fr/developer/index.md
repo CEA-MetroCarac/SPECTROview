@@ -220,7 +220,7 @@ spectroview/
 │   │   │   ├── v_mva.py               # Contrôles PCA/NMF et coordinateur d'onglets
 │   │   │   ├── v_mva_plots.py         # Widget _PlotTab MVA et mixin de tracé Matplotlib
 │   │   │   ├── v_mva_options.py       # Barre de contrôle inférieure MVA et menu d'options d'affichage
-│   │   │   └── v_moretab.py           # Panneau métadonnées et normalisation
+│   │   │   └── v_moretab.py           # Panneau métadonnées et correction d'intensité
 │   │   ├── map_viewer/                # Paquet du visualiseur de cartes (2D/wafer, interactions, dialogue)
 │   │   │   ├── __init__.py            # Exports (VMapViewer, VMapViewerDialog, helpers de sélection)
 │   │   │   ├── map_selection.py       # Géométrie spatiale partagée, résolution de sélection et superposition
@@ -426,7 +426,7 @@ Les espaces sont assemblés à partir de **composants partagés** qui suivent to
 | `VDataFilter` | `graphs/v_data_filter.py` | Constructeur dynamique de filtres `pandas` `.query()` |
 | `VFitResults` | `lower_tabs/v_fit_results.py` | Tableau des résultats d'ajustement coloré par convergence |
 | `VMVA` | `lower_tabs/v_mva.py` | Contrôles PCA/NMF et graphiques intégrés |
-| `VMoreTab` | `lower_tabs/v_moretab.py` | Affichage des métadonnées et contrôles de normalisation en Y |
+| `VMoreTab` | `lower_tabs/v_moretab.py` | Affichage des métadonnées et contrôles de correction d'intensité |
 | `CustomizeGraphDialog` | `customize_graph/customize_graph_dialog.py` | Boîte de dialogue singleton pour la personnalisation des annotations, légendes et axes |
 
 ---

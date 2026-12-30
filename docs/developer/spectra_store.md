@@ -91,7 +91,7 @@ class MapData:
 | `is_baseline_subtracted` | `bool` or `bool[N]` | Whether `Y` has had the baseline removed |
 | `range_min` / `range_max` | `float` | Current spectral crop boundaries |
 | `xcorrection_value` | `float` | X-axis shift applied (cm⁻¹) |
-| `intensity_norm_factor` | `float` | Multiplicative intensity normalization |
+| `intensity_correction_factor` | `float` | Divisor factor for intensity correction (default 1.0) |
 | `map_metadata` | `dict` | Acquisition metadata from WDF/SPC files |
 
 ### Fit Results (filled after VBF engine runs)

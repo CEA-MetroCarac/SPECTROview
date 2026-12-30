@@ -116,7 +116,7 @@ def mapdata_fingerprint(md: Any) -> str:
     h.update(f"|{getattr(md, 'n_spectra', 0)}|".encode("ascii"))
     h.update(
         f"{getattr(md, 'range_min', None)}|{getattr(md, 'range_max', None)}|"
-        f"{getattr(md, 'xcorrection_value', 0.0)}|{getattr(md, 'intensity_norm_factor', 1.0)}|".encode(
+        f"{getattr(md, 'xcorrection_value', 0.0)}|{getattr(md, 'intensity_correction_factor', 1.0)}|".encode(
             "ascii"
         )
     )

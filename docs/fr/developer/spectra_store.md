@@ -91,7 +91,7 @@ class MapData:
 | `is_baseline_subtracted` | `bool` ou `bool[N]` | Indique si la ligne de base a été soustraite de `Y` |
 | `range_min` / `range_max` | `float` | Bornes actuelles de recadrage spectral |
 | `xcorrection_value` | `float` | Décalage appliqué à l'axe X (cm⁻¹) |
-| `intensity_norm_factor` | `float` | Facteur multiplicatif de normalisation d'intensité |
+| `intensity_correction_factor` | `float` | Facteur diviseur de correction d'intensité (1.0 par défaut) |
 | `map_metadata` | `dict` | Métadonnées d'acquisition issues des fichiers WDF/SPC |
 
 ### Résultats d'ajustement (remplis après exécution du moteur VBF)

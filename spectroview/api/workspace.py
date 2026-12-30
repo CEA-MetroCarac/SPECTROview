@@ -247,7 +247,7 @@ class SpectraWorkspace:
                 md.Y = (Y / max_vals).astype(np.float32)
             else:
                 md.Y = (Y / factor).astype(np.float32)
-                md.intensity_norm_factor = float(factor)
+                md.intensity_correction_factor = float(factor)
 
     def reinit(self, names: Optional[List[str]] = None) -> None:
         """Revert spectra to raw x0/Y0, clearing crop/baseline/fit state."""

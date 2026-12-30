@@ -371,10 +371,10 @@ def register_desktop_extensions(
     @mcp.tool(annotations=STATE_REPLACE)
     def reset_preprocessing(
         workspace: SpectralWorkspace,
-        what: Literal["all", "baseline", "normalization", "x_correction"] = "all",
+        what: Literal["all", "baseline", "intensity_correction", "normalization", "x_correction"] = "all",
         apply_all: bool = False,
     ) -> dict:
-        """Reset preprocessing (all, baseline, normalization, or x_correction)."""
+        """Reset preprocessing (all, baseline, intensity_correction/normalization, or x_correction)."""
         return application_result("reset_preprocessing", workspace, what, apply_all)
 
     @mcp.tool(annotations=READ_ONLY)

@@ -141,7 +141,7 @@ SPECTROview должен оставаться запущенным. Отключ
 | `configure_baseline` | Настроить любой из 7 режимов бейзлайна (`Linear` автоматически привязывается к краям без `points`) | Разрушающая запись |
 | `subtract_baseline` | Вычесть настроенный бейзлайн | Разрушающая запись |
 | `apply_x_correction` | Выровнять пик Si по 520,7 см⁻¹ (`apply_all=True` или отмена) | Запись |
-| `reset_preprocessing` | Сброс `all`, `baseline`, `normalization` или `x_correction` | Разрушающая запись |
+| `reset_preprocessing` | Сброс `all`, `baseline`, `intensity_correction` (псевдоним: `normalization`) или `x_correction` | Разрушающая запись |
 | `detect_peaks` | Адаптивный к шуму поиск пиков (SNR, эмпирическая FWHM, асимметрия, бейзлайн, `calibration_hint`; скан `p95` без `spectrum`; ленивые `scipy.signal`/`scipy.ndimage`) | Чтение |
 | `list_fitting_models` | Все 8 моделей VBF, имена параметров, 7 режимов бейзлайна и значения по умолчанию | Чтение |
 | `get_fit_configuration` | Прочитать текущую конфигурацию подгонки | Чтение |

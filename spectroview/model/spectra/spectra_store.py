@@ -81,7 +81,7 @@ class MapData:
     range_min: Optional[float] = None
     range_max: Optional[float] = None
     xcorrection_value: float = 0.0
-    intensity_norm_factor: float = 1.0
+    intensity_correction_factor: float = 1.0
     
     # ── NEW: Per-spectrum metadata ──
     map_metadata: dict = field(default_factory=dict)  # acquisition metadata (WDF, SPC)
@@ -532,7 +532,7 @@ class SpectraStore:
             'range_max': md.range_max,
             'is_baseline_subtracted': md.is_baseline_subtracted.tolist() if isinstance(md.is_baseline_subtracted, np.ndarray) else md.is_baseline_subtracted,
             'xcorrection_value': md.xcorrection_value,
-            'intensity_norm_factor': md.intensity_norm_factor,
+            'intensity_correction_factor': md.intensity_correction_factor,
             'map_metadata': md.map_metadata,
         }
 
@@ -604,7 +604,9 @@ class SpectraStore:
             else:
                 md.is_baseline_subtracted = is_sub_val
             md.xcorrection_value = meta.get('xcorrection_value', 0.0)
-            md.intensity_norm_factor = meta.get('intensity_norm_factor', 1.0)
+            md.intensity_correction_factor = float(
+                meta.get('intensity_correction_factor', meta.get('intensity_norm_factor', 1.0))
+            )
             md.map_metadata = meta.get('map_metadata', {})
             md.fit_model = loaded_fit_model
             
@@ -897,7 +899,7 @@ class SpectrumProxy:
         self.metadata = md.map_metadata or {}
         self.xcorrection_value = getattr(md, "xcorrection_value", 0.0)
         self.source_path = md.map_metadata.get("filepath", md.map_metadata.get("source_path", fname))
-        self.intensity_norm_factor = getattr(md, "intensity_norm_factor", 1.0)
+        self.intensity_correction_factor = getattr(md, "intensity_correction_factor", 1.0)
         is_sub = getattr(md, "is_baseline_subtracted", False)
         if isinstance(is_sub, np.ndarray):
             is_sub_val = bool(is_sub[idx])

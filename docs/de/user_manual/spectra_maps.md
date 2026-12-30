@@ -435,5 +435,5 @@ Die Registerkarte `More` bietet Zugriff auf ergänzende Werkzeuge und Metadaten,
 </div>
 
 - **Links**: Zeigt umfassende Metadaten an, die direkt aus geladenen `.wdf`-, `.spc`-, `.l6s`-, `.l6m`-, `.ngs`- oder `.ngc`-Dateien ausgelesen wurden, einschließlich der exakten Geräteeinstellungen bei der Messung.
-- **Mitte**: Zeigt detaillierte Eigenschaften und statistische Kenngrößen zum aktuell ausgewählten Spektrum an.
-- **Rechts**: Stellt Zugriff auf zusätzliche Vorverarbeitungswerkzeuge bereit, etwa globale Intensitätsnormierungs-Algorithmen und die Erkennung von Artefakten durch kosmische Strahlung.
+- **Mitte**: Zeigt detaillierte Eigenschaften und den Vorverarbeitungsstatus des aktuell ausgewählten Spektrums an (Bezeichnung, Farbe, X-Korrektur, Quellpfad, **Intensitätskorrekturfaktor** (Intensity Correction Factor) und Baseline-Einstellungen).
+- **Rechts**: Bietet Steuerelemente für den **Intensitätskorrekturfaktor**, um die gesamte Intensität des ausgewählten Spektrums über **Anwenden** (Apply) durch einen Zahlenfaktor zu teilen oder über **Rückgängig** (Undo) wiederherzustellen (`Ctrl` beim Klicken gedrückt halten, um die Änderung auf alle aktiven Spektren anzuwenden oder rückgängig zu machen).

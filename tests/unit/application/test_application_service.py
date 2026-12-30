@@ -252,6 +252,17 @@ class TestExtendedApplicationMixins:
     def test_preprocessing_and_calculator_tools(self, live_api):
         norm = live_api.normalize_spectrum("spectra", mode="max")
         assert norm["mode"] == "max"
+        info = live_api.get_dataset_info("spectra:sample")
+        assert info["intensity_correction_factor"] == pytest.approx(norm["factor"])
+
+        reset_ic = live_api.reset_preprocessing("spectra", what="intensity_correction")
+        assert reset_ic["reset"] == "intensity_correction"
+        assert live_api.get_dataset_info("spectra:sample")["intensity_correction_factor"] == 1.0
+
+        live_api.normalize_spectrum("spectra", factor=2.5)
+        reset_legacy = live_api.reset_preprocessing("spectra", what="normalization")
+        assert reset_legacy["reset"] == "normalization"
+        assert live_api.get_dataset_info("spectra:sample")["intensity_correction_factor"] == 1.0
 
         bl = live_api.configure_baseline("spectra", mode="arpls", coef=5.0, subtract=True)
         assert bl["subtracted"] is True

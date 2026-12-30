@@ -60,7 +60,7 @@ class SpectraPersistenceMixin:
             md.x = md.x0.copy()
             md.Y = md.Y0.copy()
 
-        # NOTE: md.x0 and md.Y0 already contain xcorrection and intensity_norm
+        # NOTE: md.x0 and md.Y0 already contain xcorrection and intensity_correction_factor
         # because those operations modify the raw arrays before saving.
 
         # 4. Evaluate baseline on cropped x/Y
@@ -298,8 +298,11 @@ class SpectraPersistenceMixin:
                 md.colors = [sdata.get("color")]
                 md.labels = [sdata.get("label")]
                 md.xcorrection_value = float(sdata.get("xcorrection_value", 0.0))
-                md.intensity_norm_factor = float(
-                    sdata.get("intensity_norm_factor", 1.0)
+                md.intensity_correction_factor = float(
+                    sdata.get(
+                        "intensity_correction_factor",
+                        sdata.get("intensity_norm_factor", 1.0),
+                    )
                 )
                 md.is_baseline_subtracted = sdata.get("is_baseline_subtracted", False)
                 md.range_min = sdata.get("range_min")

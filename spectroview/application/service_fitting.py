@@ -188,7 +188,7 @@ class ApplicationFittingMixin:
                         "INVALID_NORMALIZATION", "factor must be a finite non-zero number."
                     )
                 resolved_factor = float(factor)
-            vm.apply_y_normalization(resolved_factor, bool(apply_all))
+            vm.apply_intensity_correction(resolved_factor, bool(apply_all))
             return {
                 "workspace": target_workspace,
                 "targets": targets,
@@ -384,10 +384,10 @@ class ApplicationFittingMixin:
         def mutate():
             target_workspace, vm = self._require_spectral_vm(workspace)
             action = str(what or "all").strip().lower()
-            if action not in ("all", "baseline", "normalization", "x_correction"):
+            if action not in ("all", "baseline", "intensity_correction", "normalization", "x_correction"):
                 raise ApplicationAPIError(
                     "INVALID_RESET_MODE",
-                    "what must be one of: all, baseline, normalization, x_correction.",
+                    "what must be one of: all, baseline, intensity_correction, normalization, x_correction.",
                 )
             if vm._is_fitting:
                 raise ApplicationAPIError(
@@ -400,8 +400,8 @@ class ApplicationFittingMixin:
                     vm.reinit_spectra(bool(apply_all))
             elif action == "baseline":
                 vm.delete_baseline(bool(apply_all))
-            elif action == "normalization":
-                vm.undo_y_normalization(bool(apply_all))
+            elif action in ("intensity_correction", "normalization"):
+                vm.undo_intensity_correction(bool(apply_all))
             elif action == "x_correction":
                 vm.undo_x_correction()
             return {"workspace": target_workspace, "reset": action, "apply_all": bool(apply_all)}

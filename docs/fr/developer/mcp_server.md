@@ -143,7 +143,7 @@ ou un code d'erreur stable et son message :
 | `configure_baseline` | Configurer (et soustraire) l'un des 7 modes (`Linear` s'ancre aux extrémités si `points` est omis) | Écriture destructive |
 | `subtract_baseline` | Soustraire une ligne de base déjà configurée | Écriture destructive |
 | `apply_x_correction` | Aligner un pic Si mesuré sur 520,7 cm⁻¹ (`apply_all=True` ou annuler) | Écriture |
-| `reset_preprocessing` | Réinitialiser `all`, `baseline`, `normalization` ou `x_correction` | Écriture destructive |
+| `reset_preprocessing` | Réinitialiser `all`, `baseline`, `intensity_correction` (alias : `normalization`) ou `x_correction` | Écriture destructive |
 | `detect_peaks` | Détection adaptative au bruit (SNR, FWHM empirique, asymétrie, baseline, `calibration_hint` ; scan `p95` si `spectrum` omis ; `scipy.signal`/`scipy.ndimage` différés) | Lecture |
 | `list_fitting_models` | Lister les 8 modèles VBF, leurs paramètres, 7 baselines et options par défaut | Lecture |
 | `get_fit_configuration` | Lire le modèle d'ajustement courant | Lecture |

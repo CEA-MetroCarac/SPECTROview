@@ -414,15 +414,24 @@ class TestXCorrection:
         assert md.xcorrection_value == 0.0
 
 
-class TestYNormalization:
-    def test_apply_and_undo_round_trip(self, vm):
+class TestIntensityCorrection:
+    def test_apply_replace_and_undo_round_trip(self, vm):
         x, y = _synthetic_lorentzian()
         md = _add_spectrum(vm, "s1", x, y)
         vm.set_selected_fnames(["s1"])
         original_y0 = md.Y0.copy()
-        vm.apply_y_normalization(norm_factor=2.0, apply_all=False)
+
+        vm.apply_intensity_correction(factor=2.0, apply_all=False)
+        assert md.intensity_correction_factor == 2.0
         np.testing.assert_allclose(md.Y0, original_y0 / 2.0, rtol=1e-5)
-        vm.undo_y_normalization(apply_all=False)
+
+        # Re-applying a new factor replaces the previous one rather than compounding
+        vm.apply_intensity_correction(factor=4.0, apply_all=False)
+        assert md.intensity_correction_factor == 4.0
+        np.testing.assert_allclose(md.Y0, original_y0 / 4.0, rtol=1e-5)
+
+        vm.undo_intensity_correction(apply_all=False)
+        assert md.intensity_correction_factor == 1.0
         np.testing.assert_allclose(md.Y0, original_y0, rtol=1e-5)
 
 

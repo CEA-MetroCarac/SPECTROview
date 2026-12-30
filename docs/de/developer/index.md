@@ -217,9 +217,11 @@ spectroview/
 │   │   │   ├── v_fit_model_builder.py # Baseline + Peak + Fit controls
 │   │   │   ├── v_peak_table.py        # Interactive peak parameter table
 │   │   │   ├── v_fit_results.py       # Fit results DataFrame table
-│   │   │   ├── v_mva.py               # PCA/NMF controls and tab coordinator
-│   │   │   ├── v_mva_plots.py         # MVA _PlotTab widget & Matplotlib plotting mixin
-│   │   │   ├── v_mva_options.py       # MVA bottom control bar & view-options gear menu
+│   │   │   ├── mva/                   # Multivariate Analysis (MVA) lower-tab subpackage
+│   │   │   │   ├── __init__.py        # Subpackage exports (VMVA, MVAOptionsMenuMixin, MVAPlotMixin, _PlotTab)
+│   │   │   │   ├── v_mva.py           # PCA/NMF controls and tab coordinator
+│   │   │   │   ├── v_mva_plots.py     # MVA _PlotTab widget & Matplotlib plotting mixin
+│   │   │   │   └── v_mva_options.py   # MVA bottom control bar & view-options gear menu
 │   │   │   └── v_moretab.py           # Metadata & intensity correction tab panel
 │   │   ├── map_viewer/                # Map viewer package (2D/wafer heatmap, interactions, dialog)
 │   │   │   ├── __init__.py            # Package exports (VMapViewer, VMapViewerDialog, selection helpers)
@@ -426,7 +428,7 @@ Arbeitsbereiche setzen sich aus **gemeinsam genutzten Komponenten** zusammen, di
 | `VGraph` | `graphs/v_graph.py` | Matplotlib-Diagramm-Widget mit Unterstützung für 20 Plot-Stile |
 | `VDataFilter` | `graphs/v_data_filter.py` | Dynamischer Filter-Editor auf Basis von `pandas` `.query()` |
 | `VFitResults` | `lower_tabs/v_fit_results.py` | Farbkodierte Fit-Ergebnistabelle |
-| `VMVA` | `lower_tabs/v_mva.py` | PCA-/NMF-Steuerung und integrierte Diagrammdarstellung |
+| `VMVA` | `lower_tabs/mva/v_mva.py` | PCA-/NMF-Steuerung und integrierte Diagrammdarstellung |
 | `VMoreTab` | `lower_tabs/v_moretab.py` | Anzeige von Spektren-Metadaten und Steuerung der Intensitätskorrektur |
 | `CustomizeGraphDialog` | `customize_graph/customize_graph_dialog.py` | Singleton-Dialog zur Anpassung von Diagrammanmerkungen, Legenden und Achsen |
 

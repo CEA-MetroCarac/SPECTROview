@@ -1,4 +1,4 @@
-"""Compact 2-column 'More view options' menu mixin for the MVA (beta) tab."""
+"""Compact 2-column 'More view options' menu mixin for the Multivariate Analysis (MVA) tab."""
 
 from __future__ import annotations
 

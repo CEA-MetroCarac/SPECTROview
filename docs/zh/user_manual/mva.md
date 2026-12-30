@@ -1,6 +1,6 @@
 ## **多元分析 (MVA)** { #multivariate-analysis-mva }
 
-**SPECTROview** 内置了多元分析 (MVA) 工具，可通过**光谱** (`Spectra`) 和**二维图谱** (`Maps`) 工作区中的专用 **MVA** 标签页轻松访问。
+**SPECTROview** 内置了多元分析 (MVA) 工具，可通过**光谱** (`Spectra`) 和**二维图谱** (`Maps`) 工作区中的专用**多元分析 (MVA)** (Multivariate Analysis (MVA)) 标签页轻松访问。
 
 > **注意**：MVA 算法至少需要 2 条激活光谱才能运行。
 
@@ -33,7 +33,7 @@
 
 ### **2. 用户界面** { #2-user-interface }
 
-MVA 标签页采用**左右分栏布局**：
+**多元分析 (MVA)** 标签页采用**左右分栏布局**：
 
 #### **2.1. 左侧面板 — 控制区** { #21-left-panel-controls }
 

@@ -214,7 +214,7 @@ Chaque bouton active une paire de curseurs verticaux déplaçables (crochets et 
 
 ##### **Visualisation et sous-panneaux de l'onglet Live Maps**
 
-L'onglet **Live Maps** est situé dans la barre d'onglets inférieure entre **Fit Results** et **MVA** (avec l'onglet **More** placé en fin de liste).
+L'onglet **Live Maps** est situé dans la barre d'onglets inférieure entre **Fit Results** et **Multivariate Analysis (MVA)** (avec l'onglet **More** placé en fin de liste).
 
 - **Affichage des sous-panneaux** : Lorsqu'un ou plusieurs sélecteurs de plage sont actifs, leurs panneaux correspondants (Rouge, Bleu, Vert) s'affichent côte à côte. Si aucun sélecteur n'est actif, un message d'accueil vous invite à activer un bouton sur le bord droit de `SpectraViewer`.
 - **Paramètres spectraux pris en charge** : Pour chaque sous-panneau, la liste déroulante permet de choisir le paramètre extrait et tracé :

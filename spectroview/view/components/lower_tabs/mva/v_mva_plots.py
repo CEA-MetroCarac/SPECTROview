@@ -30,7 +30,7 @@ from spectroview import PLOT_POLICY_DARK, PLOT_POLICY_LIGHT
 from spectroview.i18n import bind_tooltip, tr
 from spectroview.view.components.common.v_notification import show_notification
 from spectroview.view.components.graphs.v_export_dialog import VFigureExportDialog
-from spectroview.view.components.lower_tabs.v_mva_options import (
+from spectroview.view.components.lower_tabs.mva.v_mva_options import (
     DEFAULT_MVA_VIEW_OPTIONS,
 )
 from spectroview.view.components.spectra_viewer.common import get_colors_for_palette

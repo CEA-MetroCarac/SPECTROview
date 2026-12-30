@@ -210,7 +210,7 @@ Jede Schaltfläche aktiviert ein zugehöriges Paar verschiebbarer vertikaler Mar
 
 ##### **Visualisierung und Unterpanels des Tabs Live-Karten** { #live-maps-tab-visualization-subpanels }
 
-Die Registerkarte **Live-Karten** befindet sich in der unteren Tab-Leiste zwischen **Fit-Ergebnisse** (Fit Results) und **MVA** (wobei der Tab **Mehr** (More) am Ende der Tab-Leiste liegt).
+Die Registerkarte **Live-Karten** befindet sich in der unteren Tab-Leiste zwischen **Fit-Ergebnisse** (Fit Results) und **Multivariate Analyse (MVA)** (Multivariate Analysis (MVA)) (wobei der Tab **Mehr** (More) am Ende der Tab-Leiste liegt).
 
 - **Anzeige der Unterpanels**: Sind ein oder mehrere Bereichswähler aktiviert, werden die zugehörigen Panels (Rot, Blau, Grün) nebeneinander dargestellt. Ist aktuell kein Wähler aktiv, weist eine Hinweismeldung darauf hin, eine der Bereichswähler-Schaltflächen am rechten Rand des `SpectraViewer` zu aktivieren.
 - **Unterstützte spektrale Parameter**: Für jedes Unterpanel lässt sich über das Auswahlfeld festlegen, welcher Parameter extrahiert und geplottet werden soll:

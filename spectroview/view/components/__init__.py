@@ -5,7 +5,7 @@ Subpackages:
     - ``customize_graph``: Two-panel Customize Graph dialog and tab widgets.
     - ``graphs``: ``VGraph``, ``PlotRenderer``, ``VDataFilter``, export/multipanel/recipe/style dialogs.
     - ``lists``: ``VSpectraList``, ``VMapsList``, ``VDataframeTable``, metadata tooltips.
-    - ``lower_tabs``: Fit Model Builder, Peak Table, Fit Results, MVA, and More tabs.
+    - ``lower_tabs``: Fit Model Builder, Peak Table, Fit Results, Multivariate Analysis (MVA), and More tabs.
     - ``map_viewer``: ``VMapViewer``, ``VMapViewerDialog``, and spatial selection helpers.
     - ``rgb_live_maps``: ``VLiveMaps``, ``LiveMapSubpanel``, and RGB range selectors.
     - ``spectra_viewer``: ``VSpectraViewer`` (1D, Heatmap, 3D, interactions, legend editor).

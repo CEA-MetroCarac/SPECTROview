@@ -8,7 +8,7 @@ The MVA feature follows the MVVM (Model-View-ViewModel) architectural pattern:
 
 - **Model** (`spectroview/model/analysis/m_mva.py`): Contains the core mathematics for MVA techniques, specifically Principal Component Analysis (PCA) and Non-negative Matrix Factorization (NMF). Uses standard numerical libraries (`numpy`, `scipy`) without requiring extra dependencies like `scikit-learn`.
 - **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`): Orchestrates the data flow. It extracts preprocessed data from active spectra, invokes the Model to perform calculations, caches results, and computes per-spectrum reconstruction errors.
-- **View** (`spectroview/view/components/lower_tabs/`: `v_mva.py`, `v_mva_plots.py`): Provides the user interface with a tabbed plot panel (Summary, Scree Plot, Loadings, Heatmap, Scores, Residuals), interactive parameter controls, and a themed bottom plot control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard / `Ctrl + Click` TSV data copy, and Export figure) for each plot.
+- **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_mva_plots.py`, `v_mva_options.py`): Provides the user interface with a tabbed plot panel (Summary, Scree Plot, Loadings, Heatmap, Scores, Residuals), interactive parameter controls, and a themed bottom plot control bar (Rescale/Home, Pan, Zoom, live coordinates, Copy to clipboard / `Ctrl + Click` TSV data copy, and Export figure) for each plot.
 
 ## **Algorithm Implementation**
 
@@ -81,7 +81,7 @@ Each plot type occupies its own tab in a `QTabWidget`:
 - **Scores**: Interactive 2D scatter with axis selection.
 - **Residuals**: Per-spectrum reconstruction quality.
 
-Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `NavigationToolbar2QT`) providing Rescale/Home, Pan, Zoom, live coordinates, a **More view options** gear menu (`MVAOptionsMenuMixin` in `v_mva_options.py`), Copy figure to clipboard (`Ctrl + Click` copies Excel-ready tab-separated data), and Export figure actions. All plots default to `DEFAULT_COLORS` and support user-selectable color palettes (`get_colors_for_palette`), heatmap colormaps, Light/Dark plot themes, X-axis units, line width, dot size, legend visibility/outside placement, loading fill area, gridlines, and copied figure size/theme.
+Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `NavigationToolbar2QT`) providing Rescale/Home, Pan, Zoom, live coordinates, a **More view options** gear menu (`MVAOptionsMenuMixin` in `lower_tabs/mva/v_mva_options.py`), Copy figure to clipboard (`Ctrl + Click` copies Excel-ready tab-separated data), and Export figure actions. All plots default to `DEFAULT_COLORS` and support user-selectable color palettes (`get_colors_for_palette`), heatmap colormaps, Light/Dark plot themes, X-axis units, line width, dot size, legend visibility/outside placement, loading fill area, gridlines, and copied figure size/theme.
 
 ## **Data Pipeline**
 

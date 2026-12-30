@@ -212,7 +212,7 @@ Each button activates a corresponding pair of draggable vertical markers (bracke
   - **Batch Export**: Clicking the **Save** button while one or multiple maps are selected opens a folder selector and exports each selected map as an individual `.csv` file in that folder.
 
 ##### **Live Maps Tab Visualization & Subpanels**
-The **Live Maps** tab is located on the bottom tab bar between **Fit Results** and **MVA** (with the **More** tab positioned at the end of the tabs list).
+The **Live Maps** tab is located on the bottom tab bar between **Fit Results** and **Multivariate Analysis (MVA)** (with the **More** tab positioned at the end of the tabs list).
 
 - **Subpanels Display**: When one or more range selectors are active, their corresponding panels (Red, Blue, Green) are displayed side-by-side. If no selectors are currently active, a helpful placeholder message guides you to activate a selector button on the right edge of the `SpectraViewer`.
 - **Supported Spectral Parameters**: For each subpanel, you can select which parameter is extracted and plotted from the dropdown:

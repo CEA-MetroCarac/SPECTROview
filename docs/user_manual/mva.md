@@ -1,6 +1,6 @@
 ## **Multivariate Analysis (MVA)**
 
-**SPECTROview** features built-in Multivariate Analysis (MVA) tools, easily accessible from the dedicated **MVA tab** located within both the `Spectra` and `Maps` workspaces.
+**SPECTROview** features built-in Multivariate Analysis (MVA) tools, easily accessible from the dedicated **Multivariate Analysis (MVA)** tab located within both the `Spectra` and `Maps` workspaces.
 
 > **Note**: MVA algorithms require a minimum of 2 active spectra to run.
 
@@ -30,7 +30,7 @@ A powerful decomposition algorithm that factors the spectral data into distinct,
 
 ### **2. User Interface**
 
-The MVA tab features a **split-panel layout**:
+The **Multivariate Analysis (MVA)** tab features a **split-panel layout**:
 
 #### **2.1. Left Panel - Controls**
 - **Method Selection**: Choose between `PCA` and `NMF` using radio buttons.

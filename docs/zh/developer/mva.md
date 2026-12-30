@@ -8,7 +8,7 @@ MVA 功能遵循 MVVM (Model-View-ViewModel) 架构模式：
 
 - **Model** (`spectroview/model/analysis/m_mva.py`)：包含 MVA 技术的核心数学实现，具体包括主成分分析 (PCA) 和非负矩阵分解 (NMF)。仅使用标准数值计算库（`numpy`、`scipy`），无需引入 `scikit-learn` 等额外依赖。
 - **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`)：负责编排数据流。它从激活光谱中提取经过预处理的数据，调用 Model 执行分解计算，缓存计算结果，并计算逐条光谱的重构误差。
-- **View** (`spectroview/view/components/lower_tabs/`: `v_mva.py`, `v_mva_plots.py`)：提供用户界面，包含分页绘图面板（**摘要** (Summary)、**碎石图** (Scree Plot)、**载荷 (Loadings)**、**热图** (Heatmap)、**得分 (Scores)**、**残差** (Residuals)）、交互式参数控件，以及每个图表底部的主题化控制栏（重置视图/Home、平移、缩放、实时坐标、复制到剪贴板 / `Ctrl + Click` 复制 TSV 数据和导出图像）。
+- **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_mva_plots.py`, `v_mva_options.py`)：提供用户界面，包含分页绘图面板（**摘要** (Summary)、**碎石图** (Scree Plot)、**载荷 (Loadings)**、**热图** (Heatmap)、**得分 (Scores)**、**残差** (Residuals)）、交互式参数控件，以及每个图表底部的主题化控制栏（重置视图/Home、平移、缩放、实时坐标、复制到剪贴板 / `Ctrl + Click` 复制 TSV 数据和导出图像）。
 
 ## **算法实现** { #algorithm-implementation }
 
@@ -85,7 +85,7 @@ MVA 视图采用左右分栏布局：
 - **得分 (Scores)**：支持坐标轴选择的交互式二维散点图。
 - **残差**：逐条光谱的重构质量。
 
-每个标签页底部均内置了主题化控制栏（底层由隐藏的 `matplotlib` `NavigationToolbar2QT` 驱动），支持重置视图（Home）、平移（Pan）、框选缩放（Zoom）、实时坐标显示、**更多视图选项**齿轮菜单（`v_mva_options.py` 中的 `MVAOptionsMenuMixin`）、复制到剪贴板（`Ctrl + Click` 可复制适用于 Excel 的 TSV 数据）和导出图像操作。所有图表默认使用 `DEFAULT_COLORS` 配色，并支持切换调色板（`get_colors_for_palette`）、热图色标、浅色/深色图表主题、X 轴单位、线宽、点大小、图例显示与外置、载荷曲线下面积填充、网格线以及复制图像尺寸与主题。
+每个标签页底部均内置了主题化控制栏（底层由隐藏的 `matplotlib` `NavigationToolbar2QT` 驱动），支持重置视图（Home）、平移（Pan）、框选缩放（Zoom）、实时坐标显示、**更多视图选项**齿轮菜单（`lower_tabs/mva/v_mva_options.py` 中的 `MVAOptionsMenuMixin`）、复制到剪贴板（`Ctrl + Click` 可复制适用于 Excel 的 TSV 数据）和导出图像操作。所有图表默认使用 `DEFAULT_COLORS` 配色，并支持切换调色板（`get_colors_for_palette`）、热图色标、浅色/深色图表主题、X 轴单位、线宽、点大小、图例显示与外置、载荷曲线下面积填充、网格线以及复制图像尺寸与主题。
 
 ## **数据处理流程** { #data-pipeline }
 

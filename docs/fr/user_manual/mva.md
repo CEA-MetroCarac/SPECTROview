@@ -1,6 +1,6 @@
 ## **Analyse multivariée (MVA)**
 
-**SPECTROview** intègre des outils d'Analyse Multivariée (MVA), facilement accessibles depuis l'onglet dédié **MVA** disponible aussi bien dans l'espace `Spectra` que dans l'espace `Maps`.
+**SPECTROview** intègre des outils d'Analyse Multivariée (MVA), facilement accessibles depuis l'onglet dédié **Multivariate Analysis (MVA)** disponible aussi bien dans l'espace `Spectra` que dans l'espace `Maps`.
 
 > **Remarque** : Les algorithmes MVA nécessitent au minimum 2 spectres actifs pour s'exécuter.
 
@@ -33,7 +33,7 @@ Algorithme de décomposition puissant qui factorise les données spectrales en c
 
 ### **2. Interface utilisateur**
 
-L'onglet MVA repose sur une **disposition à deux panneaux** :
+L'onglet **Multivariate Analysis (MVA)** repose sur une **disposition à deux panneaux** :
 
 #### **2.1. Panneau gauche — Contrôles**
 

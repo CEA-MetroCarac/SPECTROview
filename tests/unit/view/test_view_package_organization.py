@@ -44,6 +44,18 @@ class TestViewPackageOrganization:
             "spectra_viewer",
         ]
 
+    def test_lower_tabs_mva_subpackage_structure(self):
+        lower_tabs_dir = _COMPONENTS_ROOT / "lower_tabs"
+        mva_dir = lower_tabs_dir / "mva"
+        assert mva_dir.is_dir()
+        assert sorted(p.name for p in mva_dir.glob("*.py")) == [
+            "__init__.py",
+            "v_mva.py",
+            "v_mva_options.py",
+            "v_mva_plots.py",
+        ]
+        assert list(lower_tabs_dir.glob("v_mva*.py")) == []
+
     def test_workspaces_package_structure(self):
         py_files = sorted(p.name for p in _WORKSPACES_ROOT.glob("*.py"))
         assert py_files == [

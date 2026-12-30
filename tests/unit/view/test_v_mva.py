@@ -120,7 +120,7 @@ class TestMVAPlotTabToolbar:
         tab = _PlotTab(export_stem="mva_test")
         try:
             with patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.copy_fig_to_clb"
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.copy_fig_to_clb"
             ) as mock_copy:
                 tab.btn_copy.click()
                 mock_copy.assert_called_once_with(tab.canvas, size_ratio=None)
@@ -140,9 +140,9 @@ class TestMVAPlotTabToolbar:
             assert not tab._has_plot
 
             with patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.show_notification"
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.show_notification"
             ) as mock_notify, patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.VFigureExportDialog"
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.VFigureExportDialog"
             ) as mock_dialog_cls:
                 tab.btn_export.click()
                 mock_notify.assert_called_once()
@@ -155,7 +155,7 @@ class TestMVAPlotTabToolbar:
             mock_dialog = MagicMock()
             mock_dialog.exec.return_value = QDialog.DialogCode.Accepted
             with patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.VFigureExportDialog",
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.VFigureExportDialog",
                 return_value=mock_dialog,
             ) as mock_dialog_cls:
                 tab.btn_export.click()
@@ -368,10 +368,10 @@ class TestMVACtrlClickDataCopy:
         mva = VMVA()
         try:
             with patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.QApplication.keyboardModifiers",
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.QApplication.keyboardModifiers",
                 return_value=Qt.ControlModifier,
             ), patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.show_notification"
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.show_notification"
             ) as mock_notify:
                 mva.tab_loadings.btn_copy.click()
                 mock_notify.assert_called_once()
@@ -415,7 +415,7 @@ class TestMVACtrlClickDataCopy:
             }
 
             with patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.QApplication.keyboardModifiers",
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.QApplication.keyboardModifiers",
                 return_value=Qt.ControlModifier,
             ):
                 for tab, headers in expected_headers.items():
@@ -440,7 +440,7 @@ class TestMVACtrlClickDataCopy:
             })
 
             with patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.QApplication.keyboardModifiers",
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.QApplication.keyboardModifiers",
                 return_value=Qt.ControlModifier,
             ):
                 mva.tab_loadings.btn_copy.click()
@@ -556,7 +556,7 @@ class TestMVAViewOptionsGearMenu:
             mva.height_entry.editingFinished.emit()
             mva.cbb_copy_theme.setCurrentIndex(0)  # Light Mode vs Dark Mode plot
             with patch(
-                "spectroview.view.components.lower_tabs.v_mva_plots.copy_fig_to_clb"
+                "spectroview.view.components.lower_tabs.mva.v_mva_plots.copy_fig_to_clb"
             ) as mock_copy:
                 mva.tab_loadings.btn_copy.click()
                 mock_copy.assert_called_once()
@@ -577,4 +577,56 @@ class TestMVAViewOptionsGearMenu:
         finally:
             mva.close()
             mva.deleteLater()
+            qapp.processEvents()
+
+
+class TestMVASubpackageAndTabLabel:
+    """Tests for lower_tabs.mva subpackage exports and 5-language tab retranslation."""
+
+    def test_mva_subpackage_exports_match_lower_tabs(self):
+        from spectroview.view.components import lower_tabs
+        from spectroview.view.components.lower_tabs import mva as mva_pkg
+
+        for symbol in (
+            "DEFAULT_MVA_VIEW_OPTIONS",
+            "MVAOptionsMenuMixin",
+            "MVAPlotMixin",
+            "VMVA",
+            "_PlotTab",
+        ):
+            assert hasattr(mva_pkg, symbol)
+            assert getattr(mva_pkg, symbol) is getattr(lower_tabs, symbol)
+
+    def test_mva_tab_label_across_workspaces_and_languages(self, qapp):
+        from spectroview.i18n import set_language
+
+        expected_labels = {
+            "en": "Multivariate Analysis (MVA)",
+            "fr": "Analyse multivariée (MVA)",
+            "de": "Multivariate Analyse (MVA)",
+            "ru": "Многомерный анализ (MVA)",
+            "zh": "多元分析 (MVA)",
+        }
+
+        ws_spectra = VWorkspaceSpectra()
+        ws_maps = VWorkspaceMaps()
+        try:
+            for ws in (ws_spectra, ws_maps):
+                idx = ws.bottom_tabs.indexOf(ws.v_mva)
+                assert idx >= 0
+                assert ws.bottom_tabs.tabText(idx) == "Multivariate Analysis (MVA)"
+                assert "beta" not in ws.bottom_tabs.tabText(idx).lower()
+
+            for lang, expected in expected_labels.items():
+                set_language(lang, persist=False)
+                for ws in (ws_spectra, ws_maps):
+                    idx = ws.bottom_tabs.indexOf(ws.v_mva)
+                    assert ws.bottom_tabs.tabText(idx) == expected
+                    assert "beta" not in ws.bottom_tabs.tabText(idx).lower()
+        finally:
+            set_language("en", persist=False)
+            ws_spectra.close()
+            ws_spectra.deleteLater()
+            ws_maps.close()
+            ws_maps.deleteLater()
             qapp.processEvents()

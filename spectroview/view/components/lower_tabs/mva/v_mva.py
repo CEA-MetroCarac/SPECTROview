@@ -46,8 +46,8 @@ from spectroview.i18n import (
     on_language_changed,
     tr,
 )
-from spectroview.view.components.lower_tabs.v_mva_options import MVAOptionsMenuMixin
-from spectroview.view.components.lower_tabs.v_mva_plots import MVAPlotMixin, _PlotTab
+from spectroview.view.components.lower_tabs.mva.v_mva_options import MVAOptionsMenuMixin
+from spectroview.view.components.lower_tabs.mva.v_mva_plots import MVAPlotMixin, _PlotTab
 from spectroview.view.theme import Icons, current_tokens
 
 

@@ -17,7 +17,8 @@ Le panneau `Settings Panel` propose une interface moderne à deux volets avec fi
     2. **Fit Settings** — Paramètres de convergence de l'optimiseur, fonction de perte robuste, polarité des pics et limites globales des pics (avec icône dédiée à l'ajustement de courbes).
     3. **AI Settings** — Identifiants des fournisseurs LLM, test de connexion et serveur MCP local.
     4. **AI Skills** — Consulter, créer, importer (dossier/ZIP), modifier, activer/désactiver et supprimer vos compétences IA et bases de référence.
-    5. **About** — Version de l'application, numéro de build, environnement Python, versions des dépendances d'exécution, documentation et citation.
+    5. **STT** — Gérer les modèles locaux de reconnaissance vocale **TinyASR** (`Anglais`, `Français`), le dossier de stockage (`stt_model/`) et la langue de dictée par défaut.
+    6. **About** — Version de l'application, numéro de build, environnement Python, versions des dépendances d'exécution, documentation et citation.
 - **Zone de contenu droite** : Affiche toutes les options de l'onglet sélectionné. Tous les textes informatifs, détails d'environnement et citations peuvent être sélectionnés à la souris pour être copiés facilement.
 - **Pied de page** : Affiche la version de l'application ainsi que les boutons standard **Save** et **Cancel**.
 
@@ -27,7 +28,7 @@ Le panneau `Settings Panel` propose une interface moderne à deux volets avec fi
 
 ### **1. Dossier de travail SPECTROview et préférences** *(onglet General)*
 
-Définissez un dossier racine unique pour l'ensemble des modèles, profils de pics, recettes, styles, historiques de discussion IA et sauvegardes de configuration de SPECTROview. Lors de sa définition, sept sous-dossiers et un fichier de configuration portable y sont créés automatiquement :
+Définissez un dossier racine unique pour l'ensemble des modèles, profils de pics, recettes, styles, historiques de discussion IA, modèles STT locaux et sauvegardes de configuration de SPECTROview. Lors de sa définition, huit sous-dossiers et un fichier de configuration portable y sont créés automatiquement :
 
 | Sous-dossier / Fichier | Contenu |
 |------------------|----------|
@@ -37,6 +38,7 @@ Définissez un dossier racine unique pour l'ensemble des modèles, profils de pi
 | `plot_style/` | Modèles de style (*Style Templates*) — styles d'apparence uniquement applicables à n'importe quel graphique existant. |
 | `ai_chat_history/` | Journaux de conversations IA (JSON). Les échanges y sont enregistrés automatiquement. |
 | `skills/` | Compétences IA personnalisées (`SKILL.md`, `references/`, `data/`). Préservées lors des mises à jour. |
+| `stt_model/` | Modèles locaux **TinyASR** INT4 ONNX de reconnaissance vocale (non inclus dans les installateurs). |
 | `template/` | Modèles généraux de tracés et d'espaces de travail. |
 | `config.json` | Sauvegarde portable de la configuration. Les paramètres non confidentiels de l'application y sont reflétés. |
 
@@ -161,7 +163,24 @@ L'onglet **AI Skills** gère les protocoles scientifiques modulaires, les conven
 
 ---
 
-### **6. À propos et environnement** *(onglet About)*
+### **6. Reconnaissance vocale (STT)** *(onglet STT)*
+
+L'onglet **STT** gère la dictée vocale entièrement locale et hors ligne pour le **Chat IA**, propulsée exclusivement par **TinyASR** (modèles ONNX quantifiés INT4 exécutés sur CPU via `onnxruntime`) :
+
+- **Dossier des modèles STT** : affiche `<Dossier de travail>/stt_model/` avec les boutons **Open Folder** (crée le dossier s'il n'existe pas) et **Reload**. Les modèles ne sont jamais inclus dans les installateurs SPECTROview.
+- **Préférences de dictée** : choisissez la langue par défaut (**Anglais** ou **Français**), synchronisée avec le sélecteur compact **EN / FR** du Chat IA.
+- **Modèles TinyASR disponibles** : téléchargez, suivez la progression, annulez, réparez ou supprimez les packs officiels TinyASR INT4 ONNX depuis Hugging Face (`istupakov/tinyasr-onnx`, convertis depuis `TelegramMessenger/TinyASR`) :
+
+  | Langue | Pack | Taille approx. | Fichiers téléchargés |
+  |---|---|---|---|
+  | **Anglais** | `en-ru-uk` | ~46,1 Mo | `config.json`, `tokens.json`, `encoder.int4.onnx`, `decoder.int4.onnx`, `joiner.int4.onnx` |
+  | **Français** | `fr-de` | ~45,1 Mo | `config.json`, `tokens.json`, `encoder.int4.onnx`, `decoder.int4.onnx`, `joiner.int4.onnx` |
+
+- **Hors ligne et privé** : une fois installé et validé, le modèle fonctionne 100 % localement sur CPU sans appel réseau ni GPU.
+
+---
+
+### **7. À propos et environnement** *(onglet About)*
 
 L'onglet **About** fournit des informations complètes d'exécution et de référence :
 

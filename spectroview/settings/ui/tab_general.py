@@ -124,6 +124,7 @@ class GeneralTabPage(QWidget):
             "• plot_recipe/ & plot_style/ (graph recipes and custom styles)\n"
             "• ai_chat_history/ (AI assistant conversation logs)\n"
             "• skills/ (personalized user AI skills and reference databases)\n"
+            "• stt_model/ (local TinyASR speech-to-text models)\n"
             "• template/ (general plot templates)\n"
             "• config.json (portable settings backup for seamless PC migration)",
         )
@@ -320,7 +321,7 @@ class GeneralTabPage(QWidget):
 
         working_terms = [
             "working", "folder", "directory", "path", "fit_model", "plot_recipe",
-            "plot_style", "ai_chat", "template", "config", "backup", "restore", "export", "import",
+            "plot_style", "ai_chat", "stt_model", "template", "config", "backup", "restore", "export", "import",
             "dossier", "travail", "sauvegarde", "restaurer", "exporter",
         ]
         theme_terms = [

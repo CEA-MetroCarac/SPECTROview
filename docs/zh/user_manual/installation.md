@@ -36,7 +36,7 @@
         - **安装指定版本：** `pip install spectroview==27.1.1`
         - **从 GitHub 安装最新开发版代码：** `pip install git+https://github.com/CEA-MetroCarac/SPECTROview.git`
         - **查看已安装版本：** `pip show spectroview`
-        - **可选语音输入（仅限 Python 版）：** `pip install SpeechRecognition pyaudio`
+        - **本地语音听写（TinyASR）：** 已通过 `onnxruntime` 与 Qt Multimedia 内置 — 可在 **设置 → 语音识别 (STT)** 中按需下载英语/法语模型（不随安装包捆绑）。
 
 === ":material-microsoft-windows: Windows"
 

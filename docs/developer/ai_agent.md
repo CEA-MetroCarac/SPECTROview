@@ -279,7 +279,7 @@ history folder. `MSettings._migrate_legacy_ai_settings()` copies the old values
 across once (guarded by a marker key, never overwriting a newer value) and
 leaves the legacy store in place so an older build still runs.
 
-> **Secrets (`spectroview/settings/secrets.py`)**: API keys (`OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, `Custom`) are stored in the per-user OS configuration store via `SecretStore` (`QSettings("CEA-Leti", "SPECTROview")` under the obfuscated `_credentials/` namespace) and are strictly excluded from exported `config.json` files so credentials cannot be leaked or committed. Error messages and persisted `error` chat entries pass through `redact_sensitive_text()`, and exported `custom_base_url` values pass through `sanitize_url_for_storage()`. `Custom` endpoints require an explicit `http(s)` `base_url` (never falling back to OpenAI) and allow an optional `api_key` for self-hosted servers (e.g., vLLM or llama.cpp). Setting `SPECTROVIEW_CONFIDENTIAL_MODE=1` (or `MSettings.set_ai_confidential_mode(True)`) restricts AI strictly to `Ollama` and `Custom` and disables cloud voice dictation. `config/servers.yaml` *is* committed: never put a token in it, use `${VAR}` (expanded by `mcp/config.py`) instead.
+> **Secrets (`spectroview/settings/secrets.py`)**: API keys (`OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, `Custom`) are stored in the per-user OS configuration store via `SecretStore` (`QSettings("CEA-Leti", "SPECTROview")` under the obfuscated `_credentials/` namespace) and are strictly excluded from exported `config.json` files so credentials cannot be leaked or committed. Error messages and persisted `error` chat entries pass through `redact_sensitive_text()`, and exported `custom_base_url` values pass through `sanitize_url_for_storage()`. `Custom` endpoints require an explicit `http(s)` `base_url` (never falling back to OpenAI) and allow an optional `api_key` for self-hosted servers (e.g., vLLM or llama.cpp). Setting `SPECTROVIEW_CONFIDENTIAL_MODE=1` (or `MSettings.set_ai_confidential_mode(True)`) restricts AI strictly to `Ollama` and `Custom`; local **TinyASR** voice dictation remains available because it makes no network calls. `config/servers.yaml` *is* committed: never put a token in it, use `${VAR}` (expanded by `mcp/config.py`) instead.
 
 ### What changes in Simplified mode
 
@@ -486,8 +486,23 @@ A standalone top-level `QWidget` (`Qt.Window`, parentless) opened by `Main.open_
   - Model selector dropdown (`cbb_model`, editable)
   - Connection/models refresh button (`btn_refresh_models`)
   - Stretch
-  - Voice dictation microphone button (`btn_mic`)
+  - Local TinyASR dictation language selector (`cbb_stt_lang`: `EN` / `FR`) and microphone toggle button (`btn_mic`)
   - Modern action button (`btn_send`): toggles between blue Send and red Stop states, with dynamic hover/active styling.
+
+### **Local Speech-to-Text (`spectroview/ai_agent/stt/`)**
+
+Legacy Google Speech / `SpeechRecognition` / `PyAudio` dictation has been completely removed and replaced by a modular, fully local **TinyASR** INT4 ONNX pipeline:
+
+| Module | Layer | Responsibility |
+|---|---|---|
+| `m_stt_models.py` | Model | Model registry (`en` → `en-ru-uk`, `fr` → `fr-de`), `<working_folder>/stt_model/` path resolution, strict integrity validation (rejects missing/truncated files, invalid JSON, LFS pointers, HTML error pages), safe deletion. |
+| `m_stt_downloader.py` | Model | Streaming HTTPS downloader using `urllib.request` + centralized `m_tls.build_ssl_context()`, atomic `.part` promotion, cancel support, skip-if-valid check. |
+| `m_audio_preprocess.py` | Model | Pure-NumPy PCM decoding, 16 kHz resampling, silence detection, 40 s low-energy chunking, and vectorized 80-bin Kaldi log-mel filterbank matching TinyASR `src/fbank.rs`. |
+| `m_tinyasr_engine.py` | Model | Lazy `onnxruntime` CPU session loader, greedy TDT/RNN-T transducer decoding with language masking and EOU filtering, and bounded `TinyASREngineCache` (`max_cached_models=1`). |
+| `v_audio_recorder.py` | View | Cross-platform asynchronous microphone capture using bundled `PySide6.QtMultimedia` (`QAudioSource`, `QMediaDevices`, `QBuffer`) imported lazily on first recording. |
+| `vm_stt.py` | ViewModel | Coordinates recording state (`idle` / `recording` / `transcribing`), background `_TranscribeWorker(QThread)`, missing-model setup signals, and clean shutdown. |
+
+`onnxruntime` is kept off the startup import path (enforced by `tests/performance/test_startup_imports.py`) and language packs are stored outside installation packages inside `<working_folder>/stt_model/`.
 
 The previous manual prompt-tier combobox (`cbb_prompt_tier`: Auto / Full / Small) has been removed; small-model detection operates automatically based on the model's parameter count.
 

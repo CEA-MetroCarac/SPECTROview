@@ -67,7 +67,7 @@ AI Chat calls SPECTROview's native engines directly through MCP tools — no dup
 | **Custom** | Any OpenAI-compatible lab or internal server | Base URL + optional API key |
 
 !!! note "Privacy & Credential Storage"
-    Cloud providers such as DeepSeek, Gemini, and Mistral reuse the `openai` package strictly as an HTTP client — your data is sent only to the provider you select. For confidential data, configure **Custom** with a self-hosted OpenAI-compatible server (such as **vLLM** or **llama.cpp**; **Base URL** is mandatory and API key is optional) or enable **Confidential-Data Mode** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`) to restrict AI Chat strictly to **Ollama** and **Custom** while disabling cloud voice dictation. API keys are stored in your OS per-user settings store (never in project folders or `config.json`).
+    Cloud providers such as DeepSeek, Gemini, and Mistral reuse the `openai` package strictly as an HTTP client — your data is sent only to the provider you select. For confidential data, configure **Custom** with a self-hosted OpenAI-compatible server (such as **vLLM** or **llama.cpp**; **Base URL** is mandatory and API key is optional) or enable **Confidential-Data Mode** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`) to restrict AI Chat strictly to **Ollama** and **Custom**. Built-in **TinyASR** voice dictation runs 100% locally offline and remains available in confidential mode. API keys are stored in your OS per-user settings store (never in project folders or `config.json`).
 
 #### **Configuring a Provider**
 
@@ -87,7 +87,14 @@ AI Chat calls SPECTROview's native engines directly through MCP tools — no dup
 - **Header Bar**: Editable **Conversation Title**, **Chat History**, **New Chat**, and **Clear Chat**.
 - **Color-Coded Thread**: Blue (your messages), green (AI answers with Markdown, tables, and equations), and red (error cards without erasing partial progress). Clickable graph citations (e.g. `Graph #2`) switch directly to the **Graphs** workspace and raise that subwindow.
 - **Collapsible Tool Activity**: Multi-step tool calls show live status (`Running…`, ✓ duration, error, or `Stopped`), expandable JSON arguments/results, and token-usage telemetry when reported by the provider.
-- **Composer**: Auto-expanding input (`Enter` to send, `Shift + Enter` for newline), provider/model selectors, optional voice dictation (**🎤**, requires `pip install SpeechRecognition pyaudio`), and **Send ▶ / Stop ■**.
+- **Composer**: Auto-expanding input (`Enter` to send, `Shift + Enter` for newline), provider/model selectors, local **TinyASR** voice dictation (**EN / FR** language selector + **🎤** toggle; download models in **Settings → STT**), and **Send ▶ / Stop ■**.
+
+#### **Local Voice Dictation (TinyASR)**
+
+1. Open **Settings → STT** and download the **English** (`en-ru-uk`, ~46.1 MB) and/or **French** (`fr-de`, ~45.1 MB) TinyASR INT4 model.
+2. In the AI Chat composer, pick **EN** or **FR** and click **🎤** to start recording locally via Qt Multimedia.
+3. Click **■** (the active microphone button) to stop recording. TinyASR transcribes the audio asynchronously on CPU without freezing the interface and inserts the text into the composer so you can review and edit it before sending.
+4. If the selected language model is missing, AI Chat shows an inline prompt with a direct **Open STT Settings** button. If transcription fails or no speech is detected, check your system microphone permission in OS Settings and verify the model status via **Reload** in **Settings → STT**.
 - **Conversation History**: Searchable list with **PINNED** and chronological groups, rename/duplicate/delete, and safe **Delete All** keeping pinned chats. Saved automatically inside `<Working Folder>/ai_chat_history/`.
 
 #### **Execution Modes & Key Settings**

@@ -67,7 +67,7 @@ Der KI-Chat ruft die nativen SPECTROview-Engines direkt über MCP-Tools auf — 
 | **Custom** | Jeder OpenAI-kompatible Endpunkt (Labor/intern) | Base URL + optionaler API-Key |
 
 !!! note "Datenschutz & Schlüsselablage"
-    Cloud-Anbieter wie DeepSeek, Gemini und Mistral nutzen das Paket `openai` ausschließlich als HTTP-Client — Daten gehen nur an den gewählten Anbieter. Für vertrauliche Daten konfigurieren Sie **Custom** mit einem selbst gehosteten OpenAI-kompatiblen Server (z. B. **vLLM** oder **llama.cpp**; **Base URL** ist Pflicht, API-Key optional) oder aktivieren den **Vertraulichkeitsmodus** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`), der KI-Chat strikt auf **Ollama** und **Custom** beschränkt und die Cloud-Spracheingabe deaktiviert. API-Keys liegen im benutzerbezogenen OS-Speicher (niemals in Projektordnern oder `config.json`).
+    Cloud-Anbieter wie DeepSeek, Gemini und Mistral nutzen das Paket `openai` ausschließlich als HTTP-Client — Daten gehen nur an den gewählten Anbieter. Für vertrauliche Daten konfigurieren Sie **Custom** mit einem selbst gehosteten OpenAI-kompatiblen Server (z. B. **vLLM** oder **llama.cpp**; **Base URL** ist Pflicht, API-Key optional) oder aktivieren den **Vertraulichkeitsmodus** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`), der KI-Chat strikt auf **Ollama** und **Custom** beschränkt. Die integrierte **TinyASR**-Spracheingabe läuft zu 100 % lokal offline und bleibt auch im Vertraulichkeitsmodus verfügbar. API-Keys liegen im benutzerbezogenen OS-Speicher (niemals in Projektordnern oder `config.json`).
 
 #### **Anbieter einrichten** { #configuring-a-provider }
 
@@ -87,7 +87,14 @@ Der KI-Chat ruft die nativen SPECTROview-Engines direkt über MCP-Tools auf — 
 - **Kopfbereich**: Bearbeitbarer **Unterhaltungstitel**, **Chat-Verlauf** (Chat History), **Neuer Chat** (New Chat) und **Chat leeren** (Clear Chat).
 - **Farbcodierter Verlauf**: Blau (Ihre Nachrichten), Grün (KI-Antworten mit Markdown, Tabellen und Gleichungen), Rot (Fehler ohne Verlust des bisherigen Fortschritts). Klickbare Diagramm-Verweise (z. B. `Graph #2`) springen direkt in **Diagramme**.
 - **Einklappbare Tool-Aktivität**: Live-Status (`Running…`, ✓ Laufzeit, Fehler oder `Stopped`), ausklappbare JSON-Ein-/Ausgaben und Token-Telemetrie.
-- **Composer**: Mehrzeiliges Eingabefeld (`Enter` senden, `Shift + Enter` Zeilenumbruch), Anbieter-/Modellauswahl, optionale Spracheingabe (**🎤**, `pip install SpeechRecognition pyaudio`) und **Senden ▶ / Stopp ■**.
+- **Composer**: Mehrzeiliges Eingabefeld (`Enter` senden, `Shift + Enter` Zeilenumbruch), Anbieter-/Modellauswahl, lokales **TinyASR**-Sprachdiktat (Auswahl **EN / FR** + **🎤**-Schaltfläche; Modelle unter **Einstellungen → STT**) und **Senden ▶ / Stopp ■**.
+
+#### **Lokales Sprachdiktat (TinyASR)** { #local-voice-dictation-tinyasr }
+
+1. Öffnen Sie **Einstellungen → STT** und laden Sie das TinyASR-INT4-Modell für **Englisch** (`en-ru-uk`, ~46,1 MB) und/oder **Französisch** (`fr-de`, ~45,1 MB) herunter.
+2. Wählen Sie im KI-Chat **EN** oder **FR** und klicken Sie auf **🎤**, um die lokale Aufnahme über Qt Multimedia zu starten.
+3. Klicken Sie auf **■**, um die Aufnahme zu beenden. TinyASR transkribiert asynchron auf der CPU, ohne die Oberfläche einzufrieren, und fügt den Text zur Prüfung vor dem Senden ein.
+4. Fehlt das gewählte Modell, erscheint eine Hinweiskarte mit **STT-Einstellungen öffnen**. Prüfen Sie bei Fehlern die Mikrofonberechtigungen Ihres Systems und aktualisieren Sie den Modellstatus in **Einstellungen → STT** mit **Neu laden** (Reload).
 - **Gesprächsverlauf**: Durchsuchbar, mit **PINNED** und chronologischen Gruppen, gespeichert in `<Arbeitsordner>/ai_chat_history/`.
 
 #### **Ausführungsmodi & wichtige Einstellungen** { #execution-modes-key-settings }

@@ -67,7 +67,7 @@ Le Chat IA appelle directement les moteurs natifs de SPECTROview via les outils 
 | **Custom** | Tout point d'accès compatible OpenAI (serveur interne/labo) | Base URL + clé API optionnelle |
 
 !!! note "Confidentialité et stockage des clés"
-    Les fournisseurs cloud comme DeepSeek, Gemini et Mistral réutilisent le paquet `openai` uniquement comme client HTTP — vos données sont envoyées exclusivement au fournisseur choisi. Pour les données confidentielles, configurez **Custom** avec un serveur auto-hébergé compatible OpenAI (tel que **vLLM** ou **llama.cpp** ; l'**URL de base** est obligatoire et la clé API est optionnelle) ou activez le **mode données confidentielles** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`) pour restreindre le Chat IA à **Ollama** et **Custom** et désactiver la dictée vocale cloud. Les clés API sont stockées dans le magasin privé de votre OS (jamais dans les dossiers de projet ni dans `config.json`).
+    Les fournisseurs cloud comme DeepSeek, Gemini et Mistral réutilisent le paquet `openai` uniquement comme client HTTP — vos données sont envoyées exclusivement au fournisseur choisi. Pour les données confidentielles, configurez **Custom** avec un serveur auto-hébergé compatible OpenAI (tel que **vLLM** ou **llama.cpp** ; l'**URL de base** est obligatoire et la clé API est optionnelle) ou activez le **mode données confidentielles** (`SPECTROVIEW_CONFIDENTIAL_MODE=1`) pour restreindre le Chat IA à **Ollama** et **Custom**. La dictée vocale **TinyASR** intégrée fonctionne 100 % localement hors ligne et reste disponible en mode confidentiel. Les clés API sont stockées dans le magasin privé de votre OS (jamais dans les dossiers de projet ni dans `config.json`).
 
 #### **Configurer un fournisseur**
 
@@ -87,7 +87,14 @@ Le Chat IA appelle directement les moteurs natifs de SPECTROview via les outils 
 - **Barre d'en-tête** : **Titre de conversation** modifiable, **Chat History**, **New Chat** et **Clear Chat**.
 - **Fil coloré** : bleu (vos messages), vert (réponses IA avec Markdown, tableaux et équations), rouge (erreurs conservées sans effacer la progression). Les citations cliquables (ex. `Graph #2`) ouvrent directement l'espace **Graphs** et mettent la fenêtre au premier plan.
 - **Activité d'outils repliable** : statut en direct (`Running…`, ✓ durée, erreur ou `Stopped`), tiroirs JSON extensibles et compteur de tokens lorsque le fournisseur le renvoie.
-- **Zone de saisie** : champ multi-lignes auto-extensible (`Enter` pour envoyer, `Shift + Enter` pour un retour à la ligne), sélecteurs fournisseur/modèle, dictée vocale optionnelle (**🎤**, `pip install SpeechRecognition pyaudio`) et **Send ▶ / Stop ■**.
+- **Zone de saisie** : champ multi-lignes auto-extensible (`Enter` pour envoyer, `Shift + Enter` pour un retour à la ligne), sélecteurs fournisseur/modèle, dictée vocale locale **TinyASR** (sélecteur **EN / FR** + bouton **🎤** ; modèles gérés dans **Paramètres → STT**) et **Send ▶ / Stop ■**.
+
+#### **Dictée vocale locale (TinyASR)**
+
+1. Ouvrez **Paramètres → STT** et téléchargez le modèle TinyASR INT4 **Anglais** (`en-ru-uk`, ~46,1 Mo) et/ou **Français** (`fr-de`, ~45,1 Mo).
+2. Dans la zone de saisie du Chat IA, choisissez **EN** ou **FR** puis cliquez sur **🎤** pour démarrer l'enregistrement local via Qt Multimedia.
+3. Cliquez sur **■** pour arrêter l'enregistrement. TinyASR transcrit l'audio de manière asynchrone sur CPU sans figer l'interface et insère le texte dans la zone de saisie afin que vous puissiez le relire et le modifier avant l'envoi.
+4. Si le modèle sélectionné est absent, le Chat IA affiche une carte intégrée avec un bouton **Ouvrir les paramètres STT**. En cas d'échec ou d'absence de parole détectée, vérifiez l'autorisation microphone dans votre système et actualisez l'état via **Reload** dans **Paramètres → STT**.
 - **Historique** : recherche instantanée, section **PINNED** et groupes chronologiques, renommage/duplication/suppression, sauvegardé dans `<Dossier de travail>/ai_chat_history/`.
 
 #### **Modes d'exécution et réglages clés**

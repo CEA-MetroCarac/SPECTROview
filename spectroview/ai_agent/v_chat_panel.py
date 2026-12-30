@@ -17,7 +17,6 @@ All data comes in through signals; all actions go out through method calls.
 
 from __future__ import annotations
 
-import warnings
 from datetime import datetime
 from typing import Any, Optional, Dict, List
 
@@ -45,6 +44,8 @@ from spectroview.i18n import (
     tr_plural,
 )
 from spectroview.ai_agent.vm_chat import VMChat, ChatResult
+from spectroview.ai_agent.stt.m_stt_models import SUPPORTED_STT_MODELS, get_model_spec
+from spectroview.ai_agent.stt.vm_stt import VMSTT
 from spectroview.ai_agent.m_llm_client import (
     ANTHROPIC_AVAILABLE, API_PROVIDERS, LLMClient, OPENAI_AVAILABLE, OLLAMA_AVAILABLE,
 )
@@ -379,82 +380,6 @@ class _ComposerFrame(QFrame):
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Voice dictation — optional, graceful degradation if deps not installed
-# ═══════════════════════════════════════════════════════════════════════════
-
-try:
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", category=DeprecationWarning)
-        import speech_recognition as _sr  # type: ignore[import-untyped]
-    VOICE_AVAILABLE = True
-except ImportError:
-    _sr = None  # type: ignore[assignment]
-    VOICE_AVAILABLE = False
-
-
-class VoiceWorker(QThread):
-    """Records from the default microphone and transcribes via Google Speech.
-
-    Runs entirely in a background thread so the UI stays responsive.
-    Emits the transcribed text when done, or an error message on failure.
-    """
-
-    text_ready = Signal(str)
-    error_occurred = Signal(str)
-
-    def __init__(self, parent: Optional[QObject] = None) -> None:
-        super().__init__(parent)
-        self._is_cancelled = False
-
-    def cancel(self) -> None:
-        self._is_cancelled = True
-
-    def run(self) -> None:
-        if not VOICE_AVAILABLE:
-            self.error_occurred.emit(
-                tr(
-                    "Voice dictation unavailable.\n"
-                    "Install:  pip install SpeechRecognition pyaudio"
-                )
-            )
-            return
-
-        recognizer = _sr.Recognizer()
-        try:
-            with _sr.Microphone() as source:
-                if self._is_cancelled:
-                    return
-                # Brief ambient noise calibration
-                recognizer.adjust_for_ambient_noise(source, duration=0.5)
-                if self._is_cancelled:
-                    return
-                audio = recognizer.listen(source, timeout=5, phrase_time_limit=15)
-        except OSError as exc:
-            self.error_occurred.emit(tr("No microphone found: {error}", error=exc))
-            return
-        except Exception as exc:
-            self.error_occurred.emit(tr("Recording failed: {error}", error=exc))
-            return
-
-        if self._is_cancelled:
-            return
-
-        try:
-            text = recognizer.recognize_google(audio)
-            self.text_ready.emit(text)
-        except _sr.UnknownValueError:
-            self.error_occurred.emit(
-                tr("Could not understand audio. Please try again.")
-            )
-        except _sr.RequestError as exc:
-            self.error_occurred.emit(
-                tr("Speech recognition service error: {error}", error=exc)
-            )
-        except Exception as exc:
-            self.error_occurred.emit(tr("Transcription failed: {error}", error=exc))
-
-
-# ═══════════════════════════════════════════════════════════════════════════
 # Main floating dialog
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -510,6 +435,7 @@ class VChatPanel(QWidget):
     plot_requested = Signal(dict)
     close_requested = Signal()
     graph_citation_clicked = Signal(int)
+    open_stt_settings_requested = Signal()
 
     def __init__(self, parent=None, application_api: Optional[Any] = None) -> None:
         super().__init__(parent)
@@ -523,7 +449,9 @@ class VChatPanel(QWidget):
         self._settings = MSettings()
         self._active_card: Optional[_MessageCard] = None  # streaming target
         self._reply_to_index: Optional[int] = None
-        self._voice_worker: Optional[VoiceWorker] = None
+        self._stt = VMSTT(self, settings=self._settings)
+        self._stt_state = "idle"
+        self._stt_elapsed_sec = 0
         self._status_worker: Optional[_StatusWorker] = None
         self._status_state: Optional[tuple] = None
 
@@ -767,7 +695,22 @@ class VChatPanel(QWidget):
         # Spacer pushing actions to right
         composer_toolbar.addStretch(1)
 
-        # Microphone button (voice dictation)
+        # Compact STT dictation language selector (EN / FR)
+        self.cbb_stt_lang = QComboBox()
+        self.cbb_stt_lang.setObjectName("cbb_stt_lang")
+        for spec in SUPPORTED_STT_MODELS:
+            self.cbb_stt_lang.addItem(spec.badge, userData=spec.lang_code)
+        self.cbb_stt_lang.setFixedHeight(23)
+        self.cbb_stt_lang.setFixedWidth(50)
+        self.cbb_stt_lang.setCursor(Qt.PointingHandCursor)
+        lang_idx = self.cbb_stt_lang.findData(self._stt.get_language())
+        if lang_idx >= 0:
+            self.cbb_stt_lang.setCurrentIndex(lang_idx)
+        bind_tooltip(self.cbb_stt_lang, "Select voice dictation language (local TinyASR)")
+        self.cbb_stt_lang.currentIndexChanged.connect(self._on_stt_language_changed)
+        composer_toolbar.addWidget(self.cbb_stt_lang, 0, Qt.AlignVCenter)
+
+        # Microphone button (local TinyASR voice dictation)
         self.btn_mic = QPushButton("")
         self.btn_mic.setIcon(Icons.mic(size=14))
         self.btn_mic.setObjectName("btn_mic")
@@ -775,13 +718,7 @@ class VChatPanel(QWidget):
         self.btn_mic.setCheckable(True)
         self.btn_mic.setCursor(Qt.PointingHandCursor)
         self.btn_mic.clicked.connect(self._on_mic_toggle)
-        if not VOICE_AVAILABLE:
-            bind_tooltip(
-                self.btn_mic,
-                "Voice dictation unavailable — pip install SpeechRecognition pyaudio",
-            )
-        else:
-            bind_tooltip(self.btn_mic, "Click to start voice recording")
+        self._update_mic_button_ui()
         composer_toolbar.addWidget(self.btn_mic, 0, Qt.AlignVCenter)
 
         # Send / Stop button
@@ -817,6 +754,14 @@ class VChatPanel(QWidget):
         self.cbb_model.currentTextChanged.connect(self.vm.set_model)
         self.cbb_provider.currentTextChanged.connect(self._on_provider_changed)
         self.cbb_model.currentTextChanged.connect(lambda _: self._save_settings())
+
+        # Local TinyASR dictation signals
+        self._stt.state_changed.connect(self._on_stt_state_changed)
+        self._stt.elapsed_changed.connect(self._on_stt_elapsed_changed)
+        self._stt.text_ready.connect(self._on_voice_text)
+        self._stt.error_occurred.connect(self._on_voice_error)
+        self._stt.missing_model_detected.connect(self._on_stt_missing_model)
+        self._stt.language_changed.connect(self._on_stt_vm_language_changed)
 
         # ViewModel → View
         self.vm.thinking_changed.connect(self._on_thinking_changed)
@@ -1050,6 +995,10 @@ class VChatPanel(QWidget):
         self.vm.refresh_recipe_store()
         self.vm.refresh_history_store()
         self.vm.refresh_skill_registry()
+        self._stt.sync_from_settings()
+        self._stt.on_models_changed()
+        self._sync_stt_lang_combo()
+        self._update_mic_button_ui()
         self._refresh_data_indicator()
         self._refresh_status()
 
@@ -1211,6 +1160,7 @@ class VChatPanel(QWidget):
             self.cbb_model.setToolTip(tr("Select or type a model name"))
 
         self._apply_status_state()
+        self._update_mic_button_ui()
 
     def _apply_status_state(self) -> None:
         """Render the current status indicator and send tooltip in active language."""
@@ -1470,7 +1420,7 @@ class VChatPanel(QWidget):
             except RuntimeError:
                 pass
         self._save_settings()
-        self._stop_voice_recording()
+        self._stt.shutdown()
         self.vm.cancel()
         self.close_requested.emit()
         super().closeEvent(event)
@@ -1585,65 +1535,152 @@ class VChatPanel(QWidget):
         self.vm.process_query(text, reply_to_index=reply_idx)
 
     # ------------------------------------------------------------------
-    # Voice dictation handlers
+    # Local TinyASR voice dictation handlers
     # ------------------------------------------------------------------
 
-    def _on_mic_toggle(self, checked: bool) -> None:
-        """Start or stop voice recording."""
-        if checked:
-            self._start_voice_recording()
+    def _sync_stt_lang_combo(self) -> None:
+        if not hasattr(self, "cbb_stt_lang"):
+            return
+        idx = self.cbb_stt_lang.findData(self._stt.get_language())
+        if idx >= 0:
+            self.cbb_stt_lang.blockSignals(True)
+            self.cbb_stt_lang.setCurrentIndex(idx)
+            self.cbb_stt_lang.blockSignals(False)
+
+    def _on_stt_language_changed(self, index: int) -> None:
+        lang_code = self.cbb_stt_lang.itemData(index)
+        if lang_code:
+            self._stt.set_language(str(lang_code), persist=True)
+            self._update_mic_button_ui()
+
+    def _on_stt_vm_language_changed(self, _lang_code: str) -> None:
+        self._sync_stt_lang_combo()
+        self._update_mic_button_ui()
+
+    def _on_mic_toggle(self, _checked: bool = False) -> None:
+        """Toggle local TinyASR recording / transcription."""
+        self._stt.toggle_dictation()
+        # Keep button visual state strictly synchronized with VMSTT state.
+        self._update_mic_button_ui()
+
+    def _on_stt_state_changed(self, state: str) -> None:
+        self._stt_state = state
+        if state == "idle":
+            self._stt_elapsed_sec = 0
+        self._update_mic_button_ui()
+        if state == "recording":
+            self.show_transient_notice(
+                tr("Recording ({lang}) — click the microphone again to transcribe.", lang=self._stt.get_language().upper()),
+                duration_ms=4000,
+            )
+        elif state == "transcribing":
+            self.show_transient_notice(
+                tr("Transcribing locally with TinyASR…"),
+                duration_ms=10000,
+            )
+        elif hasattr(self, "lbl_notice"):
+            self._notice_timer.stop()
+            self.lbl_notice.hide()
+
+    def _on_stt_elapsed_changed(self, seconds: int) -> None:
+        self._stt_elapsed_sec = int(seconds)
+        if self._stt_state == "recording":
+            self._update_mic_button_ui()
+
+    def _update_mic_button_ui(self) -> None:
+        if not hasattr(self, "btn_mic"):
+            return
+        lang_code = self._stt.get_language()
+        try:
+            lang_name = tr(get_model_spec(lang_code).display_name)
+        except KeyError:
+            lang_name = lang_code.upper()
+
+        state = self._stt_state
+        self.btn_mic.blockSignals(True)
+        if state == "recording":
+            self.btn_mic.setChecked(True)
+            self.btn_mic.setEnabled(True)
+            self.btn_mic.setIcon(Icons.stop(color="#FFFFFF", size=12))
+            self.btn_mic.setStyleSheet(
+                "QPushButton#btn_mic { background-color: #D32F2F; border: 1px solid #B71C1C; border-radius: 4px; }"
+                "QPushButton#btn_mic:hover { background-color: #E53935; }"
+            )
+            self.btn_mic.setToolTip(
+                tr("Recording {language} ({seconds}s) — click to stop and transcribe", language=lang_name, seconds=self._stt_elapsed_sec)
+            )
+        elif state == "transcribing":
+            self.btn_mic.setChecked(False)
+            self.btn_mic.setEnabled(True)
+            self.btn_mic.setIcon(Icons.mic(color="#FFA726", size=14))
+            self.btn_mic.setStyleSheet(
+                "QPushButton#btn_mic { border: 1px solid #FFA726; border-radius: 4px; }"
+            )
+            self.btn_mic.setToolTip(tr("Transcribing locally with TinyASR… Click to cancel."))
         else:
-            self._stop_voice_recording()
-
-    def _start_voice_recording(self) -> None:
-        """Launch the VoiceWorker background thread."""
-        if self._settings.get_ai_confidential_mode():
             self.btn_mic.setChecked(False)
-            self._on_voice_error(
-                tr("Voice dictation is disabled in confidential-data mode (uses Google Speech).")
-            )
-            return
-        if not VOICE_AVAILABLE:
-            self.btn_mic.setChecked(False)
-            self._on_voice_error(
-                tr("Voice dictation unavailable.\nInstall:  pip install SpeechRecognition pyaudio")
-            )
-            return
-
-        # Cancel any previous worker
-        self._stop_voice_recording()
-
-        self._voice_worker = VoiceWorker(self)
-        self._voice_worker.text_ready.connect(self._on_voice_text)
-        self._voice_worker.error_occurred.connect(self._on_voice_error)
-        self._voice_worker.finished.connect(lambda: self.btn_mic.setChecked(False))
-        self._voice_worker.start()
-
-    def _stop_voice_recording(self) -> None:
-        """Cancel the in-progress voice worker if any."""
-        if self._voice_worker:
-            try:
-                from shiboken6 import isValid
-
-                if isValid(self._voice_worker) and self._voice_worker.isRunning():
-                    self._voice_worker.cancel()
-                    self._voice_worker.wait(1000)  # give it a second to clean up
-            except (RuntimeError, ReferenceError):
-                pass
-        self._voice_worker = None
+            self.btn_mic.setEnabled(True)
+            self.btn_mic.setIcon(Icons.mic(size=14))
+            self.btn_mic.setStyleSheet("")
+            if self._stt.is_model_ready(lang_code):
+                self.btn_mic.setToolTip(
+                    tr("Start local voice dictation ({language}, TinyASR)", language=lang_name)
+                )
+            else:
+                self.btn_mic.setToolTip(
+                    tr("{language} TinyASR model not installed — click to open setup instructions", language=lang_name)
+                )
+        self.btn_mic.blockSignals(False)
 
     def _on_voice_text(self, text: str) -> None:
-        """Append transcribed text to the input field."""
+        """Append transcribed text to the input field for review before sending."""
         current = self.edit_input.toPlainText().strip()
         if current:
             self.edit_input.setPlainText(current + " " + text)
         else:
             self.edit_input.setPlainText(text)
-        # Move cursor to end
         cursor = self.edit_input.textCursor()
         cursor.movePosition(QTextCursor.End)
         self.edit_input.setTextCursor(cursor)
         self.edit_input.setFocus()
+
+    def _on_stt_missing_model(self, _lang_code: str, message: str) -> None:
+        """Display an inline setup card with a shortcut button to Settings ▸ STT."""
+        container = QFrame()
+        container.setObjectName("sttMissingModelCard")
+        tok = current_tokens()
+        container.setStyleSheet(
+            f"QFrame#sttMissingModelCard {{ background: {tok.surface_elevated}; "
+            "border: 1px solid #FFA726; border-radius: 6px; padding: 6px; }}"
+        )
+        vbox = QVBoxLayout(container)
+        vbox.setContentsMargins(8, 6, 8, 6)
+        vbox.setSpacing(6)
+
+        lbl = QLabel(message)
+        lbl.setWordWrap(True)
+        lbl.setStyleSheet(f"color: {tok.text_primary}; font-size: 11px; border: none;")
+        vbox.addWidget(lbl)
+
+        btn_row = QHBoxLayout()
+        btn_row.setContentsMargins(0, 0, 0, 0)
+        btn_open = QPushButton()
+        bind_text(btn_open, "Open STT Settings")
+        btn_open.setIcon(Icons.settings(size=13))
+        btn_open.setCursor(Qt.PointingHandCursor)
+        btn_open.clicked.connect(self.open_stt_settings_requested.emit)
+        btn_row.addWidget(btn_open)
+        btn_row.addStretch(1)
+
+        btn_dismiss = QPushButton()
+        bind_text(btn_dismiss, "Dismiss")
+        btn_dismiss.setCursor(Qt.PointingHandCursor)
+        btn_dismiss.clicked.connect(container.deleteLater)
+        btn_row.addWidget(btn_dismiss)
+        vbox.addLayout(btn_row)
+
+        self._insert_before_stretch(container)
+        self._scroll_to_bottom(force=True)
 
     def _apply_notice_theme(self) -> None:
         if not hasattr(self, "lbl_notice"):
@@ -2031,7 +2068,7 @@ class VChatPanel(QWidget):
         if hasattr(self, "btn_refresh_models"):
             self.btn_refresh_models.setIcon(Icons.refresh(size=14))
         if hasattr(self, "btn_mic"):
-            self.btn_mic.setIcon(Icons.mic(size=14))
+            self._update_mic_button_ui()
         if hasattr(self, "_btn_reply_close"):
             self._btn_reply_close.setIcon(Icons.close(size=12))
         if self.vm.is_busy():

@@ -470,6 +470,12 @@ class Main(QMainWindow):
                 self._chat_panel.vm.refresh_skill_registry()
 
         dlg.skills_changed.connect(_refresh_ai_skills)
+
+        def _refresh_stt() -> None:
+            if self._chat_panel is not None:
+                self._chat_panel.reload_settings()
+
+        dlg.stt_models_changed.connect(_refresh_stt)
         initial_theme = self.settings.get_theme()
         initial_language = self.settings.get_language()
         if dlg.exec():
@@ -553,6 +559,9 @@ class Main(QMainWindow):
         self._chat_panel.plot_requested.connect(self._on_chat_plot_requested)
         self._chat_panel.graph_citation_clicked.connect(
             self._on_chat_graph_citation_clicked
+        )
+        self._chat_panel.open_stt_settings_requested.connect(
+            lambda: self._open_settings(section="stt")
         )
 
         # Keep chat window in sync with workspace dataframes

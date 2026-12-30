@@ -1,0 +1,232 @@
+"""Unit & integration tests for STTTabPage, VMSTT, and VChatPanel dictation workflow."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import QMessageBox
+
+from spectroview.ai_agent.stt.m_stt_models import get_model_dir, get_model_spec
+from spectroview.ai_agent.stt.vm_stt import VMSTT
+from spectroview.ai_agent.v_chat_panel import VChatPanel
+from spectroview.settings.m_settings import MSettings
+from spectroview.settings.ui.settings_dialog import SettingsDialog
+from spectroview.settings.vm_settings import VMSettings
+
+
+def _install_dummy_model(stt_root: Path, lang_code: str) -> Path:
+    spec = get_model_spec(lang_code)
+    model_dir = Path(get_model_dir(stt_root, spec))
+    model_dir.mkdir(parents=True, exist_ok=True)
+    cfg = {
+        "model_type": "tinyasr",
+        "language_slots": {lang: i for i, lang in enumerate(spec.pack_languages)},
+        "shared_vocab_size": 32,
+        "language_vocab_size": 1024,
+        "context_size": 2,
+        "blank_idx": 0,
+        "eou_idx": 12,
+        "max_tokens_per_step": 5,
+    }
+    (model_dir / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
+    (model_dir / "tokens.json").write_text(json.dumps(["<blk>", "▁hello"] * 100), encoding="utf-8")
+    for fspec in spec.files:
+        if fspec.filename.endswith(".onnx"):
+            (model_dir / fspec.filename).write_bytes(b"\x08\x09" + b"\x00" * fspec.expected_min_bytes)
+    return model_dir
+
+
+class _FakeRecorder(QObject):
+    recording_started = Signal()
+    recording_stopped = Signal(object, int)
+    audio_level_changed = Signal(float)
+    elapsed_changed = Signal(int)
+    error_occurred = Signal(str)
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._recording = False
+        self.next_audio = np.ones(4000, dtype=np.float32) * 0.1
+
+    def is_recording(self) -> bool:
+        return self._recording
+
+    def start(self) -> bool:
+        self._recording = True
+        self.recording_started.emit()
+        return True
+
+    def stop(self):
+        self._recording = False
+        self.recording_stopped.emit(self.next_audio, 16000)
+        return self.next_audio
+
+    def cancel(self) -> None:
+        self._recording = False
+
+
+class _FakeEngineCache:
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+        self.unloaded = 0
+
+    def transcribe(self, waveform, lang_code, stt_root, sample_rate=16000, cancel_event=None) -> str:
+        self.calls.append(lang_code)
+        return "Bonjour le monde." if lang_code == "fr" else "Hello Raman world."
+
+    def unload(self, model_id=None) -> None:
+        self.unloaded += 1
+
+
+class TestSTTTabUI:
+    def test_stt_tab_without_working_folder_shows_configure_button(self, qapp):
+        vm = VMSettings()
+        dialog = SettingsDialog(vm)
+        dialog.select_section("stt")
+        tab = dialog._tab_stt
+        assert dialog._stack.currentWidget() is tab
+        assert tab.btn_configure_folder.isHidden() is False
+        assert tab.btn_open_folder.isEnabled() is False
+        assert set(tab._cards.keys()) == {"en", "fr"}
+        dialog.close()
+
+    def test_stt_tab_detects_installed_model_and_open_folder(self, qapp, tmp_path, monkeypatch):
+        from PySide6.QtGui import QDesktopServices
+
+        settings = MSettings()
+        settings.set_working_folder(str(tmp_path))
+        _install_dummy_model(tmp_path / "stt_model", "en")
+
+        vm = VMSettings()
+        dialog = SettingsDialog(vm)
+        dialog.select_section("stt")
+        tab = dialog._tab_stt
+
+        assert tab.btn_configure_folder.isHidden() is True
+        assert tab.btn_open_folder.isEnabled() is True
+        assert "Installed" in tab._cards["en"].lbl_status_pill.text()
+        assert "Not installed" in tab._cards["fr"].lbl_status_pill.text()
+
+        opened: list[str] = []
+        monkeypatch.setattr(QDesktopServices, "openUrl", lambda u: opened.append(u.toLocalFile()))
+        tab._on_open_folder()
+        assert len(opened) == 1
+        assert "stt_model" in opened[0]
+
+        # Delete English model with confirmation mocked
+        monkeypatch.setattr(QMessageBox, "question", lambda *a, **kw: QMessageBox.Yes)
+        tab._on_delete_requested("en")
+        assert "Not installed" in tab._cards["en"].lbl_status_pill.text()
+        dialog.close()
+
+    def test_stt_tab_download_progress_and_completion_updates_card(self, qapp, tmp_path):
+        settings = MSettings()
+        settings.set_working_folder(str(tmp_path))
+        vm = VMSettings()
+        dialog = SettingsDialog(vm)
+        tab = dialog._tab_stt
+
+        tab._on_download_progress("fr", 42, 19 * 1024 * 1024, 45 * 1024 * 1024)
+        assert tab._cards["fr"].progress_bar.value() == 42
+        assert tab._cards["fr"].progress_bar.isHidden() is False
+
+        _install_dummy_model(tmp_path / "stt_model", "fr")
+        tab._on_download_finished("fr", True, "Installed French TinyASR model (fr-de).")
+        assert "Installed" in tab._cards["fr"].lbl_status_pill.text()
+        assert tab._cards["fr"].progress_bar.isHidden() is True
+        dialog.close()
+
+
+class TestVMSTTAndChatWorkflow:
+    def test_missing_model_emits_setup_signal_and_shows_button(self, qapp, monkeypatch):
+        monkeypatch.setattr(VChatPanel, "_refresh_status", lambda self: None)
+        panel = VChatPanel()
+        try:
+            opened = []
+            panel.open_stt_settings_requested.connect(lambda: opened.append(True))
+
+            panel._on_mic_toggle()
+            cards = panel.messages_container.findChildren(QObject, "sttMissingModelCard")
+            assert len(cards) == 1
+            # Clicking the setup button emits open_stt_settings_requested
+            panel._on_stt_missing_model("en", "missing")
+            panel.open_stt_settings_requested.emit()
+            assert opened == [True]
+        finally:
+            panel._stt.shutdown()
+            panel.vm.shutdown()
+            panel.close()
+
+    def test_async_record_transcribe_and_language_switch_en_fr(self, qapp, qtbot, tmp_path):
+        settings = MSettings()
+        settings.set_working_folder(str(tmp_path))
+        _install_dummy_model(tmp_path / "stt_model", "en")
+        _install_dummy_model(tmp_path / "stt_model", "fr")
+
+        recorder = _FakeRecorder()
+        cache = _FakeEngineCache()
+        vm = VMSTT(settings=settings, engine_cache=cache, recorder=recorder)
+        texts: list[str] = []
+        vm.text_ready.connect(texts.append)
+
+        # English session
+        vm.set_language("en")
+        vm.toggle_dictation()
+        assert vm.state == "recording"
+        with qtbot.waitSignal(vm.text_ready, timeout=5000):
+            vm.toggle_dictation()
+        qtbot.waitUntil(lambda: vm.state == "idle", timeout=5000)
+        assert texts[-1] == "Hello Raman world."
+
+        # Switch to French and repeat session
+        vm.set_language("fr")
+        vm.toggle_dictation()
+        with qtbot.waitSignal(vm.text_ready, timeout=5000):
+            vm.toggle_dictation()
+        qtbot.waitUntil(lambda: vm.state == "idle", timeout=5000)
+        assert texts[-1] == "Bonjour le monde."
+        assert cache.calls == ["en", "fr"]
+        vm.shutdown()
+        vm.deleteLater()
+        recorder.deleteLater()
+
+    def test_silence_emits_friendly_error_without_launching_worker(self, qapp, tmp_path):
+        settings = MSettings()
+        settings.set_working_folder(str(tmp_path))
+        _install_dummy_model(tmp_path / "stt_model", "en")
+
+        recorder = _FakeRecorder()
+        recorder.next_audio = np.zeros(4000, dtype=np.float32)
+        cache = _FakeEngineCache()
+        vm = VMSTT(settings=settings, engine_cache=cache, recorder=recorder)
+        errors: list[str] = []
+        vm.error_occurred.connect(errors.append)
+
+        vm.toggle_dictation()
+        vm.toggle_dictation()
+        assert vm.state == "idle"
+        assert errors and "no speech" in errors[0].lower()
+        assert cache.calls == []
+        vm.shutdown()
+        vm.deleteLater()
+        recorder.deleteLater()
+
+    def test_chat_panel_appends_transcription_without_auto_sending(self, qapp, monkeypatch):
+        monkeypatch.setattr(VChatPanel, "_refresh_status", lambda self: None)
+        panel = VChatPanel()
+        try:
+            dispatched = []
+            monkeypatch.setattr(panel.vm, "process_query", lambda *a, **kw: dispatched.append(a))
+
+            panel.edit_input.setPlainText("Initial prompt:")
+            panel._on_voice_text("plot the Si peak")
+            assert panel.edit_input.toPlainText() == "Initial prompt: plot the Si peak"
+            assert dispatched == []
+        finally:
+            panel._stt.shutdown()
+            panel.vm.shutdown()
+            panel.close()

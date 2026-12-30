@@ -67,7 +67,7 @@ AI 对话直接通过 MCP 工具调用 SPECTROview 原生引擎，无需重复�
 | **Custom** | 任意兼容 OpenAI 的内部/实验室服务 | Base URL + 可选 API 密钥 |
 
 !!! note "隐私与密钥存储"
-    DeepSeek、Gemini 与 Mistral 仅复用 `openai` 包作为 HTTP 客户端，数据只发送至您选定的服务商。对于机密数据，可将 **Custom** 配置为自托管兼容 OpenAI 的服务（例如 **vLLM** 或 **llama.cpp**；**Base URL** 必填，API 密钥可选），或启用**机密数据模式**（`SPECTROVIEW_CONFIDENTIAL_MODE=1`），将 AI 对话严格限制为 **Ollama** 与 **Custom** 并禁用云端语音听写。API 密钥存储在操作系统用户级私有配置中，绝不写入项目目录或 `config.json`。
+    DeepSeek、Gemini 与 Mistral 仅复用 `openai` 包作为 HTTP 客户端，数据只发送至您选定的服务商。对于机密数据，可将 **Custom** 配置为自托管兼容 OpenAI 的服务（例如 **vLLM** 或 **llama.cpp**；**Base URL** 必填，API 密钥可选），或启用**机密数据模式**（`SPECTROVIEW_CONFIDENTIAL_MODE=1`），将 AI 对话严格限制为 **Ollama** 与 **Custom**。内置的 **TinyASR** 语音听写完全在本地离线运行，在机密模式下依然可用。API 密钥存储在操作系统用户级私有配置中，绝不写入项目目录或 `config.json`。
 
 #### **配置服务商** { #configuring-a-provider }
 
@@ -87,7 +87,14 @@ AI 对话直接通过 MCP 工具调用 SPECTROview 原生引擎，无需重复�
 - **顶部栏**：可编辑的 **对话标题**、**历史对话**、**新建对话** 与 **清空对话**。
 - **彩色消息流**：蓝色（用户消息）、绿色（AI 回复，支持 Markdown、表格与公式）、红色（错误提示，保留已有进度）。点击图表引用（如 `Graph #2`）可直接跳转到 **图表** 工作区并置顶子窗口。
 - **可折叠工具活动区**：实时显示状态（`Running…`、✓ 耗时、错误、`Stopped`）、展开的 JSON 参数/结果以及 Token 用量。
-- **输入区**：自动扩展多行输入（`Enter` 发送，`Shift + Enter` 换行）、可选语音输入（**🎤**，`pip install SpeechRecognition pyaudio`）及 **发送 ▶ / 停止 ■**。
+- **输入区**：自动扩展多行输入（`Enter` 发送，`Shift + Enter` 换行）、本地 **TinyASR** 语音听写（**EN / FR** 语言切换 + **🎤** 按钮；在 **设置 → 语音识别 (STT)** 中下载模型）及 **发送 ▶ / 停止 ■**。
+
+#### **本地语音听写（TinyASR）** { #local-voice-dictation-tinyasr }
+
+1. 打开 **设置 → 语音识别** (STT)，下载 **英语** (`en-ru-uk`，约 46.1 MB) 和/或 **法语** (`fr-de`，约 45.1 MB) TinyASR INT4 模型。
+2. 在 AI 对话输入区选择 **EN** 或 **FR**，点击 **🎤** 即可通过 Qt Multimedia 开始本地录音。
+3. 再次点击 **■** 停止录音。TinyASR 会在 CPU 上异步完成转写而不冻结界面，并将结果插入输入框供您确认和编辑后发送。
+4. 若所选语言模型尚未安装，AI 对话会显示内联提示卡片及 **打开语音识别设置** 按钮。如遇识别失败或未检测到语音，请检查系统麦克风权限，并在 **设置 → 语音识别** 中点击 **重新加载** (Reload) 确认模型状态。
 - **历史记录**：支持搜索、置顶（**PINNED**）和按时间分组，自动保存于 `<工作目录>/ai_chat_history/`。
 
 #### **执行模式与关键设置** { #execution-modes-key-settings }

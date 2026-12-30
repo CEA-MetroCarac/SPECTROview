@@ -17,7 +17,8 @@
     2. **拟合设置** (Fit Settings) — 优化器收敛参数、鲁棒损失函数、峰极性以及全局峰参数限制（配有专用曲线拟合图标）。
     3. **AI 设置** (AI Settings) — 大语言模型 (LLM) 服务商凭据、连接测试以及本地 MCP 服务器。
     4. **AI 技能** (AI Skills) — 浏览、创建、导入（文件夹/ZIP）、编辑、启停及删除个性化 AI 技能与科学参考数据库。
-    5. **关于** — 应用程序版本、构建号、Python 运行环境、运行时依赖项版本、文档链接与论文引用信息。
+    5. **语音识别** (STT) — 管理本地 **TinyASR** 语音识别模型（`英语`、`法语`）、存储目录（`stt_model/`）和默认听写语言。
+    6. **关于** — 应用程序版本、构建号、Python 运行环境、运行时依赖项版本、文档链接与论文引用信息。
 - **右侧内容区**：显示当前所选标签页的全部配置选项。所有说明文本、环境详情及引用信息均支持鼠标选中，方便复制。
 - **底部栏**：显示应用程序版本号，并提供标准的 **保存** (Save) 和 **取消** (Cancel) 按钮。
 
@@ -27,7 +28,7 @@
 
 ### **1. SPECTROview 工作目录与偏好设置** *(常规标签页)* { #1-spectroview-working-folder-preferences-general-tab }
 
-指定一个统一的总根目录，用于集中存放 SPECTROview 的所有模板、峰位配置方案、配方、样式、AI 对话历史以及配置备份。设置完成后，系统将在该目录下自动创建七个子文件夹和一个便携式配置文件：
+指定一个统一的总根目录，用于集中存放 SPECTROview 的所有模板、峰位配置方案、配方、样式、AI 对话历史、本地 STT 模型以及配置备份。设置完成后，系统将在该目录下自动创建八个子文件夹和一个便携式配置文件：
 
 | 子文件夹 / 文件 | 内容说明 |
 |------------------|----------|
@@ -37,6 +38,7 @@
 | `plot_style/` | 样式模板 (Style Templates) —— 仅保存外观样式，可应用于任意现有图表。 |
 | `ai_chat_history/` | AI 对话记录日志（JSON）。对话内容会自动保存在此目录中。 |
 | `skills/` | 个性化用户 AI 技能（`SKILL.md`、`references/`、`data/`）。升级或重装后保留。 |
+| `stt_model/` | 已下载的本地 **TinyASR** INT4 ONNX 语音识别模型（不随安装包捆绑）。 |
 | `template/` | 通用图表模板与工作区模板。 |
 | `config.json` | 便携式配置备份。非机密应用程序设置会同步镜像到此 JSON 文件中。 |
 
@@ -160,7 +162,24 @@
 
 ---
 
-### **6. 关于与运行环境** *(关于标签页)* { #6-about-environment-about-tab }
+### **6. 语音识别 (STT)** *(STT 标签页)* { #6-speech-to-text-stt-stt-tab }
+
+**语音识别** (STT) 标签页管理完全本地、离线运行的 **AI 对话** 语音听写，仅使用 **TinyASR**（通过 `onnxruntime` 在 CPU 上运行量化 INT4 ONNX 模型）：
+
+- **STT 模型目录**：显示 `<工作目录>/stt_model/`，提供 **打开文件夹** (Open Folder，目录不存在时自动创建) 和 **重新加载** (Reload)。模型绝不随 SPECTROview 安装包捆绑。
+- **听写偏好设置**：选择默认转写语言（**英语** 或 **法语**），并与 AI 对话输入区的 **EN / FR** 切换器同步。
+- **可用 TinyASR 模型**：直接从 Hugging Face（`istupakov/tinyasr-onnx`，基于 `TelegramMessenger/TinyASR` 转换）下载、查看进度、取消、修复或移除官方 TinyASR INT4 ONNX 模型包：
+
+  | 语言 | 模型包 | 约占空间 | 下载文件 |
+  |---|---|---|---|
+  | **英语** | `en-ru-uk` | ~46.1 MB | `config.json`、`tokens.json`、`encoder.int4.onnx`、`decoder.int4.onnx`、`joiner.int4.onnx` |
+  | **法语** | `fr-de` | ~45.1 MB | `config.json`、`tokens.json`、`encoder.int4.onnx`、`decoder.int4.onnx`、`joiner.int4.onnx` |
+
+- **离线与隐私**：语言包安装并校验完成后，转写 100% 在本地 CPU 上离线完成，无需网络请求或独立 GPU。
+
+---
+
+### **7. 关于与运行环境** *(关于标签页)* { #7-about-environment-about-tab }
 
 **关于**标签页提供了全面的运行时信息与参考详情：
 

@@ -207,6 +207,14 @@ hidden_imports = [
     "matplotlib.backends._backend_pdf_ps",
     "matplotlib.backends.backend_pgf",
     "uvicorn.lifespan.on",
+    "onnxruntime",
+    "spectroview.ai_agent.stt",
+    "spectroview.ai_agent.stt.m_stt_models",
+    "spectroview.ai_agent.stt.m_stt_downloader",
+    "spectroview.ai_agent.stt.m_audio_preprocess",
+    "spectroview.ai_agent.stt.m_tinyasr_engine",
+    "spectroview.ai_agent.stt.v_audio_recorder",
+    "spectroview.ai_agent.stt.vm_stt",
 ]
 if is_windows:
     hidden_imports.extend(["velopack"])
@@ -259,8 +267,6 @@ a = Analysis(
         "llvmlite",
         "transformers",
         "huggingface_hub",
-        "speech_recognition",
-        "pocketsphinx",
         "babel",
     ],
     win_no_prefer_redirects=False,

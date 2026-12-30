@@ -232,7 +232,7 @@ spectroview/ai_agent/
 
 Раньше использовалась отдельная пара `QSettings("SPECTROview", "AIChat")`. Из-за этого настройки агента оставались невидимыми для остальной части приложения и, что ещё хуже, обходили тестовую фикстуру `_isolate_qsettings` — в результате любой тест, создающий `VMChat`, считывал реальные настройки разработчика и записывал историю диалогов в его реальную папку истории. Метод `MSettings._migrate_legacy_ai_settings()` однократно переносит старые значения (под защитой маркерного ключа, никогда не перезаписывая более новые значения) и оставляет прежнее хранилище на месте, чтобы старые сборки продолжали работать.
 
-> **Секреты (`spectroview/settings/secrets.py`)**: API-ключи (`OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, `Custom`) хранятся в пользовательском хранилище ОС через `SecretStore` (`QSettings("CEA-Leti", "SPECTROview")` в пространстве `_credentials/`) и строго исключаются из экспортируемых `config.json`. Ошибки и записи `error` в истории проходят через `redact_sensitive_text()`, а экспортируемый `custom_base_url` — через `sanitize_url_for_storage()`. Эндпоинты `Custom` требуют явного `http(s)` `base_url` (без скрытого отката к OpenAI) и допускают опциональный API-ключ для собственных серверов (например, vLLM или llama.cpp). `SPECTROVIEW_CONFIDENTIAL_MODE=1` (или `MSettings.set_ai_confidential_mode(True)`) ограничивает ИИ только `Ollama` и `Custom` и отключает облачную диктовку. Файл `config/servers.yaml` *находится* под контролем версий: используйте `${VAR}` (подставляется `mcp/config.py`).
+> **Секреты (`spectroview/settings/secrets.py`)**: API-ключи (`OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, `Custom`) хранятся в пользовательском хранилище ОС через `SecretStore` (`QSettings("CEA-Leti", "SPECTROview")` в пространстве `_credentials/`) и строго исключаются из экспортируемых `config.json`. Ошибки и записи `error` в истории проходят через `redact_sensitive_text()`, а экспортируемый `custom_base_url` — через `sanitize_url_for_storage()`. Эндпоинты `Custom` требуют явного `http(s)` `base_url` (без скрытого отката к OpenAI) и допускают опциональный API-ключ для собственных серверов (например, vLLM или llama.cpp). `SPECTROVIEW_CONFIDENTIAL_MODE=1` (или `MSettings.set_ai_confidential_mode(True)`) ограничивает ИИ только `Ollama` и `Custom`; локальная голосовая диктовка **TinyASR** остаётся доступной, так как не выполняет сетевых запросов. Файл `config/servers.yaml` *находится* под контролем версий: используйте `${VAR}` (подставляется `mcp/config.py`).
 
 ### Что меняется в упрощённом режиме { #what-changes-in-simplified-mode }
 
@@ -438,8 +438,21 @@ class ChatResult:
   - Выпадающий список выбора модели (`cbb_model`, редактируемый)
   - Кнопка обновления подключения и списка моделей (`btn_refresh_models`)
   - Растягивающийся разделитель (Stretch)
-  - Кнопка микрофона для голосового ввода (`btn_mic`)
+  - Переключатель языка локальной диктовки TinyASR (`cbb_stt_lang`: `EN` / `FR`) и кнопка микрофона (`btn_mic`)
   - Современная кнопка действия (`btn_send`): переключается между синим состоянием **Отправить** (Send) и красным состоянием **Стоп** (Stop) с динамическим оформлением при наведении и нажатии.
+
+### **Локальное распознавание речи (`spectroview/ai_agent/stt/`)** { #local-speech-to-text-spectroviewai_agentstt }
+
+Устаревший ввод Google Speech / `SpeechRecognition` / `PyAudio` полностью удалён и заменён модульным локальным конвейером **TinyASR** INT4 ONNX:
+
+| Модуль | Слой | Ответственность |
+|---|---|---|
+| `m_stt_models.py` | Model | Реестр моделей (`en` → `en-ru-uk`, `fr` → `fr-de`), пути `<working_folder>/stt_model/`, проверка целостности и безопасное удаление. |
+| `m_stt_downloader.py` | Model | Потоковая HTTPS-загрузка через `urllib.request` и `m_tls.build_ssl_context()`, атомарное переименование `.part`, поддержка отмены. |
+| `m_audio_preprocess.py` | Model | Чисто NumPy-декодирование PCM, ресэмплинг в 16 кГц, детектор тишины, нарезка по 40 с и 80-канальный фильтрбанк Kaldi по TinyASR `src/fbank.rs`. |
+| `m_tinyasr_engine.py` | Model | Ленивая загрузка `onnxruntime`, жадное декодирование TDT/RNN-T с языковыми масками и ограниченный кэш `TinyASREngineCache` (`max_cached_models=1`). |
+| `v_audio_recorder.py` | View | Кроссплатформенная асинхронная запись через лениво импортируемый `PySide6.QtMultimedia`. |
+| `vm_stt.py` | ViewModel | Координация состояний (`idle` / `recording` / `transcribing`), фоновый `_TranscribeWorker(QThread)` и корректное завершение. |
 
 Прежний ручной выпадающий список выбора уровня промпта (`cbb_prompt_tier`: Auto / Full / Small) был удалён; определение малой модели работает автоматически на основе числа параметров модели.
 

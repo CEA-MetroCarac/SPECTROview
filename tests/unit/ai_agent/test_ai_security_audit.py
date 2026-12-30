@@ -198,16 +198,19 @@ class TestCredentialRedactionAndCustomProvider:
         client.set_provider("Custom", api_key="", base_url="https://llm.example.com/v1")
         assert client.is_available() is True
 
-        # Voice dictation blocked in confidential mode
-        from spectroview.ai_agent.v_chat_panel import VChatPanel
+        # Legacy Google Speech dictation has been completely removed in favor of local TinyASR
+        import spectroview.ai_agent.v_chat_panel as chat_mod
+        assert not hasattr(chat_mod, "VoiceWorker")
+        assert not hasattr(chat_mod, "VOICE_AVAILABLE")
+        assert not hasattr(chat_mod, "_sr")
 
-        panel = VChatPanel()
+        panel = chat_mod.VChatPanel()
         try:
-            errors = []
-            panel._on_voice_error = errors.append
-            panel._start_voice_recording()
-            assert errors and "confidential" in errors[0].lower()
+            assert hasattr(panel, "_stt")
+            assert hasattr(panel, "cbb_stt_lang")
+            assert panel.cbb_stt_lang.count() >= 2
         finally:
+            panel._stt.shutdown()
             panel.vm.shutdown()
             panel.close()
 

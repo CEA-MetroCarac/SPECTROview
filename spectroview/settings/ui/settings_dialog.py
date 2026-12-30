@@ -48,6 +48,7 @@ from spectroview.settings.ui.tab_ai import AISettingsTabPage
 from spectroview.settings.ui.tab_ai_skills import AISkillsTabPage
 from spectroview.settings.ui.tab_fit import FitSettingsTabPage
 from spectroview.settings.ui.tab_general import GeneralTabPage
+from spectroview.settings.ui.tab_stt import STTTabPage
 from spectroview.settings.vm_settings import VMSettings
 from spectroview.view.theme import Icons, ThemeManager, current_tokens
 
@@ -187,6 +188,7 @@ class SettingsDialog(QDialog):
     check_updates_requested = Signal()
     peak_profiles_changed = Signal()
     skills_changed = Signal()
+    stt_models_changed = Signal()
 
     def __init__(self, vm: VMSettings, parent: Optional[QWidget] = None):
         super().__init__(parent)
@@ -305,6 +307,7 @@ class SettingsDialog(QDialog):
         self._tab_fit = FitSettingsTabPage(self)
         self._tab_ai = AISettingsTabPage(self)
         self._tab_ai_skills = AISkillsTabPage(self.vm, self)
+        self._tab_stt = STTTabPage(self.vm, self)
         self._tab_about = AboutTabPage(self)
 
         # Sections definition: (widget, title, icon, keywords)
@@ -313,6 +316,7 @@ class SettingsDialog(QDialog):
             (self._tab_fit, "Fit Settings", Icons.fit_curve(size=20), self._tab_fit.KEYWORDS),
             (self._tab_ai, "AI Settings", Icons.sparkles(size=20), self._tab_ai.KEYWORDS),
             (self._tab_ai_skills, "AI Skills", Icons.brain(size=20), self._tab_ai_skills.KEYWORDS),
+            (self._tab_stt, "STT", Icons.mic(size=20), self._tab_stt.KEYWORDS),
             (self._tab_about, "About", Icons.about(size=20), self._tab_about.KEYWORDS),
         ]
 
@@ -343,6 +347,9 @@ class SettingsDialog(QDialog):
         self._tab_fit.save_profile_requested.connect(self._on_save_peak_profile)
         self._tab_fit.delete_profile_requested.connect(self._on_delete_peak_profile)
         self._tab_ai_skills.configure_working_folder_requested.connect(
+            lambda: self.select_section("general")
+        )
+        self._tab_stt.configure_working_folder_requested.connect(
             lambda: self.select_section("general")
         )
 
@@ -408,6 +415,10 @@ class SettingsDialog(QDialog):
         self.btn_delete_skill = self._tab_ai_skills.btn_delete
         self.btn_reload_skills = self._tab_ai_skills.btn_reload
 
+        # STT tab
+        self.tab_stt = self._tab_stt
+        self.cbb_stt_language = self._tab_stt.cbb_stt_language
+
         # About tab
         self.btn_check_updates = self._tab_about.btn_check_updates
         self.btn_copy_citation = self._tab_about.btn_copy_citation
@@ -419,6 +430,7 @@ class SettingsDialog(QDialog):
         self.vm.settings_loaded.connect(self._apply_settings)
         self.vm.working_folder_changed.connect(self._on_working_folder_changed)
         self.vm.skills_changed.connect(self.skills_changed.emit)
+        self.vm.stt_models_changed.connect(self.stt_models_changed.emit)
         self.vm.connection_test_finished.connect(self._on_connection_test_finished)
         self.vm.settings_saved.connect(self.accept)
 
@@ -428,6 +440,7 @@ class SettingsDialog(QDialog):
         self._maybe_offer_skills_migration(old_folder, new_folder)
         self._initial_working_folder = new_folder
         self._tab_ai_skills.set_working_folder(new_folder)
+        self._tab_stt.set_working_folder(new_folder)
 
     def _maybe_offer_skills_migration(self, old_folder: str, new_folder: str) -> None:
         old_clean = (old_folder or "").strip()
@@ -474,6 +487,7 @@ class SettingsDialog(QDialog):
         self._tab_fit.apply_settings(data)
         self._tab_ai.apply_settings(data)
         self._tab_ai_skills.set_working_folder(data.get("working_folder", ""))
+        self._tab_stt.apply_settings(data)
 
     # ──────────────────────────────────────────────
     # Navigation & Search Filtering
@@ -567,6 +581,8 @@ class SettingsDialog(QDialog):
             idx = self._stack.indexOf(self._tab_ai)
         elif name_lower in ("skills", "ai_skills", "ai skills"):
             idx = self._stack.indexOf(self._tab_ai_skills)
+        elif name_lower in ("stt", "speech", "voice", "dictation", "tinyasr"):
+            idx = self._stack.indexOf(self._tab_stt)
         elif name_lower in ("about", "info"):
             idx = self._stack.indexOf(self._tab_about)
         else:
@@ -754,6 +770,7 @@ class SettingsDialog(QDialog):
         data.update(self._tab_general.get_settings())
         data.update(self._tab_fit.get_settings())
         data.update(self._tab_ai.get_settings())
+        data.update(self._tab_stt.get_settings())
         new_folder = str(data.get("working_folder", "") or "").strip()
         old_folder = self._initial_working_folder
         if (
@@ -768,7 +785,7 @@ class SettingsDialog(QDialog):
     def refresh_theme_styles(self) -> None:
         """Refresh inline label styles across the dialog and tabs on live theme switch."""
         self._version_label.setStyleSheet(f"color: {current_tokens().text_muted}; font-size: 11px;")
-        for tab in (self._tab_general, self._tab_ai, self._tab_ai_skills, self._tab_about):
+        for tab in (self._tab_general, self._tab_ai, self._tab_ai_skills, self._tab_stt, self._tab_about):
             if hasattr(tab, "refresh_theme_styles"):
                 tab.refresh_theme_styles()
         if hasattr(self, "_nav_list"):
@@ -788,6 +805,8 @@ class SettingsDialog(QDialog):
     def closeEvent(self, event) -> None:
         if hasattr(self.vm, "cancel_test_connection"):
             self.vm.cancel_test_connection()
+        if hasattr(self.vm, "cancel_stt_download"):
+            self.vm.cancel_stt_download()
         super().closeEvent(event)
 
 

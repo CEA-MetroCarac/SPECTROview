@@ -294,6 +294,7 @@ class MSettings:
     # fit_model/ (fit models), peak_profile/ (global peak limit profiles),
     # plot_recipe/ (recipes), plot_style/ (styles),
     # ai_chat_history/ (chat logs), skills/ (user AI skills),
+    # stt_model/ (local TinyASR STT models),
     # template/ (templates), plus config.json.
     _WORKING_SUBFOLDERS = (
         "fit_model",
@@ -302,6 +303,7 @@ class MSettings:
         "plot_style",
         "ai_chat_history",
         "skills",
+        "stt_model",
         "template",
     )
     CONFIG_FILENAME = "config.json"
@@ -572,6 +574,28 @@ class MSettings:
             else self.get_working_folder()
         )
         return os.path.join(folder, "skills") if folder else ""
+
+    def get_stt_model_folder(self, working_folder: Optional[str] = None) -> str:
+        """Return the folder for local TinyASR speech-to-text models ('stt_model' subfolder)."""
+        folder = (
+            (working_folder or "").strip()
+            if working_folder is not None
+            else self.get_working_folder()
+        )
+        return os.path.join(folder, "stt_model") if folder else ""
+
+    def get_stt_language(self) -> str:
+        """Return the persisted TinyASR dictation language code (default ``'en'``)."""
+        from spectroview.ai_agent.stt.m_stt_models import normalize_stt_language
+
+        raw = self.get_ai_value("stt_language", "en", str)
+        return normalize_stt_language(raw)
+
+    def set_stt_language(self, lang_code: str) -> None:
+        """Persist the preferred TinyASR dictation language code."""
+        from spectroview.ai_agent.stt.m_stt_models import normalize_stt_language
+
+        self.set_ai_value("stt_language", normalize_stt_language(lang_code))
 
     # ---------- Portable JSON Configuration (Backup & Restore) ----------
     def get_config_dict(self) -> dict:
@@ -892,7 +916,7 @@ class MSettings:
         return str(raw).strip().lower() in ("1", "true", "yes", "on")
 
     def set_ai_confidential_mode(self, enabled: bool) -> None:
-        """Persist confidential-data mode (blocks cloud LLM providers and voice dictation)."""
+        """Persist confidential-data mode (blocks cloud LLM providers)."""
         self.set_ai_value("confidential_mode", bool(enabled))
 
     def get_disabled_skills(self) -> list[str]:

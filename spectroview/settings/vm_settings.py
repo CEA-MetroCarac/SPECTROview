@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import threading
 from typing import Optional
 
 from PySide6.QtCore import QObject, QThread, Signal
@@ -42,6 +43,65 @@ class _ConnectionTestWorker(QThread):
         self.result_ready.emit(success, msg)
 
 
+class _STTDownloadWorker(QThread):
+    """Background worker downloading and validating a TinyASR model pack."""
+
+    progress_updated = Signal(str, int, int, int)  # (lang_code, percent, bytes_done, total_bytes)
+    finished_download = Signal(str, bool, str)  # (lang_code, success, message)
+
+    def __init__(
+        self,
+        lang_code: str,
+        stt_root: str,
+        parent: Optional[QObject] = None,
+    ) -> None:
+        super().__init__(parent)
+        self.lang_code = lang_code
+        self.stt_root = stt_root
+        self._cancel_event = threading.Event()
+
+    def cancel(self) -> None:
+        self._cancel_event.set()
+
+    def run(self) -> None:
+        from spectroview.ai_agent.stt.m_stt_downloader import (
+            DownloadCancelledError,
+            DownloadError,
+            download_model,
+        )
+        from spectroview.ai_agent.stt.m_stt_models import get_model_spec
+
+        spec = get_model_spec(self.lang_code)
+
+        def _on_progress(done: int, total: int, _filename: str) -> None:
+            pct = int(min(100, round(done * 100 / max(1, total))))
+            self.progress_updated.emit(self.lang_code, pct, done, total)
+
+        try:
+            download_model(
+                spec,
+                self.stt_root,
+                progress_callback=_on_progress,
+                cancel_event=self._cancel_event,
+            )
+        except DownloadCancelledError:
+            self.finished_download.emit(self.lang_code, False, tr("Download cancelled."))
+        except DownloadError as exc:
+            self.finished_download.emit(self.lang_code, False, str(exc))
+        except Exception as exc:  # noqa: BLE001
+            self.finished_download.emit(
+                self.lang_code,
+                False,
+                tr("Failed to download model: {error}", error=exc),
+            )
+        else:
+            self.finished_download.emit(
+                self.lang_code,
+                True,
+                tr("Installed {language} TinyASR model ({model_id}).", language=tr(spec.display_name), model_id=spec.model_id),
+            )
+
+
 class VMSettings(QObject):
     """ViewModel for application settings."""
     # ───── ViewModel → View signals ─────
@@ -49,6 +109,9 @@ class VMSettings(QObject):
     settings_saved = Signal()
     working_folder_changed = Signal(str)
     skills_changed = Signal()
+    stt_models_changed = Signal()
+    stt_download_progress = Signal(str, int, int, int)
+    stt_download_finished = Signal(str, bool, str)
     connection_test_started = Signal()
     connection_test_finished = Signal(bool, str)
 
@@ -56,6 +119,7 @@ class VMSettings(QObject):
         super().__init__(parent)
         self.settings = MSettings()
         self._test_worker: Optional[_ConnectionTestWorker] = None
+        self._stt_workers: dict[str, _STTDownloadWorker] = {}
         self._skill_registry = None
 
     def _get_skill_registry(self):
@@ -79,6 +143,7 @@ class VMSettings(QObject):
         data["include_prereleases"] = self.settings.get_update_include_prereleases()
         data["theme"] = self.settings.get_theme()
         data["language"] = self.settings.get_language()
+        data["stt_language"] = self.settings.get_stt_language()
         data["disabled_skills"] = self.settings.get_disabled_skills()
         self.settings_loaded.emit(data)
 
@@ -101,6 +166,9 @@ class VMSettings(QObject):
 
         if "language" in data:
             self.settings.set_language(str(data.pop("language")))
+
+        if "stt_language" in data:
+            self.settings.set_stt_language(str(data.pop("stt_language")))
 
         current_mcp = self.settings.load_mcp_settings()
         mcp_enabled = bool(data.pop("mcp_enabled", current_mcp["mcp_enabled"]))
@@ -334,6 +402,109 @@ class VMSettings(QObject):
         self._get_skill_registry().reload()
         self.skills_changed.emit()
         return report
+
+    # ---------- STT (TinyASR) Model Management ----------
+    def get_stt_model_folder(self, working_folder: Optional[str] = None) -> str:
+        """Return ``<working_folder>/stt_model`` for local TinyASR models."""
+        return self.settings.get_stt_model_folder(working_folder)
+
+    def get_stt_language(self) -> str:
+        return self.settings.get_stt_language()
+
+    def set_stt_language(self, lang_code: str) -> None:
+        self.settings.set_stt_language(lang_code)
+
+    def list_stt_models(self, working_folder: Optional[str] = None):
+        """Return ``list[STTModelStatus]`` for all supported TinyASR languages."""
+        from spectroview.ai_agent.stt.m_stt_models import list_model_statuses
+
+        stt_root = self.get_stt_model_folder(working_folder)
+        return list_model_statuses(stt_root)
+
+    def is_stt_downloading(self, lang_code: str) -> bool:
+        worker = self._stt_workers.get(lang_code)
+        if worker is None:
+            return False
+        try:
+            from shiboken6 import isValid
+
+            return isValid(worker) and worker.isRunning()
+        except (RuntimeError, ReferenceError):
+            return False
+
+    def download_stt_model(
+        self, lang_code: str, working_folder: Optional[str] = None
+    ) -> bool:
+        """Start downloading the TinyASR model for *lang_code* on a background thread."""
+        if self.is_stt_downloading(lang_code):
+            return False
+        stt_root = self.get_stt_model_folder(working_folder)
+        if not stt_root:
+            self.stt_download_finished.emit(
+                lang_code,
+                False,
+                tr("Please configure a SPECTROview Working Folder in the General tab first."),
+            )
+            return False
+
+        os.makedirs(stt_root, exist_ok=True)
+        worker = _STTDownloadWorker(lang_code, stt_root, parent=self)
+        self._stt_workers[lang_code] = worker
+        worker.progress_updated.connect(self.stt_download_progress.emit)
+
+        def _on_done(code: str, success: bool, message: str, w=worker) -> None:
+            if self._stt_workers.get(code) is w:
+                self._stt_workers.pop(code, None)
+            if success:
+                self.stt_models_changed.emit()
+            self.stt_download_finished.emit(code, success, message)
+
+        worker.finished_download.connect(_on_done)
+        worker.finished.connect(worker.deleteLater)
+        worker.start()
+        return True
+
+    def cancel_stt_download(self, lang_code: Optional[str] = None) -> None:
+        """Cancel one or all active TinyASR model download workers."""
+        keys = [lang_code] if lang_code is not None else list(self._stt_workers.keys())
+        for key in keys:
+            worker = self._stt_workers.pop(key, None)
+            if worker is None:
+                continue
+            try:
+                from shiboken6 import isValid
+
+                if isValid(worker):
+                    worker.cancel()
+                    try:
+                        worker.progress_updated.disconnect()
+                        worker.finished_download.disconnect()
+                    except (RuntimeError, TypeError):
+                        pass
+                    if worker.isRunning():
+                        worker.wait(1500)
+                    else:
+                        worker.deleteLater()
+            except (RuntimeError, ReferenceError):
+                pass
+
+    def delete_stt_model(
+        self, lang_code: str, working_folder: Optional[str] = None
+    ) -> bool:
+        """Unload any cached session for *lang_code* and remove its files from disk."""
+        from spectroview.ai_agent.stt.m_stt_models import delete_model_dir, get_model_spec
+        from spectroview.ai_agent.stt.m_tinyasr_engine import TinyASREngineCache
+
+        self.cancel_stt_download(lang_code)
+        stt_root = self.get_stt_model_folder(working_folder)
+        if not stt_root:
+            return False
+        spec = get_model_spec(lang_code)
+        TinyASREngineCache.instance().unload(spec.model_id)
+        removed = delete_model_dir(spec, stt_root)
+        if removed:
+            self.stt_models_changed.emit()
+        return removed
 
     # ---------- Peak Profiles ----------
     def get_peak_profiles(

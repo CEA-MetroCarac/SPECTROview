@@ -173,11 +173,11 @@ class TestUnifiedWorkingFolderUI:
 class TestTwoPanelNavigationAndSearch:
     def test_sidebar_contains_all_four_sections(self, qapp):
         dialog = _dialog(qapp)
-        assert dialog._nav_list.count() == 5
+        assert dialog._nav_list.count() == 6
         # Verify horizontal scroll bar is disabled to keep sidebar clean
         assert dialog._nav_list.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
-        items = [dialog._nav_list.item(i).text() for i in range(5)]
-        assert items == ["General", "Fit Settings", "AI Settings", "AI Skills", "About"]
+        items = [dialog._nav_list.item(i).text() for i in range(6)]
+        assert items == ["General", "Fit Settings", "AI Settings", "AI Skills", "STT", "About"]
 
     def test_fit_settings_uses_fit_curve_icon(self, qapp):
         dialog = _dialog(qapp)
@@ -195,6 +195,7 @@ class TestTwoPanelNavigationAndSearch:
         assert dialog._nav_list.item(2).isHidden() is True
         assert dialog._nav_list.item(3).isHidden() is True
         assert dialog._nav_list.item(4).isHidden() is True
+        assert dialog._nav_list.item(5).isHidden() is True
         assert dialog._stack.currentIndex() == 1
 
         # Search for "mcp" -> only "AI Settings" matches
@@ -202,18 +203,26 @@ class TestTwoPanelNavigationAndSearch:
         assert dialog._nav_list.item(1).isHidden() is True
         assert dialog._nav_list.item(2).isHidden() is False
         assert dialog._nav_list.item(3).isHidden() is True
+        assert dialog._nav_list.item(4).isHidden() is True
         assert dialog._stack.currentIndex() == 2
+
+        # Search for "tinyasr" -> only "STT" matches
+        dialog._search_edit.setText("tinyasr")
+        assert dialog._nav_list.item(4).isHidden() is False
+        assert dialog._nav_list.item(5).isHidden() is True
+        assert dialog._stack.currentIndex() == 4
 
         # Search for "citation" -> only "About" matches
         dialog._search_edit.setText("citation")
         assert dialog._nav_list.item(2).isHidden() is True
         assert dialog._nav_list.item(3).isHidden() is True
-        assert dialog._nav_list.item(4).isHidden() is False
-        assert dialog._stack.currentIndex() == 4
+        assert dialog._nav_list.item(4).isHidden() is True
+        assert dialog._nav_list.item(5).isHidden() is False
+        assert dialog._stack.currentIndex() == 5
 
         # Clear search -> all visible
         dialog._search_edit.setText("")
-        for i in range(5):
+        for i in range(6):
             assert dialog._nav_list.item(i).isHidden() is False
 
     def test_select_section_and_open_about_tab(self, qapp):
@@ -230,8 +239,12 @@ class TestTwoPanelNavigationAndSearch:
         assert dialog._stack.currentIndex() == 3
         assert dialog._content_title.text() == "AI Skills"
 
-        dialog.open_about_tab()
+        dialog.select_section("stt")
         assert dialog._stack.currentIndex() == 4
+        assert dialog._content_title.text() == "STT"
+
+        dialog.open_about_tab()
+        assert dialog._stack.currentIndex() == 5
         assert dialog._content_title.text() == "About"
 
         dialog.select_section("general")

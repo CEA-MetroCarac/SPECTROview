@@ -65,6 +65,7 @@ class TestWorkingFolder:
         assert (working / "plot_style").is_dir()
         assert (working / "ai_chat_history").is_dir()
         assert (working / "skills").is_dir()
+        assert (working / "stt_model").is_dir()
         assert (working / "template").is_dir()
         assert (working / "config.json").is_file()
 
@@ -84,6 +85,7 @@ class TestWorkingFolder:
         assert settings.get_plot_recipe_folder() == str(tmp_path / "plot_recipe")
         assert settings.get_plot_style_folder() == str(tmp_path / "plot_style")
         assert settings.get_skills_folder() == str(tmp_path / "skills")
+        assert settings.get_stt_model_folder() == str(tmp_path / "stt_model")
         assert settings.get_template_folder() == str(tmp_path / "template")
 
     def test_derived_subfolder_getters_empty_when_unconfigured(self, settings):
@@ -92,7 +94,15 @@ class TestWorkingFolder:
         assert settings.get_plot_recipe_folder() == ""
         assert settings.get_plot_style_folder() == ""
         assert settings.get_skills_folder() == ""
+        assert settings.get_stt_model_folder() == ""
         assert settings.get_template_folder() == ""
+
+    def test_stt_language_round_trip(self, settings):
+        assert settings.get_stt_language() == "en"
+        settings.set_stt_language("fr")
+        assert MSettings().get_stt_language() == "fr"
+        settings.set_stt_language("unsupported")
+        assert MSettings().get_stt_language() == "en"
 
     def test_migrates_from_legacy_template_folder(self, settings, tmp_path):
         """One-time migration: an existing "template_folder" setting (from

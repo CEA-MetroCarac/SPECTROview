@@ -17,7 +17,8 @@ Das `Settings Panel` bietet eine moderne zweigeteilte Benutzeroberfläche mit Ec
     2. **Fit-Einstellungen** (Fit Settings) — Konvergenzparameter des Optimierers, robuste Verlustfunktion, Peak-Polarität und globale Peak-Grenzen (mit eigenem Symbol für Kurvenanpassung).
     3. **KI-Einstellungen** (AI Settings) — Zugangsdaten für LLM-Anbieter, Verbindungstest und lokaler MCP-Server.
     4. **KI-Fähigkeiten** (AI Skills) — Eigene KI-Fähigkeiten und Referenzdatenbanken erstellen, importieren (Ordner/ZIP), bearbeiten, umschalten und löschen.
-    5. **Über** — Anwendungsversion, Build-Nummer, Python-Umgebung, Versionen der Laufzeitabhängigkeiten, Dokumentation und Zitation.
+    5. **STT** — Lokale **TinyASR**-Spracherkennungsmodelle (`Englisch`, `Französisch`), Speicherordner (`stt_model/`) und Standard-Diktatsprache verwalten.
+    6. **Über** — Anwendungsversion, Build-Nummer, Python-Umgebung, Versionen der Laufzeitabhängigkeiten, Dokumentation und Zitation.
 - **Rechter Inhaltsbereich**: Zeigt alle Optionen des ausgewählten Tabs an. Sämtliche Hinweistexte, Umgebungsdetails und Zitationen lassen sich zum einfachen Kopieren mit der Maus markieren.
 - **Fußzeile**: Zeigt die Anwendungsversion zusammen mit den Standardschaltflächen **Speichern** (Save) und **Abbrechen** (Cancel) an.
 
@@ -27,7 +28,7 @@ Das `Settings Panel` bietet eine moderne zweigeteilte Benutzeroberfläche mit Ec
 
 ### **1. SPECTROview-Arbeitsordner & Präferenzen** *(Tab Allgemein)* { #1-spectroview-working-folder-preferences-general-tab }
 
-Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak-Profile, Rezepte, Stile, KI-Chat-Verläufe und Konfigurationssicherungen von SPECTROview fest. Sobald Sie ihn angeben, werden automatisch sieben Unterordner und eine portable Konfigurationsdatei darin erstellt:
+Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak-Profile, Rezepte, Stile, KI-Chat-Verläufe, lokale STT-Modelle und Konfigurationssicherungen von SPECTROview fest. Sobald Sie ihn angeben, werden automatisch acht Unterordner und eine portable Konfigurationsdatei darin erstellt:
 
 | Unterordner / Datei | Inhalt |
 |---------------------|--------|
@@ -37,6 +38,7 @@ Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak
 | `plot_style/` | **Stilvorlagen** (Style Templates) — gespeicherte reine Erscheinungsbild-Stile, die auf jedes vorhandene Diagramm angewendet werden können. |
 | `ai_chat_history/` | Protokolle der KI-Chat-Unterhaltungen (JSON). Gespräche werden hier automatisch gespeichert. |
 | `skills/` | Personalisierte Benutzer-KI-Fähigkeiten (`SKILL.md`, `references/`, `data/`). Bleiben über Updates erhalten. |
+| `stt_model/` | Heruntergeladene lokale **TinyASR**-INT4-ONNX-Spracherkennungsmodelle (nicht in Installern enthalten). |
 | `template/` | Allgemeine Plot- und Arbeitsbereichsvorlagen. |
 | `config.json` | Portables Konfigurations-Backup. Nicht-geheime Anwendungseinstellungen werden in diese JSON-Datei gespiegelt. |
 
@@ -162,7 +164,24 @@ Im Tab **KI-Fähigkeiten** (AI Skills) verwalten Sie modulare wissenschaftliche 
 
 ---
 
-### **6. Über & Umgebung** *(Tab Über)* { #6-about-environment-about-tab }
+### **6. Spracherkennung (STT)** *(Tab STT)* { #6-speech-to-text-stt-stt-tab }
+
+Der Tab **STT** verwaltet das vollständig lokale Offline-Sprachdiktat für den **KI-Chat** auf Basis von **TinyASR** (quantisierte INT4-ONNX-Modelle auf der CPU über `onnxruntime`):
+
+- **STT-Modellverzeichnis**: Zeigt `<Arbeitsordner>/stt_model/` mit **Ordner öffnen** (erstellt den Ordner bei Bedarf) und **Neu laden**. Modelle sind niemals in SPECTROview-Installern enthalten.
+- **Diktateinstellungen**: Wählen Sie die Standardsprache (**Englisch** oder **Französisch**), synchronisiert mit der kompakten **EN / FR**-Auswahl im KI-Chat.
+- **Verfügbare TinyASR-Modelle**: Laden, Fortschritt prüfen, abbrechen, reparieren oder entfernen Sie offizielle TinyASR-INT4-ONNX-Pakete direkt von Hugging Face (`istupakov/tinyasr-onnx`, konvertiert aus `TelegramMessenger/TinyASR`):
+
+  | Sprache | Modellpaket | Größe ca. | Heruntergeladene Dateien |
+  |---|---|---|---|
+  | **Englisch** | `en-ru-uk` | ~46,1 MB | `config.json`, `tokens.json`, `encoder.int4.onnx`, `decoder.int4.onnx`, `joiner.int4.onnx` |
+  | **Französisch** | `fr-de` | ~45,1 MB | `config.json`, `tokens.json`, `encoder.int4.onnx`, `decoder.int4.onnx`, `joiner.int4.onnx` |
+
+- **Offline & Privat**: Nach der Installation läuft die Transkription zu 100 % lokal auf der CPU ohne Netzwerkaufrufe oder GPU-Pflicht.
+
+---
+
+### **7. Über & Umgebung** *(Tab Über)* { #7-about-environment-about-tab }
 
 Der Tab **Über** bietet umfassende Laufzeit- und Referenzinformationen:
 

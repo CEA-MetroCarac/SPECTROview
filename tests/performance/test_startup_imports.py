@@ -15,7 +15,7 @@ import sys
 import pytest
 
 # Packages that must NOT be in sys.modules after importing spectroview.main.
-DEFERRED_PACKAGES = ["anthropic", "openai", "ollama", "mcp", "scipy"]
+DEFERRED_PACKAGES = ["anthropic", "openai", "ollama", "mcp", "scipy", "onnxruntime"]
 
 _PROBE = (
     "import sys; import spectroview.main; "

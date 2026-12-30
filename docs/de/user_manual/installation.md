@@ -36,7 +36,7 @@ Wählen Sie unten Ihre gewünschte Installationsmethode oder Ihr Betriebssystem:
         - **Eine bestimmte Version installieren:** `pip install spectroview==27.1.1`
         - **Den neuesten Entwicklungsstand von GitHub installieren:** `pip install git+https://github.com/CEA-MetroCarac/SPECTROview.git`
         - **Installierte Version prüfen:** `pip show spectroview`
-        - **Optionales Sprachdiktat (nur Python):** `pip install SpeechRecognition pyaudio`
+        - **Lokales Sprachdiktat (TinyASR):** Über `onnxruntime` und Qt Multimedia integriert — englische/französische Modelle bei Bedarf unter **Einstellungen → STT** herunterladen (nicht in Installern enthalten).
 
 === ":material-microsoft-windows: Windows"
 

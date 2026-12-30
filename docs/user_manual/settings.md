@@ -17,7 +17,8 @@ The `Settings Panel` features a modern two-panel interface with real-time search
     2. **Fit Settings** — Optimizer convergence parameters, robust loss function, peak polarity, and global peak limits (with dedicated curve-fitting icon).
     3. **AI Settings** — LLM provider credentials, connection testing, and local MCP server.
     4. **AI Skills** — Browse, create, import (folder/ZIP), edit, enable/disable, and delete personalized AI skills and scientific reference databases.
-    5. **About** — Application version, build number, Python environment, runtime dependency versions, documentation, and citation.
+    5. **STT** — Manage local **TinyASR** Speech-to-Text models (`English`, `French`), storage folder (`stt_model/`), and default dictation language.
+    6. **About** — Application version, build number, Python environment, runtime dependency versions, documentation, and citation.
 - **Right Content Area**: Displays all options for the selected tab. All informational text, environment details, and citations are selectable with the mouse for easy copying.
 - **Footer**: Shows application version with standard **Save** and **Cancel** buttons.
 
@@ -27,7 +28,7 @@ The `Settings Panel` features a modern two-panel interface with real-time search
 
 ### **1. SPECTROview Working Folder & Preferences** *(General tab)*
 
-Specify a single universal root folder for all of SPECTROview's templates, recipes, styles, peak profiles, AI chat history, and configuration backup. When you set it, seven subfolders and a portable configuration file are created automatically inside it:
+Specify a single universal root folder for all of SPECTROview's templates, recipes, styles, peak profiles, AI chat history, local STT models, and configuration backup. When you set it, eight subfolders and a portable configuration file are created automatically inside it:
 
 | Subfolder / File | Contents |
 |------------------|----------|
@@ -37,6 +38,7 @@ Specify a single universal root folder for all of SPECTROview's templates, recip
 | `plot_style/` | Style Templates — saved appearance-only styles that can be applied to any existing graph. |
 | `ai_chat_history/` | AI chat conversation logs (JSON). Conversations are automatically saved here. |
 | `skills/` | Personalized user AI skills (`SKILL.md`, `references/`, `data/`). Preserved across updates and reinstalls. |
+| `stt_model/` | Downloaded local **TinyASR** INT4 ONNX speech-to-text models (never bundled with installers). |
 | `template/` | General plot templates and workspace templates. |
 | `config.json` | Portable configuration backup. Non-secret application settings are mirrored to this JSON file. |
 
@@ -167,7 +169,24 @@ The **AI Skills** tab manages modular scientific protocols, lab conventions, and
 
 ---
 
-### **6. About & Environment** *(About tab)*
+### **6. Speech-to-Text (STT)** *(STT tab)*
+
+The **STT** tab manages fully local, offline voice dictation for **AI Chat** powered exclusively by **TinyASR** (quantized INT4 ONNX models executed on CPU via `onnxruntime`):
+
+- **STT Models Directory**: Displays `<Working Folder>/stt_model/` with **Open Folder** (creates the folder if missing) and **Reload** actions. Models are never bundled with SPECTROview installers.
+- **Dictation Preferences**: Choose the default transcription language (**English** or **French**), synchronized with the compact **EN / FR** selector in the AI Chat composer.
+- **Available TinyASR Models**: Download, monitor progress, cancel, repair, or remove official TinyASR INT4 ONNX packs directly from Hugging Face (`istupakov/tinyasr-onnx`, converted from `TelegramMessenger/TinyASR`):
+
+  | Language | Model Pack | Approx. Size | Files Downloaded |
+  |---|---|---|---|
+  | **English** | `en-ru-uk` | ~46.1 MB | `config.json`, `tokens.json`, `encoder.int4.onnx`, `decoder.int4.onnx`, `joiner.int4.onnx` |
+  | **French** | `fr-de` | ~45.1 MB | `config.json`, `tokens.json`, `encoder.int4.onnx`, `decoder.int4.onnx`, `joiner.int4.onnx` |
+
+- **Offline & Private**: Once a language pack is installed and validated, transcription runs 100% locally on CPU with zero network calls and no GPU required. Downloaded models are detected automatically after restarting SPECTROview.
+
+---
+
+### **7. About & Environment** *(About tab)*
 
 The **About** tab provides comprehensive runtime and reference information:
 

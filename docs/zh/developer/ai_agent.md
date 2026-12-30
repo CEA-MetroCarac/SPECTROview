@@ -232,7 +232,7 @@ spectroview/ai_agent/
 
 过去曾使用过独立的 `QSettings("SPECTROview", "AIChat")` 存储对。这不仅使智能体配置对应用其余部分不可见，更糟糕的是会绕过测试夹具 `_isolate_qsettings` —— 导致任何构造 `VMChat` 的测试都会读取开发者本机的真实配置，并将测试对话历史写入真实历史目录。`MSettings._migrate_legacy_ai_settings()` 会在标记键的保护下一次性迁移旧值（绝不覆盖较新值），并保留旧存储以兼容旧版本运行。
 
-> **密钥管理（`spectroview/settings/secrets.py`）**：API 密钥（`OpenAI`、`Anthropic`、`Mistral`、`Gemini`、`DeepSeek`、`Custom`）通过 `SecretStore` 存储在操作系统用户级存储中（`QSettings("CEA-Leti", "SPECTROview")` 的 `_credentials/` 命名空间），并严格排除在导出的 `config.json` 之外。错误消息与历史记录中的 `error` 条目均通过 `redact_sensitive_text()` 脱敏，导出的 `custom_base_url` 通过 `sanitize_url_for_storage()` 清理。`Custom` 端点强制要求显式 `http(s)` `base_url`（绝不静默回退到 OpenAI），自托管服务器（如 vLLM 或 llama.cpp）的 API 密钥可选。设置 `SPECTROVIEW_CONFIDENTIAL_MODE=1`（或 `MSettings.set_ai_confidential_mode(True)`）可将 AI 严格限制为 `Ollama` 与 `Custom` 并禁用云端语音听写。`config/servers.yaml` **会**提交到版本库：请改用 `${VAR}`（由 `mcp/config.py` 展开）。
+> **密钥管理（`spectroview/settings/secrets.py`）**：API 密钥（`OpenAI`、`Anthropic`、`Mistral`、`Gemini`、`DeepSeek`、`Custom`）通过 `SecretStore` 存储在操作系统用户级存储中（`QSettings("CEA-Leti", "SPECTROview")` 的 `_credentials/` 命名空间），并严格排除在导出的 `config.json` 之外。错误消息与历史记录中的 `error` 条目均通过 `redact_sensitive_text()` 脱敏，导出的 `custom_base_url` 通过 `sanitize_url_for_storage()` 清理。`Custom` 端点强制要求显式 `http(s)` `base_url`（绝不静默回退到 OpenAI），自托管服务器（如 vLLM 或 llama.cpp）的 API 密钥可选。设置 `SPECTROVIEW_CONFIDENTIAL_MODE=1`（或 `MSettings.set_ai_confidential_mode(True)`）可将 AI 严格限制为 `Ollama` 与 `Custom`；本地 **TinyASR** 语音听写不发起网络请求，因此仍可正常使用。`config/servers.yaml` **会**提交到版本库：请改用 `${VAR}`（由 `mcp/config.py` 展开）。
 
 ### 简化模式下的变更内容 { #what-changes-in-simplified-mode }
 
@@ -438,8 +438,21 @@ class ChatResult:
   - 模型下拉选择框（`cbb_model`，可编辑）
   - 连接/模型列表刷新按钮（`btn_refresh_models`）
   - 弹性占位空白（Stretch）
-  - 语音听写麦克风按钮（`btn_mic`）
+  - 本地 TinyASR 听写语言选择器（`cbb_stt_lang`: `EN` / `FR`）与麦克风按钮（`btn_mic`）
   - 现代风格的操作按钮（`btn_send`）：在蓝色的**发送** (Send) 与红色的**停止** (Stop) 状态之间切换，并带有动态悬停/激活样式。
+
+### **本地语音识别 (`spectroview/ai_agent/stt/`)** { #local-speech-to-text-spectroviewai_agentstt }
+
+旧版 Google Speech / `SpeechRecognition` / `PyAudio` 听写已彻底移除，并替换为模块化本地 **TinyASR** INT4 ONNX 流水线：
+
+| 模块 | 层级 | 职责 |
+|---|---|---|
+| `m_stt_models.py` | Model | 模型注册表（`en` → `en-ru-uk`，`fr` → `fr-de`）、`<working_folder>/stt_model/` 路径解析、完整性校验与安全删除。 |
+| `m_stt_downloader.py` | Model | 基于 `urllib.request` 与 `m_tls.build_ssl_context()` 的流式 HTTPS 下载器，支持原子 `.part` 替换与取消。 |
+| `m_audio_preprocess.py` | Model | 纯 NumPy PCM 解码、16 kHz 重采样、静音检测、40 s 分段及与 TinyASR `src/fbank.rs` 一致的 80 维 Kaldi 滤波器组。 |
+| `m_tinyasr_engine.py` | Model | 惰性加载 `onnxruntime`、带语言掩码的贪婪 TDT/RNN-T 解码与有界缓存 `TinyASREngineCache`（`max_cached_models=1`）。 |
+| `v_audio_recorder.py` | View | 基于惰性导入的 `PySide6.QtMultimedia` 跨平台异步录音组件。 |
+| `vm_stt.py` | ViewModel | 协调录音与转写状态、后台 `_TranscribeWorker(QThread)`、缺失模型提示信号与安全退出。 |
 
 此前用于手动选择提示词层级的下拉框（`cbb_prompt_tier`：**自动** (Auto) / Full / Small）已被移除；小模型检测现已完全基于模型参数量自动运行。
 

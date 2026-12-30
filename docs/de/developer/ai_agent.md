@@ -252,7 +252,7 @@ Alles, was der Agent speichert — Anbieter, gewähltes Modell pro Anbieter, Pro
 
 Früher wurde ein zweites `QSettings("SPECTROview", "AIChat")`-Paar geführt. Dadurch war die Konfiguration des Agenten für den Rest der App unsichtbar und schlüpfte, schlimmer noch, an der Test-Fixture `_isolate_qsettings` vorbei — sodass jeder Test, der ein `VMChat` instanziierte, die echten Einstellungen der Entwickler las und Chatverläufe in deren echten Verlaufsordner schrieb. `MSettings._migrate_legacy_ai_settings()` kopiert die alten Werte einmalig herüber (abgesichert durch einen Markierungsschlüssel, ohne jemals einen neueren Wert zu überschreiben) und belässt den Alt-Speicher an Ort und Stelle, damit ältere Builds weiterhin laufen.
 
-> **Geheimnisse (`spectroview/settings/secrets.py`)**: API-Schlüssel (`OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, `Custom`) werden über `SecretStore` im benutzerspezifischen Konfigurationsspeicher des Betriebssystems abgelegt (`QSettings("CEA-Leti", "SPECTROview")` unter dem verschleierten Namensraum `_credentials/`) und strikt aus exportierten `config.json`-Dateien ausgeschlossen. Fehlermeldungen und gespeicherte `error`-Einträge durchlaufen `redact_sensitive_text()`, exportierte `custom_base_url`-Werte durchlaufen `sanitize_url_for_storage()`. `Custom`-Endpunkte erzwingen eine explizite `http(s)`-`base_url` (kein stilles Fallback auf OpenAI) mit optionalem API-Key für selbst gehostete Server (z. B. vLLM oder llama.cpp). `SPECTROVIEW_CONFIDENTIAL_MODE=1` (oder `MSettings.set_ai_confidential_mode(True)`) beschränkt KI strikt auf `Ollama` und `Custom` und deaktiviert die Cloud-Spracheingabe. `config/servers.yaml` *ist* versioniert: tragen Sie dort niemals ein Token ein, sondern verwenden Sie stattdessen `${VAR}` (wird von `mcp/config.py` expandiert).
+> **Geheimnisse (`spectroview/settings/secrets.py`)**: API-Schlüssel (`OpenAI`, `Anthropic`, `Mistral`, `Gemini`, `DeepSeek`, `Custom`) werden über `SecretStore` im benutzerspezifischen Konfigurationsspeicher des Betriebssystems abgelegt (`QSettings("CEA-Leti", "SPECTROview")` unter dem verschleierten Namensraum `_credentials/`) und strikt aus exportierten `config.json`-Dateien ausgeschlossen. Fehlermeldungen und gespeicherte `error`-Einträge durchlaufen `redact_sensitive_text()`, exportierte `custom_base_url`-Werte durchlaufen `sanitize_url_for_storage()`. `Custom`-Endpunkte erzwingen eine explizite `http(s)`-`base_url` (kein stilles Fallback auf OpenAI) mit optionalem API-Key für selbst gehostete Server (z. B. vLLM oder llama.cpp). `SPECTROVIEW_CONFIDENTIAL_MODE=1` (oder `MSettings.set_ai_confidential_mode(True)`) beschränkt KI strikt auf `Ollama` und `Custom`; das lokale **TinyASR**-Sprachdiktat bleibt verfügbar, da keine Netzwerkaufrufe erfolgen. `config/servers.yaml` *ist* versioniert: tragen Sie dort niemals ein Token ein, sondern verwenden Sie stattdessen `${VAR}` (wird von `mcp/config.py` expandiert).
 
 ### Was sich im vereinfachten Modus ändert { #what-changes-in-simplified-mode }
 
@@ -458,8 +458,21 @@ Ein eigenständiges Top-Level-`QWidget`-Fenster (`Qt.Window`, ohne Eltern-Widget
   - Auswahlliste für Modell (`cbb_model`, editierbar)
   - Schaltfläche zum Aktualisieren von Verbindung/Modellen (`btn_refresh_models`)
   - Stretch-Abstand
-  - Mikrofon-Schaltfläche für Sprachdiktat (`btn_mic`)
+  - Sprachauswahl für lokales TinyASR-Diktat (`cbb_stt_lang`: `EN` / `FR`) und Mikrofon-Schaltfläche (`btn_mic`)
   - Moderne Aktionsschaltfläche (`btn_send`): wechselt zwischen einem blauen Zustand **Senden** (Send) und einem roten Zustand **Stopp** (Stop), mit dynamischem Hover-/Aktiv-Styling.
+
+### **Lokale Spracherkennung (`spectroview/ai_agent/stt/`)** { #local-speech-to-text-spectroviewai_agentstt }
+
+Das veraltete Google-Speech- / `SpeechRecognition`- / `PyAudio`-Diktat wurde vollständig entfernt und durch eine modulare lokale **TinyASR**-INT4-ONNX-Pipeline ersetzt:
+
+| Modul | Schicht | Verantwortung |
+|---|---|---|
+| `m_stt_models.py` | Model | Modellregister (`en` → `en-ru-uk`, `fr` → `fr-de`), `<working_folder>/stt_model/`-Auflösung, Integritätsprüfung und sicheres Löschen. |
+| `m_stt_downloader.py` | Model | Streaming-HTTPS-Downloader über `urllib.request` + `m_tls.build_ssl_context()`, atomares `.part`-Umbenennen, Abbruchunterstützung. |
+| `m_audio_preprocess.py` | Model | Reines NumPy-PCM-Decoding, 16-kHz-Resampling, Stille-Erkennung, 40-s-Segmentierung und 80-Bin-Kaldi-Filterbank gemäß TinyASR `src/fbank.rs`. |
+| `m_tinyasr_engine.py` | Model | Faules Laden von `onnxruntime`, Greedy-TDT/RNN-T-Decoding mit Sprachmasken und begrenztem Cache `TinyASREngineCache` (`max_cached_models=1`). |
+| `v_audio_recorder.py` | View | Plattformübergreifende asynchrone Mikrofonaufnahme über faul importiertes `PySide6.QtMultimedia`. |
+| `vm_stt.py` | ViewModel | Koordiniert Aufnahme-/Transkriptionszustände, Hintergrund-Worker `_TranscribeWorker(QThread)` und sauberes Beenden. |
 
 Die frühere manuelle Auswahlliste für die Prompt-Stufe (`cbb_prompt_tier`: Auto / Full / Small) wurde entfernt; die Erkennung kleiner Modelle arbeitet automatisch auf Basis der Parameteranzahl des Modells.
 

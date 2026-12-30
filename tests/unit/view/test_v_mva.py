@@ -249,7 +249,12 @@ class TestVMVAToolbarIntegration:
                 for mock in (m_sum, m_scree, m_fit, m_load, m_heat, m_scores, m_res):
                     mock.assert_called_once_with("dark")
 
+            assert mva.btn_run.property("variant") == "success"
+            assert "#2E7D32" in mva.btn_run.styleSheet()
+
             mva.apply_global_theme("light")
+            assert mva.btn_run.property("variant") == "success"
+            assert "#2E7D32" in mva.btn_run.styleSheet()
             for tab in mva._all_plot_tabs():
                 for btn in (tab.btn_home, tab.btn_pan, tab.btn_zoom, tab.btn_copy, tab.btn_export):
                     assert not btn.icon().isNull()

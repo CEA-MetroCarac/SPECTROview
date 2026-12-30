@@ -216,8 +216,8 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         # Run button
         self.btn_run = QPushButton()
         bind_text(self.btn_run, "Run Analysis")
-        self.btn_run.setIcon(Icons.play())
         self.btn_run.setMinimumHeight(30)
+        self._apply_run_button_style()
         left_layout.addWidget(self.btn_run)
 
         # Export section
@@ -632,10 +632,39 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
             self.tab_residuals,
         )
 
+    def _apply_run_button_style(self) -> None:
+        """Apply a consistent green primary action style to the Run Analysis button."""
+        self.btn_run.setProperty("variant", "success")
+        self.btn_run.setIcon(Icons.play(color="#FFFFFF"))
+        self.btn_run.setStyleSheet(
+            """
+            QPushButton {
+                background-color: #2E7D32;
+                color: #FFFFFF;
+                border: 1px solid #388E3C;
+                border-radius: 6px;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #388E3C;
+                border-color: #4AD994;
+            }
+            QPushButton:pressed {
+                background-color: #1B5E20;
+                border-color: #2E7D32;
+            }
+            QPushButton:disabled {
+                background-color: rgba(46, 125, 50, 90);
+                color: rgba(255, 255, 255, 140);
+                border: 1px solid rgba(56, 142, 60, 90);
+            }
+            """
+        )
+
     def apply_theme(self, theme: str = ""):
         """Update icons and colors on theme change."""
         tok = current_tokens()
-        self.btn_run.setIcon(Icons.play(color=tok.text_primary))
+        self._apply_run_button_style()
         self.btn_send.setIcon(Icons.send(color=tok.text_primary))
         self.lbl_status.setStyleSheet(f"color: {tok.text_muted}; font-style: italic;")
         self.cls_controls.apply_theme(theme)

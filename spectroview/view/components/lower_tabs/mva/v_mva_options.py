@@ -47,6 +47,7 @@ DEFAULT_MVA_VIEW_OPTIONS: dict[str, object] = {
     "legend_outside": False,
     "fill_loading_area": True,
     "show_grid": False,
+    "remove_outlier": True,
 }
 
 
@@ -317,6 +318,15 @@ class MVAOptionsMenuMixin:
         )
         right_layout.addWidget(self.chk_grid)
 
+        self.act_remove_outlier, self.chk_remove_outlier = self._bind_menu_checkbox(
+            right_col,
+            menu,
+            "Remove Outlier",
+            bool(self._view_options["remove_outlier"]),
+            lambda _v: self._on_view_option_changed(),
+        )
+        right_layout.addWidget(self.chk_remove_outlier)
+
         right_layout.addWidget(self._menu_h_separator(right_col))
 
         self.btn_reset_options = QPushButton(right_col)
@@ -368,6 +378,7 @@ class MVAOptionsMenuMixin:
             "legend_outside": bool(self.act_legend_outside.isChecked()),
             "fill_loading_area": bool(self.act_fill_loading_area.isChecked()),
             "show_grid": bool(self.act_grid.isChecked()),
+            "remove_outlier": bool(self.act_remove_outlier.isChecked()),
         })
         self._apply_view_options()
         sig = getattr(self, "view_options_changed", None)
@@ -406,6 +417,8 @@ class MVAOptionsMenuMixin:
                 self.chk_fill_loading_area,
                 self.act_grid,
                 self.chk_grid,
+                self.act_remove_outlier,
+                self.chk_remove_outlier,
             )
             for w in widgets:
                 w.blockSignals(True)
@@ -434,6 +447,7 @@ class MVAOptionsMenuMixin:
                         "fill_loading_area",
                     ),
                     (self.act_grid, self.chk_grid, "show_grid"),
+                    (self.act_remove_outlier, self.chk_remove_outlier, "remove_outlier"),
                 ):
                     flag = bool(merged[key])
                     act.setChecked(flag)

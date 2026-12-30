@@ -116,7 +116,7 @@ MVA 视图采用左右分栏布局：
 - **得分 (Scores)**：在 CLS、PCA 和 NMF 中均支持坐标轴选择与同步单击、`Ctrl + Click` 与框选的交互式二维散点图。
 - **残差**：逐条光谱的重构质量。
 
-每个标签页底部均内置了主题化控制栏（底层由隐藏的 `matplotlib` `NavigationToolbar2QT` 驱动），支持重置视图（Home）、平移（Pan）、框选缩放（Zoom）、实时坐标显示、**更多视图选项**齿轮菜单（`lower_tabs/mva/v_mva_options.py` 中的 `MVAOptionsMenuMixin`）、复制到剪贴板（`Ctrl + Click` 可复制适用于 Excel 的 TSV 数据）和导出图像操作。所有图表默认使用 `DEFAULT_COLORS` 配色，热图默认使用 `jet` 色标，并支持切换调色板（`get_colors_for_palette`）、热图色标、浅色/深色图表主题、X 轴单位、线宽、点大小、图例显示与外置、载荷曲线下面积填充、网格线以及复制图像尺寸与主题。
+每个标签页底部均内置了主题化控制栏（底层由隐藏的 `matplotlib` `NavigationToolbar2QT` 驱动），支持重置视图（Home）、平移（Pan）、框选缩放（Zoom）、实时坐标显示、**更多视图选项**齿轮菜单（`lower_tabs/mva/v_mva_options.py` 中的 `MVAOptionsMenuMixin`）、复制到剪贴板（`Ctrl + Click` 可复制适用于 Excel 的 TSV 数据）和导出图像操作。所有图表默认使用 `DEFAULT_COLORS` 配色，热图默认使用 `jet` 色标，并支持切换调色板（`get_colors_for_palette`）、热图色标、浅色/深色图表主题、X 轴单位、线宽、点大小、图例显示与外置、载荷曲线下面积填充、网格线、**剔除异常点**（`remove_outlier`，通过共享的 `map_selection.remove_map_outliers` 对连续热图默认启用，对离散的 `Dominant Component` 编号跳过；采用与 `VMapViewer` 一致的 `adjustable="box"` 避免 Matplotlib 固定坐标范围警告）以及复制图像尺寸与主题。
 
 ## **数据处理流程** { #data-pipeline }
 

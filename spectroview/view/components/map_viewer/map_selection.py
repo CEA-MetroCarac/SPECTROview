@@ -52,6 +52,36 @@ def get_drag_box_edgecolor(is_dark: bool) -> str:
     return "#FFFFFF" if is_dark else "#111111"
 
 
+def remove_map_outliers(values):
+    """Replace 5th–95th percentile 1.5*IQR outliers via linear interpolation."""
+    try:
+        arr = np.asarray(values, dtype=np.float64)
+        if arr.ndim != 1 or arr.size == 0:
+            return arr.copy()
+        finite_mask = np.isfinite(arr)
+        if not np.any(finite_mask):
+            return arr.copy()
+        finite_vals = arr[finite_mask]
+        q1, q3 = np.quantile(finite_vals, (0.05, 0.95))
+        iqr = q3 - q1
+        lo = q1 - 1.5 * iqr
+        hi = q3 + 1.5 * iqr
+        outlier_mask = finite_mask & ((arr < lo) | (arr > hi))
+        if not np.any(outlier_mask):
+            return arr.copy()
+        keep_mask = finite_mask & ~outlier_mask
+        if not np.any(keep_mask):
+            return arr.copy()
+        out = arr.copy()
+        idx_all = np.arange(arr.size, dtype=np.float64)
+        out[outlier_mask] = np.interp(
+            idx_all[outlier_mask], idx_all[keep_mask], arr[keep_mask]
+        )
+        return out
+    except Exception:
+        return values
+
+
 def compute_2d_spatial_geometry(x_col, y_col) -> dict:
     """Compute 2D spatial grid regularity, pixel size (dx, dy), and extent."""
     x_arr = np.asarray(x_col, dtype=float)

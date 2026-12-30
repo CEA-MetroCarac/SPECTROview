@@ -49,6 +49,7 @@ from spectroview.view.components.map_viewer.map_selection import (
     compute_2d_spatial_geometry,
     get_drag_box_edgecolor,
     is_ctrl_event,
+    remove_map_outliers,
     resolve_index_selection,
     resolve_xy_selection,
 )
@@ -1418,6 +1419,7 @@ class MVAPlotMixin:
                 payload,
                 title=tr("Spatial Map: {comp}", comp=label),
                 cbar_label=label,
+                allow_outlier_removal=(key != "__dominant__"),
             )
         else:
             prefix = "PC" if method == "pca" else "NMF"
@@ -1445,7 +1447,13 @@ class MVAPlotMixin:
         )
 
     def _plot_heatmap_values(
-        self, values: np.ndarray, payload: dict, *, title: str, cbar_label: str
+        self,
+        values: np.ndarray,
+        payload: dict,
+        *,
+        title: str,
+        cbar_label: str,
+        allow_outlier_removal: bool = True,
     ) -> None:
         plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
         self.tab_heatmap.set_plot_theme(plot_theme)
@@ -1478,6 +1486,8 @@ class MVAPlotMixin:
         extent = geom["extent"]
 
         z_data = np.asarray(values, dtype=np.float64)[valid_indices]
+        if allow_outlier_removal and bool(self._mva_opt("remove_outlier", True)):
+            z_data = remove_map_outliers(z_data)
         cmap_name = str(self._mva_opt("heatmap_cmap", "jet"))
         dot_size = float(self._mva_opt("dot_size", 5.0))
         marker_size = max(15.0, (dot_size ** 2) * 2.4)
@@ -1546,7 +1556,7 @@ class MVAPlotMixin:
                 )
 
             if (coords_x.max() - coords_x.min()) > 0 and (coords_y.max() - coords_y.min()) > 0:
-                ax.set_aspect("equal", adjustable="datalim")
+                ax.set_aspect("equal", adjustable="box")
 
             ax.set_xlabel("X")
             ax.set_ylabel("Y")
@@ -1720,6 +1730,8 @@ class MVAPlotMixin:
             # 3. Spatial error map (if spatial) OR mean/first-spectrum scores bar
             if v_idx and result.n_spectra > 1:
                 z_err = result.error_pct[v_idx]
+                if bool(self._mva_opt("remove_outlier", True)):
+                    z_err = remove_map_outliers(z_err)
                 sc = ax_map.scatter(coords_x, coords_y, c=z_err, cmap=cmap_name, s=max(10.0, (dot_size ** 2) * 1.4), marker="s")
                 ax_map.set_title(tr("Fit Error Δ(%)"), fontsize=9)
                 ax_map.set_xlabel("X", fontsize=8)

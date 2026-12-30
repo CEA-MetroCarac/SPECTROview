@@ -10,7 +10,10 @@ import pandas as pd
 from spectroview.i18n import combo_data_or_text
 from spectroview.model.spectra.heatmap import MAP_TYPE_LINE_PROFILE, is_wafer_map_type
 from spectroview.model.spectra.spectral_parameters import analyze_map_geometry
-from spectroview.view.components.map_viewer.map_selection import compute_2d_spatial_geometry
+from spectroview.view.components.map_viewer.map_selection import (
+    compute_2d_spatial_geometry,
+    remove_map_outliers,
+)
 
 
 class MapDataProcessingMixin:
@@ -343,22 +346,7 @@ class MapDataProcessingMixin:
 
     def _remove_outliers(self, z_col):
         """Remove outliers using IQR method with interpolation."""
-        try:
-            s = pd.Series(z_col)
-            Q1 = s.quantile(0.05)
-            Q3 = s.quantile(0.95)
-            IQR = Q3 - Q1
-
-            outlier_mask = (s < (Q1 - 1.5 * IQR)) | (s > (Q3 + 1.5 * IQR))
-
-            s_interpolated = s.copy()
-            s_interpolated[outlier_mask] = np.nan
-            s_interpolated = s_interpolated.interpolate(
-                method='linear', limit_direction='both'
-            )
-            return s_interpolated.to_numpy()
-        except Exception:
-            return z_col
+        return remove_map_outliers(z_col)
 
     def _get_wafer_radius(self, map_type_text):
         """Extract wafer radius from map type string."""

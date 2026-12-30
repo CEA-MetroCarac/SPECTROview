@@ -696,6 +696,12 @@ class TestMVAViewOptionsGearMenu:
             mva.chk_grid.setChecked(True)
             assert mva.tab_loadings.ax.xaxis.get_gridlines()[0].get_visible()
 
+            assert mva.get_options_state()["remove_outlier"] is True
+            assert mva.chk_remove_outlier.isChecked() is True
+            mva.chk_remove_outlier.setChecked(False)
+            assert mva.get_options_state()["remove_outlier"] is False
+            assert mva.act_remove_outlier.isChecked() is False
+
             mva.cbb_theme.setCurrentIndex(1)  # Dark Mode
             assert to_hex(mva.tab_loadings.figure.patch.get_facecolor()).lower() == "#232323"
 
@@ -724,6 +730,8 @@ class TestMVAViewOptionsGearMenu:
             assert state["show_legend"] is True
             assert state["fill_loading_area"] is True
             assert state["show_grid"] is False
+            assert state["remove_outlier"] is True
+            assert mva.chk_remove_outlier.isChecked() is True
             assert to_hex(mva.tab_loadings.ax.lines[0].get_color()).lower() == DEFAULT_COLORS[0].lower()
             assert to_hex(mva.tab_loadings.figure.patch.get_facecolor()).lower() == "#ffffff"
         finally:
@@ -1706,6 +1714,131 @@ class TestMVAInteractiveSyncAndOverlays:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             assert elapsed_ms < 200.0
             assert len(ws.v_mva._hm_selector.selection_collection.get_paths()) == 3
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_heatmap_remove_outlier_option_filters_spikes_and_skips_dominant(self, qapp):
+        ws = VWorkspaceMaps()
+        try:
+            x = np.linspace(200.0, 600.0, 60)
+            y_a = self._lorentz(x, 320.0, 12.0)
+            y_b = self._lorentz(x, 480.0, 12.0)
+            coords = np.array(
+                [[float(i * 10), float(j * 10)] for j in range(4) for i in range(4)],
+                dtype=np.float64,
+            )
+            coeffs = np.ones((16, 2), dtype=np.float64)
+            coeffs[:, 0] = np.linspace(1.0, 2.0, 16)
+            coeffs[:, 1] = 1.0
+            # Inject an extreme single-pixel outlier spike
+            coeffs[5, 0] = 500.0
+            Y = (coeffs @ np.vstack([y_a, y_b])).astype(np.float32)
+            fnames = [f"spk_({c[0]}, {c[1]})" for c in coords]
+            ws.vm.store.add_map("spk", x, Y, coords, fnames)
+            ws.vm.maps["spk"] = ws.vm._build_map_df_from_md(ws.vm.store.get_map_data("spk"))
+            ws.vm.select_map("spk")
+            ws.vm_mva.run_pca(2, True)
+
+            mva = ws.v_mva
+            # Default Remove Outlier = True suppresses the spike in heatmap color limits
+            assert mva.get_options_state()["remove_outlier"] is True
+            clim_filtered = mva.tab_heatmap.ax.collections[0].get_clim()
+            raw_df = mva._build_heatmap_clipboard_df()
+            raw_span = float(raw_df["PC1"].max() - raw_df["PC1"].min())
+
+            # Disabling Remove Outlier exposes the full raw spike range
+            mva.chk_remove_outlier.setChecked(False)
+            clim_raw = mva.tab_heatmap.ax.collections[0].get_clim()
+            assert (clim_raw[1] - clim_raw[0]) > (clim_filtered[1] - clim_filtered[0]) * 10.0
+            assert (clim_raw[1] - clim_raw[0]) == pytest.approx(raw_span, rel=1e-4)
+
+            # Ctrl+Click TSV data remains raw regardless of Remove Outlier toggle
+            mva.chk_remove_outlier.setChecked(True)
+            filtered_df = mva._build_heatmap_clipboard_df()
+            assert float(filtered_df["PC1"].max() - filtered_df["PC1"].min()) == pytest.approx(raw_span)
+
+            # CLS Dominant Component mode must NOT interpolate discrete integer class IDs
+            ws.vm_mva.set_plotted_spectra_provider(
+                lambda: {
+                    "type": "tensor_list",
+                    "x": [x, x],
+                    "y": [y_a, y_b],
+                    "fnames": ["ref_a", "ref_b"],
+                    "labels": ["A", "B"],
+                    "colors": None,
+                    "average_mode": False,
+                    "is_baseline_subtracted": False,
+                }
+            )
+            ws.vm_mva.add_cls_references_from_selection()
+            cfg = mva.cls_controls.build_config()
+            cfg.add_baseline = False
+            ws.vm_mva.run_cls(cfg)
+
+            idx_dom = mva.cbb_heatmap_comp.findData("__dominant__")
+            assert idx_dom >= 0
+            mva.cbb_heatmap_comp.setCurrentIndex(idx_dom)
+            qapp.processEvents()
+            z_dom = np.asarray(mva.tab_heatmap.ax.collections[0].get_array(), dtype=np.float64)
+            finite_dom = z_dom[np.isfinite(z_dom)]
+            assert finite_dom.size > 0
+            assert np.allclose(finite_dom, np.round(finite_dom))
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_heatmap_selection_emits_no_matplotlib_aspect_warning(self, qapp, caplog):
+        import logging
+
+        ws = VWorkspaceMaps()
+        try:
+            # Non-square regular grid (5x2) triggers the old adjustable="datalim" warning
+            _x, _ya, _yb, _coords, _coeffs, fnames = self._build_grid_map(ws, "rect", 5, 2)
+            ws.vm.select_map("rect")
+            with caplog.at_level(logging.WARNING, logger="matplotlib.axes._base"):
+                ws.vm_mva.run_pca(2, True)
+                mva = ws.v_mva
+                hm_ax = mva.tab_heatmap.ax
+                hm_canvas = mva.tab_heatmap.canvas
+                hm_canvas.draw()
+
+                assert hm_ax.get_adjustable() == "box"
+                assert hm_ax.get_aspect() == 1.0
+
+                ev0 = self._ev(hm_canvas, hm_ax, 10.0, 0.0)
+                mva._on_heatmap_mouse_press(ev0)
+                mva._on_heatmap_mouse_release(ev0)
+                hm_canvas.draw()
+
+                ev_ctrl = self._ev(hm_canvas, hm_ax, 30.0, 10.0, key="control")
+                mva._on_heatmap_mouse_press(ev_ctrl)
+                mva._on_heatmap_mouse_release(ev_ctrl)
+                hm_canvas.draw()
+
+                p0 = self._ev(hm_canvas, hm_ax, -2.0, -2.0)
+                mva._on_heatmap_mouse_press(p0)
+                for mx in (5.0, 15.0, 25.0):
+                    mva._on_heatmap_mouse_move(self._ev(hm_canvas, hm_ax, mx, 12.0))
+                    hm_canvas.draw()
+                mva._on_heatmap_mouse_release(self._ev(hm_canvas, hm_ax, 25.0, 12.0))
+                hm_canvas.draw()
+
+            # Irregular grid also emits no fixed-limit warning
+            x = np.linspace(200.0, 500.0, 40)
+            coords = np.array([[0.0, 0.0], [5.0, 0.2], [12.0, 1.0], [2.0, 3.0], [10.0, 2.5]])
+            rng = np.random.default_rng(7)
+            Y = rng.uniform(1.0, 5.0, size=(5, len(x))).astype(np.float32)
+            ws.vm.store.add_map("irr_warn", x, Y, coords, [f"iw_({c[0]}, {c[1]})" for c in coords])
+            ws.vm.maps["irr_warn"] = ws.vm._build_map_df_from_md(ws.vm.store.get_map_data("irr_warn"))
+            ws.vm.select_map("irr_warn")
+            with caplog.at_level(logging.WARNING, logger="matplotlib.axes._base"):
+                ws.vm_mva.run_pca(2, True)
+                ws.v_mva.tab_heatmap.canvas.draw()
+
+            assert "Ignoring fixed" not in caplog.text
         finally:
             ws.close()
             ws.deleteLater()

@@ -1518,3 +1518,36 @@ class TestRefreshDataframeUpdatesGraphs:
         assert list(gw.ax.lines[0].get_ydata()) == [7.0, 8.0, 9.0]
         assert dlg.graph_widget is gw
         assert dlg._original_snapshot is not None
+
+    def test_add_and_update_plot_button_colors_persist_across_themes(self, ws, qapp):
+        from spectroview.model.m_settings import MSettings
+        from spectroview.view.theme import ThemeManager
+
+        orig_qss = qapp.styleSheet()
+        tm = ThemeManager(MSettings())
+        orig_theme = tm.current_theme
+        try:
+            # Initial state
+            assert ws.btn_add_plot.property("variant") == "success"
+            assert "#2E7D32" in ws.btn_add_plot.styleSheet()
+            assert not ws.btn_add_plot.icon().isNull()
+
+            assert ws.btn_update_plot.property("variant") == "primary"
+            assert "#1565C0" in ws.btn_update_plot.styleSheet()
+            assert not ws.btn_update_plot.icon().isNull()
+
+            for theme_name in ("dark", "gray", "light", "classic_dark"):
+                tm.apply(theme_name)
+                ws.apply_theme(theme_name)
+
+                assert ws.btn_add_plot.property("variant") == "success", theme_name
+                assert "#2E7D32" in ws.btn_add_plot.styleSheet(), theme_name
+                assert not ws.btn_add_plot.icon().isNull(), theme_name
+
+                assert ws.btn_update_plot.property("variant") == "primary", theme_name
+                assert "#1565C0" in ws.btn_update_plot.styleSheet(), theme_name
+                assert not ws.btn_update_plot.icon().isNull(), theme_name
+        finally:
+            tm.apply(orig_theme)
+            qapp.setStyleSheet(orig_qss)
+            qapp.processEvents()

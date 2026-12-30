@@ -8,7 +8,7 @@ MVA 功能遵循 MVVM (Model-View-ViewModel) 架构模式：
 
 - **Model** (`spectroview/model/analysis/m_mva.py`, `spectroview/model/analysis/m_cls.py`)：包含 MVA 技术的核心数学实现，涵盖经典最小二乘法 (CLS / E-CLS)、主成分分析 (PCA) 和非负矩阵分解 (NMF)。`m_cls.py` 提供纯 NumPy 向量化的 Schur 补扩展 CLS 引擎，集成正交归一化勒让德多项式基线投影、混合 Gram 矩阵坐标下降 (HALS) 与延迟加载的 `scipy.optimize.nnls` 主动集回退、基于 $O(K^2)$ 迹恒等式的残差/$R^2$/$\Delta\%$ 指标以及方差膨胀因子 (VIF) 共线性诊断。`m_mva.py` 同时定义了持久化容器（`MVAResultEntry`、`MapMVAState`）及基于 `allow_pickle=False` 的序列化辅助函数（`serialize_map_mva_state`、`deserialize_map_mva_state`、`serialize_cls_references`、`deserialize_cls_references`），存储在 `MapData.mva_state` 与 `SpectraStore.mva_cls_references` 中。仅使用标准数值计算库（`numpy`、`scipy`），无需引入 `scikit-learn` 等额外依赖。
 - **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`, `spectroview/viewmodel/analysis/vm_mva_thread.py`)：负责编排数据流。它从激活光谱中提取经过预处理的数据，调用 Model 执行分解计算（数据规模超过 `ASYNC_ELEMENTS_THRESHOLD = 250_000` 个元素时自动调度至后台 `QThread` 工作线程 `MVAThread`），缓存计算结果，管理来自 `Spectra Viewer` 当前所选光谱（启用**平均所选光谱**时则取其平均光谱）及通过 `m_io` 加载的外部文件的 CLS 参考光谱，将 CLS 图谱指标推送至 `Map Viewer`，非破坏性地合成相加/相减数据集，并计算逐条光谱的重构误差。
-- **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_cls_controls.py`, `v_mva_plots.py`, `v_mva_options.py`)：提供用户界面，包含 7 个分页绘图面板（**摘要** (Summary)、**单谱拟合** (Spectrum Fit)、**碎石图** (Scree Plot)、**载荷 (Loadings)**、**热图** (Heatmap)、**得分 (Scores)**、**残差** (Residuals)）、交互式参数与 CLS 参考光谱控件（`VCLSControls`），以及每个图表底部的主题化控制栏（重置视图/Home、平移、缩放、实时坐标、复制到剪贴板 / `Ctrl + Click` 复制 TSV 数据和导出图像）。
+- **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_cls_controls.py`, `v_mva_plots.py`, `v_mva_options.py`)：提供用户界面，包含 6 个分页绘图面板（**摘要** (Summary)、**碎石图** (Scree Plot)、**载荷 (Loadings)**、**热图** (Heatmap)、**得分 (Scores)**、**残差** (Residuals)）、交互式参数与 CLS 参考光谱控件（`VCLSControls`），以及每个图表底部的主题化控制栏（重置视图/Home、平移、缩放、实时坐标、复制到剪贴板 / `Ctrl + Click` 复制 TSV 数据和导出图像）。
 
 ## **算法实现** { #algorithm-implementation }
 
@@ -18,8 +18,7 @@ CLS 引擎基于 Schur 补勒让德投影与批量 Gram 矩阵 HALS/NNLS，而 `
 
 `SPECTROview` 提供了功能完善的分页图表界面来可视化分析结果：
 
-- **摘要**：2×2 仪表盘，同屏展示单谱拟合/误差概览（CLS）、碎石图（仅 PCA）、载荷以及主要得分/诊断投影
-- **单谱拟合**（仅 CLS）：堆叠显示实测光谱、拟合总和、基线与各单组分曲线，配套同步残差子图、$R^2$/$\Delta\%$ 指标角标及 `◀ / ▶` 光谱切换按钮
+- **摘要**：2×2 仪表盘，同屏展示首谱拟合/误差概览（CLS）、碎石图（仅 PCA）、载荷以及主要得分/诊断投影
 - **碎石图**（仅 PCA）：各主成分方差贡献率柱状图 + 累计方差曲线
 - **载荷 (Loadings)**：叠加显示各组分的光谱载荷轮廓，并采用曲线下填充（fill-between）增强视觉清晰度
 - **热图**：通过 `pcolormesh`（规则网格）、`PatchCollection`（不规则网格 ≤ 2,000 点）或 `scatter`（大型不规则网格）绘制所选组分得分的二维空间分布图（以及 CLS 的 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 与 `Dominant Component`），复用 `map_selection.MapCanvasSelector` 支持单击、`Ctrl + Click` 与框选，并在 CLS、PCA 和 NMF 中与 `Map Viewer`、`Live Maps`、`Scores` 及 `Spectra Viewer` 双向同步
@@ -52,10 +51,9 @@ $$Y \approx C L + B P^T$$
   - *Sum / Subtract Selected Components*：以非破坏方式生成新数据集，包含所选组分的重构总和或扣除后的残差光谱。
 - **可视化图表**：
   - *摘要*：参考载荷、得分分布与拟合误差统计概览。
-  - *单谱拟合*：实测/总和/基线/单组分叠加图及配套残差子图（含 `R²` 与 `Δ%` 角标）。
   - *载荷 (Loadings)*：带自定义颜色与标签的归一化参考光谱。
   - *热图*：组分得分以及 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 与 `Dominant Component`。
-  - *热图* 与 *得分 (Scores)*：点击任意像素或数据点即可同步定位到 `Spectra Viewer`（以及 `Maps` 中的 `Map Viewer`），并跳转至*单谱拟合*标签页。
+  - *热图* 与 *得分 (Scores)*：点击任意像素或数据点即可将对应光谱及 CLS 叠加曲线同步到 `Spectra Viewer`（以及 `Maps` 中的 `Map Viewer`）。
 
 ### **2. 主成分分析 (PCA)** { #2-principal-component-analysis-pca }
 
@@ -108,8 +106,7 @@ MVA 视图采用左右分栏布局：
 
 每种图表类型在 `QTabWidget` 中各自占据一个独立标签页：
 
-- **摘要**：组合概览网格（单谱拟合/误差概览 [CLS]、碎石图 [PCA]、载荷及主要得分/诊断投影）。
-- **单谱拟合**（仅 CLS）：逐条光谱分解叠加图、残差子图与 `◀ / ▶` 导航按钮。
+- **摘要**：组合概览网格（首谱拟合/误差概览 [CLS]、碎石图 [PCA]、载荷及主要得分/诊断投影）。
 - **碎石图**（仅 PCA）：各主成分解释的方差。
 - **载荷 (Loadings)**：光谱载荷/参考轮廓曲线。
 - **热图**：所选组分得分或 CLS 误差/主导组分二维空间分布图，在 CLS、PCA 和 NMF 中均支持同步单击、`Ctrl + Click` 与框选（要求具备 `(x, y)` 坐标）。
@@ -123,7 +120,7 @@ MVA 视图采用左右分栏布局：
 1. **数据选择**：MVA 仅对 `SPECTROview` 工作区中处于*激活*（已勾选）状态的光谱进行计算。`CLS` 只需 1 条或更多激活光谱（`N >= 1`）并启用至少 1 条参考光谱即可运行，而 `PCA` 与 `NMF` 至少需要 2 条激活光谱（`N >= 2`）。
 2. **预处理**：`VMMVA` 直接从 `SpectraStore` 读取数据（存在预处理数据时读取 `md.Y`，否则回退至原始数据 `md.Y0`），这意味着它处理的是已经过用户配置的预处理步骤（`baseline` 扣除、裁剪、X 轴校正）后的数据。
 3. **插值对齐**：如果所选光谱（或 CLS 参考光谱）的波数轴不尽相同，系统会自动求取它们的共同重叠范围并插值到统一网格（即当前激活数据集的波数网格）上。
-4. **持久化、同步与叠加**：在 `Maps` 模式下，每个 `MapData.mva_state`（`MapMVAState`，不包含在 `_VERSIONED_FIELDS` 中）按方法（`cls`、`pca`、`nmf`）独立持久化分析结果，工作区级 CLS 参考光谱同步保存于 `SpectraStore.mva_cls_references`。在 `Spectra` 模式下，各方法结果持久化在 `VMMVA._spectra_mva_state` 中。切换图谱、切换分析方法单选按钮（`VMVA.method_changed` → `VMMVA.set_active_method()`）或点击 `VMapsList` 空白处均不会销毁已保存的结果；`VMMVA` 会直接恢复对应结果而无需重新计算（通过 `status_updated` 静默更新状态栏），同时 `VMVA` 同步恢复对应参数控件（`_set_method_checked_silently()`、`_apply_payload_params()`、`VCLSControls.apply_config()`），或在尚未分析时发出 `results_cleared` 显示占位符。保存 `.maps` 工作区时（无论通过 `SpectraPersistenceMixin.save_work()` 还是 `service_datasets.save_workspace()`），都会以 `allow_pickle=False` 序列化 `mva_state` 与 `mva_cls_references`，重新打开时按需重建 `data_matrix` 而不重复存储原始光谱矩阵（并在 CLS 单谱拟合、摘要及 TSV 复制中优雅处理 `data_matrix=None` 的情形）。`VMMVA.set_store()` 仅在同一存储实例上镜像 CLS 参考光谱，避免在 `sync_from_store(..., load_cls_refs=True)` 执行前覆盖新加载的 `mva_cls_references`。不含 MVA 数据的旧版 `.maps` 文件以及损坏的 `mva_state` 条目均可安全加载。工作区以 `selected_fnames` 作为唯一真值来源。外部同步辅助方法（`VMVA.set_selected_fnames`、`VMapViewer.set_selected_points`、`VLiveMaps.set_selected_points`、`VSpectraList.set_selected_fnames`）严格静默执行以防止递归信号循环，并由 `_syncing_mva_selection` 防护。
+4. **持久化、同步与叠加**：在 `Maps` 模式下，每个 `MapData.mva_state`（`MapMVAState`，不包含在 `_VERSIONED_FIELDS` 中）按方法（`cls`、`pca`、`nmf`）独立持久化分析结果，工作区级 CLS 参考光谱同步保存于 `SpectraStore.mva_cls_references`。在 `Spectra` 模式下，各方法结果持久化在 `VMMVA._spectra_mva_state` 中。切换图谱、切换分析方法单选按钮（`VMVA.method_changed` → `VMMVA.set_active_method()`）或点击 `VMapsList` 空白处均不会销毁已保存的结果；`VMMVA` 会直接恢复对应结果而无需重新计算（通过 `status_updated` 静默更新状态栏），同时 `VMVA` 同步恢复对应参数控件（`_set_method_checked_silently()`、`_apply_payload_params()`、`VCLSControls.apply_config()`），或在尚未分析时发出 `results_cleared` 显示占位符。保存 `.maps` 工作区时（无论通过 `SpectraPersistenceMixin.save_work()` 还是 `service_datasets.save_workspace()`），都会以 `allow_pickle=False` 序列化 `mva_state` 与 `mva_cls_references`，重新打开时按需重建 `data_matrix` 而不重复存储原始光谱矩阵（并在 Summary 及 CLS TSV 复制中优雅处理 `data_matrix=None` 的情形）。`VMMVA.set_store()` 仅在同一存储实例上镜像 CLS 参考光谱，避免在 `sync_from_store(..., load_cls_refs=True)` 执行前覆盖新加载的 `mva_cls_references`。不含 MVA 数据的旧版 `.maps` 文件以及损坏的 `mva_state` 条目均可安全加载。工作区以 `selected_fnames` 作为唯一真值来源。外部同步辅助方法（`VMVA.set_selected_fnames`、`VMapViewer.set_selected_points`、`VLiveMaps.set_selected_points`、`VSpectraList.set_selected_fnames`）严格静默执行以防止递归信号循环，并由 `_syncing_mva_selection` 防护。
 5. **结果导出**：分析结果（CLS 的组分权重与拟合质量指标、PCA 的得分或 NMF 的 $W$ 矩阵）可直接导出至 `Graphs` 工作区，并在存在空间信息时自动附带 `(X, Y)` 坐标。
 
 ## **引用与参考文献** { #citations-and-references }

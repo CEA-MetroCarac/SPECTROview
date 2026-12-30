@@ -31,12 +31,7 @@ Ein überwachtes Mischungs-Fit-Verfahren, das den Beitrag bekannter reiner Refer
 - **Karte & Synthese** (Map & Synthesis):
     - **An Map Viewer senden** (Push to Map Viewer, *in `Maps`*): Führt `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct` und `CLS_R2` in die Fit-Ergebnistabelle ein, sodass sie im `Map Viewer` als 2D-/Wafer-Heatmaps erscheinen.
     - *Sum Selected Components* / *Subtract Selected Components*: Erzeugt nicht-destruktiv einen neuen abgeleiteten Datensatz mit der rekonstruierten Summe der gewählten Komponenten oder dem Residuum nach deren Subtraktion.
-- **Verfügbare Visualisierungen**: Übersichts-Dashboard, Referenz-Ladungen, **Spektren-Fit** (Spectrum Fit: gestapelte Überlagerung von Messwert/Summe/Basislinie/Komponenten mit Residuen-Panel und `◀ / ▶`-Navigation), räumliche 2D-Komponenten- und Fit-Fehler-Heatmaps, Scores und Residuen.
-
-<div align="center">
-  <img src="../../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="CLS Spektren-Fit einer MoS2-Flocke auf Si-Substrat" width="900"><br>
-  <i>CLS-<strong>Spektren-Fit</strong> eines gemischten MoS₂-auf-Si-Pixels aus <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> mit zwei Referenzen (<code>MoS2</code> rot, <code>Si</code> grün) und simultaner linearer Basislinie (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</i>
-</div>
+- **Verfügbare Visualisierungen**: Übersichts-Dashboard, Referenz-Ladungen, interaktive Überlagerung im `Spectra Viewer` (Messwert / Summe / Basislinie / Komponenten mit Score-, `R²`- und `Δ(%)`-Infofeld), räumliche 2D-Komponenten- und Fit-Fehler-Heatmaps, Scores und Residuen.
 
 #### **1.2. Hauptkomponentenanalyse (PCA)** { #12-principal-component-analysis-pca }
 
@@ -80,8 +75,7 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
 
 | Tab | CLS | PCA | NMF | Beschreibung |
 |-----|-----|-----|-----|--------------|
-| **Zusammenfassung** (Summary) | ✅ | ✅ | ✅ | Kombiniertes Übersichts-Dashboard mit Spektren-Fit-/Fehlerübersicht [CLS], Scree-Plot [PCA], Ladungen und Scores |
-| **Spektren-Fit** (Spectrum Fit) | ✅ | - | - | Einzelspektrum-Überlagerung (Messwert, Summe, Basislinie, Komponenten) mit Residuen-Subplot und `◀ / ▶`-Navigation |
+| **Zusammenfassung** (Summary) | ✅ | ✅ | ✅ | Kombiniertes Übersichts-Dashboard mit Vorschau auf den ersten Fit / Fehler [CLS], Scree-Plot [PCA], Ladungen und Scores |
 | **Scree-Plot** (Scree Plot) | - | ✅ | - | Balkendiagramm der erklärten Varianz pro Komponente mit kumulativer Kurve |
 | **Ladungen (Loadings)** | ✅ | ✅ | ✅ | Spektrale Ladungs- oder Referenzprofile überlagert auf der Wellenzahlachse |
 | **Heatmap** | ✅ | ✅ | ✅ | Räumliche 2D-Score-Karte mit Klick-, `Ctrl + Click`- und Rahmenauswahl synchronisiert mit `Map Viewer`, `Scores` und `Spectra Viewer` sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component` *(bei `(x, y)`-Koordinaten)* |
@@ -90,8 +84,7 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
 
 ### **3. Tipps** { #3-tips }
 
-- Prüfen Sie in **CLS** einzelne Spektren im Tab **Spektren-Fit**, um Komponentenzerlegung und Residuen zu kontrollieren; schalten Sie **Komponenten** (Components), **Summe** (Sum), **Basislinie** (Baseline) und **Residuum** (Residual) bei Bedarf um.
-- Klicken Sie, halten Sie `Ctrl + Click` oder ziehen Sie ein Auswahlrechteck auf **Heatmap** oder **Scores** (bei **CLS**, **PCA** oder **NMF**), um ein oder mehrere Spektren/Pixel auszuwählen. Die Auswahl bleibt bidirektional synchronisiert zwischen `Map Viewer` (einschließlich abgekoppelter Fenster), `Live Maps`, MVA-**Heatmap**, MVA-**Scores** und `Spectra Viewer` (sowie **Spektren-Fit** bei CLS). Ausgewählte Pixel erhalten einen roten Rahmen; ausgewählte Score-Punkte werden hervorgehoben, nicht ausgewählte gedimmt.
+- Klicken Sie, halten Sie `Ctrl + Click` oder ziehen Sie ein Auswahlrechteck auf **Heatmap** oder **Scores** (bei **CLS**, **PCA** oder **NMF**), um ein oder mehrere Spektren/Pixel auszuwählen. Die Auswahl bleibt bidirektional synchronisiert zwischen `Map Viewer` (einschließlich abgekoppelter Fenster), `Live Maps`, MVA-**Heatmap**, MVA-**Scores** und `Spectra Viewer`. Ausgewählte Pixel erhalten einen roten Rahmen; ausgewählte Score-Punkte werden hervorgehoben, nicht ausgewählte gedimmt.
 - Wenn ein **einzelnes Spektrum/Pixel** ausgewählt und **Im Spectra Viewer überlagern** (Overlay in Spectra Viewer) aktiviert ist (Standard: ein), blendet `Spectra Viewer` automatisch die MVA-Loading-/Komponentenbeiträge, die Rekonstruktion (`Sum Fit` / `Reconstruction`), optional **Basislinie** (CLS) oder **Mittelwert** (PCA) sowie ein kompaktes farbcodiertes Infofeld mit Scores, `R²` und `Δ(%)` ein:
   - **CLS**: überlagert jede skalierte Referenz (`raw_scores[i, k] * loadings_aligned[k]`, bei aktiver Basislinie darauf bezogen) plus `Sum Fit`.
   - **PCA**: überlagert den `Mean`-Verlauf (bei aktiver Mittelwertzentrierung) und vorzeichenbehaftete Komponentenbeiträge (`scores[i, k] * loadings[k]`) um null sowie die vollständige Rekonstruktion.

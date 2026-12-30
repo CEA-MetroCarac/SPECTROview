@@ -218,14 +218,15 @@ class TestVMVAToolbarIntegration:
             expected_stems = {
                 mva.tab_summary: "mva_summary",
                 mva.tab_scree: "mva_scree",
-                mva.tab_spectrum_fit: "mva_spectrum_fit",
                 mva.tab_loadings: "mva_loadings",
                 mva.tab_heatmap: "mva_heatmap",
                 mva.tab_scores: "mva_scores",
                 mva.tab_residuals: "mva_residuals",
             }
             tabs = mva._all_plot_tabs()
-            assert len(tabs) == 7
+            assert len(tabs) == 6
+            assert not hasattr(mva, "tab_spectrum_fit")
+            assert not hasattr(mva, "spectrum_fit_controls")
             for tab in tabs:
                 assert tab._export_stem == expected_stems[tab]
                 assert tab.toolbar.isHidden()
@@ -241,13 +242,12 @@ class TestVMVAToolbarIntegration:
         try:
             with patch.object(mva.tab_summary, "apply_theme") as m_sum, \
                  patch.object(mva.tab_scree, "apply_theme") as m_scree, \
-                 patch.object(mva.tab_spectrum_fit, "apply_theme") as m_fit, \
                  patch.object(mva.tab_loadings, "apply_theme") as m_load, \
                  patch.object(mva.tab_heatmap, "apply_theme") as m_heat, \
                  patch.object(mva.tab_scores, "apply_theme") as m_scores, \
                  patch.object(mva.tab_residuals, "apply_theme") as m_res:
                 mva.apply_theme("dark")
-                for mock in (m_sum, m_scree, m_fit, m_load, m_heat, m_scores, m_res):
+                for mock in (m_sum, m_scree, m_load, m_heat, m_scores, m_res):
                     mock.assert_called_once_with("dark")
 
             assert mva.btn_run.property("variant") == "success"
@@ -347,7 +347,6 @@ class TestMapsWorkspaceMVASync:
                 scores_mat = ws_maps.v_mva._nmf_payload["result"].W
 
             assert ws_maps.v_mva.tab_heatmap.ax.collections[0].get_cmap().name == "jet"
-            assert ws_maps.v_mva.cbb_fit_spectrum.count() == 0
 
             inspected = []
             ws_maps.v_mva.spectrum_inspected.connect(inspected.append)
@@ -816,31 +815,33 @@ class TestMVACLSWorkflow:
             assert not mva.rb_nmf.isChecked()
             assert mva.rb_cls.x() < mva.rb_pca.x() < mva.rb_nmf.x()
             assert mva.plot_tabs.indexOf(mva.tab_scree) < 0
-            assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) >= 0
+            assert not hasattr(mva, "tab_spectrum_fit")
+            assert not hasattr(mva, "spectrum_fit_controls")
+            assert mva.plot_tabs.count() == 5
             assert not mva.cls_controls.isHidden()
 
-            # PCA: Scree visible, Spectrum Fit hidden, CLS controls hidden
+            # PCA: Scree visible, CLS controls hidden (6 tabs)
             mva.rb_pca.setChecked(True)
             assert mva.plot_tabs.indexOf(mva.tab_scree) >= 0
-            assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) < 0
+            assert mva.plot_tabs.count() == 6
             assert mva.cls_controls.isHidden()
 
-            # NMF: neither Scree nor Spectrum Fit visible
+            # NMF: Scree hidden (5 tabs)
             mva.rb_nmf.setChecked(True)
             assert mva.plot_tabs.indexOf(mva.tab_scree) < 0
-            assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) < 0
+            assert mva.plot_tabs.count() == 5
 
-            # CLS: Spectrum Fit visible, Scree hidden
+            # CLS: Scree hidden, CLS controls visible (5 tabs)
             mva.rb_cls.setChecked(True)
             assert mva.plot_tabs.indexOf(mva.tab_scree) < 0
-            assert mva.plot_tabs.indexOf(mva.tab_spectrum_fit) >= 0
+            assert mva.plot_tabs.count() == 5
             assert not mva.cls_controls.isHidden()
         finally:
             mva.close()
             mva.deleteLater()
             qapp.processEvents()
 
-    def test_single_spectrum_cls_auto_focuses_spectrum_fit_and_copies_tsv(self, qapp):
+    def test_single_spectrum_cls_runs_overlays_and_synthesizes(self, qapp):
         ws = VWorkspaceSpectra()
         try:
             x = np.linspace(200.0, 700.0, 120)
@@ -883,26 +884,26 @@ class TestMVACLSWorkflow:
             ws.vm_mva.run_pca(2, True)
             assert any("At least 2 active spectra" in m for m in pca_notices)
 
-            # CLS succeeds with N=1 and focuses Spectrum Fit tab
+            # CLS succeeds with N=1, populates Summary/Loadings, and overlays Spectra Viewer
             cfg = ws.v_mva.cls_controls.build_config()
             cfg.ref_norm = "none"
             cfg.baseline_order = 0
             ws.vm_mva.run_cls(cfg)
-            assert ws.v_mva.plot_tabs.currentWidget() is ws.v_mva.tab_spectrum_fit
+            ws.vm.set_selected_fnames(["Mix1"])
+            assert ws.v_mva.tab_summary._has_plot is True
+            assert ws.v_mva.tab_loadings._has_plot is True
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
             assert ws.v_mva._cls_payload["result"].n_spectra == 1
             assert np.allclose(ws.v_mva._cls_payload["result"].scores[0], [2.5, 1.2], atol=1e-4)
 
-            # Toggle overlays and copy TSV from Spectrum Fit
-            ws.v_mva.cb_fit_residual.setChecked(False)
-            ws.v_mva.cb_fit_residual.setChecked(True)
-            ws.v_mva.spin_fit_decimals.setValue(4)
+            # Copy TSV from Summary tab
             with patch(
                 "spectroview.view.components.lower_tabs.mva.v_mva_plots.QApplication.keyboardModifiers",
                 return_value=Qt.ControlModifier,
             ):
-                ws.v_mva.tab_spectrum_fit.btn_copy.click()
+                ws.v_mva.tab_summary.btn_copy.click()
                 hdr = QApplication.clipboard().text().splitlines()[0]
-                for col in ("Wavenumber", "Observed", "Sum_Fit", "Residual", "Baseline", "RefA", "RefB"):
+                for col in ("Wavenumber", "RefA_loading", "RefB_loading", "Spectrum", "RefA", "RefB"):
                     assert col in hdr
 
             # Non-destructive Subtract derived spectrum leaves Mix1.Y0 untouched
@@ -977,11 +978,12 @@ class TestMVACLSWorkflow:
                 ws_maps.v_mva._replot_heatmap()
                 assert ws_maps.v_mva.tab_heatmap._has_plot is True
 
-            # Click-to-inspect jumps Spectrum Fit and emits spectrum_inspected
+            # Click-to-inspect syncs selection to workspace/Spectra Viewer and emits spectrum_inspected
             inspected = []
             ws_maps.v_mva.spectrum_inspected.connect(inspected.append)
             ws_maps.v_mva._select_inspected_spectrum(2)
-            assert ws_maps.v_mva.cbb_fit_spectrum.currentIndex() == 2
+            assert ws_maps.vm.selected_fnames == [fnames[2]]
+            assert ws_maps.v_spectra_viewer._get_active_mva_overlay() is not None
             assert inspected == [fnames[2]]
 
             # Push to Map Viewer (preserving any existing VBF peak column)
@@ -2137,12 +2139,13 @@ class TestMVAInteractiveSyncAndOverlays:
             # CLS references restored
             assert [r.name for r in ws2.vm_mva.get_cls_references()] == ["RefA", "RefB"]
 
-            # Active map (map_A) restores CLS results, overlay, and Spectrum Fit observed curve
+            # Active map (map_A) restores CLS results, overlay, Summary, and Loadings
             assert ws2.vm.current_map_name == "map_A"
             assert ws2.v_mva.rb_cls.isChecked()
             np.testing.assert_allclose(ws2.v_mva._cls_payload["result"].scores, cls_a_scores)
             assert ws2.v_mva._cls_payload["data_matrix"] is not None
-            assert ws2.v_mva.tab_spectrum_fit._has_plot is True
+            assert ws2.v_mva.tab_summary._has_plot is True
+            assert ws2.v_mva.tab_loadings._has_plot is True
             assert ws2.v_spectra_viewer._get_active_mva_overlay() is not None
 
             # Export to Graphs and CLS synthesis work directly from restored results
@@ -2208,16 +2211,15 @@ class TestMVAInteractiveSyncAndOverlays:
             md.x0 = md.x0[:10].copy()
             md.Y0 = md.Y0[:, :10].copy()
 
-            # Switch back to crop_map -> restores CLS scores without crashing on Spectrum Fit
+            # Switch back to crop_map -> restores CLS scores without crashing
             ws.vm.select_map("crop_map")
             assert ws.v_mva._cls_payload is not None
             assert ws.v_mva._cls_payload["data_matrix"] is None
             assert ws.v_mva._cls_payload["result"].n_components == 2
             assert ws.v_mva.tab_loadings._has_plot is True
             assert ws.v_mva.tab_summary._has_plot is True
-            assert ws.v_mva.tab_spectrum_fit._has_plot is True
-            df_clip = ws.v_mva._build_spectrum_fit_clipboard_df()
-            assert df_clip is not None and "Sum_Fit" in df_clip.columns and "Observed" not in df_clip.columns
+            df_sum = ws.v_mva._build_summary_clipboard_df()
+            assert df_sum is not None and "A_loading" in df_sum.columns and "A" in df_sum.columns
         finally:
             ws.close()
             ws.deleteLater()

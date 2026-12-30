@@ -1,7 +1,7 @@
 """MVA plot tab widget and Matplotlib plotting mixin.
 
-Supports Summary, Scree Plot (PCA), Spectrum Fit (CLS), Loadings, Heatmap,
-Scores, and Residuals tabs with a themed bottom control bar and Ctrl+Click TSV copy.
+Supports Summary, Scree Plot (PCA), Loadings, Heatmap, Scores, and Residuals
+tabs with a themed bottom control bar and Ctrl+Click TSV copy.
 """
 
 from __future__ import annotations
@@ -483,7 +483,7 @@ class _PlotTab(QWidget):
 
 
 class MVAPlotMixin:
-    """Plot rendering helpers for Summary, Scree, Spectrum Fit, Loadings, Heatmap, Scores, and Residuals."""
+    """Plot rendering helpers for Summary, Scree, Loadings, Heatmap, Scores, and Residuals."""
 
     def _mva_opt(self, key: str, default=None):
         opts = getattr(self, "_view_options", None) or DEFAULT_MVA_VIEW_OPTIONS
@@ -557,7 +557,6 @@ class MVAPlotMixin:
         tab_map = {
             "summary": self.tab_summary,
             "scree": self.tab_scree,
-            "spectrum_fit": self.tab_spectrum_fit,
             "loadings": self.tab_loadings,
             "heatmap": self.tab_heatmap,
             "scores": self.tab_scores,
@@ -574,8 +573,6 @@ class MVAPlotMixin:
             elif tab_key == "scree" and method == "pca":
                 res = payload["result"]
                 self._plot_scree(res.explained_variance_ratio, res.cumulative_variance)
-            elif tab_key == "spectrum_fit" and method == "cls":
-                self._replot_spectrum_fit()
             elif tab_key == "loadings":
                 res = payload["result"]
                 if method == "pca":
@@ -608,7 +605,6 @@ class MVAPlotMixin:
     def _wire_copy_data_providers(self) -> None:
         self.tab_summary.set_copy_data_provider(self._build_summary_clipboard_df)
         self.tab_scree.set_copy_data_provider(self._build_scree_clipboard_df)
-        self.tab_spectrum_fit.set_copy_data_provider(self._build_spectrum_fit_clipboard_df)
         self.tab_loadings.set_copy_data_provider(self._build_loadings_clipboard_df)
         self.tab_heatmap.set_copy_data_provider(self._build_heatmap_clipboard_df)
         self.tab_scores.set_copy_data_provider(self._build_scores_clipboard_df)
@@ -701,34 +697,6 @@ class MVAPlotMixin:
             "Explained Variance (%)": result.explained_variance_ratio * 100.0,
             "Cumulative Variance (%)": result.cumulative_variance * 100.0,
         })
-
-    def _build_spectrum_fit_clipboard_df(self) -> pd.DataFrame | None:
-        if self._cls_payload is None:
-            return None
-        idx = self.cbb_fit_spectrum.currentIndex()
-        result = self._cls_payload["result"]
-        if idx < 0 or idx >= result.n_spectra:
-            return None
-        data_matrix = self._cls_payload.get("data_matrix")
-        y_row = (
-            data_matrix[idx]
-            if data_matrix is not None and 0 <= idx < len(data_matrix)
-            else None
-        )
-        rec = MCLS.reconstruct_spectrum(result, y_row, idx)
-        data: dict[str, object] = {
-            "Wavenumber": rec["x_axis"],
-            "Sum_Fit": rec["y_fit"],
-        }
-        if rec["y_obs"] is not None:
-            data["Observed"] = rec["y_obs"]
-        if rec["y_residual"] is not None:
-            data["Residual"] = rec["y_residual"]
-        if rec["y_baseline"] is not None:
-            data["Baseline"] = rec["y_baseline"]
-        for k, name in enumerate(result.ref_names):
-            data[name] = rec["components"][k]
-        return pd.DataFrame(data)
 
     def _build_loadings_clipboard_df(self) -> pd.DataFrame | None:
         method, payload = self._active_mva_method_and_payload()
@@ -848,7 +816,6 @@ class MVAPlotMixin:
     def _show_all_placeholders(self):
         self.tab_summary.clear_and_placeholder()
         self.tab_scree.clear_and_placeholder()
-        self.tab_spectrum_fit.clear_and_placeholder()
         self.tab_loadings.clear_and_placeholder()
         self.tab_heatmap.clear_and_placeholder()
         self.tab_scores.clear_and_placeholder()
@@ -1067,7 +1034,7 @@ class MVAPlotMixin:
             self.tab_scores.canvas.draw_idle()
 
     def _commit_mva_selection(self, fnames: list[str]) -> None:
-        method, payload = self._active_mva_method_and_payload()
+        _method, payload = self._active_mva_method_and_payload()
         if payload is None:
             return
         fmap = getattr(self, "_fname_to_mva_idx", None) or {}
@@ -1075,18 +1042,6 @@ class MVAPlotMixin:
         self._selected_fnames = valid
         self._update_heatmap_selection_overlay(draw=True)
         self._update_scores_selection_overlay(draw=True)
-        if method == "cls" and valid:
-            target_idx = fmap[valid[-1]]
-            if 0 <= target_idx < self.cbb_fit_spectrum.count():
-                if self.cbb_fit_spectrum.currentIndex() != target_idx:
-                    is_fit_visible = (
-                        self.plot_tabs.currentWidget() is self.tab_spectrum_fit
-                    )
-                    self.cbb_fit_spectrum.blockSignals(not is_fit_visible)
-                    try:
-                        self.cbb_fit_spectrum.setCurrentIndex(target_idx)
-                    finally:
-                        self.cbb_fit_spectrum.blockSignals(False)
         self.spectra_selected.emit(list(valid))
         if valid:
             self.spectrum_inspected.emit(valid[-1])
@@ -1292,125 +1247,6 @@ class MVAPlotMixin:
         if not (0 <= index < len(fnames)):
             return
         self._commit_mva_selection([fnames[index]])
-
-    # ── CLS Spectrum Fit tab ──────────────────────────────────────────
-
-    def _replot_spectrum_fit(self) -> None:
-        if self._cls_payload is None:
-            self.tab_spectrum_fit.clear_and_placeholder()
-            return
-        idx = self.cbb_fit_spectrum.currentIndex()
-        result = self._cls_payload["result"]
-        if idx < 0 or idx >= result.n_spectra:
-            self.tab_spectrum_fit.clear_and_placeholder()
-            return
-        self._plot_spectrum_fit(idx)
-
-    def _plot_spectrum_fit(self, idx: int) -> None:
-        plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
-        self.tab_spectrum_fit.set_plot_theme(plot_theme)
-        result = self._cls_payload["result"]
-        fnames = self._cls_payload["fnames"]
-        data_matrix = self._cls_payload.get("data_matrix")
-        y_row = (
-            data_matrix[idx]
-            if data_matrix is not None and 0 <= idx < len(data_matrix)
-            else None
-        )
-        rec = MCLS.reconstruct_spectrum(result, y_row, idx)
-        x_axis = rec["x_axis"]
-
-        colors = self._resolve_cls_colors(result)
-        lw = float(self._mva_opt("line_width", 1.2))
-        fill_area = bool(self._mva_opt("fill_loading_area", True))
-        xaxis_label = tr(str(self._mva_opt("xaxis", "Wavenumber (cm$^{-1}$)")))
-        is_dark = plot_theme == "Dark Mode"
-        obs_color = "#E6E8EC" if is_dark else "#1F2937"
-        sum_color = "#38BDF8" if is_dark else "#0284C7"
-        base_color = "#9CA3AF" if is_dark else "#6B7280"
-        show_comps = self.cb_fit_components.isChecked()
-        show_sum = self.cb_fit_sum.isChecked()
-        show_bl = self.cb_fit_baseline.isChecked() and rec["y_baseline"] is not None
-        show_res = self.cb_fit_residual.isChecked() and rec["y_residual"] is not None
-        decimals = int(self.spin_fit_decimals.value())
-
-        with plt.style.context(self._mva_style_path()):
-            self.tab_spectrum_fit.figure.clear()
-            if show_res:
-                gs = self.tab_spectrum_fit.figure.add_gridspec(2, 1, height_ratios=[3.2, 1.0], hspace=0.08)
-                ax = self.tab_spectrum_fit.figure.add_subplot(gs[0])
-                ax_r = self.tab_spectrum_fit.figure.add_subplot(gs[1], sharex=ax)
-                ax.tick_params(labelbottom=False)
-            else:
-                ax = self.tab_spectrum_fit.figure.add_subplot(111)
-                ax_r = None
-            self.tab_spectrum_fit.ax = ax
-
-            # Observed spectrum
-            if rec["y_obs"] is not None:
-                ax.plot(x_axis, rec["y_obs"], lw=lw, color=obs_color, alpha=0.85, label=tr("Observed"))
-
-            # Simultaneous baseline
-            if show_bl:
-                ax.plot(x_axis, rec["y_baseline"], lw=max(0.8, lw * 0.9), ls="--", color=base_color, label=tr("Baseline"))
-
-            # Scaled component contributions
-            if show_comps:
-                base_off = rec["y_baseline"] if (show_bl and rec["y_baseline"] is not None) else 0.0
-                for k, name in enumerate(result.ref_names):
-                    comp_curve = rec["components"][k] + base_off
-                    ax.plot(x_axis, comp_curve, lw=max(0.8, lw * 0.9), color=colors[k], label=name)
-                    if fill_area:
-                        ax.fill_between(x_axis, base_off, comp_curve, color=colors[k], alpha=0.10)
-
-            # Reconstructed sum fit
-            if show_sum:
-                ax.plot(x_axis, rec["y_fit"], lw=max(1.1, lw * 1.1), ls="-.", color=sum_color, label=tr("Sum Fit"))
-
-            ax.set_ylabel(tr("Intensity"))
-            spec_name = fnames[idx] if 0 <= idx < len(fnames) else f"#{idx + 1}"
-            ax.set_title(tr("CLS Fit: {name}", name=spec_name))
-            self._apply_legend_options(ax, fontsize=7.5)
-            self._apply_common_axes_options(ax)
-
-            # Readout badge: scores + R² + Δ(%)
-            suffix = "%" if result.config.normalize_scores else ""
-            lines = [
-                f"{name} = {result.scores[idx, k]:.{decimals}f}{suffix}"
-                for k, name in enumerate(result.ref_names)
-            ]
-            r2_val = result.r2[idx]
-            err_val = result.error_pct[idx]
-            if np.isfinite(r2_val):
-                lines.append(f"R² = {r2_val:.{max(2, decimals)}f}")
-            if np.isfinite(err_val):
-                lines.append(f"Δ(%) = {err_val:.2f}%")
-            ax.text(
-                0.985,
-                0.96,
-                "\n".join(lines),
-                transform=ax.transAxes,
-                ha="right",
-                va="top",
-                fontsize=7.5,
-                bbox=dict(
-                    boxstyle="round,pad=0.35",
-                    facecolor="#2B2E38" if is_dark else "#F8FAFC",
-                    edgecolor="#4B5563" if is_dark else "#CBD5E1",
-                    alpha=0.88,
-                ),
-            )
-
-            if ax_r is not None:
-                ax_r.plot(x_axis, rec["y_residual"], lw=max(0.8, lw * 0.9), color=sum_color)
-                ax_r.axhline(0, color=base_color, lw=0.6, ls="--")
-                ax_r.set_xlabel(xaxis_label)
-                ax_r.set_ylabel(tr("Resid."))
-                self._apply_common_axes_options(ax_r)
-            else:
-                ax.set_xlabel(xaxis_label)
-
-        self.tab_spectrum_fit.redraw()
 
     # ── Heatmap tab ───────────────────────────────────────────────────
 
@@ -2029,7 +1865,6 @@ class MVAPlotMixin:
             self._plot_residuals(payload["fnames"], payload["reconstruction_errors"])
         else:
             self._plot_summary()
-            self._replot_spectrum_fit()
             self._plot_loadings(
                 result.x_axis,
                 result.loadings_aligned,

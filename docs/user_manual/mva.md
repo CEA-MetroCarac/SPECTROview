@@ -31,12 +31,7 @@ A supervised mixture-fitting method that quantifies how strongly known pure-comp
 - **Map & Synthesis**:
   - **Push to Map Viewer** *(in `Maps`)*: Merges `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct`, and `CLS_R2` columns into the map fit results table so they can be viewed as 2D/wafer heatmaps in `Map Viewer`.
   - **Sum Selected Components** / **Subtract Selected Components**: Non-destructively creates a new derived dataset containing either the reconstructed sum of the selected components or the residual after subtracting them.
-- **Available Visualizations**: Summary dashboard, Reference Loadings, **Spectrum Fit** (stacked observed/sum/baseline/component overlay with residual panel and `◀ / ▶` navigator), 2D spatial component and fit-error Heatmaps, Scores, and Residuals.
-
-<div align="center">
-  <img src="../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="CLS Spectrum Fit for MoS2 flake on Si substrate" width="900"><br>
-  <i>CLS Spectrum Fit of a mixed MoS₂-on-Si pixel from <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> using two loadings (<code>MoS2</code> in red, <code>Si</code> in green) with simultaneous linear baseline (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</i>
-</div>
+- **Available Visualizations**: Summary dashboard, Reference Loadings, interactive `Spectra Viewer` loading-contribution overlay (observed/sum/baseline/component overlay with score, `R²`, and `Δ(%)` readout), 2D spatial component and fit-error Heatmaps, Scores, and Residuals.
 
 #### **1.2. Principal Component Analysis (PCA)**
 
@@ -80,8 +75,7 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 
 | Tab | CLS | PCA | NMF | Description |
 |-----|-----|-----|-----|-------------|
-| **Summary** | ✅ | ✅ | ✅ | A combined dashboard plot showing Spectrum Fit / fit-error overview [CLS], Scree [PCA], Loadings, and Scores |
-| **Spectrum Fit** | ✅ | - | - | Per-spectrum observed, reconstructed sum, baseline, and component overlay with residual subplot and `◀ / ▶` navigator |
+| **Summary** | ✅ | ✅ | ✅ | A combined dashboard plot showing first-spectrum fit / fit-error overview [CLS], Scree [PCA], Loadings, and Scores |
 | **Scree Plot** | - | ✅ | - | Bar chart of explained variance per component with cumulative line |
 | **Loadings** | ✅ | ✅ | ✅ | Spectral loading or reference profiles overlaid on the wavenumber axis |
 | **Heatmap** | ✅ | ✅ | ✅ | 2D spatial score map for a selectable component with click, `Ctrl + Click`, and drag-box selection synchronized with `Map Viewer`, `Scores`, and `Spectra Viewer`, plus CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` *(when `(x, y)` coordinates exist)* |
@@ -90,8 +84,7 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 
 ### **3. Tips**
 
-- In **CLS**, inspect individual spectra in **Spectrum Fit** to verify component decomposition and residuals; toggle **Components**, **Sum**, **Baseline**, and **Residual** overlays as needed.
-- Click, `Ctrl + Click`, or drag a selection rectangle on **Heatmap** or **Scores** (in **CLS**, **PCA**, or **NMF**) to select one or multiple spectra/pixels. Selections stay bidirectionally synchronized across `Map Viewer` (including detached map viewer windows), `Live Maps`, MVA **Heatmap**, MVA **Scores**, and `Spectra Viewer` (and **Spectrum Fit** in CLS). Selected pixels are outlined in red; selected score points are highlighted while unselected points dim for clarity.
+- Click, `Ctrl + Click`, or drag a selection rectangle on **Heatmap** or **Scores** (in **CLS**, **PCA**, or **NMF**) to select one or multiple spectra/pixels. Selections stay bidirectionally synchronized across `Map Viewer` (including detached map viewer windows), `Live Maps`, MVA **Heatmap**, MVA **Scores**, and `Spectra Viewer`. Selected pixels are outlined in red; selected score points are highlighted while unselected points dim for clarity.
 - When a **single spectrum/pixel** is selected and **Overlay in Spectra Viewer** is checked (enabled by default in the MVA left panel), `Spectra Viewer` automatically overlays the MVA loading/component contributions, the reconstructed spectrum (`Sum Fit` / `Reconstruction`), optional `Baseline` (CLS) or `Mean` (PCA), and a compact color-coded readout box showing component scores, `R²`, and `Δ(%)`:
   - **CLS**: overlays each scaled reference loading (`raw_scores[i, k] * loadings_aligned[k]`, anchored on the fitted baseline when enabled) plus `Sum Fit`.
   - **PCA**: overlays the `Mean` spectrum (when mean centering is enabled) and signed loading contributions (`scores[i, k] * loadings[k]`) around zero, plus the full `Reconstruction`.

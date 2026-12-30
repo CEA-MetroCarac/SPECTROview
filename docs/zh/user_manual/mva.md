@@ -31,12 +31,7 @@
 - **图谱与合成** (Map & Synthesis)：
     - **推送至图谱查看器** (Push to Map Viewer，*在 `Maps` 中*)：将 `CLS_<Ref>`、`CLS_RMSE`、`CLS_ErrorPct` 与 `CLS_R2` 列合并到图谱拟合结果表中，以便在 `Map Viewer` 中以二维/晶圆热图形式查看。
     - *Sum Selected Components* / *Subtract Selected Components*：以非破坏方式创建新数据集，包含所选组分的重构总和或扣除后的残差光谱。
-- **可用可视化图表**：摘要仪表盘、参考载荷图、**单谱拟合** (Spectrum Fit：实测/总和/基线/单组分叠加图、残差子图与 `◀ / ▶` 切换按钮)、二维空间组分与拟合误差热图、得分图以及残差图。
-
-<div align="center">
-  <img src="../../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="Si 衬底上 MoS2 薄片的 CLS 单谱拟合" width="900"><br>
-  <i>基于 <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> 中 MoS₂/Si 混合像素的 CLS <strong>单谱拟合</strong>（两个载荷：红色 <code>MoS2</code>、绿色 <code>Si</code>，同步线性基线，<code>R² = 0.996</code>，<code>Δ(%) = 5.27%</code>）。</i>
-</div>
+- **可用可视化图表**：摘要仪表盘、参考载荷图、`Spectra Viewer` 交互式载荷叠加（实测/总和/基线/单组分叠加及得分、`R²`、`Δ(%)` 读数框）、二维空间组分与拟合误差热图、得分图以及残差图。
 
 #### **1.2. 主成分分析 (PCA)** { #12-principal-component-analysis-pca }
 
@@ -80,8 +75,7 @@
 
 | 标签页 | CLS | PCA | NMF | 说明 |
 |--------|-----|-----|-----|------|
-| **摘要** (Summary) | ✅ | ✅ | ✅ | 组合式仪表盘，同屏展示单谱拟合/误差概览 [CLS]、碎石图 [PCA]、载荷与得分 |
-| **单谱拟合** (Spectrum Fit) | ✅ | - | - | 单条光谱的实测、重构总和、基线与各组分叠加图，配套残差子图及 `◀ / ▶` 切换按钮 |
+| **摘要** (Summary) | ✅ | ✅ | ✅ | 组合式仪表盘，同屏展示首谱拟合/误差概览 [CLS]、碎石图 [PCA]、载荷与得分 |
 | **碎石图** (Scree Plot) | - | ✅ | - | 各主成分方差解释率的柱状图及累计贡献率曲线 |
 | **载荷 (Loadings)** | ✅ | ✅ | ✅ | 叠加显示在波数轴上的光谱载荷或参考光谱轮廓曲线 |
 | **热图** (Heatmap) | ✅ | ✅ | ✅ | 可选组分二维空间得分图，支持单击、`Ctrl + Click` 与框选并与 `Map Viewer`、`Scores` 及 `Spectra Viewer` 双向同步，同时支持 CLS 的 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 和 `Dominant Component` *(存在 `(x, y)` 坐标时)* |
@@ -90,8 +84,7 @@
 
 ### **3. 使用技巧** { #3-tips }
 
-- 在 **CLS** 模式下，可在**单谱拟合**中检查各条光谱的组分分解与残差，并按需开关**组分** (Components)、**总和** (Sum)、**基线** (Baseline) 与**残差** (Residual) 曲线。
-- 在**热图**或**得分 (Scores)** 上单击、按住 `Ctrl + Click` 或拖拽矩形框（适用于 **CLS**、**PCA** 与 **NMF**），即可选择一个或多个光谱/像素。选区会在 `Map Viewer`（含独立弹出窗口）、`Live Maps`、MVA **热图**、MVA **得分**及 `Spectra Viewer`（CLS 下还含**单谱拟合**）之间双向实时同步。选中像素以红色矩形框高亮，选中散点突出显示并淡化未选中点。
+- 在**热图**或**得分 (Scores)** 上单击、按住 `Ctrl + Click` 或拖拽矩形框（适用于 **CLS**、**PCA** 与 **NMF**），即可选择一个或多个光谱/像素。选区会在 `Map Viewer`（含独立弹出窗口）、`Live Maps`、MVA **热图**、MVA **得分**及 `Spectra Viewer` 之间双向实时同步。选中像素以红色矩形框高亮，选中散点突出显示并淡化未选中点。
 - 当选中**单个光谱/像素**且勾选**在光谱查看器中叠加** (Overlay in Spectra Viewer，默认开启) 时，`Spectra Viewer` 会自动叠加 MVA 载荷/成分贡献曲线、重构谱（`Sum Fit` / `Reconstruction`）、可选基线 `Baseline`（CLS）或均值谱 `Mean`（PCA），以及带颜色编码的得分、`R²` 与 `Δ(%)` 读数框：
   - **CLS**：叠加各缩放参考载荷（`raw_scores[i, k] * loadings_aligned[k]`，启用基线时锚定在拟合基线上）与 `Sum Fit`。
   - **PCA**：叠加均值谱 `Mean`（启用均值中心化时）和围绕零线的有符号成分贡献（`scores[i, k] * loadings[k]`），以及完整重构曲线。

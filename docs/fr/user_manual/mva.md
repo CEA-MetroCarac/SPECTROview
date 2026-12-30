@@ -31,12 +31,7 @@ Méthode supervisée d'ajustement de mélange quantifiant la contribution de spe
 - **Carte et synthèse** :
   - **Push to Map Viewer** *(dans `Maps`)* : fusionne les colonnes `CLS_<Ref>`, `CLS_RMSE`, `CLS_ErrorPct` et `CLS_R2` dans le tableau des résultats de la carte afin de les afficher en cartes thermiques 2D/wafer dans `Map Viewer`.
   - **Sum Selected Components** / **Subtract Selected Components** : crée de façon non destructive un nouveau jeu de données dérivé contenant la somme reconstruite des composantes sélectionnées ou le résidu après leur soustraction.
-- **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), spectres de référence (`Loadings`), **Spectrum Fit** (superposition observé / somme / ligne de base / composantes avec résidu et navigation `◀ / ▶`), cartes thermiques spatiales 2D des composantes et erreurs d'ajustement, scores (`Scores`) et résidus (`Residuals`).
-
-<div align="center">
-  <img src="../../assets/user_manual/MVA/mva_cls_spectrum_fit.png" alt="Spectrum Fit CLS d'un flocon MoS2 sur substrat Si" width="900"><br>
-  <i><strong>Spectrum Fit</strong> CLS d'un pixel mixte MoS₂ sur Si issu de <code>examples/fit_benchmarking_data/2_MoS2_map.txt</code> avec deux références (<code>MoS2</code> en rouge, <code>Si</code> en vert) et ligne de base linéaire simultanée (<code>R² = 0.996</code>, <code>Δ(%) = 5.27%</code>).</i>
-</div>
+- **Visualisations disponibles** : Tableau de bord récapitulatif (`Summary`), spectres de référence (`Loadings`), superposition interactive dans `Spectra Viewer` (spectre observé / somme / ligne de base / composantes avec encadré de scores, `R²` et `Δ(%)`), cartes thermiques spatiales 2D des composantes et erreurs d'ajustement, scores (`Scores`) et résidus (`Residuals`).
 
 #### **1.2. Analyse en Composantes Principales — ACP (`PCA`)**
 
@@ -80,8 +75,7 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 
 | Onglet | CLS | PCA | NMF | Description |
 |--------|-----|-----|-----|-------------|
-| **Summary** | ✅ | ✅ | ✅ | Tableau de bord combiné affichant Spectrum Fit / erreurs d'ajustement [CLS], Scree [PCA], Loadings et Scores |
-| **Spectrum Fit** | ✅ | - | - | Superposition spectre observé, somme reconstituée, ligne de base et composantes avec sous-graphe de résidu et navigation `◀ / ▶` |
+| **Summary** | ✅ | ✅ | ✅ | Tableau de bord combiné affichant un aperçu d'ajustement / erreurs [CLS], Scree [PCA], Loadings et Scores |
 | **Scree Plot** | - | ✅ | - | Histogramme de la variance expliquée par composante avec courbe cumulée |
 | **Loadings** | ✅ | ✅ | ✅ | Profils spectraux des composantes ou références superposés sur l'axe des nombres d'onde |
 | **Heatmap** | ✅ | ✅ | ✅ | Carte spatiale 2D des scores avec sélection par clic, `Ctrl + Click` et rectangle synchronisée avec `Map Viewer`, `Scores` et `Spectra Viewer`, plus `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component` en CLS *(si `(x, y)` est présent)* |
@@ -90,8 +84,7 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 
 ### **3. Conseils**
 
-- En mode **CLS**, examinez chaque spectre dans **Spectrum Fit** pour valider la décomposition et le résidu ; activez/masquez librement **Components**, **Sum**, **Baseline** et **Residual**.
-- Cliquez, utilisez `Ctrl + Click` ou tracez un rectangle de sélection sur **Heatmap** ou **Scores** (en **CLS**, **PCA** ou **NMF**) pour sélectionner un ou plusieurs spectres/pixels. La sélection reste synchronisée dans les deux sens entre `Map Viewer` (y compris les fenêtres détachées), `Live Maps`, la **Heatmap** MVA, les **Scores** MVA et `Spectra Viewer` (ainsi que **Spectrum Fit** en CLS). Les pixels sélectionnés sont encadrés en rouge ; les points sélectionnés sont mis en évidence tandis que les autres s'estompent.
+- Cliquez, utilisez `Ctrl + Click` ou tracez un rectangle de sélection sur **Heatmap** ou **Scores** (en **CLS**, **PCA** ou **NMF**) pour sélectionner un ou plusieurs spectres/pixels. La sélection reste synchronisée dans les deux sens entre `Map Viewer` (y compris les fenêtres détachées), `Live Maps`, la **Heatmap** MVA, les **Scores** MVA et `Spectra Viewer`. Les pixels sélectionnés sont encadrés en rouge ; les points sélectionnés sont mis en évidence tandis que les autres s'estompent.
 - Lorsqu'un **seul spectre/pixel** est sélectionné et que **Superposer dans Spectra Viewer** est coché (activé par défaut dans le panneau gauche MVA), `Spectra Viewer` superpose automatiquement les contributions des loadings/composantes MVA, le spectre reconstruit (`Sum Fit` / `Reconstruction`), la ligne de base `Baseline` (CLS) ou la moyenne `Mean` (PCA), ainsi qu'un encadré coloré affichant les scores, `R²` et `Δ(%)` :
   - **CLS** : superpose chaque référence mise à l'échelle (`raw_scores[i, k] * loadings_aligned[k]`, ancrée sur la ligne de base ajustée lorsqu'elle est activée) ainsi que `Sum Fit`.
   - **PCA** : superpose le spectre moyen `Mean` (lorsque le centrage est activé) et les contributions signées (`scores[i, k] * loadings[k]`) autour de zéro, ainsi que `Reconstruction`.

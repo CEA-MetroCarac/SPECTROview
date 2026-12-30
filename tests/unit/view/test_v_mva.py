@@ -1071,6 +1071,8 @@ class TestMVACLSWorkflow:
                 c.rb_full_overlap.setChecked(True)
                 qapp.processEvents()
                 tbl = c.tbl_refs
+                assert tbl.minimumHeight() == 72, lang
+                assert tbl.maximumHeight() == 120, lang
                 chk = tbl.cellWidget(0, 0).findChild(QCheckBox)
                 btn_color = tbl.cellWidget(0, 1).findChild(QPushButton)
                 btn_del = tbl.cellWidget(0, 3).findChild(QToolButton)

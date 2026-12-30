@@ -71,7 +71,7 @@ L'onglet **Multivariate Analysis (MVA)** repose sur une **disposition à deux pa
 
 - **Sélection de la méthode** : Choisissez entre `CLS` (par défaut), `PCA` et `NMF` à l'aide des boutons radio.
 - **Contrôles des paramètres** : Tous les paramètres réglables sont accessibles sous forme d'éléments graphiques interactifs (sélecteurs numériques, cases à cocher, table de références). Seuls les contrôles propres à la méthode sélectionnée sont affichés.
-- **Bouton d'exécution** : Cliquez sur « ▶ Run Analysis » pour lancer l'analyse avec les paramètres courants (les grandes cartes s'exécutent automatiquement en arrière-plan). Cliquez sur le bouton adjacent **Réinit.** (**Reinit**) pour interrompre un calcul en cours et effacer tous les résultats MVA actuels, graphiques, sélections et superpositions dans `Spectra Viewer` (les données chargées et vos références CLS sont conservées).
+- **Bouton d'exécution** : Cliquez sur « ▶ Run Analysis » pour lancer l'analyse avec les paramètres courants (les grandes cartes s'exécutent automatiquement en arrière-plan). Cliquez sur le bouton adjacent **Réinit.** (**Reinit**) pour interrompre un calcul en cours et effacer explicitement les résultats MVA, graphiques, sélections et superpositions dans `Spectra Viewer` pour la carte active (les résultats MVA des autres cartes, les données chargées et vos références CLS sont conservés).
 - **Export** : Envoyez les résultats (scores, avec coordonnées spatiales `(X, Y)` lorsqu'elles existent) vers l'espace `Graphs` pour une analyse plus poussée.
 
 #### **2.2. Panneau droit — Onglets de graphiques**
@@ -96,7 +96,7 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
   - **CLS** : superpose chaque référence mise à l'échelle (`raw_scores[i, k] * loadings_aligned[k]`, ancrée sur la ligne de base ajustée lorsqu'elle est activée) ainsi que `Sum Fit`.
   - **PCA** : superpose le spectre moyen `Mean` (lorsque le centrage est activé) et les contributions signées (`scores[i, k] * loadings[k]`) autour de zéro, ainsi que `Reconstruction`.
   - **NMF** : superpose les composantes additives non négatives (`W[i, k] * H[k]`) et la courbe `Reconstruction`.
-  - La sélection multiple masque automatiquement la superposition mono-spectre pour préserver la lisibilité ; le changement de carte efface les résultats et superpositions obsolètes tout en conservant vos références CLS.
+  - La sélection multiple masque automatiquement la superposition mono-spectre pour préserver la lisibilité. Les résultats MVA sont conservés indépendamment pour chaque carte et chaque méthode (`CLS`, `PCA`, `NMF`) : changer de carte, basculer entre méthodes ou cliquer dans une zone vide de la liste des cartes ne détruit pas les résultats existants, et y revenir les restaure automatiquement sans recalcul (également sauvegardés et rouverts avec les espaces `.maps`, tout en restant compatibles avec les anciens fichiers `.maps`). Cliquez sur **Réinit.** pour effacer explicitement les résultats MVA de la carte active.
 
 <div align="center">
   <img src="../../assets/user_manual/MVA/mva_cls_heatmap_overlay.png" alt="Sélection Heatmap CLS synchronisée et superposition dans Spectra Viewer" width="900"><br>

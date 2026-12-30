@@ -344,6 +344,168 @@ class TestNpzSerializationRoundTrip:
         md_restored = restored.get_map_data("unfitted_map")
         assert md_restored.fit_model is None
 
+    def test_round_trip_mva_state_pca_nmf_cls_and_refs(self, tmp_path):
+        from spectroview.model.analysis.m_cls import CLSConfig, CLSReference, MCLS
+        from spectroview.model.analysis.m_mva import (
+            MMVA,
+            MVAResultEntry,
+            MapMVAState,
+        )
+        from spectroview.model.io.workspace_io import WorkspaceIO
+
+        store = SpectraStore()
+        md = _add_simple_map(store, "mva_map", n=6, m=30)
+        x = md.x0
+        Y = md.Y0.astype(np.float64)
+        version_before = md.data_version
+
+        pca_res = MMVA.run_pca(Y, 3, center=True)
+        nmf_res = MMVA.run_nmf(np.abs(Y), 2, max_iter=40, tol=1e-3, seed=7)
+        ref1 = CLSReference(name="Ref1", x=x, y=Y[0], color="#ff0000", enabled=True, source_kind="selection")
+        ref2 = CLSReference(name="Ref2", x=x, y=Y[0], color="#00ff00", enabled=True, source_kind="selection")  # collinear -> inf cond
+        cls_cfg = CLSConfig(x_min=float(x[2]), x_max=float(x[-3]), add_baseline=True, baseline_order=1)
+        cls_res = MCLS.run_cls(Y, x, [ref1, ref2], config=cls_cfg)
+        assert not np.isfinite(cls_res.condition_number)
+
+        state = MapMVAState()
+        state.set_entry(
+            MVAResultEntry(
+                method="pca",
+                result=pca_res,
+                x_axis=x,
+                fnames=list(md.fnames),
+                coords=md.coords,
+                reconstruction_errors=MMVA.reconstruction_error_per_spectrum(Y, pca_res.scores, pca_res.loadings, pca_res.mean_spectrum),
+                params={"n_components": 3, "center": True},
+                status_message="PCA ok",
+            )
+        )
+        state.set_entry(
+            MVAResultEntry(
+                method="nmf",
+                result=nmf_res,
+                x_axis=x,
+                fnames=list(md.fnames),
+                coords=md.coords,
+                reconstruction_errors=MMVA.reconstruction_error_per_spectrum(np.abs(Y), nmf_res.W, nmf_res.H, None),
+                params={"n_components": 2, "max_iter": 40, "tol": 1e-3, "seed": 7},
+                status_message="NMF ok",
+            )
+        )
+        state.set_entry(
+            MVAResultEntry(
+                method="cls",
+                result=cls_res,
+                x_axis=cls_res.x_axis,
+                fnames=list(md.fnames),
+                coords=md.coords,
+                reconstruction_errors=cls_res.residual_l2,
+                x_target_full=x,
+                status_message="CLS ok",
+            )
+        )
+        md.mva_state = state
+        # Assigning mva_state must NOT bump data_version
+        assert md.data_version == version_before
+
+        store.mva_cls_references = [ref1, ref2]
+        refs_meta, refs_arrays = store.mva_cls_refs_to_npz_and_meta()
+        arrays = store.to_npz_dict("mva_map")
+        arrays.update(refs_arrays)
+        meta = store.to_metadata_dict("mva_map")
+
+        archive = tmp_path / "mva_roundtrip.maps"
+        WorkspaceIO.save_workspace(
+            str(archive),
+            {"format_version": 2, "store_meta": {"mva_map": meta}, "mva_cls_references": refs_meta},
+            arrays=arrays,
+        )
+        loaded_meta, loaded_arrays, _dfs, is_legacy = WorkspaceIO.load_workspace(str(archive))
+        assert is_legacy is False
+
+        restored = SpectraStore.load_map_from_npz(
+            loaded_arrays, loaded_meta["store_meta"]["mva_map"], "mva_map"
+        )
+        restored.load_mva_cls_refs_from_npz(loaded_arrays, loaded_meta.get("mva_cls_references"))
+        r_md = restored.get_map_data("mva_map")
+        assert r_md.mva_state is not None
+        assert r_md.mva_state.active_method == "cls"
+        assert set(r_md.mva_state.results.keys()) == {"pca", "nmf", "cls"}
+
+        r_pca = r_md.mva_state.results["pca"].result
+        np.testing.assert_allclose(r_pca.scores, pca_res.scores)
+        np.testing.assert_allclose(r_pca.loadings, pca_res.loadings)
+        assert r_md.mva_state.results["pca"].params == {"n_components": 3, "center": True}
+
+        r_nmf = r_md.mva_state.results["nmf"].result
+        np.testing.assert_allclose(r_nmf.W, nmf_res.W)
+        np.testing.assert_allclose(r_nmf.H, nmf_res.H)
+        assert r_nmf.n_iterations == nmf_res.n_iterations
+
+        r_cls = r_md.mva_state.results["cls"].result
+        np.testing.assert_allclose(r_cls.scores, cls_res.scores)
+        np.testing.assert_allclose(r_cls.baseline_coeffs, cls_res.baseline_coeffs)
+        assert not np.isfinite(r_cls.condition_number)
+        assert r_cls.config.x_min == pytest.approx(cls_cfg.x_min)
+        assert r_cls.config.x_max == pytest.approx(cls_cfg.x_max)
+        assert r_cls.ref_names == ["Ref1", "Ref2"]
+
+        assert len(restored.mva_cls_references) == 2
+        np.testing.assert_allclose(restored.mva_cls_references[0].x, ref1.x)
+        np.testing.assert_allclose(restored.mva_cls_references[1].y, ref2.y)
+
+    def test_corrupt_mva_state_skipped_gracefully(self):
+        store = SpectraStore()
+        _add_simple_map(store, "legacy_map", n=2, m=10)
+        arrays = store.to_npz_dict("legacy_map")
+        meta = store.to_metadata_dict("legacy_map")
+        meta["mva_state"] = {
+            "active_method": "pca",
+            "results": {"pca": {"method": "pca", "n_components": 2, "fnames": ["a", "b"]}},
+        }
+        restored = SpectraStore.load_map_from_npz(arrays, meta, "legacy_map")
+        md_restored = restored.get_map_data("legacy_map")
+        assert md_restored is not None
+        assert md_restored.mva_state is None
+
+    def test_cls_without_baseline_round_trip(self):
+        from spectroview.model.analysis.m_cls import CLSConfig, CLSReference, MCLS
+        from spectroview.model.analysis.m_mva import (
+            MVAResultEntry,
+            MapMVAState,
+            deserialize_map_mva_state,
+            serialize_map_mva_state,
+        )
+
+        store = SpectraStore()
+        md = _add_simple_map(store, "nobl", n=4, m=20)
+        ref = CLSReference(name="Only", x=md.x0, y=md.Y0[0], color="#123456", enabled=True)
+        cls_res = MCLS.run_cls(
+            md.Y0.astype(np.float64),
+            md.x0,
+            [ref],
+            config=CLSConfig(add_baseline=False),
+        )
+        state = MapMVAState()
+        state.set_entry(
+            MVAResultEntry(
+                method="cls",
+                result=cls_res,
+                x_axis=cls_res.x_axis,
+                fnames=list(md.fnames),
+                coords=md.coords,
+                reconstruction_errors=cls_res.residual_l2,
+                x_target_full=md.x0,
+            )
+        )
+        meta, arrays = serialize_map_mva_state(state, "p")
+        restored = deserialize_map_mva_state(meta, arrays, "p")
+        assert restored is not None
+        r_cls = restored.results["cls"].result
+        assert r_cls.baseline_coeffs is None
+        assert r_cls.baseline_basis is None
+        np.testing.assert_allclose(r_cls.scores, cls_res.scores)
+
     @staticmethod
     def _make_fitted_store():
         store = SpectraStore()

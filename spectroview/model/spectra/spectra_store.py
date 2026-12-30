@@ -91,6 +91,9 @@ class MapData:
     Y_baseline: Optional[np.ndarray] = None   # float32[N, M_proc]  baseline curves
     Y_peaks: Optional[list] = None            # list of float32[N, M_proc] per-peak curves
 
+    # ── Persistent per-map MVA state (MapMVAState; intentionally NOT in _VERSIONED_FIELDS) ──
+    mva_state: Optional[object] = None
+
     # Monotonic version counter bumped on any spectral, active-mask, or fit mutation.
     data_version: int = field(default=0, repr=False, compare=False)
 
@@ -168,6 +171,8 @@ class SpectraStore:
         """Reset store to empty state."""
         # Per-map data blocks
         self._maps: dict[str, MapData] = {}
+        # Workspace-level CLS reference library (list[CLSReference])
+        self.mva_cls_references: list = []
 
     @property
     def n_spectra(self) -> int:
@@ -508,6 +513,12 @@ class SpectraStore:
                     if isinstance(p_arr, np.ndarray):
                         result[f'{pfx}_Y_peak_{i}'] = p_arr
 
+        if md.mva_state is not None and md.mva_state.has_any():
+            from spectroview.model.analysis.m_mva import serialize_map_mva_state
+
+            _mva_meta, mva_arrays = serialize_map_mva_state(md.mva_state, f'{pfx}_mva')
+            result.update(mva_arrays)
+
         return result
 
     def to_metadata_dict(self, map_name: str) -> dict:
@@ -521,7 +532,7 @@ class SpectraStore:
             fit_model:   dict
         """
         md = self._maps[map_name]
-        return {
+        meta = {
             'fnames': md.fnames,
             'colors': md.colors,
             'labels': md.labels,
@@ -535,6 +546,40 @@ class SpectraStore:
             'intensity_correction_factor': md.intensity_correction_factor,
             'map_metadata': md.map_metadata,
         }
+        if md.mva_state is not None and md.mva_state.has_any():
+            from spectroview.model.analysis.m_mva import serialize_map_mva_state
+
+            mva_meta, _mva_arrays = serialize_map_mva_state(
+                md.mva_state, f'store_{map_name}_mva'
+            )
+            if mva_meta.get("results"):
+                meta['mva_state'] = mva_meta
+        return meta
+
+    def mva_cls_refs_to_npz_and_meta(self) -> tuple[list[dict], dict[str, np.ndarray]]:
+        """Serialize workspace-level CLS references into JSON metadata and NPZ arrays."""
+        refs = getattr(self, "mva_cls_references", None) or []
+        if not refs:
+            return [], {}
+        from spectroview.model.analysis.m_mva import serialize_cls_references
+
+        return serialize_cls_references(refs, prefix="mva_cls_ref")
+
+    def load_mva_cls_refs_from_npz(
+        self, arrays: dict, refs_meta: Optional[list[dict]]
+    ) -> None:
+        """Restore workspace-level CLS references from archive metadata and NPZ arrays."""
+        if not refs_meta:
+            self.mva_cls_references = []
+            return
+        from spectroview.model.analysis.m_mva import deserialize_cls_references
+
+        try:
+            self.mva_cls_references = deserialize_cls_references(
+                refs_meta, arrays, prefix="mva_cls_ref"
+            )
+        except Exception:
+            self.mva_cls_references = []
 
     @classmethod
     def load_map_from_npz(
@@ -628,6 +673,18 @@ class SpectraStore:
                     LazyPeakArray(md, idx)
                     for idx in range(len(md.fit_model["peak_models"]))
                 ]
+
+            # Restore persisted per-map MVA state if present (backward-compatible)
+            mva_meta = meta.get('mva_state')
+            if mva_meta:
+                try:
+                    from spectroview.model.analysis.m_mva import deserialize_map_mva_state
+
+                    md.mva_state = deserialize_map_mva_state(
+                        mva_meta, arrays, prefix=f'{pfx}_mva'
+                    )
+                except Exception:
+                    md.mva_state = None
 
         return store
 

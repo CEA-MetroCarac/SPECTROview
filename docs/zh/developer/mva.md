@@ -6,7 +6,7 @@
 
 MVA 功能遵循 MVVM (Model-View-ViewModel) 架构模式：
 
-- **Model** (`spectroview/model/analysis/m_mva.py`, `spectroview/model/analysis/m_cls.py`)：包含 MVA 技术的核心数学实现，涵盖经典最小二乘法 (CLS / E-CLS)、主成分分析 (PCA) 和非负矩阵分解 (NMF)。`m_cls.py` 提供纯 NumPy 向量化的 Schur 补扩展 CLS 引擎，集成正交归一化勒让德多项式基线投影、混合 Gram 矩阵坐标下降 (HALS) 与延迟加载的 `scipy.optimize.nnls` 主动集回退、基于 $O(K^2)$ 迹恒等式的残差/$R^2$/$\Delta\%$ 指标以及方差膨胀因子 (VIF) 共线性诊断。仅使用标准数值计算库（`numpy`、`scipy`），无需引入 `scikit-learn` 等额外依赖。
+- **Model** (`spectroview/model/analysis/m_mva.py`, `spectroview/model/analysis/m_cls.py`)：包含 MVA 技术的核心数学实现，涵盖经典最小二乘法 (CLS / E-CLS)、主成分分析 (PCA) 和非负矩阵分解 (NMF)。`m_cls.py` 提供纯 NumPy 向量化的 Schur 补扩展 CLS 引擎，集成正交归一化勒让德多项式基线投影、混合 Gram 矩阵坐标下降 (HALS) 与延迟加载的 `scipy.optimize.nnls` 主动集回退、基于 $O(K^2)$ 迹恒等式的残差/$R^2$/$\Delta\%$ 指标以及方差膨胀因子 (VIF) 共线性诊断。`m_mva.py` 同时定义了持久化容器（`MVAResultEntry`、`MapMVAState`）及基于 `allow_pickle=False` 的序列化辅助函数（`serialize_map_mva_state`、`deserialize_map_mva_state`、`serialize_cls_references`、`deserialize_cls_references`），存储在 `MapData.mva_state` 与 `SpectraStore.mva_cls_references` 中。仅使用标准数值计算库（`numpy`、`scipy`），无需引入 `scikit-learn` 等额外依赖。
 - **ViewModel** (`spectroview/viewmodel/analysis/vm_mva.py`, `spectroview/viewmodel/analysis/vm_mva_thread.py`)：负责编排数据流。它从激活光谱中提取经过预处理的数据，调用 Model 执行分解计算（数据规模超过 `ASYNC_ELEMENTS_THRESHOLD = 250_000` 个元素时自动调度至后台 `QThread` 工作线程 `MVAThread`），缓存计算结果，管理来自 `Spectra Viewer` 当前所选光谱（启用**平均所选光谱**时则取其平均光谱）及通过 `m_io` 加载的外部文件的 CLS 参考光谱，将 CLS 图谱指标推送至 `Map Viewer`，非破坏性地合成相加/相减数据集，并计算逐条光谱的重构误差。
 - **View** (`spectroview/view/components/lower_tabs/mva/`: `v_mva.py`, `v_cls_controls.py`, `v_mva_plots.py`, `v_mva_options.py`)：提供用户界面，包含 7 个分页绘图面板（**摘要** (Summary)、**单谱拟合** (Spectrum Fit)、**碎石图** (Scree Plot)、**载荷 (Loadings)**、**热图** (Heatmap)、**得分 (Scores)**、**残差** (Residuals)）、交互式参数与 CLS 参考光谱控件（`VCLSControls`），以及每个图表底部的主题化控制栏（重置视图/Home、平移、缩放、实时坐标、复制到剪贴板 / `Ctrl + Click` 复制 TSV 数据和导出图像）。
 
@@ -101,7 +101,7 @@ MVA 视图采用左右分栏布局：
 
 - **方法选择**：用于在 `CLS`（默认）、`PCA` 与 `NMF` 之间切换的单选按钮。
 - **参数分组**：分别为 CLS（`VCLSControls`：含实时重叠/VIF 诊断的参考光谱表、求解器选项及**图谱与合成** (Map & Synthesis) 操作）、PCA 与 NMF 参数设立的独立分组框，仅显示当前所选方法对应的相关控件。
-- **运行与重置按钮**：执行分析（大规模矩阵自动调度至 `MVAThread`）；点击**重置**（`btn_reinit` / `reinit_requested`，运行期间保持可用）可取消后台线程并调用 `vm_mva.clear_results()`、`v_mva.clear()` 及叠加层刷新，同时保留当前图谱上下文与 CLS 参考光谱。
+- **运行与重置按钮**：执行分析（大规模矩阵自动调度至 `MVAThread`）；点击**重置**（`btn_reinit` / `reinit_requested`，运行期间保持可用）可取消后台线程并调用 `vm_mva.clear_results()`（发出 `results_cleared` 清空 `v_mva` 与叠加层）显式清除当前图谱的持久化与显示 MVA 结果，同时保留其他图谱的 MVA 结果、当前图谱上下文与 CLS 参考光谱。
 - **导出区域**：将得分（在存在空间坐标时附带 `(X, Y)`）发送至 `Graphs` 工作区。
 
 ### **右侧面板（分页图表区）** { #right-panel-tabbed-plots }
@@ -123,7 +123,7 @@ MVA 视图采用左右分栏布局：
 1. **数据选择**：MVA 仅对 `SPECTROview` 工作区中处于*激活*（已勾选）状态的光谱进行计算。`CLS` 只需 1 条或更多激活光谱（`N >= 1`）并启用至少 1 条参考光谱即可运行，而 `PCA` 与 `NMF` 至少需要 2 条激活光谱（`N >= 2`）。
 2. **预处理**：`VMMVA` 直接从 `SpectraStore` 读取数据（存在预处理数据时读取 `md.Y`，否则回退至原始数据 `md.Y0`），这意味着它处理的是已经过用户配置的预处理步骤（`baseline` 扣除、裁剪、X 轴校正）后的数据。
 3. **插值对齐**：如果所选光谱（或 CLS 参考光谱）的波数轴不尽相同，系统会自动求取它们的共同重叠范围并插值到统一网格（即当前激活数据集的波数网格）上。
-4. **同步与叠加**：工作区以 `selected_fnames` 作为唯一真值来源。外部同步辅助方法（`VMVA.set_selected_fnames`、`VMapViewer.set_selected_points`、`VLiveMaps.set_selected_points`、`VSpectraList.set_selected_fnames`）严格静默执行以防止递归信号循环，并由 `_syncing_mva_selection` 防护。切换图谱时，`clear_results()` 会清理旧的 MVA 结果与叠加层，同时保留用户 CLS 参考光谱。
+4. **持久化、同步与叠加**：在 `Maps` 模式下，每个 `MapData.mva_state`（`MapMVAState`，不包含在 `_VERSIONED_FIELDS` 中）按方法（`cls`、`pca`、`nmf`）独立持久化分析结果，工作区级 CLS 参考光谱同步保存于 `SpectraStore.mva_cls_references`。在 `Spectra` 模式下，各方法结果持久化在 `VMMVA._spectra_mva_state` 中。切换图谱、切换分析方法单选按钮或点击 `VMapsList` 空白处均不会销毁已保存的结果；`VMMVA` 会直接恢复对应结果而无需重新计算（通过 `status_updated` 静默更新状态栏），或在尚未分析时发出 `results_cleared` 显示占位符。保存 `.maps` 工作区时会以 `allow_pickle=False` 序列化 `mva_state` 与 `mva_cls_references`（重新打开时按需重建 `data_matrix`，不重复存储原始光谱矩阵），并完全兼容不包含 MVA 数据的旧版 `.maps` 文件。工作区以 `selected_fnames` 作为唯一真值来源。外部同步辅助方法（`VMVA.set_selected_fnames`、`VMapViewer.set_selected_points`、`VLiveMaps.set_selected_points`、`VSpectraList.set_selected_fnames`）严格静默执行以防止递归信号循环，并由 `_syncing_mva_selection` 防护。
 5. **结果导出**：分析结果（CLS 的组分权重与拟合质量指标、PCA 的得分或 NMF 的 $W$ 矩阵）可直接导出至 `Graphs` 工作区，并在存在空间信息时自动附带 `(X, Y)` 坐标。
 
 ## **引用与参考文献** { #citations-and-references }

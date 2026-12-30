@@ -337,6 +337,7 @@ class VWorkspaceSpectra(QWidget):
         self.v_mva.run_pca_requested.connect(self.vm_mva.run_pca)
         self.v_mva.run_nmf_requested.connect(self.vm_mva.run_nmf)
         self.v_mva.run_cls_requested.connect(self.vm_mva.run_cls)
+        self.v_mva.method_changed.connect(self.vm_mva.set_active_method)
         self.v_mva.reinit_requested.connect(self._on_mva_reinit_requested)
         self.v_mva.send_to_graphs_requested.connect(self.vm_mva.send_to_graphs)
         self.v_mva.spectra_selected.connect(self._on_mva_spectra_selected)
@@ -370,8 +371,10 @@ class VWorkspaceSpectra(QWidget):
         self.vm_mva.cls_results_ready.connect(self._on_mva_results_displayed)
         self.vm_mva.cls_references_changed.connect(cls_ui.update_references)
         self.vm_mva.cls_derived_dataset_ready.connect(self._on_cls_derived_dataset)
+        self.vm_mva.results_cleared.connect(self._on_mva_results_cleared)
         self.vm_mva.analysis_in_progress.connect(self.v_mva.set_busy)
         self.vm_mva.send_df_to_graphs.connect(self._send_df_to_graphs)
+        self.vm_mva.status_updated.connect(self.v_mva.set_status)
         self.vm_mva.notify.connect(self._show_notification)
         self.vm_mva.notify.connect(self.v_mva.set_status)
 
@@ -601,14 +604,12 @@ class VWorkspaceSpectra(QWidget):
 
     def load_work(self, file_path: str):
         """Trigger load work in ViewModel."""
+        if hasattr(self, "vm_mva"):
+            self.vm_mva.shutdown()
         self.vm.load_work(file_path)
         if hasattr(self, "vm_mva"):
-            self.vm_mva.clear()
-            self.vm_mva.set_store(self.vm.store)
-        if hasattr(self, "v_mva"):
-            self.v_mva.clear()
-        if hasattr(self, "v_spectra_viewer"):
-            self.v_spectra_viewer.set_mva_overlay(None, redraw=False)
+            self.vm_mva.sync_from_store(self.vm.store, None, load_cls_refs=True)
+        self._refresh_mva_overlay_on_viewer()
 
     def clear_workspace(self):
         """Trigger workspace clear in ViewModel and clean view states."""
@@ -644,13 +645,18 @@ class VWorkspaceSpectra(QWidget):
             xmin, xmax = self.v_spectra_viewer.ax.get_xlim()
             self.v_mva.cls_controls.set_fit_range(xmin, xmax)
 
-    def _on_mva_reinit_requested(self) -> None:
-        """Cancel any running MVA job and clear all MVA results, plots, and viewer overlays."""
-        if hasattr(self, "vm_mva"):
-            self.vm_mva.clear_results()
+    def _on_mva_results_cleared(self) -> None:
+        """Clear MVA plot tabs and viewer overlay when active map/method has no results."""
         if hasattr(self, "v_mva"):
             self.v_mva.clear()
         self._refresh_mva_overlay_on_viewer()
+
+    def _on_mva_reinit_requested(self) -> None:
+        """Cancel any running MVA job and clear MVA results for the current map/workspace."""
+        if hasattr(self, "vm_mva"):
+            self.vm_mva.clear_results()
+        else:
+            self._on_mva_results_cleared()
 
     def _on_cls_derived_dataset(self, payload: dict):
         """Handle non-destructive CLS sum/subtract derived dataset creation."""

@@ -138,6 +138,12 @@ class SpectraPersistenceMixin:
                 "store_meta": _sanitize_for_json(store_meta),
             }
 
+            if getattr(self.store, "mva_cls_references", None):
+                refs_meta, refs_arrays = self.store.mva_cls_refs_to_npz_and_meta()
+                if refs_meta:
+                    arrays.update(refs_arrays)
+                    metadata["mva_cls_references"] = _sanitize_for_json(refs_meta)
+
             if is_maps:
                 metadata["maps_metadata"] = _sanitize_for_json(
                     getattr(self, "maps_metadata", {})
@@ -180,6 +186,11 @@ class SpectraPersistenceMixin:
                 md = self.store.get_map_data(map_name)
                 if md:
                     self._restore_preprocessed_state(md)
+
+            if "mva_cls_references" in metadata:
+                self.store.load_mva_cls_refs_from_npz(
+                    arrays, metadata.get("mva_cls_references")
+                )
 
             # 2. If Maps workspace, rebuild legacy DataFrames for heatmap rendering
             if hasattr(self, "maps"):

@@ -36,6 +36,7 @@ from spectroview.i18n import (
     bind_title,
     bind_tooltip,
     combo_data_or_text,
+    set_combo_by_data_or_text,
     tr,
 )
 from spectroview.model.analysis.m_cls import CLSConfig
@@ -447,6 +448,45 @@ class VCLSControls(QWidget):
             add_baseline=self.cb_add_baseline.isChecked(),
             baseline_order=int(self.spin_baseline_order.value()),
         )
+
+    def apply_config(self, cfg: CLSConfig | None) -> None:
+        """Synchronize CLS control widgets from a ``CLSConfig`` without emitting signals."""
+        if cfg is None:
+            return
+        widgets = (
+            self.rb_full_overlap,
+            self.rb_use_zoom,
+            self.spin_xmin,
+            self.spin_xmax,
+            self.cbb_ref_norm,
+            self.cb_norm_scores,
+            self.cb_non_negative,
+            self.cb_single_loading,
+            self.cb_add_baseline,
+            self.spin_baseline_order,
+        )
+        for w in widgets:
+            w.blockSignals(True)
+        try:
+            use_custom = cfg.x_min is not None or cfg.x_max is not None
+            self.rb_use_zoom.setChecked(use_custom)
+            self.rb_full_overlap.setChecked(not use_custom)
+            self.range_bounds_widget.setVisible(use_custom)
+            if use_custom:
+                if cfg.x_min is not None:
+                    self.spin_xmin.setValue(float(cfg.x_min))
+                if cfg.x_max is not None:
+                    self.spin_xmax.setValue(float(cfg.x_max))
+            set_combo_by_data_or_text(self.cbb_ref_norm, str(cfg.ref_norm or "max"))
+            self.cb_norm_scores.setChecked(bool(cfg.normalize_scores))
+            self.cb_non_negative.setChecked(bool(cfg.non_negative))
+            self.cb_single_loading.setChecked(bool(cfg.single_loading))
+            self.cb_add_baseline.setChecked(bool(cfg.add_baseline))
+            self.spin_baseline_order.setEnabled(bool(cfg.add_baseline))
+            self.spin_baseline_order.setValue(int(cfg.baseline_order))
+        finally:
+            for w in widgets:
+                w.blockSignals(False)
 
     def update_references(self, summary: dict) -> None:
         """Refresh the reference table and live overlap/VIF diagnostics badge."""

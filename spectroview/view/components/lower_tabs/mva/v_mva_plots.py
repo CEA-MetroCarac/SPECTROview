@@ -709,14 +709,21 @@ class MVAPlotMixin:
         result = self._cls_payload["result"]
         if idx < 0 or idx >= result.n_spectra:
             return None
-        y_row = self._cls_payload["data_matrix"][idx]
+        data_matrix = self._cls_payload.get("data_matrix")
+        y_row = (
+            data_matrix[idx]
+            if data_matrix is not None and 0 <= idx < len(data_matrix)
+            else None
+        )
         rec = MCLS.reconstruct_spectrum(result, y_row, idx)
         data: dict[str, object] = {
             "Wavenumber": rec["x_axis"],
-            "Observed": rec["y_obs"],
             "Sum_Fit": rec["y_fit"],
-            "Residual": rec["y_residual"],
         }
+        if rec["y_obs"] is not None:
+            data["Observed"] = rec["y_obs"]
+        if rec["y_residual"] is not None:
+            data["Residual"] = rec["y_residual"]
         if rec["y_baseline"] is not None:
             data["Baseline"] = rec["y_baseline"]
         for k, name in enumerate(result.ref_names):
@@ -1304,7 +1311,12 @@ class MVAPlotMixin:
         self.tab_spectrum_fit.set_plot_theme(plot_theme)
         result = self._cls_payload["result"]
         fnames = self._cls_payload["fnames"]
-        y_row = self._cls_payload["data_matrix"][idx]
+        data_matrix = self._cls_payload.get("data_matrix")
+        y_row = (
+            data_matrix[idx]
+            if data_matrix is not None and 0 <= idx < len(data_matrix)
+            else None
+        )
         rec = MCLS.reconstruct_spectrum(result, y_row, idx)
         x_axis = rec["x_axis"]
 
@@ -1319,7 +1331,7 @@ class MVAPlotMixin:
         show_comps = self.cb_fit_components.isChecked()
         show_sum = self.cb_fit_sum.isChecked()
         show_bl = self.cb_fit_baseline.isChecked() and rec["y_baseline"] is not None
-        show_res = self.cb_fit_residual.isChecked()
+        show_res = self.cb_fit_residual.isChecked() and rec["y_residual"] is not None
         decimals = int(self.spin_fit_decimals.value())
 
         with plt.style.context(self._mva_style_path()):
@@ -1335,7 +1347,8 @@ class MVAPlotMixin:
             self.tab_spectrum_fit.ax = ax
 
             # Observed spectrum
-            ax.plot(x_axis, rec["y_obs"], lw=lw, color=obs_color, alpha=0.85, label=tr("Observed"))
+            if rec["y_obs"] is not None:
+                ax.plot(x_axis, rec["y_obs"], lw=lw, color=obs_color, alpha=0.85, label=tr("Observed"))
 
             # Simultaneous baseline
             if show_bl:
@@ -1695,7 +1708,9 @@ class MVAPlotMixin:
         obs_color = "#E6E8EC" if is_dark else "#1F2937"
         sum_color = "#38BDF8" if is_dark else "#0284C7"
 
-        rec = MCLS.reconstruct_spectrum(result, payload["data_matrix"][0], 0)
+        data_matrix = payload.get("data_matrix")
+        y_row0 = data_matrix[0] if (data_matrix is not None and len(data_matrix) > 0) else None
+        rec = MCLS.reconstruct_spectrum(result, y_row0, 0)
         coords_x, coords_y, v_idx, _ = self._extract_valid_coords(payload)
 
         with plt.style.context(self._mva_style_path()):
@@ -1716,7 +1731,8 @@ class MVAPlotMixin:
             self._apply_common_axes_options(ax_load)
 
             # 2. First Spectrum Fit preview
-            ax_fit.plot(rec["x_axis"], rec["y_obs"], lw=lw, color=obs_color, alpha=0.85, label=tr("Observed"))
+            if rec["y_obs"] is not None:
+                ax_fit.plot(rec["x_axis"], rec["y_obs"], lw=lw, color=obs_color, alpha=0.85, label=tr("Observed"))
             ax_fit.plot(rec["x_axis"], rec["y_fit"], lw=lw, ls="--", color=sum_color, label=tr("Sum Fit"))
             ax_fit.set_title(
                 tr("Spectrum Fit (Δ={err}%)", err=f"{result.error_pct[0]:.1f}" if np.isfinite(result.error_pct[0]) else "—"),

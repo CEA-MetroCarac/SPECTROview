@@ -30,7 +30,14 @@ from spectroview.model.analysis.m_cls import (
     CLSResult,
     MCLS,
 )
-from spectroview.model.analysis.m_mva import MMVA, NMFResult, PCAResult
+from spectroview.model.analysis.m_mva import (
+    MMVA,
+    MVAResultEntry,
+    MapMVAState,
+    NMFResult,
+    PCAResult,
+    VALID_MVA_METHODS,
+)
 from spectroview.model.spectra.spectra_store import SpectraStore
 from spectroview.viewmodel.analysis.vm_mva_thread import MVAThread
 from spectroview.viewmodel.common.spectral_utils import (
@@ -70,7 +77,9 @@ class VMMVA(QObject):
     cls_references_changed = Signal(object)    # summary dict (refs, diagnostics, warnings)
     cls_fit_columns_ready = Signal(str, object)  # (map_name, pd.DataFrame)
     cls_derived_dataset_ready = Signal(object) # payload dict (name, x, Y, mode, source_map_name)
+    results_cleared = Signal()                 # emitted when active display should reset (without deleting other maps)
     analysis_in_progress = Signal(bool)        # True while background MVAThread runs
+    status_updated = Signal(str)               # silent status label update (no toast)
     notify = Signal(str)                       # floating notifications
     send_df_to_graphs = Signal(str, object)    # (df_name, pd.DataFrame)
 
@@ -108,19 +117,236 @@ class VMMVA(QObject):
         self._last_data_matrix: np.ndarray | None = None
         self._last_source_map_name: str | None = None
 
+        # Persistent per-method state for Spectra workspace + identity guard
+        self._spectra_mva_state: MapMVAState = MapMVAState()
+        self._spectra_data_matrices: dict[str, np.ndarray] = {}
+        self._active_entry_ref: MVAResultEntry | None = None
+
     # ── Dependency injection ──────────────────────────────────────────
+
+    def _sync_cls_refs_to_store(self) -> None:
+        """Mirror workspace CLS references onto SpectraStore for .maps serialization."""
+        if self._store is not None:
+            self._store.mva_cls_references = list(self._cls_references)
+
+    def _get_mva_state(
+        self, map_name: str | None = None, *, create: bool = False
+    ) -> MapMVAState | None:
+        """Return the persistent :class:`MapMVAState` for the target map or Spectra workspace."""
+        if not self._maps_mode:
+            return self._spectra_mva_state
+        target = map_name if map_name is not None else self._current_map_name
+        if not target or self._store is None:
+            return None
+        md = self._store.get_map_data(target)
+        if md is None:
+            return None
+        state = getattr(md, "mva_state", None)
+        if state is None and create:
+            state = MapMVAState()
+            md.mva_state = state
+        return state
+
+    def _resolve_data_matrix(
+        self, entry: MVAResultEntry, map_name: str | None
+    ) -> np.ndarray | None:
+        """Reconstruct ``(N, M)`` data matrix on the fly without duplicating it on disk."""
+        if not self._maps_mode:
+            return self._spectra_data_matrices.get(entry.method)
+        if not map_name or self._store is None:
+            return None
+        md = self._store.get_map_data(map_name)
+        if md is None or not entry.fnames:
+            return None
+        idx_map = md.fname_to_index_map()
+        indices: list[int] = []
+        for fn in entry.fnames:
+            idx = idx_map.get(fn)
+            if idx is None:
+                return None
+            indices.append(idx)
+        expected_m = (
+            int(entry.x_target_full.size)
+            if entry.x_target_full is not None
+            else int(entry.x_axis.size)
+        )
+        y_proc = md.y_matrix
+        if y_proc is not None and y_proc.ndim == 2 and y_proc.shape[1] == expected_m:
+            return y_proc[indices].astype(np.float64)
+        y_raw = md.Y0
+        if y_raw is not None and y_raw.ndim == 2 and y_raw.shape[1] == expected_m:
+            return y_raw[indices].astype(np.float64)
+        return None
+
+    def _clear_active_cache(self, *, emit_signal: bool = True) -> None:
+        """Clear active display cache without deleting persisted per-map results."""
+        self._last_pca_result = None
+        self._last_nmf_result = None
+        self._last_cls_result = None
+        self._last_x_axis = None
+        self._last_x_target_full = None
+        self._last_fnames = None
+        self._last_fname_to_idx = {}
+        self._last_coords = None
+        self._last_data_matrix = None
+        self._last_source_map_name = None
+        self._active_entry_ref = None
+        if emit_signal:
+            self.results_cleared.emit()
+
+    def _activate_entry(
+        self,
+        entry: MVAResultEntry,
+        map_name: str | None,
+        *,
+        data_matrix: np.ndarray | None = None,
+        emit_notify: bool = False,
+    ) -> None:
+        """Populate active cache from *entry* and emit the corresponding results signal."""
+        resolved_mat = (
+            data_matrix
+            if data_matrix is not None
+            else self._resolve_data_matrix(entry, map_name)
+        )
+        self._last_pca_result = entry.result if entry.method == "pca" else None
+        self._last_nmf_result = entry.result if entry.method == "nmf" else None
+        self._last_cls_result = entry.result if entry.method == "cls" else None
+        self._last_x_axis = entry.x_axis
+        self._last_x_target_full = (
+            entry.x_target_full if entry.x_target_full is not None else entry.x_axis
+        )
+        self._last_fnames = list(entry.fnames)
+        self._last_fname_to_idx = {fn: i for i, fn in enumerate(entry.fnames)}
+        self._last_coords = entry.coords
+        self._last_data_matrix = resolved_mat
+        self._last_source_map_name = map_name
+        self._active_entry_ref = entry
+
+        if entry.method == "pca":
+            payload = {
+                "result": entry.result,
+                "x_axis": entry.x_axis,
+                "fnames": list(entry.fnames),
+                "coords": entry.coords,
+                "reconstruction_errors": entry.reconstruction_errors,
+                "data_matrix": resolved_mat,
+                "params": dict(entry.params),
+                "restored": not emit_notify,
+            }
+            self.pca_results_ready.emit(payload)
+        elif entry.method == "nmf":
+            payload = {
+                "result": entry.result,
+                "x_axis": entry.x_axis,
+                "fnames": list(entry.fnames),
+                "coords": entry.coords,
+                "reconstruction_errors": entry.reconstruction_errors,
+                "data_matrix": resolved_mat,
+                "params": dict(entry.params),
+                "restored": not emit_notify,
+            }
+            self.nmf_results_ready.emit(payload)
+        else:
+            payload = {
+                "result": entry.result,
+                "x_axis": entry.result.x_axis,
+                "x_target_full": self._last_x_target_full,
+                "fnames": list(entry.fnames),
+                "coords": entry.coords,
+                "reconstruction_errors": (
+                    entry.reconstruction_errors
+                    if entry.reconstruction_errors is not None
+                    else entry.result.residual_l2
+                ),
+                "data_matrix": resolved_mat,
+                "source_map_name": map_name,
+                "params": dict(entry.params),
+                "restored": not emit_notify,
+            }
+            self.cls_results_ready.emit(payload)
+
+        if entry.status_message:
+            if emit_notify:
+                self.notify.emit(entry.status_message)
+            else:
+                self.status_updated.emit(entry.status_message)
 
     def set_store(self, store: SpectraStore):
         """Inject the SpectraStore reference from VMWorkspaceSpectra."""
+        is_same_store = store is self._store
         self._store = store
+        if is_same_store:
+            self._sync_cls_refs_to_store()
 
     def set_maps_mode(self, enabled: bool):
         """Enable Maps-workspace mode so MVA never falls back to all-maps mode."""
         self._maps_mode = bool(enabled)
 
     def set_current_map_name(self, name: str | None):
-        """Set the active map for Maps-workspace MVA."""
+        """Set the active map for Maps-workspace MVA and restore its persisted results."""
+        if not self._maps_mode:
+            self._current_map_name = name
+            return
+
+        state = self._get_mva_state(name, create=False)
+        desired = state.get_entry() if state is not None else None
+        if name == self._current_map_name and desired is self._active_entry_ref:
+            return
+
+        map_changed = name != self._current_map_name
         self._current_map_name = name
+        if desired is not None:
+            self._activate_entry(desired, name, emit_notify=False)
+        else:
+            self._clear_active_cache(emit_signal=True)
+
+        if map_changed and self._cls_references:
+            self._emit_cls_references_changed()
+
+    def set_active_method(self, method: str) -> None:
+        """Switch displayed MVA method to *method*, restoring saved results if available.
+
+        Never deletes or overwrites saved results for other methods.
+        """
+        if method not in VALID_MVA_METHODS:
+            return
+        state = self._get_mva_state(create=False)
+        if state is not None and method in state.results:
+            entry = state.results[method]
+            state.active_method = method
+            if entry is not self._active_entry_ref:
+                src_map = self._current_map_name if self._maps_mode else None
+                self._activate_entry(entry, src_map, emit_notify=False)
+        else:
+            self._clear_active_cache(emit_signal=True)
+
+    def sync_from_store(
+        self,
+        store: SpectraStore,
+        current_map_name: str | None = None,
+        *,
+        load_cls_refs: bool = False,
+    ) -> None:
+        """Rebind to *store* (e.g. after loading a workspace) and restore persisted MVA state."""
+        store_changed = store is not self._store
+        self._store = store
+
+        if load_cls_refs:
+            loaded_refs = list(getattr(store, "mva_cls_references", None) or [])
+            self._cls_references = loaded_refs
+            self._emit_cls_references_changed()
+        else:
+            self._sync_cls_refs_to_store()
+
+        if self._maps_mode:
+            if store_changed:
+                self._active_entry_ref = None
+                self._current_map_name = None
+            self.set_current_map_name(current_map_name)
+        else:
+            self._spectra_mva_state.clear()
+            self._spectra_data_matrices.clear()
+            self._clear_active_cache(emit_signal=True)
 
     def set_selected_fnames_provider(self, provider: Callable[[], list[str]] | None):
         """Register callable returning currently highlighted spectrum fnames in the workspace."""
@@ -143,23 +369,26 @@ class VMMVA(QObject):
             self._pending_worker_meta = None
             self.analysis_in_progress.emit(False)
 
-    def clear_results(self) -> None:
-        """Clear cached MVA results while preserving current map context and CLS references."""
+    def clear_results(self, *, clear_persisted: bool = True) -> None:
+        """Clear active MVA results (and persisted results for the current map only)."""
         self.shutdown()
-        self._last_pca_result = None
-        self._last_nmf_result = None
-        self._last_cls_result = None
-        self._last_x_axis = None
-        self._last_x_target_full = None
-        self._last_fnames = None
-        self._last_fname_to_idx = {}
-        self._last_coords = None
-        self._last_data_matrix = None
-        self._last_source_map_name = None
+        if clear_persisted:
+            if self._maps_mode:
+                if self._store is not None and self._current_map_name:
+                    md = self._store.get_map_data(self._current_map_name)
+                    if md is not None:
+                        md.mva_state = None
+            else:
+                self._spectra_mva_state.clear()
+                self._spectra_data_matrices.clear()
+        self._clear_active_cache(emit_signal=True)
 
     def clear(self):
         """Clear cached results and active map reference (preserves user CLS references)."""
-        self.clear_results()
+        self.shutdown()
+        self._spectra_mva_state.clear()
+        self._spectra_data_matrices.clear()
+        self._clear_active_cache(emit_signal=False)
         self._current_map_name = None
 
     def has_results_for_current_context(self) -> bool:
@@ -469,6 +698,7 @@ class VMMVA(QObject):
         ref.x = np.asarray(ref.x, dtype=np.float64).copy()
         ref.y = np.asarray(ref.y, dtype=np.float64).copy()
         self._cls_references.append(ref)
+        self._sync_cls_refs_to_store()
 
     def get_cls_references(self) -> list[CLSReference]:
         """Return shallow copy of configured CLS references."""
@@ -743,6 +973,7 @@ class VMMVA(QObject):
     def set_cls_reference_enabled(self, idx: int, enabled: bool) -> None:
         if 0 <= idx < len(self._cls_references):
             self._cls_references[idx].enabled = bool(enabled)
+            self._sync_cls_refs_to_store()
             self._emit_cls_references_changed()
 
     def rename_cls_reference(self, idx: int, name: str) -> None:
@@ -750,21 +981,25 @@ class VMMVA(QObject):
             cleaned = str(name).strip()
             if cleaned:
                 self._cls_references[idx].name = cleaned
+                self._sync_cls_refs_to_store()
                 self._emit_cls_references_changed()
 
     def set_cls_reference_color(self, idx: int, color: str) -> None:
         if 0 <= idx < len(self._cls_references) and color:
             self._cls_references[idx].color = str(color)
+            self._sync_cls_refs_to_store()
             self._emit_cls_references_changed()
 
     def remove_cls_reference(self, idx: int) -> None:
         if 0 <= idx < len(self._cls_references):
             self._cls_references.pop(idx)
+            self._sync_cls_refs_to_store()
             self._emit_cls_references_changed()
 
     def clear_cls_references(self) -> None:
         if self._cls_references:
             self._cls_references.clear()
+            self._sync_cls_refs_to_store()
             self._emit_cls_references_changed()
 
     def preview_cls_diagnostics(self, config: CLSConfig | None = None) -> dict:
@@ -841,34 +1076,35 @@ class VMMVA(QObject):
 
         def _done(pair):
             result, recon_errors = pair
-            self._last_pca_result = result
-            self._last_nmf_result = None
-            self._last_cls_result = None
-            self._last_x_axis = x_axis
-            self._last_x_target_full = x_axis
-            self._last_fnames = fnames
-            self._last_fname_to_idx = {fn: i for i, fn in enumerate(fnames)}
-            self._last_coords = coords
-            self._last_data_matrix = x_mat
-            self._last_source_map_name = src_map
-
-            payload = {
-                "result": result,
-                "x_axis": x_axis,
-                "fnames": fnames,
-                "coords": coords,
-                "reconstruction_errors": recon_errors,
-                "data_matrix": x_mat,
-            }
-            self.pca_results_ready.emit(payload)
-            self.notify.emit(
-                tr(
-                    "PCA complete — {n_components} components, "
-                    "{variance}% variance explained.",
-                    n_components=result.n_components,
-                    variance=f"{result.cumulative_variance[-1] * 100:.1f}",
-                )
+            status_msg = tr(
+                "PCA complete — {n_components} components, "
+                "{variance}% variance explained.",
+                n_components=result.n_components,
+                variance=f"{result.cumulative_variance[-1] * 100:.1f}",
             )
+            entry = MVAResultEntry(
+                method="pca",
+                result=result,
+                x_axis=x_axis,
+                fnames=list(fnames),
+                coords=coords,
+                reconstruction_errors=recon_errors,
+                x_target_full=x_axis,
+                params={"n_components": int(n_components), "center": bool(center)},
+                status_message=status_msg,
+            )
+            state = self._get_mva_state(src_map, create=True)
+            if state is not None:
+                state.set_entry(entry)
+            if not self._maps_mode:
+                self._spectra_data_matrices["pca"] = x_mat
+
+            if (not self._maps_mode) or (self._current_map_name == src_map):
+                self._activate_entry(
+                    entry, src_map, data_matrix=x_mat, emit_notify=True
+                )
+            else:
+                self.notify.emit(status_msg)
 
         self._run_or_dispatch("pca", x_mat, _compute, _done, "PCA failed: {error}")
 
@@ -900,36 +1136,42 @@ class VMMVA(QObject):
 
         def _done(pair):
             result, recon_errors = pair
-            self._last_nmf_result = result
-            self._last_pca_result = None
-            self._last_cls_result = None
-            self._last_x_axis = x_axis
-            self._last_x_target_full = x_axis
-            self._last_fnames = fnames
-            self._last_fname_to_idx = {fn: i for i, fn in enumerate(fnames)}
-            self._last_coords = coords
-            self._last_data_matrix = x_mat
-            self._last_source_map_name = src_map
-
-            payload = {
-                "result": result,
-                "x_axis": x_axis,
-                "fnames": fnames,
-                "coords": coords,
-                "reconstruction_errors": recon_errors,
-                "data_matrix": x_mat,
-            }
-            self.nmf_results_ready.emit(payload)
-            self.notify.emit(
-                tr(
-                    "NMF complete — {n_components} components, "
-                    "{n_iterations} iterations, "
-                    "reconstruction error = {error}.",
-                    n_components=result.H.shape[0],
-                    n_iterations=result.n_iterations,
-                    error=f"{result.reconstruction_error:.2f}",
-                )
+            status_msg = tr(
+                "NMF complete — {n_components} components, "
+                "{n_iterations} iterations, "
+                "reconstruction error = {error}.",
+                n_components=result.H.shape[0],
+                n_iterations=result.n_iterations,
+                error=f"{result.reconstruction_error:.2f}",
             )
+            entry = MVAResultEntry(
+                method="nmf",
+                result=result,
+                x_axis=x_axis,
+                fnames=list(fnames),
+                coords=coords,
+                reconstruction_errors=recon_errors,
+                x_target_full=x_axis,
+                params={
+                    "n_components": int(n_components),
+                    "max_iter": int(max_iter),
+                    "tol": float(tol),
+                    "seed": int(seed),
+                },
+                status_message=status_msg,
+            )
+            state = self._get_mva_state(src_map, create=True)
+            if state is not None:
+                state.set_entry(entry)
+            if not self._maps_mode:
+                self._spectra_data_matrices["nmf"] = x_mat
+
+            if (not self._maps_mode) or (self._current_map_name == src_map):
+                self._activate_entry(
+                    entry, src_map, data_matrix=x_mat, emit_notify=True
+                )
+            else:
+                self.notify.emit(status_msg)
 
         self._run_or_dispatch("nmf", x_mat, _compute, _done, "NMF failed: {error}")
 
@@ -985,39 +1227,38 @@ class VMMVA(QObject):
             return MCLS.run_cls(x_mat, x_axis, refs_snapshot, config=cfg)
 
         def _done(result: CLSResult):
-            self._last_cls_result = result
-            self._last_pca_result = None
-            self._last_nmf_result = None
-            self._last_x_axis = result.x_axis
-            self._last_x_target_full = x_axis
-            self._last_fnames = fnames
-            self._last_fname_to_idx = {fn: i for i, fn in enumerate(fnames)}
-            self._last_coords = coords
-            self._last_data_matrix = x_mat
-            self._last_source_map_name = src_map
-
-            payload = {
-                "result": result,
-                "x_axis": result.x_axis,
-                "x_target_full": x_axis,
-                "fnames": fnames,
-                "coords": coords,
-                "reconstruction_errors": result.residual_l2,
-                "data_matrix": x_mat,
-                "source_map_name": src_map,
-            }
-            self.cls_results_ready.emit(payload)
             finite_err = result.error_pct[np.isfinite(result.error_pct)]
             mean_err = float(np.mean(finite_err)) if finite_err.size else 0.0
-            self.notify.emit(
-                tr(
-                    "CLS complete — {n_components} components, {n_spectra} spectra, "
-                    "mean error = {error}%.",
-                    n_components=result.n_components,
-                    n_spectra=result.n_spectra,
-                    error=f"{mean_err:.2f}",
-                )
+            status_msg = tr(
+                "CLS complete — {n_components} components, {n_spectra} spectra, "
+                "mean error = {error}%.",
+                n_components=result.n_components,
+                n_spectra=result.n_spectra,
+                error=f"{mean_err:.2f}",
             )
+            entry = MVAResultEntry(
+                method="cls",
+                result=result,
+                x_axis=result.x_axis,
+                fnames=list(fnames),
+                coords=coords,
+                reconstruction_errors=result.residual_l2,
+                x_target_full=x_axis,
+                params={},
+                status_message=status_msg,
+            )
+            state = self._get_mva_state(src_map, create=True)
+            if state is not None:
+                state.set_entry(entry)
+            if not self._maps_mode:
+                self._spectra_data_matrices["cls"] = x_mat
+
+            if (not self._maps_mode) or (self._current_map_name == src_map):
+                self._activate_entry(
+                    entry, src_map, data_matrix=x_mat, emit_notify=True
+                )
+            else:
+                self.notify.emit(status_msg)
 
         self._run_or_dispatch("cls", x_mat, _compute, _done, "CLS failed: {error}")
 

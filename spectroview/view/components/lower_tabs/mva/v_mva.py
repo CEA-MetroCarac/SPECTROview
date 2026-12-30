@@ -69,6 +69,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
     run_pca_requested = Signal(int, bool)             # n_components, center
     run_nmf_requested = Signal(int, int, float, int)  # n_components, max_iter, tol, seed
     run_cls_requested = Signal(object)                # CLSConfig
+    method_changed = Signal(str)                      # "cls" | "pca" | "nmf"
     reinit_requested = Signal()                       # clear all current MVA results, plots, and overlays
     send_to_graphs_requested = Signal(str)            # df_name
     spectrum_inspected = Signal(str)                  # fname clicked in Scores/Heatmap (legacy)
@@ -83,6 +84,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self._cls_payload = None   # cached CLS results for re-plotting
         self._status_is_ready = False
         self._maps_mode = False
+        self._syncing_method = False
         self._selected_fnames: list[str] = []
         self._fname_to_mva_idx: dict[str, int] = {}
         self._hm_selector: MapCanvasSelector | None = None
@@ -479,7 +481,11 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self.plot_tabs.currentChanged.connect(self._on_tab_changed)
 
         # Initial state
-        self._on_method_changed()
+        self._syncing_method = True
+        try:
+            self._on_method_changed(True)
+        finally:
+            self._syncing_method = False
         self._show_all_placeholders()
 
     # ══════════════════════════════════════════════════════════════════
@@ -491,8 +497,10 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self._maps_mode = bool(enabled)
         self.cls_controls.set_maps_mode(self._maps_mode)
 
-    def _on_method_changed(self):
+    def _on_method_changed(self, checked: bool = True):
         """Show/hide method-specific parameter groups and tabs."""
+        if not checked:
+            return
         is_pca = self.rb_pca.isChecked()
         is_nmf = self.rb_nmf.isChecked()
         is_cls = self.rb_cls.isChecked()
@@ -523,6 +531,54 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
                 self.plot_tabs.removeTab(fit_idx)
 
         self._update_score_controls_visibility()
+
+        if not self._syncing_method:
+            method_key = "pca" if is_pca else ("nmf" if is_nmf else "cls")
+            self.method_changed.emit(method_key)
+
+    def _set_method_checked_silently(self, method: str) -> None:
+        """Select a method radio button and update tab visibility without emitting ``method_changed``."""
+        target = {
+            "pca": self.rb_pca,
+            "nmf": self.rb_nmf,
+            "cls": self.rb_cls,
+        }.get(method)
+        if target is None:
+            return
+        self._syncing_method = True
+        try:
+            target.setChecked(True)
+            self._on_method_changed(True)
+        finally:
+            self._syncing_method = False
+
+    def _apply_payload_params(self, method: str, payload: dict) -> None:
+        """Synchronize method parameter widgets from a restored payload without re-running."""
+        params = payload.get("params") or {}
+        if method == "pca":
+            if "n_components" in params:
+                self.spin_n_components_pca.blockSignals(True)
+                self.spin_n_components_pca.setValue(int(params["n_components"]))
+                self.spin_n_components_pca.blockSignals(False)
+            if "center" in params:
+                self.cb_center.blockSignals(True)
+                self.cb_center.setChecked(bool(params["center"]))
+                self.cb_center.blockSignals(False)
+        elif method == "nmf":
+            for widget, key, caster in (
+                (self.spin_n_components_nmf, "n_components", int),
+                (self.spin_max_iter, "max_iter", int),
+                (self.spin_tol, "tol", float),
+                (self.spin_seed, "seed", int),
+            ):
+                if key in params:
+                    widget.blockSignals(True)
+                    widget.setValue(caster(params[key]))
+                    widget.blockSignals(False)
+        elif method == "cls":
+            res = payload.get("result")
+            if res is not None and getattr(res, "config", None) is not None:
+                self.cls_controls.apply_config(res.config)
 
     def _on_tab_changed(self):
         """Update contextual bottom control bars when plot tab changes."""
@@ -669,7 +725,9 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
 
         result = payload["result"]
         self._populate_score_combos(result.scores.shape[1], prefix="PC")
-        self.rb_pca.setChecked(True)
+        self._set_method_checked_silently("pca")
+        if payload.get("restored"):
+            self._apply_payload_params("pca", payload)
 
         self._plot_summary()
         self._plot_scree(result.explained_variance_ratio, result.cumulative_variance)
@@ -692,7 +750,9 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
 
         result = payload["result"]
         self._populate_score_combos(result.W.shape[1], prefix="NMF")
-        self.rb_nmf.setChecked(True)
+        self._set_method_checked_silently("nmf")
+        if payload.get("restored"):
+            self._apply_payload_params("nmf", payload)
 
         self._plot_summary()
         self._plot_loadings(payload["x_axis"], result.H, prefix="NMF")
@@ -710,7 +770,9 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         result = payload["result"]
         fnames = payload["fnames"]
 
-        self.rb_cls.setChecked(True)
+        self._set_method_checked_silently("cls")
+        if payload.get("restored"):
+            self._apply_payload_params("cls", payload)
         self._populate_cls_combos(result)
 
         self.cbb_fit_spectrum.blockSignals(True)

@@ -1664,7 +1664,7 @@ class TestMVAInteractiveSyncAndOverlays:
             ws.deleteLater()
             qapp.processEvents()
 
-    def test_map_switch_and_clear_drop_stale_results_but_keep_cls_refs(self, qapp):
+    def test_map_switch_persists_results_and_clear_workspace_resets(self, qapp):
         ws = VWorkspaceMaps()
         try:
             x, y_a, y_b, _c1, _k1, f1 = self._build_grid_map(ws, "map_A", 3, 2)
@@ -1686,20 +1686,31 @@ class TestMVAInteractiveSyncAndOverlays:
             assert ws.vm_mva.add_cls_references_from_selection() == 2
 
             ws.vm_mva.run_pca(2, True)
+            orig_scores = ws.v_mva._pca_payload["result"].scores.copy()
             ws.vm.set_selected_fnames([f1[1]])
             assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
 
-            # Switch to map_B -> stale results & overlay cleared, CLS refs preserved
+            # Switch to unrun map_B -> display clears (no stale overlay), map_A state & CLS refs preserved
             ws.vm.select_map("map_B")
             assert not ws.vm_mva.has_results_for_current_context()
             assert ws.v_mva._pca_payload is None
             assert ws.v_mva._selected_fnames == []
             assert ws.v_spectra_viewer._get_active_mva_overlay() is None
             assert len(ws.vm_mva.get_cls_references()) == 2
+            assert ws.vm.store.get_map_data("map_A").mva_state is not None
+
+            # Switch back to map_A -> original PCA results restored WITHOUT recomputation
+            with patch.object(ws.vm_mva.model, "run_pca") as mock_run_pca:
+                ws.vm.select_map("map_A")
+                mock_run_pca.assert_not_called()
+            assert ws.vm_mva.has_results_for_current_context()
+            assert ws.v_mva._pca_payload is not None
+            np.testing.assert_allclose(
+                ws.v_mva._pca_payload["result"].scores, orig_scores
+            )
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
 
             # Clear workspace drops overlay and results cleanly
-            ws.vm_mva.run_pca(2, True)
-            assert ws.vm_mva.has_results_for_current_context()
             ws.clear_workspace()
             assert not ws.vm_mva.has_results_for_current_context()
             assert ws.v_spectra_viewer._mva_overlay is None
@@ -1940,4 +1951,274 @@ class TestMVAInteractiveSyncAndOverlays:
         finally:
             ws_spec.close()
             ws_spec.deleteLater()
+            qapp.processEvents()
+
+    def test_persistent_mva_across_maps_methods_empty_click_and_reinit_isolation(self, qapp):
+        ws = VWorkspaceMaps()
+        try:
+            x, y_a, y_b, _c1, _k1, f_a = self._build_grid_map(ws, "map_A", 3, 2)
+            self._build_grid_map(ws, "map_B", 2, 2, offset=2.0)
+            self._build_grid_map(ws, "map_C", 2, 2, offset=5.0)
+            ws.vm._emit_maps_list_update()
+
+            ws.vm_mva.set_plotted_spectra_provider(
+                lambda: {
+                    "type": "tensor_list",
+                    "x": [x, x],
+                    "y": [y_a, y_b],
+                    "fnames": ["r1", "r2"],
+                    "labels": ["R1", "R2"],
+                    "colors": None,
+                    "average_mode": False,
+                    "is_baseline_subtracted": False,
+                }
+            )
+            assert ws.vm_mva.add_cls_references_from_selection() == 2
+
+            # Map A: run PCA (3 comps) AND CLS
+            ws.vm.select_map("map_A")
+            ws.vm_mva.run_pca(3, False)
+            pca_a_scores = ws.v_mva._pca_payload["result"].scores.copy()
+            assert ws.v_mva.rb_pca.isChecked()
+
+            cfg_a = ws.v_mva.cls_controls.build_config()
+            cfg_a.add_baseline = False
+            ws.vm_mva.run_cls(cfg_a)
+            cls_a_scores = ws.v_mva._cls_payload["result"].scores.copy()
+            assert ws.v_mva.rb_cls.isChecked()
+
+            # Toggle method radio on Map A -> switches between CLS and PCA without losing either
+            with patch.object(ws.vm_mva.model, "run_pca") as mock_pca, \
+                 patch.object(ws.vm_mva.model, "run_nmf") as mock_nmf:
+                ws.v_mva.rb_nmf.setChecked(True)
+                qapp.processEvents()
+                # Unrun method shows placeholders without deleting PCA or CLS
+                assert ws.v_mva._nmf_payload is None
+                assert ws.v_mva._pca_payload is None
+                assert ws.v_mva._cls_payload is None
+                assert "pca" in ws.vm.store.get_map_data("map_A").mva_state.results
+                assert "cls" in ws.vm.store.get_map_data("map_A").mva_state.results
+
+                ws.v_mva.rb_pca.setChecked(True)
+                qapp.processEvents()
+                mock_pca.assert_not_called()
+                mock_nmf.assert_not_called()
+                np.testing.assert_allclose(ws.v_mva._pca_payload["result"].scores, pca_a_scores)
+                assert ws.v_mva.spin_n_components_pca.value() == 3
+                assert ws.v_mva.cb_center.isChecked() is False
+
+            # Map B: run NMF
+            ws.vm.select_map("map_B")
+            ws.vm_mva.run_nmf(2, max_iter=60, tol=1e-3, seed=11)
+            nmf_b_w = ws.v_mva._nmf_payload["result"].W.copy()
+            assert ws.v_mva.rb_nmf.isChecked()
+
+            # Map C: unrun -> shows placeholders
+            ws.vm.select_map("map_C")
+            assert not ws.vm_mva.has_results_for_current_context()
+            assert ws.v_mva._pca_payload is None
+            assert ws.v_mva._nmf_payload is None
+            assert ws.v_mva._cls_payload is None
+
+            # Click empty space in Map List (emits [], None) -> MUST NOT destroy saved MVA state
+            ws.v_maps_list.maps_list.clearSelection()
+            qapp.processEvents()
+            assert ws.vm.current_map_name is None
+            assert ws.vm.store.get_map_data("map_A").mva_state is not None
+            assert ws.vm.store.get_map_data("map_B").mva_state is not None
+
+            # Ctrl+Click / multi-selection leaving Primary unchanged does not reset MVA
+            ws.vm.select_map("map_A")
+            assert ws.v_mva.rb_pca.isChecked()
+            np.testing.assert_allclose(ws.v_mva._pca_payload["result"].scores, pca_a_scores)
+            ws.vm.select_maps(["map_A", "map_C"], primary_name="map_A")
+            assert ws.v_mva._pca_payload is not None
+            np.testing.assert_allclose(ws.v_mva._pca_payload["result"].scores, pca_a_scores)
+
+            # Reorder maps and switch repeatedly (remembers last active method per map)
+            ws.vm.reorder_maps([2, 0, 1])  # [map_C, map_A, map_B]
+            for expected_a in ("pca", "cls"):
+                ws.vm.select_map("map_B")
+                assert ws.v_mva.rb_nmf.isChecked()
+                np.testing.assert_allclose(ws.v_mva._nmf_payload["result"].W, nmf_b_w)
+                ws.vm.select_map("map_A")
+                if expected_a == "pca":
+                    assert ws.v_mva.rb_pca.isChecked()
+                    np.testing.assert_allclose(ws.v_mva._pca_payload["result"].scores, pca_a_scores)
+                    ws.v_mva.rb_cls.setChecked(True)
+                    qapp.processEvents()
+                    np.testing.assert_allclose(ws.v_mva._cls_payload["result"].scores, cls_a_scores)
+                else:
+                    assert ws.v_mva.rb_cls.isChecked()
+                    np.testing.assert_allclose(ws.v_mva._cls_payload["result"].scores, cls_a_scores)
+                    ws.v_mva.rb_pca.setChecked(True)
+                    qapp.processEvents()
+                    np.testing.assert_allclose(ws.v_mva._pca_payload["result"].scores, pca_a_scores)
+
+            # Delete map_C -> surviving maps keep results
+            ws.vm.remove_map("map_C")
+            assert ws.vm.store.get_map_data("map_A").mva_state is not None
+            assert ws.vm.store.get_map_data("map_B").mva_state is not None
+
+            # Reinit on map_A clears ONLY map_A; map_B remains intact
+            ws.vm.select_map("map_A")
+            ws.v_mva.btn_reinit.click()
+            qapp.processEvents()
+            assert ws.vm.store.get_map_data("map_A").mva_state is None
+            assert not ws.vm_mva.has_results_for_current_context()
+            assert len(ws.vm_mva.get_cls_references()) == 2
+            ws.vm.select_map("map_B")
+            np.testing.assert_allclose(ws.v_mva._nmf_payload["result"].W, nmf_b_w)
+            ws.vm.select_map("map_A")
+            assert not ws.vm_mva.has_results_for_current_context()
+            assert ws.v_mva._pca_payload is None
+            assert ws.v_mva._cls_payload is None
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_save_and_reopen_maps_workspace_restores_mva_results_and_legacy_compat(
+        self, qapp, tmp_path, monkeypatch, zip_maps_workspace
+    ):
+        from PySide6.QtWidgets import QFileDialog
+
+        save_path = tmp_path / "mva_session.maps"
+        ws1 = VWorkspaceMaps()
+        try:
+            x, y_a, y_b, _c1, _k1, f_a = self._build_grid_map(ws1, "map_A", 3, 2)
+            self._build_grid_map(ws1, "map_B", 2, 2, offset=3.5)
+            ws1.vm._emit_maps_list_update()
+
+            ws1.vm_mva.set_plotted_spectra_provider(
+                lambda: {
+                    "type": "tensor_list",
+                    "x": [x, x],
+                    "y": [y_a, y_b],
+                    "fnames": ["r1", "r2"],
+                    "labels": ["RefA", "RefB"],
+                    "colors": None,
+                    "average_mode": False,
+                    "is_baseline_subtracted": False,
+                }
+            )
+            assert ws1.vm_mva.add_cls_references_from_selection() == 2
+
+            # Map A: PCA + CLS (with CLS left active)
+            ws1.vm.select_map("map_A")
+            ws1.vm_mva.run_pca(2, True)
+            pca_a_scores = ws1.v_mva._pca_payload["result"].scores.copy()
+            cfg = ws1.v_mva.cls_controls.build_config()
+            cfg.add_baseline = False
+            ws1.vm_mva.run_cls(cfg)
+            cls_a_scores = ws1.v_mva._cls_payload["result"].scores.copy()
+
+            # Map B: NMF
+            ws1.vm.select_map("map_B")
+            ws1.vm_mva.run_nmf(2, max_iter=50, tol=1e-3, seed=42)
+            nmf_b_w = ws1.v_mva._nmf_payload["result"].W.copy()
+
+            monkeypatch.setattr(
+                QFileDialog, "getSaveFileName", lambda *a, **k: (str(save_path), "")
+            )
+            ws1.vm.save_work()
+            assert save_path.exists()
+        finally:
+            ws1.close()
+            ws1.deleteLater()
+            qapp.processEvents()
+
+        # Reopen into a completely fresh workspace instance
+        ws2 = VWorkspaceMaps()
+        try:
+            ws2.load_work(str(save_path))
+            qapp.processEvents()
+
+            # CLS references restored
+            assert [r.name for r in ws2.vm_mva.get_cls_references()] == ["RefA", "RefB"]
+
+            # Active map (map_A) restores CLS results, overlay, and Spectrum Fit observed curve
+            assert ws2.vm.current_map_name == "map_A"
+            assert ws2.v_mva.rb_cls.isChecked()
+            np.testing.assert_allclose(ws2.v_mva._cls_payload["result"].scores, cls_a_scores)
+            assert ws2.v_mva._cls_payload["data_matrix"] is not None
+            assert ws2.v_mva.tab_spectrum_fit._has_plot is True
+            assert ws2.v_spectra_viewer._get_active_mva_overlay() is not None
+
+            # Export to Graphs and CLS synthesis work directly from restored results
+            exported = []
+            ws2.vm_mva.send_df_to_graphs.connect(lambda n, df: exported.append((n, df)))
+            ws2.vm_mva.send_to_graphs("CLS_restored")
+            assert len(exported) == 1 and "RefA" in exported[0][1].columns
+            assert ws2.vm_mva.synthesize_cls_dataset("sum") is True
+
+            # Secondary method (PCA) on map_A restores cleanly
+            ws2.v_mva.rb_pca.setChecked(True)
+            qapp.processEvents()
+            np.testing.assert_allclose(ws2.v_mva._pca_payload["result"].scores, pca_a_scores)
+
+            # Switching to map_B restores NMF without recomputation
+            with patch.object(ws2.vm_mva.model, "run_nmf") as mock_nmf:
+                ws2.vm.select_map("map_B")
+                mock_nmf.assert_not_called()
+            assert ws2.v_mva.rb_nmf.isChecked()
+            np.testing.assert_allclose(ws2.v_mva._nmf_payload["result"].W, nmf_b_w)
+
+            # Opening an older .maps workspace without MVA results remains fully compatible
+            ws2.load_work(str(zip_maps_workspace))
+            qapp.processEvents()
+            assert not ws2.vm_mva.has_results_for_current_context()
+            assert ws2.v_mva._pca_payload is None
+            assert ws2.v_mva._nmf_payload is None
+            assert ws2.v_mva._cls_payload is None
+            assert ws2.vm_mva.get_cls_references() == []
+        finally:
+            ws2.close()
+            ws2.deleteLater()
+            qapp.processEvents()
+
+    def test_cls_restore_handles_missing_data_matrix_gracefully(self, qapp):
+        ws = VWorkspaceMaps()
+        try:
+            x, y_a, y_b, _c1, _k1, _f = self._build_grid_map(ws, "crop_map", 3, 2)
+            self._build_grid_map(ws, "other_map", 2, 2, offset=2.0)
+            ws.vm.select_map("crop_map")
+            ws.vm_mva.set_plotted_spectra_provider(
+                lambda: {
+                    "type": "tensor_list",
+                    "x": [x, x],
+                    "y": [y_a, y_b],
+                    "fnames": ["r1", "r2"],
+                    "labels": ["A", "B"],
+                    "colors": None,
+                    "average_mode": False,
+                    "is_baseline_subtracted": False,
+                }
+            )
+            ws.vm_mva.add_cls_references_from_selection()
+            cfg = ws.v_mva.cls_controls.build_config()
+            cfg.add_baseline = False
+            ws.vm_mva.run_cls(cfg)
+
+            # Simulate user replacing data with incompatible dimensions while away
+            ws.vm.select_map("other_map")
+            md = ws.vm.store.get_map_data("crop_map")
+            md.x = md.x0[:10].copy()
+            md.Y = md.Y0[:, :10].copy()
+            md.x0 = md.x0[:10].copy()
+            md.Y0 = md.Y0[:, :10].copy()
+
+            # Switch back to crop_map -> restores CLS scores without crashing on Spectrum Fit
+            ws.vm.select_map("crop_map")
+            assert ws.v_mva._cls_payload is not None
+            assert ws.v_mva._cls_payload["data_matrix"] is None
+            assert ws.v_mva._cls_payload["result"].n_components == 2
+            assert ws.v_mva.tab_loadings._has_plot is True
+            assert ws.v_mva.tab_summary._has_plot is True
+            assert ws.v_mva.tab_spectrum_fit._has_plot is True
+            df_clip = ws.v_mva._build_spectrum_fit_clipboard_df()
+            assert df_clip is not None and "Sum_Fit" in df_clip.columns and "Observed" not in df_clip.columns
+        finally:
+            ws.close()
+            ws.deleteLater()
             qapp.processEvents()

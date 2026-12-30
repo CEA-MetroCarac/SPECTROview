@@ -253,18 +253,6 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         """Override: register CLS sum/subtract output as a new non-destructive map."""
         self.vm.ingest_derived_map(payload)
 
-    def _clear_stale_mva_if_map_changed(self) -> None:
-        """Clear cached MVA results & overlay when switching to a different map (preserves CLS refs)."""
-        if not hasattr(self, "vm_mva"):
-            return
-        src = getattr(self.vm_mva, "_last_source_map_name", None)
-        if src is not None and src != self.vm.current_map_name:
-            self.vm_mva.clear_results()
-            if hasattr(self, "v_mva"):
-                self.v_mva.clear()
-            if hasattr(self, "v_spectra_viewer"):
-                self.v_spectra_viewer.set_mva_overlay(None, redraw=False)
-
     def _on_mva_spectra_selected(self, fnames: list[str]) -> None:
         """Override: sync MVA Heatmap/Scores selection to Map Viewer, dialogs, Live Maps, and Spectra Viewer."""
         if getattr(self, "_syncing_mva_selection", False):
@@ -385,7 +373,6 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         """Handle single or multi-map selection changes from VMapsList."""
         old_primary = self.vm.current_map_name
         self.vm.select_maps(selected_names, primary_name)
-        self._clear_stale_mva_if_map_changed()
         self._sync_mva_context()
         new_primary = self.vm.current_map_name
         if new_primary and new_primary != old_primary:
@@ -626,7 +613,6 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         # Update Live Maps (deferred cleanly when Live Maps tab is hidden; clears on empty)
         self._sync_live_maps()
         self._sync_selected_points_to_live_maps(initial_points)
-        self._clear_stale_mva_if_map_changed()
         self._sync_mva_context()
 
         # Refresh any open non-modal Map Data table dialogs (zero-copy)
@@ -872,12 +858,6 @@ class VWorkspaceMaps(VWorkspaceSpectra):
             df_dlg.close()
         self._map_df_dialogs.clear()
         self.next_viewer_number = 2
-        
-        # Reset MVA map reference and cached results
-        if hasattr(self, 'vm_mva'):
-            self.vm_mva.clear()
-        if hasattr(self, 'v_mva'):
-            self.v_mva.clear()
 
         # Reset cached map data and fit results references
         self._current_map_df = None
@@ -892,8 +872,10 @@ class VWorkspaceMaps(VWorkspaceSpectra):
             self.vm_mva.set_store(self.vm.store)
 
     def load_work(self, file_path: str):
-        """Trigger load work in ViewModel."""
-        
+        """Trigger load work in ViewModel and restore any persisted MVA state."""
+        if hasattr(self, "vm_mva"):
+            self.vm_mva.shutdown()
+
         # Delegate to ViewModel
         self.vm.load_work(file_path)
         
@@ -906,11 +888,12 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         for dialog in self.viewer_dialogs:
             dialog.clear_cache_for_map("")
 
-        # Reset old MVA results and re-bind to newly loaded store/map
+        # Rebind to loaded store and restore persisted CLS refs & active map MVA results
         if hasattr(self, "vm_mva"):
-            self.vm_mva.clear()
-        if hasattr(self, "v_mva"):
-            self.v_mva.clear()
-        if hasattr(self, "v_spectra_viewer"):
-            self.v_spectra_viewer.set_mva_overlay(None, redraw=False)
-        self._sync_mva_context()
+            self.vm_mva.set_maps_mode(True)
+            self.vm_mva.sync_from_store(
+                self.vm.store, self.vm.current_map_name, load_cls_refs=True
+            )
+        if hasattr(self, "v_mva") and hasattr(self.v_mva, "set_maps_mode"):
+            self.v_mva.set_maps_mode(True)
+        self._refresh_mva_overlay_on_viewer()

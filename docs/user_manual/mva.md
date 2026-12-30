@@ -71,7 +71,7 @@ The **Multivariate Analysis (MVA)** tab features a **split-panel layout**:
 
 - **Method Selection**: Choose between `CLS` (default), `PCA`, and `NMF` using radio buttons.
 - **Parameter Controls**: All adjustable parameters are available as interactive GUI elements (spinboxes, checkboxes, reference table). Only the controls relevant to the selected method are displayed.
-- **Run Button**: Click "▶ Run Analysis" to execute the analysis with the current parameters (large maps automatically run on a background worker thread). Click the adjacent **Reinit** button to cancel any running MVA job and clear all current MVA results, plots, selections, and `Spectra Viewer` overlays (preserving loaded data and your CLS reference library).
+- **Run Button**: Click "▶ Run Analysis" to execute the analysis with the current parameters (large maps automatically run on a background worker thread). Click the adjacent **Reinit** button to cancel any running MVA job and explicitly clear MVA results, plots, selections, and `Spectra Viewer` overlays for the current map (other maps' saved MVA results, loaded data, and your CLS reference library are preserved).
 - **Export**: Send results (scores, with spatial `(X, Y)` coordinates when available) to the `Graphs` workspace for further analysis.
 
 #### **2.2. Right Panel - Tabbed Plots**
@@ -96,7 +96,7 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
   - **CLS**: overlays each scaled reference loading (`raw_scores[i, k] * loadings_aligned[k]`, anchored on the fitted baseline when enabled) plus `Sum Fit`.
   - **PCA**: overlays the `Mean` spectrum (when mean centering is enabled) and signed loading contributions (`scores[i, k] * loadings[k]`) around zero, plus the full `Reconstruction`.
   - **NMF**: overlays non-negative additive components (`W[i, k] * H[k]`) and the full `Reconstruction`.
-  - Selecting multiple spectra automatically hides the single-spectrum MVA overlay to avoid clutter; switching to a different map clears stale MVA results and overlays while keeping your CLS reference library intact.
+  - Selecting multiple spectra automatically hides the single-spectrum MVA overlay to avoid clutter. MVA results are persisted independently for each map and method (`CLS`, `PCA`, `NMF`): switching maps, toggling between methods, or clicking empty space in the Maps list does not destroy existing results, and returning restores them automatically without recomputation (also saved and reopened with `.maps` workspaces, while keeping older `.maps` files fully compatible). Click **Reinit** whenever you want to explicitly clear the current map's MVA results.
 
 <div align="center">
   <img src="../assets/user_manual/MVA/mva_cls_heatmap_overlay.png" alt="Synchronized CLS Heatmap selection and Spectra Viewer loading overlay" width="900"><br>

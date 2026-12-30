@@ -593,6 +593,11 @@ class ApplicationDatasetsMixin:
                         "format_version": 2,
                         "store_meta": _sanitize_for_json(store_meta),
                     }
+                    if getattr(vm.store, "mva_cls_references", None):
+                        refs_meta, refs_arrays = vm.store.mva_cls_refs_to_npz_and_meta()
+                        if refs_meta:
+                            arrays.update(refs_arrays)
+                            metadata["mva_cls_references"] = _sanitize_for_json(refs_meta)
                     if target == "maps":
                         metadata["maps_metadata"] = _sanitize_for_json(
                             getattr(vm, "maps_metadata", {})

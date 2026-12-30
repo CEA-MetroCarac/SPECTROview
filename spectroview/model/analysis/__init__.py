@@ -6,7 +6,13 @@ from spectroview.model.analysis.m_cls import (
     CLSResult,
     MCLS,
 )
-from spectroview.model.analysis.m_mva import MMVA, NMFResult, PCAResult
+from spectroview.model.analysis.m_mva import (
+    MMVA,
+    MVAResultEntry,
+    MapMVAState,
+    NMFResult,
+    PCAResult,
+)
 from spectroview.model.analysis.m_quick_calculators import (
     calc_penetration_depth,
     calc_spot_size,
@@ -20,6 +26,8 @@ __all__ = [
     "CLSResult",
     "MCLS",
     "MMVA",
+    "MVAResultEntry",
+    "MapMVAState",
     "NMFResult",
     "PCAResult",
     "calc_penetration_depth",

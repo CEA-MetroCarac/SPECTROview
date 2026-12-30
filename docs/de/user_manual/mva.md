@@ -71,7 +71,7 @@ Der Tab **Multivariate Analyse (MVA)** verfügt über ein **zweigeteiltes Layout
 
 - **Methodenauswahl**: Wählen Sie über die Optionsfelder zwischen `CLS` (Standard), `PCA` und `NMF`.
 - **Parameter-Steuerelemente**: Alle anpassbaren Parameter stehen als interaktive Bedienelemente der Benutzeroberfläche (Zahlenfelder, Kontrollkästchen, Referenztabelle) zur Verfügung. Es werden jeweils nur die für die gewählte Methode relevanten Steuerelemente angezeigt.
-- **Start-Schaltfläche**: Klicken Sie auf ▶ **Analyse starten** (Run Analysis), um die Analyse mit den aktuellen Parametern auszuführen (große Karten laufen automatisch im Hintergrundthread). Über die danebenliegende Schaltfläche **Zurücksetzen** (*Reinit*) können Sie einen laufenden Auftrag abbrechen und alle aktuellen MVA-Ergebnisse, Diagramme, Auswahlen sowie `Spectra Viewer`-Überlagerungen löschen (geladene Daten und Ihre CLS-Referenzen bleiben erhalten).
+- **Start-Schaltfläche**: Klicken Sie auf ▶ **Analyse starten** (Run Analysis), um die Analyse mit den aktuellen Parametern auszuführen (große Karten laufen automatisch im Hintergrundthread). Über die danebenliegende Schaltfläche **Zurücksetzen** (*Reinit*) können Sie einen laufenden Auftrag abbrechen und die MVA-Ergebnisse, Diagramme, Auswahlen sowie `Spectra Viewer`-Überlagerungen der aktuellen Karte explizit löschen (Ergebnisse anderer Karten, geladene Daten und Ihre CLS-Referenzen bleiben erhalten).
 - **Export**: Senden Sie die Ergebnisse (Scores, sofern vorhanden samt räumlicher `(X, Y)`-Koordinaten) zur weiteren Auswertung an den Arbeitsbereich **Diagramme** (`Graphs`).
 
 #### **2.2. Rechtes Panel – Diagramm-Tabs** { #22-right-panel-tabbed-plots }
@@ -96,7 +96,7 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
   - **CLS**: überlagert jede skalierte Referenz (`raw_scores[i, k] * loadings_aligned[k]`, bei aktiver Basislinie darauf bezogen) plus `Sum Fit`.
   - **PCA**: überlagert den `Mean`-Verlauf (bei aktiver Mittelwertzentrierung) und vorzeichenbehaftete Komponentenbeiträge (`scores[i, k] * loadings[k]`) um null sowie die vollständige Rekonstruktion.
   - **NMF**: überlagert nicht-negative additive Komponenten (`W[i, k] * H[k]`) und die vollständige Rekonstruktion.
-  - Bei Mehrfachauswahl wird die Einzelspektrum-Überlagerung automatisch ausgeblendet; beim Kartenwechsel werden veraltete MVA-Ergebnisse und Überlagerungen gelöscht, während Ihre CLS-Referenzliste erhalten bleibt.
+  - Bei Mehrfachauswahl wird die Einzelspektrum-Überlagerung automatisch ausgeblendet. MVA-Ergebnisse werden unabhängig pro Karte und Methode (`CLS`, `PCA`, `NMF`) gespeichert: Kartenwechsel, Methodenwechsel oder Klicks auf freie Flächen in der Kartenliste löschen vorhandene Ergebnisse nicht, sondern stellen sie beim Zurückkehren ohne Neuberechnung wieder her (inklusive Speichern/Öffnen in `.maps`-Arbeitsbereichen bei voller Kompatibilität zu älteren `.maps`-Dateien). Nutzen Sie **Zurücksetzen**, um die MVA-Ergebnisse der aktuellen Karte explizit zu löschen.
 
 <div align="center">
   <img src="../../assets/user_manual/MVA/mva_cls_heatmap_overlay.png" alt="Synchronisierte CLS-Heatmap-Auswahl und Überlagerung im Spectra Viewer" width="900"><br>

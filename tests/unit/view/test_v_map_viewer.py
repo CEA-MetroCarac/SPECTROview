@@ -947,3 +947,139 @@ class TestMapViewerLineProfile:
             viewer.deleteLater()
 
 
+class TestMapViewerUltraFastVisualUpdates:
+    """Regression tests for palette, smoothing, and title updates on the ultra-fast path."""
+
+    def test_regular_2dmap_palette_change_updates_via_timer(self, qapp, qtbot):
+        import matplotlib.pyplot as plt
+        from matplotlib.image import AxesImage
+
+        viewer = VMapViewer()
+        try:
+            viewer.cbb_map_type.setCurrentText("2Dmap")
+            viewer.set_map_data(_simple_2dmap_df(), "m1")
+            viewer._do_plot_heatmap()
+            img_before = viewer.img
+            assert isinstance(img_before, AxesImage)
+
+            viewer.cbb_palette.setCurrentText("cividis")
+            qtbot.waitUntil(
+                lambda: not viewer.plot_timer.isActive(),
+                timeout=1000,
+            )
+
+            assert viewer.img is img_before
+            assert viewer.img.get_cmap().name == "cividis"
+            assert viewer.img.get_cmap().get_bad()[3] == 0.0
+            assert viewer.cbar.cmap.name == "cividis"
+        finally:
+            viewer.close()
+            plt.close(viewer.figure)
+            viewer.deleteLater()
+
+    def test_irregular_2dmap_palette_change_updates_patch_collection(self, qapp):
+        import matplotlib.pyplot as plt
+
+        viewer = VMapViewer()
+        try:
+            viewer.cbb_map_type.setCurrentText("2Dmap")
+            df_irr = pd.DataFrame({
+                "X": [0.0, 29.7, 21.0, 0.0, -21.0, -29.7],
+                "Y": [0.0, 0.0, 20.978, 29.667, 20.978, 0.0],
+                100.0: [10.0, 20.0, 30.0, 40.0, 50.0, 60.0],
+            })
+            viewer.set_map_data(df_irr, "irr_palette")
+            viewer._do_plot_heatmap()
+            img_before = viewer.img
+            assert isinstance(img_before, PatchCollection)
+
+            viewer.cbb_palette.setCurrentText("viridis")
+            viewer._do_plot_heatmap()
+
+            assert viewer.img is img_before
+            assert viewer.img.get_cmap().name == "viridis"
+            assert viewer.cbar.cmap.name == "viridis"
+        finally:
+            viewer.close()
+            plt.close(viewer.figure)
+            viewer.deleteLater()
+
+    def test_wafer_map_palette_and_smoothing_update_in_place(self, qapp):
+        import matplotlib.pyplot as plt
+
+        viewer = VMapViewer()
+        try:
+            viewer.cbb_map_type.setCurrentText("Wafer_200mm")
+            viewer.set_map_data(_simple_2dmap_df(), "wafer_visual")
+            viewer._do_plot_heatmap()
+            img_before = viewer.img
+            assert viewer.img.get_interpolation() == "none"
+
+            viewer.cbb_palette.setCurrentText("plasma")
+            viewer.action_smoothing.setChecked(True)
+            viewer._do_plot_heatmap()
+
+            assert viewer.img is img_before
+            assert viewer.img.get_cmap().name == "plasma"
+            assert viewer.cbar.cmap.name == "plasma"
+            assert viewer.img.get_interpolation() == "bilinear"
+
+            viewer.action_smoothing.setChecked(False)
+            viewer._do_plot_heatmap()
+
+            assert viewer.img is img_before
+            assert viewer.img.get_interpolation() == "none"
+        finally:
+            viewer.close()
+            plt.close(viewer.figure)
+            viewer.deleteLater()
+
+    def test_regular_2dmap_smoothing_toggle_updates_in_place(self, qapp):
+        import matplotlib.pyplot as plt
+
+        viewer = VMapViewer()
+        try:
+            viewer.cbb_map_type.setCurrentText("2Dmap")
+            viewer.set_map_data(_simple_2dmap_df(), "smooth_2d")
+            viewer._do_plot_heatmap()
+            img_before = viewer.img
+            assert viewer.img.get_interpolation() == "none"
+
+            viewer.action_smoothing.setChecked(True)
+            viewer._do_plot_heatmap()
+            assert viewer.img is img_before
+            assert viewer.img.get_interpolation() == "bilinear"
+
+            viewer.action_smoothing.setChecked(False)
+            viewer._do_plot_heatmap()
+            assert viewer.img is img_before
+            assert viewer.img.get_interpolation() == "none"
+        finally:
+            viewer.close()
+            plt.close(viewer.figure)
+            viewer.deleteLater()
+
+    def test_retranslation_updates_title_on_ultra_fast_path(self, qapp):
+        import matplotlib.pyplot as plt
+        from spectroview.i18n import set_language
+
+        viewer = VMapViewer()
+        try:
+            viewer.cbb_map_type.setCurrentText("2Dmap")
+            viewer.set_map_data(_simple_2dmap_df(), "retrans_2d")
+            viewer._do_plot_heatmap()
+            img_before = viewer.img
+            assert viewer.ax.get_title() == "Intensity"
+
+            set_language("fr", persist=False)
+            viewer._do_plot_heatmap()
+
+            assert viewer.img is img_before
+            assert viewer.ax.get_title() == "Intensité"
+        finally:
+            set_language("en", persist=False)
+            viewer.close()
+            plt.close(viewer.figure)
+            viewer.deleteLater()
+
+

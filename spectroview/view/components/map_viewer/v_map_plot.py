@@ -270,7 +270,10 @@ class MapPlotMixin:
 
                 if is_line:
                     if last_rendered_key == cache_key:
+                        line_geom = self._get_line_profile_geometry()
+                        self.ax.set_xlabel(self._line_profile_xlabel(line_geom["axis_label"]))
                         self._apply_line_profile_ylim(vmin_plot, vmax_plot)
+                        self.ax.set_title(self.cbb_zparameter.currentText(), fontsize=13)
                         self.canvas.draw_idle()
                         return
 
@@ -301,14 +304,22 @@ class MapPlotMixin:
                     return
 
                 # ULTRA-FAST PATH: if heatmap data parameters did not change,
-                # only update clim/norm and colorbar without touching any data or collections
+                # update visual properties (cmap, interpolation, clim/norm, title)
+                # and colorbar without touching any data or collections
                 if last_rendered_key == cache_key:
+                    cmap = plt.get_cmap(self.cbb_palette.currentText()).copy()
+                    cmap.set_bad(color='none')
+                    self.img.set_cmap(cmap)
+                    if hasattr(self.img, 'set_interpolation'):
+                        interpolation = 'bilinear' if self.action_smoothing.isChecked() else 'none'
+                        self.img.set_interpolation(interpolation)
                     if combo_data_or_text(self.cbb_color_scale) == "Log" and vmin_plot is not None and vmin_plot > 0:
                         self.img.set_norm(LogNorm(vmin=vmin_plot, vmax=vmax_plot))
                     else:
                         self.img.set_norm(None)
                         self.img.set_clim(vmin_plot, vmax_plot)
                     self.cbar.update_normal(self.img)
+                    self.ax.set_title(self.cbb_zparameter.currentText(), fontsize=13)
                     self.canvas.draw_idle()
                     return
 

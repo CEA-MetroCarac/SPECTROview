@@ -112,6 +112,12 @@ class MapData:
 | `Y_baseline` | `[N, M_proc]` | Evaluated baseline curve (`float32` when evaluated in batch) |
 | `Y_peaks` | list of `[N, M_proc]` | Per-peak `LazyPeakArray` views evaluated on demand per sliced row(s) |
 
+### Persisted MVA State
+
+| Field | Type | Purpose |
+|-------|------|---------|
+| `mva_state` | `MapMVAState \| None` | Persisted per-map, per-method MVA results (`cls`, `pca`, `nmf`) plus `active_method` (defined in `model/analysis/m_mva.py`). Intentionally **excluded from `_VERSIONED_FIELDS`** so running or restoring MVA never bumps `data_version` or invalidates `VMLiveMaps` caches. |
+
 ---
 
 ## `MapInfo` — Lightweight Descriptor
@@ -135,6 +141,7 @@ class MapInfo:
 ```python
 class SpectraStore:
     _maps: dict[str, MapData]   # per-map data blocks
+    mva_cls_references: list    # workspace-level CLSReference library
 ```
 
 `SpectraStore` is a thin dictionary-backed container. Its public API separates cleanly into:
@@ -174,9 +181,11 @@ store.clear_preprocess(name)                                           # reset t
 ### Serialization
 
 ```python
-store.to_npz_dict(name)              # heavy arrays → dict for NPZ
-store.to_metadata_dict(name)         # lightweight metadata → dict for JSON
-SpectraStore.load_map_from_npz(...)  # class method: restore from saved arrays
+store.to_npz_dict(name)                              # heavy arrays (incl. mva_state) → dict for .npy entries
+store.to_metadata_dict(name)                         # lightweight metadata (incl. mva_state) → dict for JSON
+store.mva_cls_refs_to_npz_and_meta()                 # workspace CLS references → (meta_list, arrays)
+store.load_mva_cls_refs_from_npz(arrays, refs_meta)  # restore workspace CLS references
+SpectraStore.load_map_from_npz(...)                  # class method: restore map (+ mva_state) from saved arrays
 ```
 
 ---
@@ -210,6 +219,7 @@ The View never holds raw arrays. When `VMWorkspaceSpectra._emit_selected_spectra
 classDiagram
     class SpectraStore {
         -_maps: dict
+        +mva_cls_references: list
         +add_map()
         +get_map_data() MapData
         +get_map_info() MapInfo
@@ -217,6 +227,8 @@ classDiagram
         +build_fit_results_df() DataFrame
         +batch_preprocess()
         +to_npz_dict()
+        +mva_cls_refs_to_npz_and_meta()
+        +load_mva_cls_refs_from_npz()
         +load_map_from_npz()
     }
 
@@ -233,6 +245,7 @@ classDiagram
         +fit_model: dict
         +peak_params: ndarray
         +Y_bestfit: ndarray
+        +mva_state: MapMVAState
         +has_fit_results() bool
         +n_spectra: int
     }
@@ -334,15 +347,15 @@ All preprocessing is **non-destructive**. `x0` and `Y0` are always preserved.
 
 ### Modern Format (v2+, ZIP-backed)
 
-Workspace files (`.spectra` / `.maps`) are ZIP archives:
+Workspace files (`.spectra` / `.maps`) are ZIP archives managed by `WorkspaceIO` (`allow_pickle=False` for all NumPy arrays):
 
 | Entry | Content |
 |-------|---------|
-| `metadata.json` | Lightweight JSON: `format_version`, `store_meta` dict (fnames, colors, labels, baseline_config, fit_model, range bounds, xcorrection) |
-| `arrays.npz` | NumPy compressed arrays: `store_{name}_x0`, `store_{name}_y0`, `store_{name}_coords`, `store_{name}_peak_params`, `store_{name}_Y_bestfit`, `store_{name}_Y_peak_{i}` |
-| `dataframes.pkl` | Optional: pickled `df_fit_results` |
+| `metadata.json` | Lightweight JSON: `format_version`, `store_meta` dict (`fnames`, `colors`, `labels`, `baseline_config`, `fit_model`, range bounds, `xcorrection`, optional per-map `mva_state` metadata), optional `maps_metadata` / `map_type`, and optional workspace-level `mva_cls_references` metadata |
+| `arrays/<name>.npy` | Streamed flat NumPy `.npy` entries (`allow_pickle=False`): `store_{name}_x0`, `store_{name}_y0`, `store_{name}_coords`, `store_{name}_is_active`, `store_{name}_peak_params`, `store_{name}_Y_bestfit`, `store_{name}_Y_peak_{i}`, plus optional `store_{name}_mva_{method}_*` and `mva_cls_ref_{i}_{x,y}` arrays |
+| `dataframes/<name>.parquet` | Optional Parquet DataFrames (e.g., `df_fit_results`) |
 
-The separation of lightweight JSON from heavy binary arrays enables fast metadata inspection without loading gigabytes of spectral data.
+The separation of lightweight JSON from heavy binary arrays enables fast metadata inspection without loading gigabytes of spectral data. Raw `(N, M)` MVA input matrices are never duplicated on disk; `VMMVA` reconstructs `data_matrix` on demand from the map arrays when restoring saved results. Older archives lacking `mva_state` or `mva_cls_references` load cleanly, and malformed MVA entries are skipped without aborting map loading.
 
 ### Serialization API
 

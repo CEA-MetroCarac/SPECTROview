@@ -244,6 +244,7 @@ fname = f"{map_name}_({float(x_pos)}, {float(y_pos)})"
 3. **状态更新与自动选中**：ViewModel 设置 `current_map_name = map_name`，填充 `_show_map_spectra(map_name)`，并自动选中第一条光谱 `self.selected_fnames = [md.fnames[0]]`，同时发射 `spectra_selection_changed` 信号以立即在 `VSpectraViewer` 中绘制第一条光谱。
 4. **图谱视图刷新**：ViewModel 发射 `map_data_updated(current_map_df)`。
 5. **画布重绘与选区叠加**：`VWorkspaceMaps` 将更新后的数据转发给 `VMapViewer.set_map_data()`，后者自动用红色选区叠加层高亮第一个坐标点 `(x_0, y_0)` 并调用 `plot_heatmap()` 渲染空间数据。浮动独立视图弹窗也会保持同步。
+6. **非破坏性 MVA 上下文同步**：`VWorkspaceMaps._sync_mva_context()` 调用 `VMMVA.set_current_map_name()`（通过 `_active_entry_ref` 保持幂等），自动恢复当前图谱持久化的 `MapData.mva_state` 而无需重新计算（未运行分析的图谱则发出 `results_cleared`）。点击 `VMapsList` 空白处（`([], None)`）或通过 `Ctrl+Click` 切换对比图谱均不会销毁已保存的逐图谱 MVA 结果；仅点击**重置**才会清除当前图谱的 MVA 状态。
 
 ### 拟合工作流（Maps 覆写） { #fitting-workflow-maps-override }
 
@@ -449,7 +450,7 @@ vm.send_selected_spectra_to_spectra_workspace()
 
 ### 现代格式（v2+，基于 ZIP） { #modern-format-v2-zip-backed }
 
-Maps 工作区文件（`.maps`）采用与 [SpectraStore：持久化](spectra_store.md#persistence) 中相同的 ZIP 归档结构，只是由于张量数据更大而体积更大。
+Maps 工作区文件（`.maps`）采用与 [SpectraStore：持久化](spectra_store.md#persistence) 中相同的 ZIP 归档结构，只是由于张量数据更大而体积更大。GUI 保存（`SpectraPersistenceMixin.save_work()`）与编程接口保存（`service_datasets.save_workspace()`）均会以 `allow_pickle=False` 一并序列化各图谱的 `mva_state`（`CLS`、`PCA`、`NMF`）与工作区级 `mva_cls_references`。重新打开时，`VWorkspaceMaps.load_work()` 调用 `VMMVA.sync_from_store(..., load_cls_refs=True)` 自动恢复 CLS 参考光谱与当前图谱已保存的 MVA 结果且无需重算；不含 MVA 数据的旧版 `.maps` 文件仍可正常加载。
 
 二维图谱 DataFrame 采用自定义二进制格式进行高速序列化：
 

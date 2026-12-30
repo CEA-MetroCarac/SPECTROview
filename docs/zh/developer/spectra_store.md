@@ -112,6 +112,12 @@ class MapData:
 | `Y_baseline` | `[N, M_proc]` | 计算得到的基线曲线（批量计算时为 `float32`） |
 | `Y_peaks` | `[N, M_proc]` 组成的列表 | 按需针对所选切片行计算的逐峰 `LazyPeakArray` 视图 |
 
+### 持久化 MVA 状态 { #persisted-mva-state }
+
+| 字段 | 类型 | 用途 |
+|------|------|------|
+| `mva_state` | `MapMVAState \| None` | 按图谱与方法（`cls`、`pca`、`nmf`）独立持久化的 MVA 结果及 `active_method`（定义于 `model/analysis/m_mva.py`）。刻意**不纳入 `_VERSIONED_FIELDS`**，以避免运行或恢复 MVA 时递增 `data_version` 或使 `VMLiveMaps` 缓存失效。 |
+
 ---
 
 ## `MapInfo` —— 轻量级描述符 { #mapinfo-lightweight-descriptor }
@@ -135,6 +141,7 @@ class MapInfo:
 ```python
 class SpectraStore:
     _maps: dict[str, MapData]   # per-map data blocks
+    mva_cls_references: list    # workspace-level CLSReference library
 ```
 
 `SpectraStore` 是一个由字典支撑的轻量级容器，其公开 API 清晰地划分为以下几个部分：
@@ -174,9 +181,11 @@ store.clear_preprocess(name)                                           # reset t
 ### 序列化 { #serialization }
 
 ```python
-store.to_npz_dict(name)              # heavy arrays → dict for NPZ
-store.to_metadata_dict(name)         # lightweight metadata → dict for JSON
-SpectraStore.load_map_from_npz(...)  # class method: restore from saved arrays
+store.to_npz_dict(name)                              # heavy arrays (incl. mva_state) → dict for .npy entries
+store.to_metadata_dict(name)                         # lightweight metadata (incl. mva_state) → dict for JSON
+store.mva_cls_refs_to_npz_and_meta()                 # workspace CLS references → (meta_list, arrays)
+store.load_mva_cls_refs_from_npz(arrays, refs_meta)  # restore workspace CLS references
+SpectraStore.load_map_from_npz(...)                  # class method: restore map (+ mva_state) from saved arrays
 ```
 
 ---
@@ -210,6 +219,7 @@ View 层从不直接持有原始数组。当 `VMWorkspaceSpectra._emit_selected_
 classDiagram
     class SpectraStore {
         -_maps: dict
+        +mva_cls_references: list
         +add_map()
         +get_map_data() MapData
         +get_map_info() MapInfo
@@ -217,6 +227,8 @@ classDiagram
         +build_fit_results_df() DataFrame
         +batch_preprocess()
         +to_npz_dict()
+        +mva_cls_refs_to_npz_and_meta()
+        +load_mva_cls_refs_from_npz()
         +load_map_from_npz()
     }
 
@@ -233,6 +245,7 @@ classDiagram
         +fit_model: dict
         +peak_params: ndarray
         +Y_bestfit: ndarray
+        +mva_state: MapMVAState
         +has_fit_results() bool
         +n_spectra: int
     }
@@ -334,15 +347,15 @@ mutate MapData  →  _emit_selected_spectra()  →  [optional] _emit_list_update
 
 ### 现代格式（v2+，基于 ZIP 归档） { #modern-format-v2-zip-backed }
 
-工作区文件（`.spectra` / `.maps`）本质上是 ZIP 压缩归档：
+工作区文件（`.spectra` / `.maps`）是由 `WorkspaceIO` 管理的 ZIP 压缩归档（所有 NumPy 数组均使用 `allow_pickle=False`）：
 
 | 条目 | 内容 |
 |------|------|
-| `metadata.json` | 轻量级 JSON：`format_version`、`store_meta` 字典（fnames、colors、labels、baseline_config、fit_model、范围边界、xcorrection） |
-| `arrays.npz` | NumPy 压缩数组：`store_{name}_x0`、`store_{name}_y0`、`store_{name}_coords`、`store_{name}_peak_params`、`store_{name}_Y_bestfit`、`store_{name}_Y_peak_{i}` |
-| `dataframes.pkl` | 可选：pickle 序列化的 `df_fit_results` |
+| `metadata.json` | 轻量级 JSON：`format_version`、`store_meta` 字典（`fnames`、`colors`、`labels`、`baseline_config`、`fit_model`、范围边界、`xcorrection`、可选的逐图谱 `mva_state` 元数据）、可选的 `maps_metadata` / `map_type`，以及可选的工作区级 `mva_cls_references` 元数据 |
+| `arrays/<name>.npy` | 流式扁平 `.npy` 条目（`allow_pickle=False`）：`store_{name}_x0`、`store_{name}_y0`、`store_{name}_coords`、`store_{name}_is_active`、`store_{name}_peak_params`、`store_{name}_Y_bestfit`、`store_{name}_Y_peak_{i}`，以及可选的 `store_{name}_mva_{method}_*` 与 `mva_cls_ref_{i}_{x,y}` 数组 |
+| `dataframes/<name>.parquet` | 可选的 Parquet DataFrame（如 `df_fit_results`） |
 
-将轻量级 JSON 元数据与大型二进制数组分离，使得无需加载数 GB 的光谱数据即可快速检视元数据。
+将轻量级 JSON 元数据与大型二进制数组分离，使得无需加载数 GB 的光谱数据即可快速检视元数据。原始 `(N, M)` MVA 输入矩阵不会在磁盘上重复存储；恢复结果时 `VMMVA` 会按需从图谱数组重建 `data_matrix`。不含 `mva_state` 或 `mva_cls_references` 的旧版归档可正常加载，损坏的 MVA 条目也会被安全跳过而不中断图谱加载。
 
 ### 序列化 API { #serialization-api }
 

@@ -245,6 +245,7 @@ Wenn der Benutzer auf einen Kartennamen in `VMapsList` klickt oder eine neue Kar
 3. **Zustandsaktualisierung & automatische Auswahl**: Das ViewModel setzt `current_map_name = map_name`, befüllt `_show_map_spectra(map_name)` und wählt automatisch das erste Spektrum `self.selected_fnames = [md.fnames[0]]` aus, wobei `spectra_selection_changed` ausgelöst wird, um das erste Spektrum sofort in `VSpectraViewer` darzustellen.
 4. **Aktualisierung des Karten-Viewers**: Das ViewModel sendet `map_data_updated(current_map_df)`.
 5. **Neuzeichnen der Zeichenfläche & Auswahl-Overlay**: `VWorkspaceMaps` leitet die aktualisierten Daten an `VMapViewer.set_map_data()` weiter, was automatisch die erste Koordinate `(x_0, y_0)` mit dem roten Auswahl-Overlay hervorhebt und `plot_heatmap()` zum Rendern der räumlichen Daten aufruft. Schwebende Viewer-Dialoge bleiben synchronisiert.
+6. **Nicht-destruktive MVA-Kontextsynchronisierung**: `VWorkspaceMaps._sync_mva_context()` ruft `VMMVA.set_current_map_name()` auf (idempotent über `_active_entry_ref`) und stellt automatisch den gespeicherten `MapData.mva_state` der Karte ohne Neuberechnung wieder her (bzw. sendet `results_cleared` bei unberechneten Karten). Klicks auf freie Flächen in `VMapsList` (`([], None)`) oder `Ctrl+Click`-Vergleichsauswahlen zerstören gespeicherte MVA-Ergebnisse nie; nur **Zurücksetzen** löscht den Zustand der aktuellen Karte.
 
 ### Fit-Workflow (Maps-Überschreibung) { #fitting-workflow-maps-override }
 
@@ -450,7 +451,7 @@ Der Profil-DataFrame enthält die Spalten `distance` (µm) und `values` (Z-Inten
 
 ### Modernes Format (v2+, ZIP-basiert) { #modern-format-v2-zip-backed }
 
-Dateien des Arbeitsbereichs Karten (`.maps`) nutzen dieselbe ZIP-Struktur wie unter [SpectraStore: Persistenz](spectra_store.md#persistence) beschrieben, jedoch mit größerem Datenumfang aufgrund der größeren Tensoren.
+Dateien des Arbeitsbereichs Karten (`.maps`) nutzen dieselbe ZIP-Struktur wie unter [SpectraStore: Persistenz](spectra_store.md#persistence) beschrieben, jedoch mit größerem Datenumfang aufgrund der größeren Tensoren. Sowohl die GUI-Speicherung (`SpectraPersistenceMixin.save_work()`) als auch die programmatische Speicherung (`service_datasets.save_workspace()`) serialisieren zudem die kartenspezifischen `mva_state`-Einträge (`CLS`, `PCA`, `NMF`) sowie `mva_cls_references` mit `allow_pickle=False`. Beim erneuten Laden ruft `VWorkspaceMaps.load_work()` `VMMVA.sync_from_store(..., load_cls_refs=True)` auf, um CLS-Referenzen und die gespeicherten MVA-Ergebnisse der aktiven Karte ohne Neuberechnung wiederherzustellen; ältere `.maps`-Dateien ohne MVA-Daten bleiben vollständig kompatibel.
 
 Karten-DataFrames werden aus Geschwindigkeitsgründen in einem eigenen Binärformat serialisiert:
 

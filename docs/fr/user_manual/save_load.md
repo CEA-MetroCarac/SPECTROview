@@ -15,9 +15,9 @@ L'application génère une extension de fichier spécifique en fonction de l'esp
 | Espace actif | Extension native | Contenu enregistré |
 |---|---|---|
 | **`Spectra`** | `.spectra` | Tous les spectres 1D chargés, les configurations personnalisées de `baseline`, les modèles d'ajustement mathématiques et l'ensemble des résultats d'ajustement. |
-| **`Maps`** | `.maps` | Les données brutes de la carte 2D ou *wafer*, les métadonnées instrumentales, tous les spectres associés et tous les résultats d'ajustement point par point. |
+| **`Maps`** | `.maps` | Les données brutes de la carte 2D ou *wafer*, les métadonnées instrumentales, tous les spectres associés, tous les résultats d'ajustement point par point, les résultats MVA persistés par carte (`CLS`, `PCA`, `NMF`) et la bibliothèque de références CLS. |
 | **`Graphs`** | `.graphs` | Tous les jeux de données chargés, les configurations graphiques personnalisées et les annotations dessinées. |
 
 ### **2. Charger votre travail**
 
-Pour reprendre une session précédente, cliquez simplement sur le bouton **Open** dans la barre d'outils principale et sélectionnez un fichier `.spectra`, `.maps` ou `.graphs` précédemment sauvegardé. **SPECTROview** détecte automatiquement le format, reconstruit exactement votre jeu de données tel que vous l'aviez laissé et ouvre instantanément l'onglet d'espace de travail correspondant.
+Pour reprendre une session précédente, cliquez simplement sur le bouton **Open** dans la barre d'outils principale et sélectionnez un fichier `.spectra`, `.maps` ou `.graphs` précédemment sauvegardé. **SPECTROview** détecte automatiquement le format, reconstruit exactement votre jeu de données (y compris les résultats MVA par carte et les références CLS pour les espaces `.maps`) tel que vous l'aviez laissé et ouvre instantanément l'onglet d'espace de travail correspondant. Les anciens fichiers `.maps` enregistrés sans données MVA restent entièrement compatibles.

@@ -245,6 +245,7 @@ Lorsque l'utilisateur clique sur une carte dans `VMapsList` ou en ouvre une nouv
 3. **Mise à jour d'état et autosélection** : Le ViewModel positionne `current_map_name = map_name`, remplit `_show_map_spectra(map_name)` et sélectionne automatiquement le premier spectre `self.selected_fnames = [md.fnames[0]]`, émettant `spectra_selection_changed` pour tracer immédiatement ce premier spectre dans `VSpectraViewer`.
 4. **Rafraîchissement du visualiseur de carte** : Le ViewModel émet `map_data_updated(current_map_df)`.
 5. **Redessin et superposition de sélection** : `VWorkspaceMaps` transmet les données à `VMapViewer.set_map_data()`, qui encadre automatiquement la première coordonnée `(x_0, y_0)` en rouge et appelle `plot_heatmap()`. Les visualiseurs flottants sont maintenus synchronisés.
+6. **Synchronisation MVA non destructive** : `VWorkspaceMaps._sync_mva_context()` appelle `VMMVA.set_current_map_name()` (idempotent via `_active_entry_ref`), restaurant automatiquement l'état `MapData.mva_state` de la carte active sans recalcul (ou émettant `results_cleared` si aucune analyse n'a été lancée). Cliquer dans une zone vide de `VMapsList` (`([], None)`) ou modifier la sélection comparative via `Ctrl+Click` ne détruit jamais les résultats MVA enregistrés ; seul **Réinit.** efface l'état de la carte active.
 
 ### Flux d'ajustement (surcharge Maps)
 
@@ -450,7 +451,7 @@ Le DataFrame de profil possède les colonnes `distance` (µm) et `values` (inten
 
 ### Format moderne (v2+, basé sur ZIP)
 
-Les fichiers de l'espace Maps (`.maps`) utilisent la même structure ZIP décrite dans [SpectraStore : Persistance](spectra_store.md#persistance), avec un volume plus important dû aux tenseurs.
+Les fichiers de l'espace Maps (`.maps`) utilisent la même structure ZIP décrite dans [SpectraStore : Persistance](spectra_store.md#persistance), avec un volume plus important dû aux tenseurs. La sauvegarde GUI (`SpectraPersistenceMixin.save_work()`) comme la sauvegarde programmatique (`service_datasets.save_workspace()`) sérialisent également les entrées `mva_state` par carte (`CLS`, `PCA`, `NMF`) et `mva_cls_references` au niveau espace avec `allow_pickle=False`. Au rechargement, `VWorkspaceMaps.load_work()` appelle `VMMVA.sync_from_store(..., load_cls_refs=True)` pour restaurer les références CLS et les résultats MVA de la carte active sans recalcul, tandis que les anciens fichiers `.maps` sans données MVA s'ouvrent sans erreur.
 
 Les DataFrames de cartes sont sérialisés dans un format binaire rapide :
 

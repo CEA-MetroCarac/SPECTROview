@@ -245,6 +245,7 @@ When the user clicks a map name in `VMapsList` or opens a new map:
 3. **State Update & Auto-Selection**: The ViewModel sets `current_map_name = map_name`, populates `_show_map_spectra(map_name)`, and automatically selects the first spectrum `self.selected_fnames = [md.fnames[0]]`, emitting `spectra_selection_changed` to immediately plot the first spectrum in `VSpectraViewer`.
 4. **Map Viewer Refresh**: The ViewModel emits `map_data_updated(current_map_df)`.
 5. **Canvas Redraw & Selection Overlay**: `VWorkspaceMaps` forwards the updated data to `VMapViewer.set_map_data()`, which automatically highlights the first coordinate `(x_0, y_0)` with the red selection overlay and calls `plot_heatmap()` to render the spatial data. Floating viewer dialogs are kept in sync.
+6. **Non-Destructive MVA Context Sync**: `VWorkspaceMaps._sync_mva_context()` calls `VMMVA.set_current_map_name()` (idempotent via `_active_entry_ref`), automatically restoring that map's persisted `MapData.mva_state` without recomputation (or emitting `results_cleared` for unrun maps). Clicking empty space in `VMapsList` (`([], None)`) or toggling `Ctrl+Click` comparison maps never destroys saved per-map MVA results; only **Reinit** clears the current map's state.
 
 ### Fitting Workflow (Maps Override)
 
@@ -452,7 +453,7 @@ The profile DataFrame has columns `distance` (µm) and `values` (Z intensity). T
 
 ### Modern Format (v2+, ZIP-backed)
 
-Maps workspace files (`.maps`) use the same ZIP structure described in [SpectraStore: Persistence](spectra_store.md#persistence), with heavier content due to larger tensors.
+Maps workspace files (`.maps`) use the same ZIP structure described in [SpectraStore: Persistence](spectra_store.md#persistence), with heavier content due to larger tensors. Both GUI saves (`SpectraPersistenceMixin.save_work()`) and programmatic saves (`service_datasets.save_workspace()`) also serialize per-map `mva_state` entries (`CLS`, `PCA`, `NMF`) and workspace-level `mva_cls_references` with `allow_pickle=False`. On reload, `VWorkspaceMaps.load_work()` calls `VMMVA.sync_from_store(..., load_cls_refs=True)` to restore CLS references and the active map's saved MVA results without recomputation, while older `.maps` files lacking MVA data load cleanly.
 
 Map DataFrames are serialized with a custom binary format for speed:
 

@@ -245,6 +245,7 @@ fname = f"{map_name}_({float(x_pos)}, {float(y_pos)})"
 3. **Обновление состояния и автовыбор**: ViewModel устанавливает `current_map_name = map_name`, заполняет `_show_map_spectra(map_name)` и автоматически выбирает первый спектр `self.selected_fnames = [md.fnames[0]]`, испуская `spectra_selection_changed` для немедленного построения первого спектра в `VSpectraViewer`.
 4. **Обновление просмотрщика карт**: ViewModel испускает `map_data_updated(current_map_df)`.
 5. **Перерисовка холста и наложение выделения**: `VWorkspaceMaps` передаёт обновлённые данные в `VMapViewer.set_map_data()`, который автоматически подсвечивает первую координату `(x_0, y_0)` красной рамкой выделения и вызывает `plot_heatmap()` для отрисовки пространственных данных. Плавающие диалоги просмотра остаются синхронизированными.
+6. **Неразрушающая синхронизация контекста MVA**: `VWorkspaceMaps._sync_mva_context()` вызывает `VMMVA.set_current_map_name()` (идемпотентно через `_active_entry_ref`), автоматически восстанавливая сохранённый `MapData.mva_state` карты без повторного расчёта (или генерируя `results_cleared` для нерассчитанных карт). Щелчок по пустому месту в `VMapsList` (`([], None)`) и переключение сравнительных карт через `Ctrl+Click` не удаляют сохранённые результаты MVA; только **Сброс** очищает состояние текущей карты.
 
 ### Рабочий процесс аппроксимации (переопределение в Maps) { #fitting-workflow-maps-override }
 
@@ -450,7 +451,7 @@ DataFrame профиля содержит столбцы `distance` (µm) и `va
 
 ### Современный формат (v2+, на основе ZIP) { #modern-format-v2-zip-backed }
 
-Файлы рабочей области Maps (`.maps`) используют ту же ZIP-структуру, что описана в разделе [SpectraStore: Постоянное хранение](spectra_store.md#persistence), но имеют больший объём из-за размеров тензоров.
+Файлы рабочей области Maps (`.maps`) используют ту же ZIP-структуру, что описана в разделе [SpectraStore: Постоянное хранение](spectra_store.md#persistence), но имеют больший объём из-за размеров тензоров. И сохранение из GUI (`SpectraPersistenceMixin.save_work()`), и программное сохранение (`service_datasets.save_workspace()`) также сериализуют записи `mva_state` по картам (`CLS`, `PCA`, `NMF`) и библиотеку `mva_cls_references` с `allow_pickle=False`. При повторной загрузке `VWorkspaceMaps.load_work()` вызывает `VMMVA.sync_from_store(..., load_cls_refs=True)`, восстанавливая эталоны CLS и результаты MVA активной карты без пересчёта; старые файлы `.maps` без данных MVA загружаются без ошибок.
 
 DataFrame карт сериализуются в собственном двоичном формате для повышения скорости:
 

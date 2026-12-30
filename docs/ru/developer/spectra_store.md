@@ -112,6 +112,12 @@ class MapData:
 | `Y_baseline` | `[N, M_proc]` | Вычисленная кривая базовой линии (`float32` при пакетном вычислении) |
 | `Y_peaks` | список из `[N, M_proc]` | Представления `LazyPeakArray` для отдельных пиков, вычисляемые по запросу для выбранного среза строк |
 
+### Сохранённое состояние MVA { #persisted-mva-state }
+
+| Поле | Тип | Назначение |
+|------|-----|------------|
+| `mva_state` | `MapMVAState \| None` | Сохранённые результаты MVA для конкретной карты и метода (`cls`, `pca`, `nmf`) с полем `active_method` (определены в `model/analysis/m_mva.py`). Намеренно **исключено из `_VERSIONED_FIELDS`**, чтобы расчёт или восстановление MVA не увеличивали `data_version` и не сбрасывали кэши `VMLiveMaps`. |
+
 ---
 
 ## `MapInfo` — лёгкий дескриптор { #mapinfo-lightweight-descriptor }
@@ -135,6 +141,7 @@ class MapInfo:
 ```python
 class SpectraStore:
     _maps: dict[str, MapData]   # per-map data blocks
+    mva_cls_references: list    # workspace-level CLSReference library
 ```
 
 `SpectraStore` — это лёгкий контейнер на основе словаря. Его публичный API чётко разделён на следующие группы:
@@ -174,9 +181,11 @@ store.clear_preprocess(name)                                           # reset t
 ### Сериализация { #serialization }
 
 ```python
-store.to_npz_dict(name)              # heavy arrays → dict for NPZ
-store.to_metadata_dict(name)         # lightweight metadata → dict for JSON
-SpectraStore.load_map_from_npz(...)  # class method: restore from saved arrays
+store.to_npz_dict(name)                              # heavy arrays (incl. mva_state) → dict for .npy entries
+store.to_metadata_dict(name)                         # lightweight metadata (incl. mva_state) → dict for JSON
+store.mva_cls_refs_to_npz_and_meta()                 # workspace CLS references → (meta_list, arrays)
+store.load_mva_cls_refs_from_npz(arrays, refs_meta)  # restore workspace CLS references
+SpectraStore.load_map_from_npz(...)                  # class method: restore map (+ mva_state) from saved arrays
 ```
 
 ---
@@ -210,6 +219,7 @@ class SpectrumProxy:
 classDiagram
     class SpectraStore {
         -_maps: dict
+        +mva_cls_references: list
         +add_map()
         +get_map_data() MapData
         +get_map_info() MapInfo
@@ -217,6 +227,8 @@ classDiagram
         +build_fit_results_df() DataFrame
         +batch_preprocess()
         +to_npz_dict()
+        +mva_cls_refs_to_npz_and_meta()
+        +load_mva_cls_refs_from_npz()
         +load_map_from_npz()
     }
 
@@ -233,6 +245,7 @@ classDiagram
         +fit_model: dict
         +peak_params: ndarray
         +Y_bestfit: ndarray
+        +mva_state: MapMVAState
         +has_fit_results() bool
         +n_spectra: int
     }
@@ -334,15 +347,15 @@ mutate MapData  →  _emit_selected_spectra()  →  [optional] _emit_list_update
 
 ### Современный формат (v2+, на основе ZIP) { #modern-format-v2-zip-backed }
 
-Файлы рабочих областей (`.spectra` / `.maps`) представляют собой ZIP-архивы:
+Файлы рабочих областей (`.spectra` / `.maps`) представляют собой ZIP-архивы, обслуживаемые классом `WorkspaceIO` (`allow_pickle=False` для всех массивов NumPy):
 
 | Элемент | Содержимое |
 |---------|------------|
-| `metadata.json` | Лёгкий JSON: `format_version`, словарь `store_meta` (`fnames`, `colors`, `labels`, `baseline_config`, `fit_model`, границы диапазона, `xcorrection`) |
-| `arrays.npz` | Сжатые массивы NumPy: `store_{name}_x0`, `store_{name}_y0`, `store_{name}_coords`, `store_{name}_peak_params`, `store_{name}_Y_bestfit`, `store_{name}_Y_peak_{i}` |
-| `dataframes.pkl` | Необязательный элемент: сериализованный `df_fit_results` |
+| `metadata.json` | Лёгкий JSON: `format_version`, словарь `store_meta` (`fnames`, `colors`, `labels`, `baseline_config`, `fit_model`, границы диапазона, `xcorrection`, опциональные метаданные `mva_state` для каждой карты), опциональные `maps_metadata` / `map_type` и опциональные `mva_cls_references` уровня рабочей области |
+| `arrays/<name>.npy` | Потоковые плоские файлы `.npy` (`allow_pickle=False`): `store_{name}_x0`, `store_{name}_y0`, `store_{name}_coords`, `store_{name}_is_active`, `store_{name}_peak_params`, `store_{name}_Y_bestfit`, `store_{name}_Y_peak_{i}`, а также опциональные массивы `store_{name}_mva_{method}_*` и `mva_cls_ref_{i}_{x,y}` |
+| `dataframes/<name>.parquet` | Необязательные DataFrame в формате Parquet (например, `df_fit_results`) |
 
-Разделение лёгких метаданных JSON и объёмных бинарных массивов позволяет быстро просматривать метаданные без загрузки гигабайтов спектральных данных.
+Разделение лёгких метаданных JSON и объёмных бинарных массивов позволяет быстро просматривать метаданные без загрузки гигабайтов спектральных данных. Исходные входные матрицы MVA `(N, M)` не дублируются на диске: `VMMVA` восстанавливает `data_matrix` по требованию из массивов карты. Старые архивы без `mva_state` или `mva_cls_references` загружаются без ошибок, а повреждённые записи MVA пропускаются без прерывания загрузки карты.
 
 ### API сериализации { #serialization-api }
 

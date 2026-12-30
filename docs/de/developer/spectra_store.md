@@ -112,6 +112,12 @@ class MapData:
 | `Y_baseline` | `[N, M_proc]` | Ausgewertete Basislinienkurve (`float32` bei Batch-Auswertung) |
 | `Y_peaks` | Liste von `[N, M_proc]` | Peakspezifische `LazyPeakArray`-Views, die bei Bedarf pro ausgewähltem Zeilen-Slice ausgewertet werden |
 
+### Persistierter MVA-Zustand { #persisted-mva-state }
+
+| Feld | Typ | Zweck |
+|------|-----|-------|
+| `mva_state` | `MapMVAState \| None` | Persistierte MVA-Ergebnisse pro Karte und Methode (`cls`, `pca`, `nmf`) samt `active_method` (definiert in `model/analysis/m_mva.py`). Bewusst **nicht in `_VERSIONED_FIELDS` enthalten**, damit MVA-Läufe oder Wiederherstellungen `data_version` nicht erhöhen und `VMLiveMaps`-Caches nicht invalidieren. |
+
 ---
 
 ## `MapInfo` — Leichtgewichtiger Deskriptor { #mapinfo-lightweight-descriptor }
@@ -135,6 +141,7 @@ class MapInfo:
 ```python
 class SpectraStore:
     _maps: dict[str, MapData]   # per-map data blocks
+    mva_cls_references: list    # workspace-level CLSReference library
 ```
 
 `SpectraStore` ist ein schlanker, auf einem Dictionary basierender Container. Seine öffentliche API gliedert sich klar in folgende Bereiche:
@@ -174,9 +181,11 @@ store.clear_preprocess(name)                                           # reset t
 ### Serialisierung { #serialization }
 
 ```python
-store.to_npz_dict(name)              # heavy arrays → dict for NPZ
-store.to_metadata_dict(name)         # lightweight metadata → dict for JSON
-SpectraStore.load_map_from_npz(...)  # class method: restore from saved arrays
+store.to_npz_dict(name)                              # heavy arrays (incl. mva_state) → dict for .npy entries
+store.to_metadata_dict(name)                         # lightweight metadata (incl. mva_state) → dict for JSON
+store.mva_cls_refs_to_npz_and_meta()                 # workspace CLS references → (meta_list, arrays)
+store.load_mva_cls_refs_from_npz(arrays, refs_meta)  # restore workspace CLS references
+SpectraStore.load_map_from_npz(...)                  # class method: restore map (+ mva_state) from saved arrays
 ```
 
 ---
@@ -210,6 +219,7 @@ Die View hält niemals eigene Kopien der Roh-Arrays. Wenn `VMWorkspaceSpectra._e
 classDiagram
     class SpectraStore {
         -_maps: dict
+        +mva_cls_references: list
         +add_map()
         +get_map_data() MapData
         +get_map_info() MapInfo
@@ -217,6 +227,8 @@ classDiagram
         +build_fit_results_df() DataFrame
         +batch_preprocess()
         +to_npz_dict()
+        +mva_cls_refs_to_npz_and_meta()
+        +load_mva_cls_refs_from_npz()
         +load_map_from_npz()
     }
 
@@ -233,6 +245,7 @@ classDiagram
         +fit_model: dict
         +peak_params: ndarray
         +Y_bestfit: ndarray
+        +mva_state: MapMVAState
         +has_fit_results() bool
         +n_spectra: int
     }
@@ -334,15 +347,15 @@ Die gesamte Vorverarbeitung arbeitet **nicht-destruktiv**. `x0` und `Y0` bleiben
 
 ### Modernes Format (v2+, ZIP-basiert) { #modern-format-v2-zip-backed }
 
-Arbeitsbereichsdateien (`.spectra` / `.maps`) sind ZIP-Archive:
+Arbeitsbereichsdateien (`.spectra` / `.maps`) sind ZIP-Archive, verwaltet über `WorkspaceIO` (`allow_pickle=False` für alle NumPy-Arrays):
 
 | Eintrag | Inhalt |
 |---------|--------|
-| `metadata.json` | Schlankes JSON: `format_version`, `store_meta`-Dictionary (`fnames`, `colors`, `labels`, `baseline_config`, `fit_model`, Bereichsgrenzen, `xcorrection`) |
-| `arrays.npz` | Komprimierte NumPy-Arrays: `store_{name}_x0`, `store_{name}_y0`, `store_{name}_coords`, `store_{name}_peak_params`, `store_{name}_Y_bestfit`, `store_{name}_Y_peak_{i}` |
-| `dataframes.pkl` | Optional: serialisiertes `df_fit_results` (Pickle) |
+| `metadata.json` | Schlankes JSON: `format_version`, `store_meta`-Dictionary (`fnames`, `colors`, `labels`, `baseline_config`, `fit_model`, Bereichsgrenzen, `xcorrection`, optionales `mva_state` pro Karte), optional `maps_metadata` / `map_type` sowie optionales arbeitsbereichsweites `mva_cls_references` |
+| `arrays/<name>.npy` | Gestreamte flache `.npy`-Einträge (`allow_pickle=False`): `store_{name}_x0`, `store_{name}_y0`, `store_{name}_coords`, `store_{name}_is_active`, `store_{name}_peak_params`, `store_{name}_Y_bestfit`, `store_{name}_Y_peak_{i}` sowie optional `store_{name}_mva_{method}_*` und `mva_cls_ref_{i}_{x,y}` |
+| `dataframes/<name>.parquet` | Optionale Parquet-DataFrames (z. B. `df_fit_results`) |
 
-Die Trennung von schlankem JSON und großen Binär-Arrays ermöglicht eine schnelle Inspektion der Metadaten, ohne Gigabyte an Spektraldaten laden zu müssen.
+Die Trennung von schlankem JSON und großen Binär-Arrays ermöglicht eine schnelle Inspektion der Metadaten, ohne Gigabyte an Spektraldaten laden zu müssen. Rohe `(N, M)`-MVA-Eingabematrizen werden auf der Festplatte nie dupliziert; `VMMVA` rekonstruiert `data_matrix` bei der Wiederherstellung bedarfsweise aus den Karten-Arrays. Ältere Archive ohne `mva_state` oder `mva_cls_references` werden problemlos geladen, und beschädigte MVA-Einträge werden übersprungen, ohne das Laden der Karte abzubrechen.
 
 ### Serialisierungs-API { #serialization-api }
 

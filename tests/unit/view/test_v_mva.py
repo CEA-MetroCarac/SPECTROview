@@ -1234,3 +1234,42 @@ class TestMVACLSWorkflow:
             vm.shutdown()
             vm.deleteLater()
             qapp.processEvents()
+
+    def test_run_analysis_button_is_above_map_synthesis_groupbox(self, qapp):
+        mva = VMVA()
+        try:
+            mva.set_maps_mode(True)
+            mva.resize(980, 720)
+            mva.show()
+            qapp.processEvents()
+
+            left_layout = mva.left_panel.layout()
+            idx_cls = left_layout.indexOf(mva.cls_controls)
+            idx_run = left_layout.indexOf(mva.btn_run)
+            idx_actions = left_layout.indexOf(mva.cls_controls.grp_actions)
+            assert idx_cls >= 0 and idx_run >= 0 and idx_actions >= 0
+            assert idx_cls < idx_run < idx_actions
+
+            # Visible in CLS mode with Run Analysis positioned visually above Map & Synthesis
+            mva.rb_cls.setChecked(True)
+            qapp.processEvents()
+            assert not mva.cls_controls.grp_actions.isHidden()
+            assert (
+                mva.btn_run.geometry().bottom()
+                < mva.cls_controls.grp_actions.geometry().top()
+            )
+
+            # Hidden in PCA and NMF modes while Run Analysis stays visible
+            mva.rb_pca.setChecked(True)
+            qapp.processEvents()
+            assert mva.cls_controls.grp_actions.isHidden()
+            assert not mva.btn_run.isHidden()
+
+            mva.rb_nmf.setChecked(True)
+            qapp.processEvents()
+            assert mva.cls_controls.grp_actions.isHidden()
+            assert not mva.btn_run.isHidden()
+        finally:
+            mva.close()
+            mva.deleteLater()
+            qapp.processEvents()

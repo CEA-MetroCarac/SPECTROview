@@ -210,15 +210,18 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         left_layout.addWidget(self.grp_nmf_params)
 
         # ── CLS Parameters & Reference Manager ────────────────────────
-        self.cls_controls = VCLSControls(self)
+        self.cls_controls = VCLSControls(self, embed_actions=False)
         left_layout.addWidget(self.cls_controls)
 
-        # Run button
+        # Run button (placed above CLS Map & Synthesis groupbox)
         self.btn_run = QPushButton()
         bind_text(self.btn_run, "Run Analysis")
         self.btn_run.setMinimumHeight(30)
         self._apply_run_button_style()
         left_layout.addWidget(self.btn_run)
+
+        # Post-fit CLS Map & Synthesis actions (visible in CLS mode only)
+        left_layout.addWidget(self.cls_controls.grp_actions)
 
         # Export section
         grp_export = QGroupBox()
@@ -436,6 +439,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self.grp_pca_params.setVisible(is_pca)
         self.grp_nmf_params.setVisible(is_nmf)
         self.cls_controls.setVisible(is_cls)
+        self.cls_controls.grp_actions.setVisible(is_cls)
 
         # Scree Plot tab: PCA only
         scree_idx = self.plot_tabs.indexOf(self.tab_scree)

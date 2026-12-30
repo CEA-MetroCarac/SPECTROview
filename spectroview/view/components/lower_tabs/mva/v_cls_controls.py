@@ -113,8 +113,9 @@ class VCLSControls(QWidget):
     push_to_map_viewer_requested = Signal()
     synthesize_requested = Signal(str)  # "sum" | "subtract"
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, embed_actions: bool = True):
         super().__init__(parent)
+        self._embed_actions = embed_actions
         self._maps_mode = False
         self._is_populating_table = False
         self._last_diag: dict = {}
@@ -398,7 +399,8 @@ class VCLSControls(QWidget):
         synth_row.addWidget(self.btn_sub_selected, stretch=1)
         act_layout.addLayout(synth_row)
 
-        root.addWidget(self.grp_actions)
+        if self._embed_actions:
+            root.addWidget(self.grp_actions)
 
     # ── Public API ────────────────────────────────────────────────────
 

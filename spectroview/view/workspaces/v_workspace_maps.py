@@ -253,15 +253,65 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         """Override: register CLS sum/subtract output as a new non-destructive map."""
         self.vm.ingest_derived_map(payload)
 
+    def _clear_stale_mva_if_map_changed(self) -> None:
+        """Clear cached MVA results & overlay when switching to a different map (preserves CLS refs)."""
+        if not hasattr(self, "vm_mva"):
+            return
+        src = getattr(self.vm_mva, "_last_source_map_name", None)
+        if src is not None and src != self.vm.current_map_name:
+            self.vm_mva.clear_results()
+            if hasattr(self, "v_mva"):
+                self.v_mva.clear()
+            if hasattr(self, "v_spectra_viewer"):
+                self.v_spectra_viewer.set_mva_overlay(None, redraw=False)
+
+    def _on_mva_spectra_selected(self, fnames: list[str]) -> None:
+        """Override: sync MVA Heatmap/Scores selection to Map Viewer, dialogs, Live Maps, and Spectra Viewer."""
+        if getattr(self, "_syncing_mva_selection", False):
+            return
+        src = getattr(self.vm_mva, "_last_source_map_name", None)
+        if src is not None and src != self.vm.current_map_name:
+            return
+        self._syncing_mva_selection = True
+        try:
+            selected = list(dict.fromkeys(fnames or []))
+            pts: list[tuple[float, float]] = []
+            seen: set[tuple[float, float]] = set()
+            md = (
+                self.vm.store.get_map_data(self.vm.current_map_name)
+                if self.vm.current_map_name
+                else None
+            )
+            if md is not None and md.coords is not None and selected:
+                idx_map = md.fname_to_index_map()
+                for fn in selected:
+                    idx = idx_map.get(fn)
+                    if idx is not None and idx < len(md.coords):
+                        x, y = float(md.coords[idx, 0]), float(md.coords[idx, 1])
+                        key = (round(x, 4), round(y, 4))
+                        if key not in seen:
+                            seen.add(key)
+                            pts.append((x, y))
+
+            old_state = self.v_map_viewer.blockSignals(True)
+            try:
+                self.v_map_viewer.set_selected_points(pts)
+            finally:
+                self.v_map_viewer.blockSignals(old_state)
+            for dialog in self.viewer_dialogs:
+                d_state = dialog.blockSignals(True)
+                try:
+                    dialog.set_selected_points(pts)
+                finally:
+                    dialog.blockSignals(d_state)
+            self._sync_selected_points_to_live_maps(pts)
+            self.vm.set_selected_fnames(selected)
+        finally:
+            self._syncing_mva_selection = False
+
     def _on_mva_spectrum_inspected(self, fname: str):
         """Override: highlight inspected MVA spectrum in both Spectra and Map viewers."""
-        super()._on_mva_spectrum_inspected(fname)
-        md = self.vm.store.get_map_data(self.vm.current_map_name) if self.vm.current_map_name else None
-        if md is not None and fname:
-            idx = md.get_fname_index(fname)
-            if idx is not None and md.coords is not None:
-                pt = [(float(md.coords[idx, 0]), float(md.coords[idx, 1]))]
-                self.v_map_viewer.set_selected_points(pt)
+        self._on_mva_spectra_selected([fname] if fname else [])
 
     def _sync_mva_context(self):
         """Keep VMMVA synchronized with Maps mode, active SpectraStore, and primary map."""
@@ -335,6 +385,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         """Handle single or multi-map selection changes from VMapsList."""
         old_primary = self.vm.current_map_name
         self.vm.select_maps(selected_names, primary_name)
+        self._clear_stale_mva_if_map_changed()
         self._sync_mva_context()
         new_primary = self.vm.current_map_name
         if new_primary and new_primary != old_primary:
@@ -575,6 +626,7 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         # Update Live Maps (deferred cleanly when Live Maps tab is hidden; clears on empty)
         self._sync_live_maps()
         self._sync_selected_points_to_live_maps(initial_points)
+        self._clear_stale_mva_if_map_changed()
         self._sync_mva_context()
 
         # Refresh any open non-modal Map Data table dialogs (zero-copy)
@@ -808,6 +860,8 @@ class VWorkspaceMaps(VWorkspaceSpectra):
             self.vm_mva.clear()
         if hasattr(self, "v_mva"):
             self.v_mva.clear()
+        if hasattr(self, "v_spectra_viewer"):
+            self.v_spectra_viewer.set_mva_overlay(None, redraw=False)
         self._sync_mva_context()
         
         # Close all dialog viewers
@@ -857,4 +911,6 @@ class VWorkspaceMaps(VWorkspaceSpectra):
             self.vm_mva.clear()
         if hasattr(self, "v_mva"):
             self.v_mva.clear()
+        if hasattr(self, "v_spectra_viewer"):
+            self.v_spectra_viewer.set_mva_overlay(None, redraw=False)
         self._sync_mva_context()

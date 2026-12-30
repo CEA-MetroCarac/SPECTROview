@@ -22,8 +22,9 @@ Le moteur CLS repose sur la projection de Legendre par complément de Schur et l
 - **Spectrum Fit** (CLS uniquement) : Superposition empilée spectre observé / somme reconstituée / ligne de base / composantes individuelles avec panneau de résidu synchronisé, badge $R^2$ / $\Delta\%$ et navigation `◀ / ▶`
 - **Scree Plot** (PCA uniquement) : Histogramme de variance par composante + courbe cumulée
 - **Loadings** : Superposition des profils spectraux avec remplissage sous courbe pour plus de lisibilité
-- **Heatmap** : Carte spatiale 2D des scores de la composante choisie (ainsi que des cartes CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component`) avec navigation interactive clic-pour-inspecter pour CLS, PCA et NMF lorsque les noms de spectres portent des coordonnées `(x, y)`
-- **Scores** : Nuage de points 2D avec sélection interactive des axes et navigation clic-pour-inspecter pour CLS, PCA et NMF
+- **Heatmap** : Carte spatiale 2D des scores (et cartes CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, `Dominant Component`) rendue via `pcolormesh` (grilles régulières), `PatchCollection` (grilles irrégulières ≤ 2 000 points) ou `scatter` (grandes grilles irrégulières), réutilisant `map_selection.MapCanvasSelector` pour le clic, `Ctrl + Click` et la sélection rectangulaire synchronisés dans les deux sens avec `Map Viewer`, `Live Maps`, `Scores` et `Spectra Viewer`
+- **Scores** : Nuage 2D avec sélection d'axes réutilisant `MapCanvasSelector` et `resolve_index_selection` pour le clic, `Ctrl + Click` et la sélection rectangulaire avec synchronisation bidirectionnelle et estompage des points non sélectionnés pour CLS, PCA et NMF
+- **Superposition dans Spectra Viewer** : Lorsqu'un seul spectre est sélectionné et que **Superposer dans Spectra Viewer** est actif, `VMMVA.build_spectrum_overlay()` construit un payload fidèle à la méthode (`MMVA.reconstruct_pca_spectrum`, `MMVA.reconstruct_nmf_spectrum` ou `MCLS.reconstruct_spectrum`) tracé dans `VSpectraViewer` (`v_plot_1d.py`) avec un encadré `AnchoredOffsetbox` coloré de style LabSpec6
 - **Residuals** : Erreur de reconstruction par spectre pour évaluer la qualité du modèle
 
 ## **Méthodes implémentées**
@@ -111,8 +112,8 @@ Chaque tracé occupe son propre onglet dans un `QTabWidget` :
 - **Spectrum Fit** (CLS uniquement) : Décomposition spectre par spectre avec résidu et navigation `◀ / ▶`.
 - **Scree Plot** (PCA uniquement) : Variance expliquée par composante.
 - **Loadings** : Profils spectraux des composantes ou références.
-- **Heatmap** : Carte spatiale 2D des scores ou métriques d'erreur/dominance CLS avec navigation clic-pour-inspecter pour CLS, PCA et NMF (nécessite `(x, y)` dans les noms de spectres).
-- **Scores** : Nuage 2D interactif avec choix d'axes et clic-pour-inspecter pour CLS, PCA et NMF.
+- **Heatmap** : Carte spatiale 2D des scores ou métriques d'erreur/dominance CLS avec sélection synchronisée par clic, `Ctrl + Click` et rectangle pour CLS, PCA et NMF (nécessite `(x, y)`).
+- **Scores** : Nuage 2D interactif avec choix d'axes et sélection synchronisée par clic, `Ctrl + Click` et rectangle pour CLS, PCA et NMF.
 - **Residuals** : Qualité de reconstruction par spectre.
 
 Chaque onglet inclut une barre de contrôle inférieure thématisée (adossée à une `NavigationToolbar2QT` `matplotlib` masquée) pour réinitialiser la vue (Home), déplacer (Pan), zoomer, afficher les coordonnées en direct, ouvrir le menu d'options d'affichage (**More view options**, `MVAOptionsMenuMixin` dans `lower_tabs/mva/v_mva_options.py`), copier la figure dans le presse-papiers (`Ctrl + Click` copie les données TSV prêtes pour Excel) et l'exporter. Les tracés utilisent `DEFAULT_COLORS` par défaut et les cartes thermiques utilisent `jet` par défaut ; l'utilisateur peut choisir la palette (`get_colors_for_palette`), la colormap de la carte thermique, le thème Clair/Sombre, l'unité d'axe X, l'épaisseur de ligne, la taille des points, l'affichage/placement externe de la légende, le remplissage des loadings, la grille ainsi que la taille et le thème des figures copiées.
@@ -122,7 +123,8 @@ Chaque onglet inclut une barre de contrôle inférieure thématisée (adossée �
 1. **Sélection** : La MVA opère exclusivement sur les spectres *actifs* (cochés) dans l'espace `SPECTROview`. `CLS` fonctionne dès 1 spectre actif (`N >= 1`) avec au moins une référence activée, tandis que `PCA` et `NMF` exigent au moins 2 spectres actifs (`N >= 2`).
 2. **Prétraitement** : `VMMVA` lit directement `SpectraStore` (`md.Y` si prétraité, sinon `md.Y0`), exploitant ainsi les données ayant déjà reçu les prétraitements utilisateur (`baseline`, recadrage, correction X).
 3. **Interpolation** : Si les spectres actifs (ou les spectres de référence CLS) possèdent des axes de nombres d'onde distincts, leur recouvrement commun est calculé automatiquement et interpolé sur une grille unifiée (celle du jeu de données actif).
-4. **Export** : Les résultats (pondérations et métriques de qualité pour CLS, `scores` pour PCA ou matrice `W` pour NMF) peuvent être exportés directement vers l'espace `Graphs` avec attachement des coordonnées spatiales `(X, Y)` lorsqu'elles existent.
+4. **Synchronisation et superposition** : Les espaces de travail conservent `selected_fnames` comme source unique de vérité. Les méthodes de synchronisation externe (`VMVA.set_selected_fnames`, `VMapViewer.set_selected_points`, `VLiveMaps.set_selected_points`, `VSpectraList.set_selected_fnames`) sont strictement silencieuses pour éviter les boucles de signaux, protégées par `_syncing_mva_selection`. Au changement de carte, `clear_results()` efface les résultats et superpositions obsolètes tout en préservant les références CLS.
+5. **Export** : Les résultats (pondérations et métriques de qualité pour CLS, `scores` pour PCA ou matrice `W` pour NMF) peuvent être exportés directement vers l'espace `Graphs` avec attachement des coordonnées spatiales `(X, Y)` lorsqu'elles existent.
 
 ## **Citations et références**
 

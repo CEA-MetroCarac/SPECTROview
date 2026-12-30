@@ -10,6 +10,8 @@ from matplotlib.backends.backend_qtagg import (
     FigureCanvasQTAgg as FigureCanvas,
     NavigationToolbar2QT,
 )
+from matplotlib import patches
+from matplotlib.collections import PatchCollection
 from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
@@ -42,6 +44,13 @@ from spectroview.view.components.common.v_notification import show_notification
 from spectroview.view.components.graphs.v_export_dialog import VFigureExportDialog
 from spectroview.view.components.lower_tabs.mva.v_mva_options import (
     DEFAULT_MVA_VIEW_OPTIONS,
+)
+from spectroview.view.components.map_viewer.map_selection import (
+    compute_2d_spatial_geometry,
+    get_drag_box_edgecolor,
+    is_ctrl_event,
+    resolve_index_selection,
+    resolve_xy_selection,
 )
 from spectroview.view.components.spectra_viewer.common import get_colors_for_palette
 from spectroview.view.theme import Icons, current_tokens
@@ -912,9 +921,282 @@ class MVAPlotMixin:
             self.cbb_score_y.blockSignals(False)
             self.cbb_heatmap_comp.blockSignals(False)
 
-    # ── Interactive click-to-inspect ──────────────────────────────────
+    # ── Interactive selection (Heatmap & Scores, reusing MapCanvasSelector) ──
+
+    def _selected_mva_indices(self) -> list[int]:
+        fmap = getattr(self, "_fname_to_mva_idx", None) or {}
+        sel = getattr(self, "_selected_fnames", None) or []
+        return [fmap[fn] for fn in sel if fn in fmap]
+
+    def _selected_hm_points(self) -> list[tuple[float, float]]:
+        _method, payload = self._active_mva_method_and_payload()
+        if payload is None:
+            return []
+        sel = getattr(self, "_selected_fnames", None) or []
+        if not sel:
+            return []
+        fmap = getattr(self, "_fname_to_mva_idx", None) or {}
+        coords_arr = payload.get("coords")
+        pts: list[tuple[float, float]] = []
+        seen: set[tuple[float, float]] = set()
+        if coords_arr is not None and len(coords_arr) == len(payload.get("fnames", [])):
+            for fn in sel:
+                idx = fmap.get(fn)
+                if idx is None or idx >= len(coords_arr):
+                    continue
+                x, y = float(coords_arr[idx, 0]), float(coords_arr[idx, 1])
+                if np.isfinite(x) and np.isfinite(y):
+                    key = (round(x, 4), round(y, 4))
+                    if key not in seen:
+                        seen.add(key)
+                        pts.append((x, y))
+            return pts
+        for fn in sel:
+            xy = parse_coords_from_fname(fn)
+            if xy is not None:
+                key = (round(float(xy[0]), 4), round(float(xy[1]), 4))
+                if key not in seen:
+                    seen.add(key)
+                    pts.append((float(xy[0]), float(xy[1])))
+        return pts
+
+    def _fnames_from_hm_points(self, pts: list[tuple[float, float]]) -> list[str]:
+        coord_map = getattr(self, "_hm_coord_to_fnames", None) or {}
+        out: list[str] = []
+        seen: set[str] = set()
+        for x, y in pts:
+            key = (round(float(x), 4), round(float(y), 4))
+            for fn in coord_map.get(key, []):
+                if fn not in seen:
+                    seen.add(fn)
+                    out.append(fn)
+        return out
+
+    def _update_heatmap_selection_overlay(self, draw: bool = True) -> None:
+        selector = getattr(self, "_hm_selector", None)
+        if selector is None:
+            return
+        geom = getattr(self, "_hm_geom", None)
+        if (
+            geom is None
+            or self.tab_heatmap.ax is None
+            or not getattr(self.tab_heatmap, "_has_plot", False)
+        ):
+            selector.clear_overlay()
+            if draw and self.tab_heatmap.canvas is not None:
+                self.tab_heatmap.canvas.draw_idle()
+            return
+        selector.ax = self.tab_heatmap.ax
+        pts = self._selected_hm_points()
+        selector.draw_2d_overlay(
+            pts, geom["dx"], geom["dy"], draw=draw, max_rects=2000
+        )
+
+    def _update_scores_selection_overlay(self, draw: bool = True) -> None:
+        selector = getattr(self, "_scores_selector", None)
+        if selector is None:
+            return
+        scores_xy = getattr(self, "_scores_xy", None)
+        if (
+            scores_xy is None
+            or self.tab_scores.ax is None
+            or not getattr(self.tab_scores, "_has_plot", False)
+        ):
+            selector.clear_overlay()
+            if draw and self.tab_scores.canvas is not None:
+                self.tab_scores.canvas.draw_idle()
+            return
+        xs_all, ys_all = scores_xy
+        indices = [
+            i for i in self._selected_mva_indices() if 0 <= i < len(xs_all)
+        ]
+        sel_x: list[float] = []
+        sel_y: list[float] = []
+        for i in indices:
+            xv, yv = float(xs_all[i]), float(ys_all[i])
+            if np.isfinite(xv) and np.isfinite(yv):
+                sel_x.append(xv)
+                sel_y.append(yv)
+
+        scatter = getattr(self, "_scores_scatter", None)
+        if scatter is not None:
+            try:
+                scatter.set_alpha(0.35 if sel_x else 0.85)
+            except Exception:
+                pass
+
+        selector.ax = self.tab_scores.ax
+        if sel_x:
+            dot_size = float(self._mva_opt("dot_size", 5.0))
+            is_dark = str(self._mva_opt("plot_theme", "Light Mode")) == "Dark Mode"
+            edge_c = "#FFFFFF" if is_dark else "#7F1D1D"
+            ms = max(7.5, dot_size * 1.6)
+            existing = selector.selection_markers
+            if existing is not None and getattr(existing, "axes", None) is self.tab_scores.ax:
+                existing.set_data(sel_x, sel_y)
+                existing.set_markersize(ms)
+                existing.set_markeredgecolor(edge_c)
+                existing.set_visible(True)
+            else:
+                selector.clear_overlay()
+                (line,) = self.tab_scores.ax.plot(
+                    sel_x,
+                    sel_y,
+                    linestyle="None",
+                    marker="o",
+                    markersize=ms,
+                    markerfacecolor="#EF4444",
+                    markeredgecolor=edge_c,
+                    markeredgewidth=1.4,
+                    zorder=10,
+                    label="_selection_overlay_",
+                )
+                selector.selection_markers = line
+        else:
+            selector.clear_overlay()
+
+        if draw and self.tab_scores.canvas is not None:
+            self.tab_scores.canvas.draw_idle()
+
+    def _commit_mva_selection(self, fnames: list[str]) -> None:
+        method, payload = self._active_mva_method_and_payload()
+        if payload is None:
+            return
+        fmap = getattr(self, "_fname_to_mva_idx", None) or {}
+        valid = [fn for fn in dict.fromkeys(fnames or []) if fn in fmap]
+        self._selected_fnames = valid
+        self._update_heatmap_selection_overlay(draw=True)
+        self._update_scores_selection_overlay(draw=True)
+        if method == "cls" and valid:
+            target_idx = fmap[valid[-1]]
+            if 0 <= target_idx < self.cbb_fit_spectrum.count():
+                if self.cbb_fit_spectrum.currentIndex() != target_idx:
+                    is_fit_visible = (
+                        self.plot_tabs.currentWidget() is self.tab_spectrum_fit
+                    )
+                    self.cbb_fit_spectrum.blockSignals(not is_fit_visible)
+                    try:
+                        self.cbb_fit_spectrum.setCurrentIndex(target_idx)
+                    finally:
+                        self.cbb_fit_spectrum.blockSignals(False)
+        self.spectra_selected.emit(list(valid))
+        if valid:
+            self.spectrum_inspected.emit(valid[-1])
+
+    def _on_scores_mouse_press(self, event) -> None:
+        _method, payload = self._active_mva_method_and_payload()
+        selector = getattr(self, "_scores_selector", None)
+        if (
+            payload is None
+            or selector is None
+            or self.tab_scores.toolbar.mode
+            or getattr(self, "_scores_xy", None) is None
+        ):
+            return
+        selector.ax = self.tab_scores.ax
+        selector.begin_press(event)
+
+    def _on_scores_mouse_move(self, event) -> None:
+        selector = getattr(self, "_scores_selector", None)
+        if (
+            selector is None
+            or selector.rect_start is None
+            or self.tab_scores.toolbar.mode
+        ):
+            return
+        is_dark = str(self._mva_opt("plot_theme", "Light Mode")) == "Dark Mode"
+        selector.ax = self.tab_scores.ax
+        selector.update_move(event, edgecolor=get_drag_box_edgecolor(is_dark))
+
+    def _on_scores_mouse_release(self, event) -> None:
+        _method, payload = self._active_mva_method_and_payload()
+        selector = getattr(self, "_scores_selector", None)
+        if payload is None or selector is None or self.tab_scores.toolbar.mode:
+            return
+        selector.ax = self.tab_scores.ax
+        gesture = selector.finish_release(event)
+        if gesture is None:
+            return
+        scores_xy = getattr(self, "_scores_xy", None)
+        if scores_xy is None:
+            return
+        xs, ys = scores_xy
+        x0, y0, x1, y1, is_rect = gesture
+        xlim = self.tab_scores.ax.get_xlim()
+        ylim = self.tab_scores.ax.get_ylim()
+        new_indices = resolve_index_selection(
+            xs,
+            ys,
+            self._selected_mva_indices(),
+            x0=x0,
+            y0=y0,
+            x1=x1,
+            y1=y1,
+            is_rect=is_rect,
+            ctrl_held=is_ctrl_event(event),
+            x_span=abs(xlim[1] - xlim[0]),
+            y_span=abs(ylim[1] - ylim[0]),
+        )
+        fnames = payload.get("fnames", [])
+        new_fnames = [fnames[i] for i in new_indices if 0 <= i < len(fnames)]
+        self._commit_mva_selection(new_fnames)
+
+    def _on_heatmap_mouse_press(self, event) -> None:
+        _method, payload = self._active_mva_method_and_payload()
+        selector = getattr(self, "_hm_selector", None)
+        coords_x = getattr(self, "_hm_coords_x", None)
+        if (
+            payload is None
+            or selector is None
+            or self.tab_heatmap.toolbar.mode
+            or coords_x is None
+            or len(coords_x) == 0
+        ):
+            return
+        selector.ax = self.tab_heatmap.ax
+        selector.begin_press(event)
+
+    def _on_heatmap_mouse_move(self, event) -> None:
+        selector = getattr(self, "_hm_selector", None)
+        if (
+            selector is None
+            or selector.rect_start is None
+            or self.tab_heatmap.toolbar.mode
+        ):
+            return
+        is_dark = str(self._mva_opt("plot_theme", "Light Mode")) == "Dark Mode"
+        selector.ax = self.tab_heatmap.ax
+        selector.update_move(event, edgecolor=get_drag_box_edgecolor(is_dark))
+
+    def _on_heatmap_mouse_release(self, event) -> None:
+        _method, payload = self._active_mva_method_and_payload()
+        selector = getattr(self, "_hm_selector", None)
+        if payload is None or selector is None or self.tab_heatmap.toolbar.mode:
+            return
+        selector.ax = self.tab_heatmap.ax
+        gesture = selector.finish_release(event)
+        if gesture is None:
+            return
+        coords_x = getattr(self, "_hm_coords_x", None)
+        coords_y = getattr(self, "_hm_coords_y", None)
+        if coords_x is None or coords_y is None or len(coords_x) == 0:
+            return
+        x0, y0, x1, y1, is_rect = gesture
+        new_pts = resolve_xy_selection(
+            coords_x,
+            coords_y,
+            self._selected_hm_points(),
+            x0=x0,
+            y0=y0,
+            x1=x1,
+            y1=y1,
+            is_rect=is_rect,
+            ctrl_held=is_ctrl_event(event),
+        )
+        self._commit_mva_selection(self._fnames_from_hm_points(new_pts))
 
     def _on_scores_canvas_click(self, event) -> None:
+        """Backward-compatible single-click handler for Scores canvas."""
         method, payload = self._active_mva_method_and_payload()
         if (
             payload is None
@@ -946,18 +1228,22 @@ class MVAPlotMixin:
             if ix < 0 or iy < 0 or ix >= scores.shape[1] or iy >= scores.shape[1]:
                 return
             xs, ys = scores[:, ix], scores[:, iy]
-        finite = np.isfinite(xs) & np.isfinite(ys)
-        if not np.any(finite):
-            return
-        x_span = max(float(np.ptp(xs[finite])), 1e-12)
-        y_span = max(float(np.ptp(ys[finite])), 1e-12)
-        dist = ((xs - event.xdata) / x_span) ** 2 + ((ys - event.ydata) / y_span) ** 2
-        dist = np.where(finite, dist, np.inf)
-        best = int(np.argmin(dist))
-        if np.isfinite(dist[best]):
-            self._select_inspected_spectrum(best)
+        new_indices = resolve_index_selection(
+            xs,
+            ys,
+            self._selected_mva_indices(),
+            x0=float(event.xdata),
+            y0=float(event.ydata),
+            x1=float(event.xdata),
+            y1=float(event.ydata),
+            is_rect=False,
+            ctrl_held=is_ctrl_event(event),
+        )
+        fnames = payload.get("fnames", [])
+        self._commit_mva_selection([fnames[i] for i in new_indices if 0 <= i < len(fnames)])
 
     def _on_heatmap_canvas_click(self, event) -> None:
+        """Backward-compatible single-click handler for Heatmap canvas."""
         _method, payload = self._active_mva_method_and_payload()
         if (
             payload is None
@@ -969,23 +1255,35 @@ class MVAPlotMixin:
             return
         if self.tab_heatmap.toolbar.mode:
             return
-        coords_x, coords_y, valid_indices, _sel = self._extract_valid_coords(payload)
+        coords_x, coords_y, valid_indices, sel_fnames = self._extract_valid_coords(payload)
         if not valid_indices:
             return
-        dist = (coords_x - event.xdata) ** 2 + (coords_y - event.ydata) ** 2
-        best_local = int(np.argmin(dist))
-        self._select_inspected_spectrum(valid_indices[best_local])
+        if not getattr(self, "_hm_coord_to_fnames", None):
+            cmap_dict: dict[tuple[float, float], list[str]] = {}
+            for cx, cy, fn in zip(coords_x, coords_y, sel_fnames):
+                cmap_dict.setdefault((round(float(cx), 4), round(float(cy), 4)), []).append(fn)
+            self._hm_coord_to_fnames = cmap_dict
+        new_pts = resolve_xy_selection(
+            coords_x,
+            coords_y,
+            self._selected_hm_points(),
+            x0=float(event.xdata),
+            y0=float(event.ydata),
+            x1=float(event.xdata),
+            y1=float(event.ydata),
+            is_rect=False,
+            ctrl_held=is_ctrl_event(event),
+        )
+        self._commit_mva_selection(self._fnames_from_hm_points(new_pts))
 
     def _select_inspected_spectrum(self, index: int) -> None:
-        method, payload = self._active_mva_method_and_payload()
+        _method, payload = self._active_mva_method_and_payload()
         if payload is None:
             return
         fnames = payload.get("fnames", [])
         if not (0 <= index < len(fnames)):
             return
-        if method == "cls" and 0 <= index < self.cbb_fit_spectrum.count():
-            self.cbb_fit_spectrum.setCurrentIndex(index)
-        self.spectrum_inspected.emit(fnames[index])
+        self._commit_mva_selection([fnames[index]])
 
     # ── CLS Spectrum Fit tab ──────────────────────────────────────────
 
@@ -1151,26 +1449,102 @@ class MVAPlotMixin:
     ) -> None:
         plot_theme = str(self._mva_opt("plot_theme", "Light Mode"))
         self.tab_heatmap.set_plot_theme(plot_theme)
-        coords_x, coords_y, valid_indices, _sel = self._extract_valid_coords(payload)
+        coords_x, coords_y, valid_indices, sel_fnames = self._extract_valid_coords(payload)
         if not valid_indices:
+            self._hm_coords_x = None
+            self._hm_coords_y = None
+            self._hm_valid_indices = []
+            self._hm_coord_to_fnames = {}
+            self._hm_geom = None
+            if getattr(self, "_hm_selector", None) is not None:
+                self._hm_selector.reset()
             self.tab_heatmap.clear_and_placeholder(
                 tr("Cannot render heatmap:\nNo spatial (x, y) coordinates found in spectra names.")
             )
             return
 
+        self._hm_coords_x = coords_x
+        self._hm_coords_y = coords_y
+        self._hm_valid_indices = valid_indices
+        coord_to_fnames: dict[tuple[float, float], list[str]] = {}
+        for cx, cy, fn in zip(coords_x, coords_y, sel_fnames):
+            coord_to_fnames.setdefault((round(float(cx), 4), round(float(cy), 4)), []).append(fn)
+        self._hm_coord_to_fnames = coord_to_fnames
+
+        geom = compute_2d_spatial_geometry(coords_x, coords_y)
+        self._hm_geom = geom
+        dx = float(geom["dx"])
+        dy = float(geom["dy"])
+        extent = geom["extent"]
+
         z_data = np.asarray(values, dtype=np.float64)[valid_indices]
         cmap_name = str(self._mva_opt("heatmap_cmap", "jet"))
         dot_size = float(self._mva_opt("dot_size", 5.0))
         marker_size = max(15.0, (dot_size ** 2) * 2.4)
+        cmap = plt.get_cmap(cmap_name).copy()
+        cmap.set_bad(color="none")
 
         with plt.style.context(self._mva_style_path()):
             self.tab_heatmap.figure.clear()
             ax = self.tab_heatmap.figure.add_subplot(111)
             self.tab_heatmap.ax = ax
 
-            sc = ax.scatter(
-                coords_x, coords_y, c=z_data, cmap=cmap_name, s=marker_size, marker="s"
-            )
+            if geom["is_regular"]:
+                u_x = np.unique(coords_x)
+                u_y = np.unique(coords_y)
+                nx, ny = len(u_x), len(u_y)
+                x_edges = np.linspace(u_x[0] - 0.5 * dx, u_x[-1] + 0.5 * dx, nx + 1)
+                y_edges = np.linspace(u_y[0] - 0.5 * dy, u_y[-1] + 0.5 * dy, ny + 1)
+                ix = np.clip(np.round((coords_x - u_x[0]) / dx).astype(np.int64), 0, nx - 1)
+                iy = np.clip(np.round((coords_y - u_y[0]) / dy).astype(np.int64), 0, ny - 1)
+                z_grid = np.full((ny, nx), np.nan, dtype=np.float64)
+                if geom["has_duplicates"]:
+                    finite_z = np.isfinite(z_data)
+                    sums = np.zeros((ny, nx), dtype=np.float64)
+                    counts = np.zeros((ny, nx), dtype=np.float64)
+                    np.add.at(sums, (iy[finite_z], ix[finite_z]), z_data[finite_z])
+                    np.add.at(counts, (iy[finite_z], ix[finite_z]), 1.0)
+                    valid_cell = counts > 0
+                    z_grid[valid_cell] = sums[valid_cell] / counts[valid_cell]
+                else:
+                    z_grid[iy, ix] = z_data
+                sc = ax.pcolormesh(x_edges, y_edges, z_grid, cmap=cmap, shading="flat")
+                ax.set_xlim(extent[0], extent[1])
+                ax.set_ylim(extent[2], extent[3])
+            elif len(coords_x) <= 2000:
+                rects = [
+                    patches.Rectangle((cx - dx / 2.0, cy - dy / 2.0), dx, dy)
+                    for cx, cy in zip(coords_x, coords_y)
+                ]
+                sc = PatchCollection(rects, cmap=cmap, edgecolors="none")
+                sc.set_array(z_data)
+                finite_z = z_data[np.isfinite(z_data)]
+                if finite_z.size > 0:
+                    vmin, vmax = float(finite_z.min()), float(finite_z.max())
+                    if vmax > vmin:
+                        sc.set_clim(vmin, vmax)
+                    else:
+                        sc.set_clim(vmin - 0.5, vmax + 0.5)
+                sc.set_mouseover(True)
+
+                def _get_cursor_data(event, _xs=coords_x, _ys=coords_y, _zs=z_data, _dx=dx, _dy=dy):
+                    if event.xdata is None or event.ydata is None or len(_xs) == 0:
+                        return None
+                    d2 = (_xs - event.xdata) ** 2 + (_ys - event.ydata) ** 2
+                    idx = int(np.argmin(d2))
+                    if abs(_xs[idx] - event.xdata) <= _dx / 2.0 and abs(_ys[idx] - event.ydata) <= _dy / 2.0:
+                        return float(_zs[idx]) if np.isfinite(_zs[idx]) else None
+                    return None
+
+                sc.get_cursor_data = _get_cursor_data
+                ax.add_collection(sc)
+                ax.set_xlim(extent[0], extent[1])
+                ax.set_ylim(extent[2], extent[3])
+            else:
+                sc = ax.scatter(
+                    coords_x, coords_y, c=z_data, cmap=cmap, s=marker_size, marker="s"
+                )
+
             if (coords_x.max() - coords_x.min()) > 0 and (coords_y.max() - coords_y.min()) > 0:
                 ax.set_aspect("equal", adjustable="datalim")
 
@@ -1180,6 +1554,15 @@ class MVAPlotMixin:
             self._apply_common_axes_options(ax)
             self.tab_heatmap.figure.colorbar(sc, ax=ax, label=cbar_label)
 
+        selector = getattr(self, "_hm_selector", None)
+        if selector is not None:
+            selector.ax = ax
+            selector.selection_collection = None
+            selector.selection_markers = None
+            selector.rect_patch = None
+            selector.rect_start = None
+        self.tab_heatmap._has_plot = True
+        self._update_heatmap_selection_overlay(draw=False)
         self.tab_heatmap.redraw()
 
     # ── Summary tab ───────────────────────────────────────────────────
@@ -1520,15 +1903,18 @@ class MVAPlotMixin:
         colors = self._mva_series_colors(4)
         dot_size = float(self._mva_opt("dot_size", 5.0))
         marker_size = max(12.0, (dot_size ** 2) * 2.0)
+        x_arr = np.asarray(x_data, dtype=np.float64)
+        y_arr = np.asarray(y_data, dtype=np.float64)
+        self._scores_xy = (x_arr, y_arr)
 
         with plt.style.context(self._mva_style_path()):
             self.tab_scores.figure.clear()
             ax = self.tab_scores.figure.add_subplot(111)
             self.tab_scores.ax = ax
 
-            ax.scatter(
-                x_data,
-                y_data,
+            self._scores_scatter = ax.scatter(
+                x_arr,
+                y_arr,
                 s=marker_size,
                 c=colors[0],
                 edgecolors=colors[0],
@@ -1542,6 +1928,15 @@ class MVAPlotMixin:
             ax.axvline(0, color="gray", lw=0.5, ls="--")
             self._apply_common_axes_options(ax)
 
+        selector = getattr(self, "_scores_selector", None)
+        if selector is not None:
+            selector.ax = ax
+            selector.selection_collection = None
+            selector.selection_markers = None
+            selector.rect_patch = None
+            selector.rect_start = None
+        self.tab_scores._has_plot = True
+        self._update_scores_selection_overlay(draw=False)
         self.tab_scores.redraw()
 
     def _plot_residuals(self, fnames, reconstruction_errors):

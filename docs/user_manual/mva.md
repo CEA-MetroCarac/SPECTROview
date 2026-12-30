@@ -79,14 +79,19 @@ Results are displayed across multiple tabs, each with a themed bottom control ba
 | **Spectrum Fit** | ✅ | - | - | Per-spectrum observed, reconstructed sum, baseline, and component overlay with residual subplot and `◀ / ▶` navigator |
 | **Scree Plot** | - | ✅ | - | Bar chart of explained variance per component with cumulative line |
 | **Loadings** | ✅ | ✅ | ✅ | Spectral loading or reference profiles overlaid on the wavenumber axis |
-| **Heatmap** | ✅ | ✅ | ✅ | 2D spatial score map for a selectable component with click-to-inspect, plus CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` *(when `(x, y)` coordinates exist)* |
-| **Scores** | ✅ | ✅ | ✅ | 2D scatter plot with selectable X/Y component axes and click-to-inspect |
+| **Heatmap** | ✅ | ✅ | ✅ | 2D spatial score map for a selectable component with click, `Ctrl + Click`, and drag-box selection synchronized with `Map Viewer`, `Scores`, and `Spectra Viewer`, plus CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` *(when `(x, y)` coordinates exist)* |
+| **Scores** | ✅ | ✅ | ✅ | 2D scatter plot with selectable X/Y component axes and click, `Ctrl + Click`, and drag-box selection synchronized with `Map Viewer`, `Heatmap`, and `Spectra Viewer` |
 | **Residuals** | ✅ | ✅ | ✅ | Per-spectrum reconstruction error for assessing model quality |
 
 ### **3. Tips**
 
 - In **CLS**, inspect individual spectra in **Spectrum Fit** to verify component decomposition and residuals; toggle **Components**, **Sum**, **Baseline**, and **Residual** overlays as needed.
-- Click any point on **Scores** or pixel on **Heatmap** (in **CLS**, **PCA**, or **NMF**) to jump directly to that spectrum in `Spectra Viewer` (and highlight it in `Map Viewer` in `Maps`, or open **Spectrum Fit** in CLS).
+- Click, `Ctrl + Click`, or drag a selection rectangle on **Heatmap** or **Scores** (in **CLS**, **PCA**, or **NMF**) to select one or multiple spectra/pixels. Selections stay bidirectionally synchronized across `Map Viewer` (including detached map viewer windows), `Live Maps`, MVA **Heatmap**, MVA **Scores**, and `Spectra Viewer` (and **Spectrum Fit** in CLS). Selected pixels are outlined in red; selected score points are highlighted while unselected points dim for clarity.
+- When a **single spectrum/pixel** is selected and **Overlay in Spectra Viewer** is checked (enabled by default in the MVA left panel), `Spectra Viewer` automatically overlays the MVA loading/component contributions, the reconstructed spectrum (`Sum Fit` / `Reconstruction`), optional `Baseline` (CLS) or `Mean` (PCA), and a compact color-coded readout box showing component scores, `R²`, and `Δ(%)`:
+  - **CLS**: overlays each scaled reference loading (`raw_scores[i, k] * loadings_aligned[k]`, anchored on the fitted baseline when enabled) plus `Sum Fit`.
+  - **PCA**: overlays the `Mean` spectrum (when mean centering is enabled) and signed loading contributions (`scores[i, k] * loadings[k]`) around zero, plus the full `Reconstruction`.
+  - **NMF**: overlays non-negative additive components (`W[i, k] * H[k]`) and the full `Reconstruction`.
+  - Selecting multiple spectra automatically hides the single-spectrum MVA overlay to avoid clutter; switching to a different map clears stale MVA results and overlays while keeping your CLS reference library intact.
 - Monitor the live overlap and **VIF** badge when adding CLS references: high VIF values indicate strongly overlapping references where narrowing the X range via **Use Zoom**, lowering the baseline **Ord**, or removing collinear references can stabilize scores (Tikhonov `ridge_alpha` regularization is also available through the Python API / `CLSConfig`).
 - Use **Push to Map Viewer** (`Maps`) to inspect CLS component and error maps with full wafer/profile tools, or **Subtract Selected Components** to remove a known substrate or background phase without altering your original dataset.
 - Use the **Scree Plot** (PCA) to determine the optimal number of components (look for the "elbow" in the cumulative variance curve).

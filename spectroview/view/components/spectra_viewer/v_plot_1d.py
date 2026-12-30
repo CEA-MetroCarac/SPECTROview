@@ -7,6 +7,7 @@ import warnings
 import matplotlib as mpl
 import matplotlib.collections as mcoll
 import matplotlib.lines as mlines
+from matplotlib.offsetbox import AnchoredOffsetbox, TextArea, VPacker
 import matplotlib.pyplot as plt
 import numpy as np
 from spectroview.settings import m_settings as _m_settings
@@ -165,6 +166,13 @@ class SpectraPlot1DMixin:
             else colors_cycle[i]
             for i in range(N)
         ]
+        if (
+            N == 1
+            and self._get_active_mva_overlay() is not None
+            and not (t_colors and t_colors[0])
+        ):
+            is_dark_bg = is_dark_plot_background(combo_data_or_text(self.cbb_theme))
+            main_colors[0] = "#E6E8EC" if is_dark_bg else "#1F2937"
 
         # tensor_list stores ragged arrays as a Python list; tensor stores a uniform 2-D ndarray
         is_list = isinstance(Y, list)
@@ -427,6 +435,248 @@ class SpectraPlot1DMixin:
             # ── Noise level ──
             if self.act_noise_level.isChecked():
                 self._draw_noise_level(y_raw, spec_idx, y_offset)
+
+        # ── MVA loading-contribution overlay (single selected spectrum) ──
+        self._draw_mva_overlay(x_shift_step, y_shift_step, lw, fg_color)
+
+    def _get_active_mva_overlay(self) -> dict | None:
+        """Return the MVA overlay payload when valid for the single displayed spectrum."""
+        overlay = getattr(self, "_mva_overlay", None)
+        if not isinstance(overlay, dict):
+            return None
+        if (
+            getattr(self, "_heatmap_mode", False)
+            or getattr(self, "_3d_mode", False)
+            or getattr(self, "_average_mode", False)
+        ):
+            return None
+        td = getattr(self, "_tensor_data", None)
+        if not isinstance(td, dict):
+            return None
+        fnames = td.get("fnames") or []
+        if len(fnames) != 1 or overlay.get("fname") != fnames[0]:
+            return None
+        return overlay
+
+    def _compute_single_norm_scale(self, x, y_raw) -> float:
+        """Return the positive normalization divisor used for view-only normalization."""
+        if not self.btn_norm.isChecked():
+            return 1.0
+        try:
+            xmin = float(self.norm_xmin.text()) if self.norm_xmin.text() else None
+            xmax = float(self.norm_xmax.text()) if self.norm_xmax.text() else None
+        except ValueError:
+            xmin = xmax = None
+        x_arr = np.asarray(x, dtype=float)
+        y_arr = np.asarray(y_raw, dtype=float)
+        if x_arr.size == 0 or y_arr.size == 0:
+            return 1.0
+        if xmin is not None and xmax is not None:
+            if xmin > xmax:
+                xmin, xmax = xmax, xmin
+            imin = int(np.abs(x_arr - xmin).argmin())
+            imax = int(np.abs(x_arr - xmax).argmin())
+            lo, hi = min(imin, imax), max(imin, imax) + 1
+            norm_val = float(np.max(y_arr[lo:hi])) if hi > lo else float(np.max(y_arr))
+        else:
+            norm_val = float(np.max(y_arr))
+        if norm_val == 0.0 or not np.isfinite(norm_val):
+            return 1.0
+        return norm_val
+
+    def _draw_mva_overlay(self, x_shift_step, y_shift_step, lw, fg_color) -> None:
+        """Overlay MVA loading/component contributions, baseline/mean, and sum reconstruction."""
+        overlay = self._get_active_mva_overlay()
+        if overlay is None:
+            return
+        td = self._tensor_data
+        x_val = td.get("x")
+        y_val = td.get("y")
+        x_spec = x_val[0] if isinstance(x_val, list) else x_val
+        y_spec = y_val[0] if isinstance(y_val, list) else y_val[0]
+        scale = self._compute_single_norm_scale(x_spec, y_spec)
+        x_off = x_shift_step
+        y_off = y_shift_step
+
+        x_ov = np.asarray(overlay["x_axis"], dtype=np.float64)
+        is_dark = is_dark_plot_background(combo_data_or_text(self.cbb_theme))
+        sum_color = "#38BDF8" if is_dark else "#0284C7"
+        base_color = "#9CA3AF" if is_dark else "#6B7280"
+        method = overlay.get("method", "cls")
+        fill_area = bool(overlay.get("fill_area", True))
+
+        y_bl_raw = overlay.get("y_baseline")
+        y_bl = (np.asarray(y_bl_raw, dtype=np.float64) / scale) if y_bl_raw is not None else None
+        if y_bl is not None:
+            self.ax.plot(
+                x_ov + x_off,
+                y_bl + y_off,
+                lw=max(0.8, lw * 0.9),
+                ls="--",
+                color=base_color,
+                alpha=0.85,
+                zorder=2,
+                label=tr("Baseline"),
+            )
+
+        y_mean_raw = overlay.get("y_mean")
+        y_mean = (np.asarray(y_mean_raw, dtype=np.float64) / scale) if y_mean_raw is not None else None
+        if y_mean is not None:
+            self.ax.plot(
+                x_ov + x_off,
+                y_mean + y_off,
+                lw=max(0.8, lw * 0.9),
+                ls=":",
+                color=base_color,
+                alpha=0.75,
+                zorder=2,
+                label=tr("Mean"),
+            )
+
+        components = overlay.get("components") or []
+        base_off = (
+            y_bl
+            if (overlay.get("baseline_offset_components") and y_bl is not None)
+            else 0.0
+        )
+        if method == "pca" and any(np.any(np.asarray(c["y"]) < 0) for c in components):
+            self.ax.axhline(
+                y_off,
+                color=base_color,
+                lw=0.6,
+                ls="--",
+                alpha=0.45,
+                zorder=1,
+            )
+
+        for comp in components:
+            y_comp = np.asarray(comp["y"], dtype=np.float64) / scale
+            y_curve = y_comp + base_off
+            self.ax.plot(
+                x_ov + x_off,
+                y_curve + y_off,
+                lw=max(0.85, lw * 0.95),
+                color=comp["color"],
+                alpha=0.92,
+                zorder=3,
+                label=comp["name"],
+            )
+            if fill_area:
+                self.ax.fill_between(
+                    x_ov + x_off,
+                    base_off + y_off,
+                    y_curve + y_off,
+                    color=comp["color"],
+                    alpha=0.12,
+                    linewidth=0,
+                    zorder=1,
+                )
+
+        y_fit_raw = overlay.get("y_fit")
+        if y_fit_raw is not None:
+            y_fit = np.asarray(y_fit_raw, dtype=np.float64) / scale
+            sum_label = tr("Sum Fit") if method == "cls" else tr("Reconstruction")
+            self.ax.plot(
+                x_ov + x_off,
+                y_fit + y_off,
+                lw=max(1.1, lw * 1.15),
+                ls="-.",
+                color=sum_color,
+                alpha=0.95,
+                zorder=5,
+                label=sum_label,
+            )
+
+        if (
+            self.act_residual.isChecked()
+            and getattr(self, "ax_residual", None) is not None
+            and not self._residual_curves_cache
+            and overlay.get("y_residual") is not None
+        ):
+            y_res = np.asarray(overlay["y_residual"], dtype=np.float64) / scale
+            x_shifted = x_ov + x_off
+            self.ax_residual.plot(
+                x_shifted,
+                y_res,
+                color=sum_color,
+                lw=max(0.8, lw * 0.9),
+                zorder=2,
+            )
+            self._residual_curves_cache.append((x_shifted, y_res))
+
+    def _draw_mva_readout_box(self, fg_color) -> None:
+        """Render a compact color-coded MVA component readout box (LabSpec6 p.106 style)."""
+        overlay = self._get_active_mva_overlay()
+        if overlay is None:
+            return
+        is_dark = is_dark_plot_background(combo_data_or_text(self.cbb_theme))
+        sum_color = "#38BDF8" if is_dark else "#0284C7"
+        muted_color = "#9CA3AF" if is_dark else "#6B7280"
+        method_label = str(overlay.get("method", "cls")).upper()
+
+        children = [
+            TextArea(
+                method_label,
+                textprops=dict(color=fg_color, fontsize=7.8, fontweight="bold"),
+            )
+        ]
+        for comp in overlay.get("components") or []:
+            children.append(
+                TextArea(
+                    f"{comp['name']} = {comp['score_text']}",
+                    textprops=dict(color=comp["color"], fontsize=7.5),
+                )
+            )
+        hidden_count = int(overlay.get("hidden_count", 0))
+        if hidden_count > 0:
+            children.append(
+                TextArea(
+                    tr("(+{count} more)", count=hidden_count),
+                    textprops=dict(color=muted_color, fontsize=7.0, style="italic"),
+                )
+            )
+        r2_val = overlay.get("r2", float("nan"))
+        if np.isfinite(r2_val):
+            children.append(
+                TextArea(
+                    f"R² = {r2_val:.3f}",
+                    textprops=dict(color=sum_color, fontsize=7.5),
+                )
+            )
+        err_val = overlay.get("error_pct", float("nan"))
+        if np.isfinite(err_val):
+            children.append(
+                TextArea(
+                    f"Δ(%) = {err_val:.2f}%",
+                    textprops=dict(color=sum_color, fontsize=7.5),
+                )
+            )
+
+        legend_inside = (
+            self.btn_legend.isChecked()
+            and not self._is_legend_colorbar_active()
+            and not (
+                getattr(self, "act_legend_outside", None)
+                and self.act_legend_outside.isChecked()
+            )
+        )
+        loc = "upper left" if legend_inside else "upper right"
+        packer = VPacker(children=children, align="right", pad=0, sep=1.5)
+        box = AnchoredOffsetbox(
+            loc=loc,
+            child=packer,
+            pad=0.35,
+            frameon=True,
+            borderpad=0.5,
+        )
+        frame = box.patch
+        frame.set_boxstyle("round,pad=0.35")
+        frame.set_facecolor("#2B2E38" if is_dark else "#F8FAFC")
+        frame.set_edgecolor("#4B5563" if is_dark else "#CBD5E1")
+        frame.set_alpha(0.88)
+        box.set_zorder(12)
+        self.ax.add_artist(box)
+        self._mva_readout_box = box
 
     def _draw_tensor_baseline_points(
         self, bl_config, x, y_raw, x_offset, y_offset, fg_color
@@ -904,6 +1154,8 @@ class SpectraPlot1DMixin:
                         handles[:max_items], labels[:max_items], loc="upper right"
                     )
                 self._make_legend_pickable(legend)
+
+        self._draw_mva_readout_box(fg_color)
 
         if self.act_grid.isChecked():
             self.ax.grid(True, linestyle="--", linewidth=0.5, color="gray")

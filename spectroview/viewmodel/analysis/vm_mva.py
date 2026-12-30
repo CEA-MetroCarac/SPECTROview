@@ -103,6 +103,7 @@ class VMMVA(QObject):
         self._last_x_axis: np.ndarray | None = None
         self._last_x_target_full: np.ndarray | None = None
         self._last_fnames: list[str] | None = None
+        self._last_fname_to_idx: dict[str, int] = {}
         self._last_coords: np.ndarray | None = None
         self._last_data_matrix: np.ndarray | None = None
         self._last_source_map_name: str | None = None
@@ -142,19 +143,156 @@ class VMMVA(QObject):
             self._pending_worker_meta = None
             self.analysis_in_progress.emit(False)
 
-    def clear(self):
-        """Clear cached results and active map reference (preserves user CLS references)."""
+    def clear_results(self) -> None:
+        """Clear cached MVA results while preserving current map context and CLS references."""
         self.shutdown()
-        self._current_map_name = None
         self._last_pca_result = None
         self._last_nmf_result = None
         self._last_cls_result = None
         self._last_x_axis = None
         self._last_x_target_full = None
         self._last_fnames = None
+        self._last_fname_to_idx = {}
         self._last_coords = None
         self._last_data_matrix = None
         self._last_source_map_name = None
+
+    def clear(self):
+        """Clear cached results and active map reference (preserves user CLS references)."""
+        self.clear_results()
+        self._current_map_name = None
+
+    def has_results_for_current_context(self) -> bool:
+        """Return True when cached MVA results match the active workspace/map context."""
+        has_any = (
+            self._last_cls_result is not None
+            or self._last_pca_result is not None
+            or self._last_nmf_result is not None
+        )
+        if not has_any:
+            return False
+        if self._maps_mode:
+            return self._last_source_map_name == self._current_map_name
+        return True
+
+    def build_spectrum_overlay(
+        self,
+        fname: str,
+        *,
+        colors: list[str] | None = None,
+        fill_area: bool = True,
+        max_components: int = 6,
+        decimals: int = 2,
+    ) -> dict | None:
+        """Build a per-spectrum MVA loading-contribution overlay payload for VSpectraViewer."""
+        if not fname or not self.has_results_for_current_context():
+            return None
+        if self._last_data_matrix is None:
+            return None
+        idx = self._last_fname_to_idx.get(fname)
+        if idx is None or not (0 <= idx < self._last_data_matrix.shape[0]):
+            return None
+
+        y_row = self._last_data_matrix[idx]
+        palette = list(colors) if colors else list(DEFAULT_COLORS)
+        components_out: list[dict] = []
+        hidden_count = 0
+
+        if self._last_cls_result is not None:
+            res = self._last_cls_result
+            method = "cls"
+            rec = MCLS.reconstruct_spectrum(res, y_row, idx)
+            suffix = "%" if res.config.normalize_scores else ""
+            for k, ref_name in enumerate(res.ref_names):
+                ref_c = res.ref_colors[k] if k < len(res.ref_colors) else None
+                color = ref_c or palette[k % len(palette)]
+                score_val = float(res.scores[idx, k])
+                components_out.append({
+                    "name": ref_name,
+                    "color": color,
+                    "y": rec["components"][k],
+                    "score": score_val,
+                    "score_text": f"{score_val:.{decimals}f}{suffix}",
+                })
+            r2 = float(res.r2[idx])
+            error_pct = float(res.error_pct[idx])
+            rmse = float(res.rmse[idx])
+            baseline_offset_components = True
+        elif self._last_nmf_result is not None:
+            res = self._last_nmf_result
+            method = "nmf"
+            if self._last_x_axis is None:
+                return None
+            rec = self.model.reconstruct_nmf_spectrum(res, self._last_x_axis, y_row, idx)
+            n_comp = int(res.W.shape[1])
+            if max_components > 0 and n_comp > max_components:
+                keep_n = max(1, max_components - 1)
+                top_idx = sorted(
+                    np.argsort(np.abs(res.W[idx]))[::-1][:keep_n].tolist()
+                )
+                hidden_count = n_comp - len(top_idx)
+            else:
+                top_idx = list(range(n_comp))
+            for k in top_idx:
+                score_val = float(res.W[idx, k])
+                components_out.append({
+                    "name": f"NMF{k + 1}",
+                    "color": palette[k % len(palette)],
+                    "y": rec["components"][k],
+                    "score": score_val,
+                    "score_text": f"{score_val:.{decimals}f}",
+                })
+            r2 = float(rec["r2"])
+            error_pct = float(rec["error_pct"])
+            rmse = float(rec["rmse"])
+            baseline_offset_components = False
+        elif self._last_pca_result is not None:
+            res = self._last_pca_result
+            method = "pca"
+            if self._last_x_axis is None:
+                return None
+            rec = self.model.reconstruct_pca_spectrum(res, self._last_x_axis, y_row, idx)
+            n_comp = int(res.scores.shape[1])
+            if max_components > 0 and n_comp > max_components:
+                keep_n = max(1, max_components - 1)
+                top_idx = sorted(
+                    np.argsort(np.abs(res.scores[idx]))[::-1][:keep_n].tolist()
+                )
+                hidden_count = n_comp - len(top_idx)
+            else:
+                top_idx = list(range(n_comp))
+            for k in top_idx:
+                score_val = float(res.scores[idx, k])
+                components_out.append({
+                    "name": f"PC{k + 1}",
+                    "color": palette[k % len(palette)],
+                    "y": rec["components"][k],
+                    "score": score_val,
+                    "score_text": f"{score_val:+.{decimals}f}",
+                })
+            r2 = float(rec["r2"])
+            error_pct = float(rec["error_pct"])
+            rmse = float(rec["rmse"])
+            baseline_offset_components = False
+        else:
+            return None
+
+        return {
+            "method": method,
+            "fname": fname,
+            "x_axis": rec["x_axis"],
+            "y_fit": rec["y_fit"],
+            "y_baseline": rec.get("y_baseline"),
+            "y_mean": rec.get("y_mean"),
+            "y_residual": rec.get("y_residual"),
+            "baseline_offset_components": baseline_offset_components,
+            "components": components_out,
+            "hidden_count": hidden_count,
+            "r2": r2,
+            "error_pct": error_pct,
+            "rmse": rmse,
+            "fill_area": bool(fill_area),
+        }
 
     # ── Data matrix construction from SpectraStore ────────────────────
 
@@ -709,6 +847,7 @@ class VMMVA(QObject):
             self._last_x_axis = x_axis
             self._last_x_target_full = x_axis
             self._last_fnames = fnames
+            self._last_fname_to_idx = {fn: i for i, fn in enumerate(fnames)}
             self._last_coords = coords
             self._last_data_matrix = x_mat
             self._last_source_map_name = src_map
@@ -767,6 +906,7 @@ class VMMVA(QObject):
             self._last_x_axis = x_axis
             self._last_x_target_full = x_axis
             self._last_fnames = fnames
+            self._last_fname_to_idx = {fn: i for i, fn in enumerate(fnames)}
             self._last_coords = coords
             self._last_data_matrix = x_mat
             self._last_source_map_name = src_map
@@ -851,6 +991,7 @@ class VMMVA(QObject):
             self._last_x_axis = result.x_axis
             self._last_x_target_full = x_axis
             self._last_fnames = fnames
+            self._last_fname_to_idx = {fn: i for i, fn in enumerate(fnames)}
             self._last_coords = coords
             self._last_data_matrix = x_mat
             self._last_source_map_name = src_map

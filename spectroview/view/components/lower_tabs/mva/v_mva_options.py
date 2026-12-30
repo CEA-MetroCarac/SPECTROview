@@ -370,6 +370,9 @@ class MVAOptionsMenuMixin:
             "show_grid": bool(self.act_grid.isChecked()),
         })
         self._apply_view_options()
+        sig = getattr(self, "view_options_changed", None)
+        if sig is not None:
+            sig.emit()
 
     def get_options_state(self) -> dict[str, object]:
         """Return a copy of the current MVA view options."""
@@ -442,6 +445,9 @@ class MVAOptionsMenuMixin:
             self._is_updating_options = False
 
         self._apply_view_options()
+        sig = getattr(self, "view_options_changed", None)
+        if sig is not None:
+            sig.emit()
 
     def reset_view_options(self) -> None:
         """Reset all MVA view options back to their defaults."""

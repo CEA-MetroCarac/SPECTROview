@@ -235,6 +235,109 @@ class MMVA:
         residuals = X - X_reconstructed
         return np.linalg.norm(residuals, axis=1)
 
+    @staticmethod
+    def _reconstruction_metrics(
+        y_obs: np.ndarray, y_fit: np.ndarray
+    ) -> tuple[np.ndarray, float, float, float]:
+        """Return ``(y_residual, r2, error_pct, rmse)`` for a single reconstructed spectrum."""
+        y_residual = y_obs - y_fit
+        res_l2 = float(np.linalg.norm(y_residual))
+        obs_l2 = float(np.linalg.norm(y_obs))
+        if obs_l2 > 1e-15:
+            error_pct = 100.0 * res_l2 / obs_l2
+        else:
+            error_pct = 0.0 if res_l2 <= 1e-15 else float("nan")
+        tss = float(np.sum((y_obs - np.mean(y_obs)) ** 2))
+        if tss > 1e-15:
+            r2 = 1.0 - (res_l2 ** 2) / tss
+        else:
+            r2 = 1.0 if res_l2 <= 1e-15 else 0.0
+        rmse = res_l2 / np.sqrt(max(1, y_obs.size))
+        return y_residual, r2, error_pct, rmse
+
+    @staticmethod
+    def reconstruct_pca_spectrum(
+        result: PCAResult,
+        x_axis: np.ndarray,
+        y_target_1d: np.ndarray | None,
+        index: int,
+    ) -> dict[str, np.ndarray | float | None]:
+        """Reconstruct a single spectrum's PCA mean, signed components, sum, and residual.
+
+        Mathematical model: ``y_i(x) ≈ mean(x) + sum_k scores[i, k] * loadings[k, x]``.
+        """
+        i = int(index)
+        t_i = result.scores[i]
+        components = t_i[:, None] * result.loadings  # (K, M)
+        has_mean = result.mean_spectrum is not None and bool(
+            np.any(result.mean_spectrum != 0.0)
+        )
+        y_mean = np.asarray(result.mean_spectrum, dtype=np.float64) if has_mean else None
+        y_comp_sum = np.sum(components, axis=0)
+        y_fit = y_comp_sum + y_mean if y_mean is not None else y_comp_sum
+
+        y_obs: np.ndarray | None = None
+        y_residual: np.ndarray | None = None
+        r2 = float("nan")
+        error_pct = float("nan")
+        rmse = float("nan")
+        if y_target_1d is not None:
+            y_obs = np.asarray(y_target_1d, dtype=np.float64)
+            y_residual, r2, error_pct, rmse = MMVA._reconstruction_metrics(y_obs, y_fit)
+
+        return {
+            "x_axis": np.asarray(x_axis, dtype=np.float64),
+            "y_obs": y_obs,
+            "y_fit": y_fit,
+            "y_comp_sum": y_comp_sum,
+            "y_baseline": None,
+            "y_mean": y_mean,
+            "y_residual": y_residual,
+            "components": components,
+            "r2": r2,
+            "error_pct": error_pct,
+            "rmse": rmse,
+        }
+
+    @staticmethod
+    def reconstruct_nmf_spectrum(
+        result: NMFResult,
+        x_axis: np.ndarray,
+        y_target_1d: np.ndarray | None,
+        index: int,
+    ) -> dict[str, np.ndarray | float | None]:
+        """Reconstruct a single spectrum's additive NMF components, sum, and residual.
+
+        Mathematical model: ``y_i(x) ≈ sum_k W[i, k] * H[k, x]``.
+        """
+        i = int(index)
+        w_i = result.W[i]
+        components = w_i[:, None] * result.H  # (K, M)
+        y_fit = np.sum(components, axis=0)
+
+        y_obs: np.ndarray | None = None
+        y_residual: np.ndarray | None = None
+        r2 = float("nan")
+        error_pct = float("nan")
+        rmse = float("nan")
+        if y_target_1d is not None:
+            y_obs = np.asarray(y_target_1d, dtype=np.float64)
+            y_residual, r2, error_pct, rmse = MMVA._reconstruction_metrics(y_obs, y_fit)
+
+        return {
+            "x_axis": np.asarray(x_axis, dtype=np.float64),
+            "y_obs": y_obs,
+            "y_fit": y_fit,
+            "y_comp_sum": y_fit,
+            "y_baseline": None,
+            "y_mean": None,
+            "y_residual": y_residual,
+            "components": components,
+            "r2": r2,
+            "error_pct": error_pct,
+            "rmse": rmse,
+        }
+
     # ── CLS ───────────────────────────────────────────────────────────
 
     @staticmethod

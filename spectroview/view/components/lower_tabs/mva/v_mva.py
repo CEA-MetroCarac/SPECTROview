@@ -53,6 +53,7 @@ from spectroview.i18n import (
 from spectroview.view.components.lower_tabs.mva.v_cls_controls import VCLSControls
 from spectroview.view.components.lower_tabs.mva.v_mva_options import MVAOptionsMenuMixin
 from spectroview.view.components.lower_tabs.mva.v_mva_plots import MVAPlotMixin, _PlotTab
+from spectroview.view.components.map_viewer.map_selection import MapCanvasSelector
 from spectroview.view.theme import Icons, current_tokens
 
 
@@ -69,7 +70,10 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
     run_nmf_requested = Signal(int, int, float, int)  # n_components, max_iter, tol, seed
     run_cls_requested = Signal(object)                # CLSConfig
     send_to_graphs_requested = Signal(str)            # df_name
-    spectrum_inspected = Signal(str)                  # fname clicked in Scores/Heatmap
+    spectrum_inspected = Signal(str)                  # fname clicked in Scores/Heatmap (legacy)
+    spectra_selected = Signal(list)                   # list[str] fnames selected in Scores/Heatmap
+    spectra_overlay_toggled = Signal(bool)            # overlay MVA components in Spectra Viewer
+    view_options_changed = Signal()                   # emitted when MVA view options change
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -78,6 +82,17 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self._cls_payload = None   # cached CLS results for re-plotting
         self._status_is_ready = False
         self._maps_mode = False
+        self._selected_fnames: list[str] = []
+        self._fname_to_mva_idx: dict[str, int] = {}
+        self._hm_selector: MapCanvasSelector | None = None
+        self._scores_selector: MapCanvasSelector | None = None
+        self._hm_geom: dict | None = None
+        self._hm_coords_x = None
+        self._hm_coords_y = None
+        self._hm_valid_indices: list[int] = []
+        self._hm_coord_to_fnames: dict[tuple[float, float], list[str]] = {}
+        self._scores_xy = None
+        self._scores_scatter = None
         self._init_view_options()
         self.init_ui()
         on_language_changed(self, self._retranslate_mva)
@@ -223,6 +238,18 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         # Post-fit CLS Map & Synthesis actions (visible in CLS mode only)
         left_layout.addWidget(self.cls_controls.grp_actions)
 
+        # Spectra Viewer MVA loading-contribution overlay toggle
+        self.cb_overlay_spectra = QCheckBox()
+        bind_text(self.cb_overlay_spectra, "Overlay in Spectra Viewer")
+        bind_tooltip(
+            self.cb_overlay_spectra,
+            "Display MVA loading/component contributions and reconstruction\n"
+            "in the Spectra Viewer when a single spectrum is selected.",
+        )
+        self.cb_overlay_spectra.setChecked(True)
+        self.cb_overlay_spectra.toggled.connect(self.spectra_overlay_toggled.emit)
+        left_layout.addWidget(self.cb_overlay_spectra)
+
         # Export section
         grp_export = QGroupBox()
         bind_title(grp_export, "Export to Graphs")
@@ -294,12 +321,30 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         bind_tab_text(self.plot_tabs, self.tab_scores, "Scores")
         bind_tab_text(self.plot_tabs, self.tab_residuals, "Residuals")
 
-        # Interactive click-to-inspect wiring on Scores and Heatmap canvases
+        # Interactive selection wiring on Scores and Heatmap canvases (reusing MapCanvasSelector)
+        self._scores_selector = MapCanvasSelector(
+            self.tab_scores.ax, self.tab_scores.canvas
+        )
+        self._hm_selector = MapCanvasSelector(
+            self.tab_heatmap.ax, self.tab_heatmap.canvas
+        )
         self.tab_scores.canvas.mpl_connect(
-            "button_press_event", self._on_scores_canvas_click
+            "button_press_event", self._on_scores_mouse_press
+        )
+        self.tab_scores.canvas.mpl_connect(
+            "motion_notify_event", self._on_scores_mouse_move
+        )
+        self.tab_scores.canvas.mpl_connect(
+            "button_release_event", self._on_scores_mouse_release
         )
         self.tab_heatmap.canvas.mpl_connect(
-            "button_press_event", self._on_heatmap_canvas_click
+            "button_press_event", self._on_heatmap_mouse_press
+        )
+        self.tab_heatmap.canvas.mpl_connect(
+            "motion_notify_event", self._on_heatmap_mouse_move
+        )
+        self.tab_heatmap.canvas.mpl_connect(
+            "button_release_event", self._on_heatmap_mouse_release
         )
 
         # ── Contextual control strips beneath the tab widget ──────────
@@ -505,10 +550,23 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
             self.send_to_graphs_requested.emit(name)
 
     def clear(self):
-        """Clear all results, dropdown choices, and reset plots to placeholders."""
+        """Clear all results, dropdown choices, selections, and reset plots to placeholders."""
         self._pca_payload = None
         self._nmf_payload = None
         self._cls_payload = None
+        self._selected_fnames = []
+        self._fname_to_mva_idx = {}
+        self._hm_geom = None
+        self._hm_coords_x = None
+        self._hm_coords_y = None
+        self._hm_valid_indices = []
+        self._hm_coord_to_fnames = {}
+        self._scores_xy = None
+        self._scores_scatter = None
+        if self._hm_selector is not None:
+            self._hm_selector.reset()
+        if self._scores_selector is not None:
+            self._scores_selector.reset()
         self.cbb_score_x.clear()
         self.cbb_score_y.clear()
         self.cbb_heatmap_comp.clear()
@@ -516,6 +574,51 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self._show_all_placeholders()
         self._status_is_ready = True
         self.lbl_status.setText(tr("Ready"))
+
+    def is_spectra_overlay_enabled(self) -> bool:
+        """Return True when MVA loading contributions should overlay in Spectra Viewer."""
+        return bool(
+            hasattr(self, "cb_overlay_spectra") and self.cb_overlay_spectra.isChecked()
+        )
+
+    def set_selected_fnames(self, fnames: list[str]) -> None:
+        """Silently synchronize external selection to MVA Heatmap, Scores, and CLS Fit combo.
+
+        Never emits ``spectra_selected`` or ``spectrum_inspected`` so bidirectional
+        synchronization with Map Viewer / Spectra List cannot loop recursively.
+        """
+        valid = [
+            fn for fn in dict.fromkeys(fnames or []) if fn in self._fname_to_mva_idx
+        ]
+        if valid == self._selected_fnames:
+            return
+        self._selected_fnames = valid
+        self._update_heatmap_selection_overlay(draw=True)
+        self._update_scores_selection_overlay(draw=True)
+        if self._cls_payload is not None and valid:
+            target_idx = self._fname_to_mva_idx[valid[0]]
+            if 0 <= target_idx < self.cbb_fit_spectrum.count():
+                if self.cbb_fit_spectrum.currentIndex() != target_idx:
+                    is_fit_visible = (
+                        self.plot_tabs.currentWidget() is self.tab_spectrum_fit
+                    )
+                    self.cbb_fit_spectrum.blockSignals(not is_fit_visible)
+                    try:
+                        self.cbb_fit_spectrum.setCurrentIndex(target_idx)
+                    finally:
+                        self.cbb_fit_spectrum.blockSignals(False)
+
+    def _prepare_results_selection_state(self, payload: dict) -> None:
+        """Rebuild fname-to-index map and prune stale selection on new MVA results."""
+        fnames = payload.get("fnames", [])
+        self._fname_to_mva_idx = {fn: i for i, fn in enumerate(fnames)}
+        self._selected_fnames = [
+            fn for fn in self._selected_fnames if fn in self._fname_to_mva_idx
+        ]
+        if self._hm_selector is not None:
+            self._hm_selector.reset()
+        if self._scores_selector is not None:
+            self._scores_selector.reset()
 
     def set_busy(self, busy: bool) -> None:
         """Disable Run button while background MVAThread is executing."""
@@ -546,6 +649,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self._pca_payload = payload
         self._nmf_payload = None
         self._cls_payload = None
+        self._prepare_results_selection_state(payload)
 
         result = payload["result"]
         self._populate_score_combos(result.scores.shape[1], prefix="PC")
@@ -568,6 +672,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self._nmf_payload = payload
         self._pca_payload = None
         self._cls_payload = None
+        self._prepare_results_selection_state(payload)
 
         result = payload["result"]
         self._populate_score_combos(result.W.shape[1], prefix="NMF")
@@ -584,6 +689,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         self._cls_payload = payload
         self._pca_payload = None
         self._nmf_payload = None
+        self._prepare_results_selection_state(payload)
 
         result = payload["result"]
         fnames = payload["fnames"]

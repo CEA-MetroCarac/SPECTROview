@@ -45,6 +45,7 @@ class VWorkspaceSpectra(QWidget):
         super().__init__(parent)
         self.m_settings = MSettings()
         self.vm = None if getattr(self, "_skip_parent_setup", False) else VMWorkspaceSpectra(self.m_settings) # To bind View to ViewModel
+        self._syncing_mva_selection = False
         
         self.init_ui()
         self.setup_connections()
@@ -290,7 +291,7 @@ class VWorkspaceSpectra(QWidget):
         vm.spectra_list_changed.connect(self._on_spectra_list_changed)
         self.v_spectra_list.itemChanged.connect(self._on_checkbox_changed)
         self.v_spectra_list.set_metadata_provider(self._get_spectrum_metadata)
-        vm.spectra_selection_changed.connect(self.v_spectra_viewer.set_plot_data)
+        vm.spectra_selection_changed.connect(self._on_spectra_selection_for_viewer)
         vm.spectra_selection_changed.connect(self._update_metadata_display)
         vm.spectra_selection_changed.connect(self.v_fit_model_builder.update_baseline_ui)
         vm.spectra_selection_changed.connect(self._update_peak_table)
@@ -335,7 +336,9 @@ class VWorkspaceSpectra(QWidget):
         self.v_mva.run_nmf_requested.connect(self.vm_mva.run_nmf)
         self.v_mva.run_cls_requested.connect(self.vm_mva.run_cls)
         self.v_mva.send_to_graphs_requested.connect(self.vm_mva.send_to_graphs)
-        self.v_mva.spectrum_inspected.connect(self._on_mva_spectrum_inspected)
+        self.v_mva.spectra_selected.connect(self._on_mva_spectra_selected)
+        self.v_mva.spectra_overlay_toggled.connect(self._refresh_mva_overlay_on_viewer)
+        self.v_mva.view_options_changed.connect(self._refresh_mva_overlay_on_viewer)
 
         cls_ui = self.v_mva.cls_controls
         cls_ui.add_selected_refs_requested.connect(
@@ -359,6 +362,9 @@ class VWorkspaceSpectra(QWidget):
         self.vm_mva.pca_results_ready.connect(self.v_mva.display_pca_results)
         self.vm_mva.nmf_results_ready.connect(self.v_mva.display_nmf_results)
         self.vm_mva.cls_results_ready.connect(self.v_mva.display_cls_results)
+        self.vm_mva.pca_results_ready.connect(self._on_mva_results_displayed)
+        self.vm_mva.nmf_results_ready.connect(self._on_mva_results_displayed)
+        self.vm_mva.cls_results_ready.connect(self._on_mva_results_displayed)
         self.vm_mva.cls_references_changed.connect(cls_ui.update_references)
         self.vm_mva.cls_derived_dataset_ready.connect(self._on_cls_derived_dataset)
         self.vm_mva.analysis_in_progress.connect(self.v_mva.set_busy)
@@ -596,6 +602,8 @@ class VWorkspaceSpectra(QWidget):
             self.vm_mva.set_store(self.vm.store)
         if hasattr(self, "v_mva"):
             self.v_mva.clear()
+        if hasattr(self, "v_spectra_viewer"):
+            self.v_spectra_viewer.set_mva_overlay(None, redraw=False)
 
     def clear_workspace(self):
         """Trigger workspace clear in ViewModel and clean view states."""
@@ -605,6 +613,8 @@ class VWorkspaceSpectra(QWidget):
             self.vm_mva.set_store(self.vm.store)
         if hasattr(self, 'v_mva'):
             self.v_mva.clear()
+        if hasattr(self, "v_spectra_viewer"):
+            self.v_spectra_viewer.set_mva_overlay(None, redraw=False)
         if hasattr(self, 'cb_check_all'):
             self.cb_check_all.blockSignals(True)
             self.cb_check_all.setChecked(True)
@@ -633,10 +643,73 @@ class VWorkspaceSpectra(QWidget):
         """Handle non-destructive CLS sum/subtract derived dataset creation."""
         self.vm.ingest_derived_spectra(payload)
 
+    def _build_mva_overlay_for_fnames(self, fnames: list[str]) -> dict | None:
+        """Build MVA loading-contribution overlay for a single selected spectrum."""
+        if (
+            not hasattr(self, "v_mva")
+            or not hasattr(self, "vm_mva")
+            or not self.v_mva.is_spectra_overlay_enabled()
+            or not self.vm_mva.has_results_for_current_context()
+            or len(fnames) != 1
+        ):
+            return None
+        colors = self.v_mva._mva_series_colors(20)
+        fill_area = bool(self.v_mva._mva_opt("fill_loading_area", True))
+        return self.vm_mva.build_spectrum_overlay(
+            fnames[0], colors=colors, fill_area=fill_area
+        )
+
+    def _stage_mva_overlay_for_selection(self, data) -> None:
+        """Stage MVA overlay on SpectraViewer before set_plot_data performs its single redraw."""
+        if not hasattr(self, "v_spectra_viewer"):
+            return
+        fnames = list(data.get("fnames") or []) if isinstance(data, dict) else []
+        overlay = self._build_mva_overlay_for_fnames(fnames)
+        self.v_spectra_viewer.set_mva_overlay(overlay, redraw=False)
+
+    def _refresh_mva_overlay_on_viewer(self, *_args) -> None:
+        """Immediately recompute and redraw the SpectraViewer MVA loading overlay."""
+        if not hasattr(self, "v_spectra_viewer") or self.vm is None:
+            return
+        fnames = list(getattr(self.vm, "selected_fnames", None) or [])
+        overlay = self._build_mva_overlay_for_fnames(fnames)
+        self.v_spectra_viewer.set_mva_overlay(overlay, redraw=True)
+
+    def _on_spectra_selection_for_viewer(self, data) -> None:
+        """Single-pass handler: stage MVA overlay, render SpectraViewer, silently sync MVA views."""
+        self._stage_mva_overlay_for_selection(data)
+        self.v_spectra_viewer.set_plot_data(data)
+        if hasattr(self, "v_mva"):
+            fnames = list(data.get("fnames") or []) if isinstance(data, dict) else []
+            self.v_mva.set_selected_fnames(fnames)
+
+    def _on_mva_results_displayed(self, _payload) -> None:
+        """Sync existing workspace selection into fresh MVA plots and update viewer overlay."""
+        if self.vm is not None and hasattr(self, "v_mva"):
+            self.v_mva.set_selected_fnames(list(getattr(self.vm, "selected_fnames", None) or []))
+        self._refresh_mva_overlay_on_viewer()
+
+    def _on_mva_spectra_selected(self, fnames: list[str]) -> None:
+        """Sync selection originating from MVA Heatmap or Scores back to workspace and list."""
+        if getattr(self, "_syncing_mva_selection", False):
+            return
+        if self.vm is None:
+            return
+        self._syncing_mva_selection = True
+        try:
+            selected = list(fnames or [])
+            self.vm.set_selected_fnames(selected)
+            if hasattr(self, "v_spectra_list") and self.v_spectra_list is not None:
+                try:
+                    self.v_spectra_list.set_selected_fnames(selected)
+                except RuntimeError:
+                    pass
+        finally:
+            self._syncing_mva_selection = False
+
     def _on_mva_spectrum_inspected(self, fname: str):
         """Highlight the clicked MVA spectrum in the workspace viewer."""
-        if fname and self.vm is not None:
-            self.vm.set_selected_fnames([fname])
+        self._on_mva_spectra_selected([fname] if fname else [])
 
     def _on_locate_fit_result_rows(self, row_indices: list):
         """Select spectrum row(s) referenced from Fit Results in the Spectra viewer."""

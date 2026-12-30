@@ -79,14 +79,19 @@ Les résultats sont présentés dans plusieurs onglets, chacun disposant d'une b
 | **Spectrum Fit** | ✅ | - | - | Superposition spectre observé, somme reconstituée, ligne de base et composantes avec sous-graphe de résidu et navigation `◀ / ▶` |
 | **Scree Plot** | - | ✅ | - | Histogramme de la variance expliquée par composante avec courbe cumulée |
 | **Loadings** | ✅ | ✅ | ✅ | Profils spectraux des composantes ou références superposés sur l'axe des nombres d'onde |
-| **Heatmap** | ✅ | ✅ | ✅ | Carte spatiale 2D des scores avec navigation clic-pour-inspecter, plus `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component` en CLS *(si `(x, y)` est présent)* |
-| **Scores** | ✅ | ✅ | ✅ | Nuage de points 2D avec choix des axes X/Y et navigation clic-pour-inspecter |
+| **Heatmap** | ✅ | ✅ | ✅ | Carte spatiale 2D des scores avec sélection par clic, `Ctrl + Click` et rectangle synchronisée avec `Map Viewer`, `Scores` et `Spectra Viewer`, plus `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` et `Dominant Component` en CLS *(si `(x, y)` est présent)* |
+| **Scores** | ✅ | ✅ | ✅ | Nuage de points 2D avec choix des axes X/Y et sélection par clic, `Ctrl + Click` et rectangle synchronisée avec `Map Viewer`, `Heatmap` et `Spectra Viewer` |
 | **Residuals** | ✅ | ✅ | ✅ | Erreur de reconstruction par spectre pour évaluer la qualité du modèle |
 
 ### **3. Conseils**
 
 - En mode **CLS**, examinez chaque spectre dans **Spectrum Fit** pour valider la décomposition et le résidu ; activez/masquez librement **Components**, **Sum**, **Baseline** et **Residual**.
-- Cliquez sur un point de **Scores** ou un pixel de **Heatmap** (en **CLS**, **PCA** ou **NMF**) pour afficher directement ce spectre dans `Spectra Viewer` (et le surligner dans `Map Viewer` dans `Maps`, ou ouvrir **Spectrum Fit** en CLS).
+- Cliquez, utilisez `Ctrl + Click` ou tracez un rectangle de sélection sur **Heatmap** ou **Scores** (en **CLS**, **PCA** ou **NMF**) pour sélectionner un ou plusieurs spectres/pixels. La sélection reste synchronisée dans les deux sens entre `Map Viewer` (y compris les fenêtres détachées), `Live Maps`, la **Heatmap** MVA, les **Scores** MVA et `Spectra Viewer` (ainsi que **Spectrum Fit** en CLS). Les pixels sélectionnés sont encadrés en rouge ; les points sélectionnés sont mis en évidence tandis que les autres s'estompent.
+- Lorsqu'un **seul spectre/pixel** est sélectionné et que **Superposer dans Spectra Viewer** est coché (activé par défaut dans le panneau gauche MVA), `Spectra Viewer` superpose automatiquement les contributions des loadings/composantes MVA, le spectre reconstruit (`Sum Fit` / `Reconstruction`), la ligne de base `Baseline` (CLS) ou la moyenne `Mean` (PCA), ainsi qu'un encadré coloré affichant les scores, `R²` et `Δ(%)` :
+  - **CLS** : superpose chaque référence mise à l'échelle (`raw_scores[i, k] * loadings_aligned[k]`, ancrée sur la ligne de base ajustée lorsqu'elle est activée) ainsi que `Sum Fit`.
+  - **PCA** : superpose le spectre moyen `Mean` (lorsque le centrage est activé) et les contributions signées (`scores[i, k] * loadings[k]`) autour de zéro, ainsi que `Reconstruction`.
+  - **NMF** : superpose les composantes additives non négatives (`W[i, k] * H[k]`) et la courbe `Reconstruction`.
+  - La sélection multiple masque automatiquement la superposition mono-spectre pour préserver la lisibilité ; le changement de carte efface les résultats et superpositions obsolètes tout en conservant vos références CLS.
 - Surveillez le badge de recouvrement et de **VIF** lors de l'ajout de références CLS : une valeur élevée signale des références fortement corrélées ; resserrer la plage X via **Use Zoom**, abaisser **Ord** ou retirer des références colinéaires stabilise alors les scores (la régularisation `ridge_alpha` reste accessible via l'API Python / `CLSConfig`).
 - Utilisez **Push to Map Viewer** (`Maps`) pour explorer les cartes de composantes et d'erreur avec les outils wafer/profil complets, ou **Subtract Selected Components** pour soustraire un substrat ou un fond connu sans altérer le jeu de données d'origine.
 - Utilisez le **Scree Plot** (PCA) pour déterminer le nombre optimal de composantes (repérez le « coude » sur la courbe de variance cumulée).

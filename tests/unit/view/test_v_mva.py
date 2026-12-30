@@ -1300,3 +1300,413 @@ class TestMVACLSWorkflow:
             mva.close()
             mva.deleteLater()
             qapp.processEvents()
+
+
+class TestMVAInteractiveSyncAndOverlays:
+    """Comprehensive tests for Heatmap/Scores interactivity, bidirectional sync, and overlays."""
+
+    @staticmethod
+    def _lorentz(x, x0, gamma, amp=1.0):
+        return amp / (1.0 + ((x - x0) / gamma) ** 2)
+
+    @staticmethod
+    def _build_grid_map(ws_maps: VWorkspaceMaps, name: str = "grid", nx: int = 3, ny: int = 3, offset: float = 0.0):
+        x = np.linspace(200.0, 600.0, 60)
+        y_a = TestMVAInteractiveSyncAndOverlays._lorentz(x, 320.0, 12.0)
+        y_b = TestMVAInteractiveSyncAndOverlays._lorentz(x, 480.0, 12.0)
+        coords = []
+        coeffs = []
+        for j in range(ny):
+            for i in range(nx):
+                coords.append([float(i * 10), float(j * 10)])
+                coeffs.append([float(i + 1) * 0.5, float(j + 1) * 0.8])
+        coords = np.asarray(coords, dtype=np.float64)
+        coeffs = np.asarray(coeffs, dtype=np.float64)
+        Y = (coeffs @ np.vstack([y_a, y_b]) + offset).astype(np.float32)
+        fnames = [f"{name}_({c[0]}, {c[1]})" for c in coords]
+        ws_maps.vm.store.add_map(name, x, Y, coords, fnames)
+        ws_maps.vm.maps[name] = ws_maps.vm._build_map_df_from_md(
+            ws_maps.vm.store.get_map_data(name)
+        )
+        return x, y_a, y_b, coords, coeffs, fnames
+
+    @staticmethod
+    def _ev(canvas, ax, x, y, *, button=1, key=None):
+        from types import SimpleNamespace
+
+        px, py = ax.transData.transform((x, y))
+        return SimpleNamespace(
+            canvas=canvas,
+            inaxes=ax,
+            xdata=float(x),
+            ydata=float(y),
+            x=float(px),
+            y=float(py),
+            button=button,
+            key=key,
+            modifiers=(),
+        )
+
+    def test_heatmap_regular_grid_drag_ctrl_and_bidirectional_sync(self, qapp):
+        from matplotlib.collections import PatchCollection, QuadMesh
+
+        ws = VWorkspaceMaps()
+        try:
+            _x, _ya, _yb, coords, _coeffs, fnames = self._build_grid_map(ws, "gmap", 3, 3, offset=5.0)
+            ws.vm.select_map("gmap")
+            ws.vm_mva.run_pca(2, True)
+
+            mva = ws.v_mva
+            hm_ax = mva.tab_heatmap.ax
+            assert isinstance(hm_ax.collections[0], QuadMesh)
+            assert hm_ax.collections[0].get_cmap().name == "jet"
+
+            # Open detached dialog viewer to verify multi-viewer sync
+            ws._on_add_viewer_requested(1)
+            dlg = ws.viewer_dialogs[0]
+
+            # 1) Single-pixel click on Heatmap -> site (20, 10) = index 5
+            ev5 = self._ev(mva.tab_heatmap.canvas, hm_ax, 20.0, 10.0)
+            mva._on_heatmap_mouse_press(ev5)
+            mva._on_heatmap_mouse_release(ev5)
+            assert ws.vm.selected_fnames == [fnames[5]]
+            assert ws.v_map_viewer.selected_points == [(20.0, 10.0)]
+            assert dlg.map_viewer.selected_points == [(20.0, 10.0)]
+            assert isinstance(mva._hm_selector.selection_collection, PatchCollection)
+            assert len(mva._hm_selector.selection_collection.get_paths()) == 1
+            assert mva._scores_selector.selection_markers is not None
+            assert len(mva._scores_selector.selection_markers.get_xdata()) == 1
+
+            # 2) Ctrl+Click adds site (0, 20) = index 6
+            ev6 = self._ev(mva.tab_heatmap.canvas, hm_ax, 0.0, 20.0, key="control")
+            mva._on_heatmap_mouse_press(ev6)
+            mva._on_heatmap_mouse_release(ev6)
+            assert set(ws.vm.selected_fnames) == {fnames[5], fnames[6]}
+            assert set(ws.v_map_viewer.selected_points) == {(20.0, 10.0), (0.0, 20.0)}
+            assert len(mva._hm_selector.selection_collection.get_paths()) == 2
+            assert len(mva._scores_selector.selection_markers.get_xdata()) == 2
+            # Multi-selection hides single-spectrum MVA overlay
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is None
+
+            # 3) Ctrl+Click same pixel toggles it off
+            mva._on_heatmap_mouse_press(ev6)
+            mva._on_heatmap_mouse_release(ev6)
+            assert ws.vm.selected_fnames == [fnames[5]]
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
+
+            # 4) Rectangular drag selects sites in [0..10, 0..10] -> indices 0, 1, 3, 4
+            p0 = self._ev(mva.tab_heatmap.canvas, hm_ax, -2.0, -2.0)
+            pm = self._ev(mva.tab_heatmap.canvas, hm_ax, 12.0, 12.0)
+            mva._on_heatmap_mouse_press(p0)
+            mva._on_heatmap_mouse_move(pm)
+            assert mva._hm_selector.rect_patch is not None
+            mva._on_heatmap_mouse_release(pm)
+            expected_rect = {fnames[0], fnames[1], fnames[3], fnames[4]}
+            assert set(ws.vm.selected_fnames) == expected_rect
+            assert len(ws.v_map_viewer.selected_points) == 4
+            assert len(dlg.map_viewer.selected_points) == 4
+            assert len(mva._scores_selector.selection_markers.get_xdata()) == 4
+
+            # 5) Empty drag clears selection across all synchronized views
+            pe0 = self._ev(mva.tab_heatmap.canvas, hm_ax, -10.0, -10.0)
+            pem = self._ev(mva.tab_heatmap.canvas, hm_ax, -6.0, -6.0)
+            mva._on_heatmap_mouse_press(pe0)
+            mva._on_heatmap_mouse_move(pem)
+            mva._on_heatmap_mouse_release(pem)
+            assert ws.vm.selected_fnames == []
+            assert ws.v_map_viewer.selected_points == []
+            assert mva._hm_selector.selection_collection is None
+            assert mva._scores_selector.selection_markers is None
+
+            # 6) Guardrails: toolbar mode active or right-click ignored
+            mva._on_heatmap_mouse_press(ev5)
+            mva._on_heatmap_mouse_release(ev5)
+            assert ws.vm.selected_fnames == [fnames[5]]
+            mva.tab_heatmap.toolbar.mode = "zoom rect"
+            mva._on_heatmap_mouse_press(ev6)
+            mva._on_heatmap_mouse_release(ev6)
+            mva.tab_heatmap.toolbar.mode = ""
+            assert ws.vm.selected_fnames == [fnames[5]]
+            ev_rc = self._ev(mva.tab_heatmap.canvas, hm_ax, 0.0, 20.0, button=3)
+            mva._on_heatmap_mouse_press(ev_rc)
+            mva._on_heatmap_mouse_release(ev_rc)
+            assert ws.vm.selected_fnames == [fnames[5]]
+        finally:
+            for d in list(ws.viewer_dialogs):
+                d.close()
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_heatmap_irregular_grid_uses_patch_collection(self, qapp):
+        from matplotlib.collections import PatchCollection
+
+        ws = VWorkspaceMaps()
+        try:
+            x = np.linspace(200.0, 500.0, 40)
+            coords = np.array([[0.0, 0.0], [1.2, 0.1], [3.5, 2.0], [0.5, 4.8], [5.1, 5.2]])
+            rng = np.random.default_rng(11)
+            Y = rng.uniform(1.0, 5.0, size=(5, len(x))).astype(np.float32)
+            fnames = [f"irr_({c[0]}, {c[1]})" for c in coords]
+            ws.vm.store.add_map("irr", x, Y, coords, fnames)
+            ws.vm.maps["irr"] = ws.vm._build_map_df_from_md(ws.vm.store.get_map_data("irr"))
+            ws.vm.select_map("irr")
+            ws.vm_mva.run_pca(2, True)
+
+            col0 = ws.v_mva.tab_heatmap.ax.collections[0]
+            assert isinstance(col0, PatchCollection)
+            assert col0.get_cmap().name == "jet"
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_scores_ctrl_drag_and_reverse_sync_without_recursion(self, qapp):
+        ws = VWorkspaceMaps()
+        try:
+            _x, _ya, _yb, coords, _coeffs, fnames = self._build_grid_map(ws, "smap", 3, 3)
+            ws.vm.select_map("smap")
+            ws.vm_mva.run_pca(3, True)
+
+            mva = ws.v_mva
+            sc_ax = mva.tab_scores.ax
+            scores = mva._pca_payload["result"].scores
+
+            emissions = []
+            mva.spectra_selected.connect(emissions.append)
+
+            # 1) Single-point click on Scores
+            p2 = self._ev(mva.tab_scores.canvas, sc_ax, float(scores[2, 0]), float(scores[2, 1]))
+            mva._on_scores_mouse_press(p2)
+            mva._on_scores_mouse_release(p2)
+            assert ws.vm.selected_fnames == [fnames[2]]
+            assert ws.v_map_viewer.selected_points == [(float(coords[2, 0]), float(coords[2, 1]))]
+            assert len(emissions) == 1
+            assert mva._scores_scatter.get_alpha() == pytest.approx(0.35)
+
+            # 2) Ctrl+Click second point
+            p7 = self._ev(mva.tab_scores.canvas, sc_ax, float(scores[7, 0]), float(scores[7, 1]), key="control")
+            mva._on_scores_mouse_press(p7)
+            mva._on_scores_mouse_release(p7)
+            assert set(ws.vm.selected_fnames) == {fnames[2], fnames[7]}
+            assert len(emissions) == 2
+
+            # 3) Switching Scores axes preserves active selection markers
+            mva.cbb_score_y.setCurrentIndex(2)
+            qapp.processEvents()
+            assert mva._scores_selector.selection_markers is not None
+            assert len(mva._scores_selector.selection_markers.get_xdata()) == 2
+
+            # 4) Reverse sync from MapViewer MUST NOT re-emit MVA spectra_selected
+            prev_emissions = len(emissions)
+            ws.v_map_viewer.set_selected_points([(0.0, 0.0), (10.0, 10.0)])
+            ws._on_map_viewer_selection([(0.0, 0.0), (10.0, 10.0)])
+            assert len(emissions) == prev_emissions
+            assert set(mva._selected_fnames) == {fnames[0], fnames[4]}
+            assert len(mva._hm_selector.selection_collection.get_paths()) == 2
+            assert len(mva._scores_selector.selection_markers.get_xdata()) == 2
+
+            # 5) Drag rectangle on Scores plot selects all enclosed points
+            x0, x1 = float(scores[:, 0].min()) - 1.0, float(scores[:, 0].max()) + 1.0
+            y0, y1 = float(scores[:, 1].min()) - 1.0, float(scores[:, 1].max()) + 1.0
+            mva.cbb_score_y.setCurrentIndex(1)
+            qapp.processEvents()
+            d0 = self._ev(mva.tab_scores.canvas, mva.tab_scores.ax, x0, y0)
+            dm = self._ev(mva.tab_scores.canvas, mva.tab_scores.ax, x1, y1)
+            mva._on_scores_mouse_press(d0)
+            mva._on_scores_mouse_move(dm)
+            mva._on_scores_mouse_release(dm)
+            assert len(ws.vm.selected_fnames) == 9
+            assert len(ws.v_map_viewer.selected_points) == 9
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_spectra_workspace_reverse_sync_from_list_and_overlay(self, qapp):
+        ws = VWorkspaceSpectra()
+        try:
+            x = np.linspace(200.0, 600.0, 50)
+            rng = np.random.default_rng(5)
+            names = [f"spec_{i}" for i in range(5)]
+            for name in names:
+                y = rng.uniform(1.0, 10.0, size=(1, len(x))).astype(np.float32)
+                ws.vm.store.add_map(name, x, y, np.zeros((1, 2)), [name])
+            ws.vm._emit_list_update()
+            ws.vm_mva.run_pca(2, True)
+
+            emissions = []
+            ws.v_mva.spectra_selected.connect(emissions.append)
+
+            # Reverse sync from SpectraList selection
+            ws.vm.set_selected_fnames([names[1], names[3]])
+            assert len(emissions) == 0
+            assert set(ws.v_mva._selected_fnames) == {names[1], names[3]}
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is None
+
+            # Select single point via Scores -> syncs list silently and shows overlay
+            sc = ws.v_mva._pca_payload["result"].scores
+            ev = self._ev(ws.v_mva.tab_scores.canvas, ws.v_mva.tab_scores.ax, float(sc[4, 0]), float(sc[4, 1]))
+            ws.v_mva._on_scores_mouse_press(ev)
+            ws.v_mva._on_scores_mouse_release(ev)
+            assert ws.vm.selected_fnames == [names[4]]
+            assert ws.v_spectra_list.selected_model_indices() == [4]
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
+            assert len(emissions) == 1
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_loading_overlays_for_cls_pca_nmf_toggle_and_norm(self, qapp):
+        from spectroview.model.analysis.m_cls import MCLS
+
+        ws = VWorkspaceMaps()
+        try:
+            x, y_a, y_b, coords, _coeffs, fnames = self._build_grid_map(ws, "omap", 3, 2, offset=12.0)
+            ws.vm.store.add_map("ref_a", x, y_a.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["ref_a"])
+            ws.vm.store.add_map("ref_b", x, y_b.reshape(1, -1).astype(np.float32), np.zeros((1, 2)), ["ref_b"])
+            ws.vm.select_map("omap")
+
+            # Seed CLS references directly via plotted provider
+            ws.vm_mva.set_plotted_spectra_provider(
+                lambda: {
+                    "type": "tensor_list",
+                    "x": [x, x],
+                    "y": [y_a, y_b],
+                    "fnames": ["ref_a", "ref_b"],
+                    "labels": ["CompA", "CompB"],
+                    "colors": ["#E11D48", "#2563EB"],
+                    "average_mode": False,
+                    "is_baseline_subtracted": False,
+                }
+            )
+            assert ws.vm_mva.add_cls_references_from_selection() == 2
+
+            # 1) CLS with normalize_scores=True + simultaneous baseline
+            cfg = ws.v_mva.cls_controls.build_config()
+            cfg.ref_norm = "none"
+            cfg.normalize_scores = True
+            cfg.add_baseline = True
+            cfg.baseline_order = 0
+            ws.vm_mva.run_cls(cfg)
+            ws.vm.set_selected_fnames([fnames[3]])
+
+            ov_cls = ws.v_spectra_viewer._get_active_mva_overlay()
+            assert ov_cls is not None and ov_cls["method"] == "cls"
+            assert ov_cls["baseline_offset_components"] is True
+            assert ov_cls["y_baseline"] is not None
+            assert all("%" in c["score_text"] for c in ov_cls["components"])
+            assert ws.v_spectra_viewer._mva_readout_box is not None
+            rec_expected = MCLS.reconstruct_spectrum(
+                ws.vm_mva._last_cls_result, ws.vm_mva._last_data_matrix[3], 3
+            )
+            assert np.allclose(ov_cls["y_fit"], rec_expected["y_fit"])
+            assert np.allclose(ov_cls["components"][0]["y"], rec_expected["components"][0])
+
+            # 2) Toggle overlay checkbox off/on
+            ws.v_mva.cb_overlay_spectra.setChecked(False)
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is None
+            assert ws.v_spectra_viewer._mva_readout_box is None
+            ws.v_mva.cb_overlay_spectra.setChecked(True)
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
+
+            # 3) PCA with center=True -> Mean present, signed score strings
+            ws.vm_mva.run_pca(2, True)
+            ov_pca = ws.v_spectra_viewer._get_active_mva_overlay()
+            assert ov_pca is not None and ov_pca["method"] == "pca"
+            assert ov_pca["y_mean"] is not None
+            assert ov_pca["baseline_offset_components"] is False
+            assert ov_pca["components"][0]["score_text"][0] in ("+", "-")
+            comp_sum = sum(c["y"] for c in ov_pca["components"])
+            assert np.allclose(ov_pca["y_fit"], ov_pca["y_mean"] + comp_sum)
+
+            # PCA with center=False -> Mean omitted
+            ws.vm_mva.run_pca(2, False)
+            ov_pca_nc = ws.v_spectra_viewer._get_active_mva_overlay()
+            assert ov_pca_nc["y_mean"] is None
+
+            # 4) NMF -> additive non-negative components, sum == y_fit
+            ws.vm_mva.run_nmf(2, max_iter=100, tol=1e-3, seed=42)
+            ov_nmf = ws.v_spectra_viewer._get_active_mva_overlay()
+            assert ov_nmf is not None and ov_nmf["method"] == "nmf"
+            assert ov_nmf["y_mean"] is None and ov_nmf["y_baseline"] is None
+            assert np.allclose(
+                ov_nmf["y_fit"],
+                sum(c["y"] for c in ov_nmf["components"]),
+            )
+
+            # 5) Normalization scales overlay curves without error
+            ws.v_spectra_viewer.btn_norm.setChecked(True)
+            ws.v_spectra_viewer._plot()
+            assert ws.v_spectra_viewer._mva_readout_box is not None
+            ws.v_spectra_viewer.btn_norm.setChecked(False)
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_map_switch_and_clear_drop_stale_results_but_keep_cls_refs(self, qapp):
+        ws = VWorkspaceMaps()
+        try:
+            x, y_a, y_b, _c1, _k1, f1 = self._build_grid_map(ws, "map_A", 3, 2)
+            self._build_grid_map(ws, "map_B", 2, 2, offset=3.0)
+            ws.vm.select_map("map_A")
+
+            ws.vm_mva.set_plotted_spectra_provider(
+                lambda: {
+                    "type": "tensor_list",
+                    "x": [x, x],
+                    "y": [y_a, y_b],
+                    "fnames": ["r1", "r2"],
+                    "labels": ["R1", "R2"],
+                    "colors": None,
+                    "average_mode": False,
+                    "is_baseline_subtracted": False,
+                }
+            )
+            assert ws.vm_mva.add_cls_references_from_selection() == 2
+
+            ws.vm_mva.run_pca(2, True)
+            ws.vm.set_selected_fnames([f1[1]])
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is not None
+
+            # Switch to map_B -> stale results & overlay cleared, CLS refs preserved
+            ws.vm.select_map("map_B")
+            assert not ws.vm_mva.has_results_for_current_context()
+            assert ws.v_mva._pca_payload is None
+            assert ws.v_mva._selected_fnames == []
+            assert ws.v_spectra_viewer._get_active_mva_overlay() is None
+            assert len(ws.vm_mva.get_cls_references()) == 2
+
+            # Clear workspace drops overlay and results cleanly
+            ws.vm_mva.run_pca(2, True)
+            assert ws.vm_mva.has_results_for_current_context()
+            ws.clear_workspace()
+            assert not ws.vm_mva.has_results_for_current_context()
+            assert ws.v_spectra_viewer._mva_overlay is None
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()
+
+    def test_large_regular_grid_heatmap_performance_and_in_place_selection(self, qapp):
+        import time
+        from matplotlib.collections import QuadMesh
+
+        ws = VWorkspaceMaps()
+        try:
+            _x, _ya, _yb, _coords, _coeffs, fnames = self._build_grid_map(ws, "big", 50, 50)
+            ws.vm.select_map("big")
+            ws.vm_mva.run_pca(2, True)
+
+            assert isinstance(ws.v_mva.tab_heatmap.ax.collections[0], QuadMesh)
+            t0 = time.perf_counter()
+            ws.v_mva.set_selected_fnames([fnames[0], fnames[100], fnames[1234]])
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            assert elapsed_ms < 200.0
+            assert len(ws.v_mva._hm_selector.selection_collection.get_paths()) == 3
+        finally:
+            ws.close()
+            ws.deleteLater()
+            qapp.processEvents()

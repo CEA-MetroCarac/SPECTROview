@@ -22,8 +22,9 @@ The CLS engine uses Schur-complement Legendre projection and batched Gram-matrix
 - **Spectrum Fit** (CLS only): Stacked observed/reconstructed/baseline/individual-component overlay with a synchronized residual panel, per-spectrum $R^2$ and $\Delta\%$ badge, and `◀ / ▶` spectrum navigator
 - **Scree Plot** (PCA only): Bar chart of individual variance + cumulative line
 - **Loadings**: Spectral loading overlays with fill-between for visual clarity
-- **Heatmap**: 2D spatial map of selected component scores (and CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` maps) with interactive click-to-inspect across CLS, PCA, and NMF when spectrum names carry `(x, y)` coordinates
-- **Scores**: 2D scatter with interactive axis selection and click-to-inspect navigation across CLS, PCA, and NMF
+- **Heatmap**: 2D spatial map of selected component scores (and CLS `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²`, and `Dominant Component` maps) rendered via `pcolormesh` (regular grids), `PatchCollection` (irregular grids ≤ 2,000 sites), or `scatter` (large irregular grids), reusing `map_selection.MapCanvasSelector` for single-click, `Ctrl + Click`, and drag-box selection synchronized bidirectionally across CLS, PCA, and NMF with `Map Viewer`, `Live Maps`, `Scores`, and `Spectra Viewer`
+- **Scores**: 2D scatter with interactive axis selection reusing `MapCanvasSelector` and `resolve_index_selection` for single-click, `Ctrl + Click`, and drag-box selection with bidirectional synchronization and dimmed unselected points across CLS, PCA, and NMF
+- **Spectra Viewer Loading Overlay**: When a single spectrum is selected and **Overlay in Spectra Viewer** is enabled, `VMMVA.build_spectrum_overlay()` constructs a method-faithful contribution payload (`MMVA.reconstruct_pca_spectrum`, `MMVA.reconstruct_nmf_spectrum`, or `MCLS.reconstruct_spectrum`) rendered inside `VSpectraViewer` (`v_plot_1d.py`) alongside a LabSpec6-style color-coded `AnchoredOffsetbox` readout
 - **Residuals**: Per-spectrum reconstruction error for model quality assessment
 
 ## **Implemented Methods**
@@ -111,8 +112,8 @@ Each plot type occupies its own tab in a `QTabWidget`:
 - **Spectrum Fit** (CLS only): Per-spectrum decomposition overlay with residual panel and `◀ / ▶` navigator.
 - **Scree Plot** (PCA only): Variance explained per component.
 - **Loadings**: Spectral loading/reference profiles.
-- **Heatmap**: 2D spatial map of selected component scores or CLS fit-error/dominant metrics with click-to-inspect across CLS, PCA, and NMF (requires `(x, y)` coordinates in spectrum names).
-- **Scores**: Interactive 2D scatter with axis selection and click-to-inspect across CLS, PCA, and NMF.
+- **Heatmap**: 2D spatial map of selected component scores or CLS fit-error/dominant metrics with synchronized single-click, `Ctrl + Click`, and drag-box selection across CLS, PCA, and NMF (requires `(x, y)` coordinates).
+- **Scores**: Interactive 2D scatter with axis selection and synchronized single-click, `Ctrl + Click`, and drag-box selection across CLS, PCA, and NMF.
 - **Residuals**: Per-spectrum reconstruction quality.
 
 Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `NavigationToolbar2QT`) providing Rescale/Home, Pan, Zoom, live coordinates, a **More view options** gear menu (`MVAOptionsMenuMixin` in `lower_tabs/mva/v_mva_options.py`), Copy figure to clipboard (`Ctrl + Click` copies Excel-ready tab-separated data), and Export figure actions. All plots default to `DEFAULT_COLORS` and heatmaps default to the `jet` colormap; users can select color palettes (`get_colors_for_palette`), heatmap colormaps, Light/Dark plot themes, X-axis units, line width, dot size, legend visibility/outside placement, loading fill area, gridlines, and copied figure size/theme.
@@ -122,7 +123,8 @@ Each tab includes a themed bottom control bar (backed by a hidden `matplotlib` `
 1. **Selection**: MVA operates exclusively on the *active* (checked) spectra in the `SPECTROview` workspace. `CLS` operates on 1 or more active spectra (`N >= 1`) with at least one enabled reference, whereas `PCA` and `NMF` require at least 2 active spectra (`N >= 2`).
 2. **Preprocessing**: `VMMVA` pulls data directly from `SpectraStore` (`md.Y` when preprocessed, falling back to `md.Y0` when raw), meaning it operates on data that has already undergone user-configured preprocessing steps (`baseline` subtraction, cropping, X-correction).
 3. **Interpolation**: If the selected spectra (or CLS reference spectra) have varying wavenumber axes, they are automatically intersected to their common overlap range and interpolated onto a unified grid (the active dataset grid).
-4. **Export**: The results (component weights and fit-quality metrics for CLS, scores for PCA, or $W$ matrix for NMF) can be exported directly to the `Graphs` workspace with spatial `(X, Y)` coordinates attached whenever available.
+4. **Synchronization & Overlay**: Workspaces maintain `selected_fnames` as the single source of truth. External synchronization helpers (`VMVA.set_selected_fnames`, `VMapViewer.set_selected_points`, `VLiveMaps.set_selected_points`, `VSpectraList.set_selected_fnames`) are strictly silent to prevent recursive signal loops, guarded by `_syncing_mva_selection`. On map switch, `clear_results()` clears stale MVA results and viewer overlays while preserving user CLS references.
+5. **Export**: The results (component weights and fit-quality metrics for CLS, scores for PCA, or $W$ matrix for NMF) can be exported directly to the `Graphs` workspace with spatial `(X, Y)` coordinates attached whenever available.
 
 ## **Citations and References**
 

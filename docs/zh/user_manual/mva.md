@@ -79,14 +79,19 @@
 | **单谱拟合** (Spectrum Fit) | ✅ | - | - | 单条光谱的实测、重构总和、基线与各组分叠加图，配套残差子图及 `◀ / ▶` 切换按钮 |
 | **碎石图** (Scree Plot) | - | ✅ | - | 各主成分方差解释率的柱状图及累计贡献率曲线 |
 | **载荷 (Loadings)** | ✅ | ✅ | ✅ | 叠加显示在波数轴上的光谱载荷或参考光谱轮廓曲线 |
-| **热图** (Heatmap) | ✅ | ✅ | ✅ | 支持点击定位的可选组分二维空间得分分布图，以及 CLS 的 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 和 `Dominant Component` *(存在 `(x, y)` 坐标时)* |
-| **得分 (Scores)** | ✅ | ✅ | ✅ | 支持选择 X/Y 组分轴与点击定位的二维散点图 |
+| **热图** (Heatmap) | ✅ | ✅ | ✅ | 可选组分二维空间得分图，支持单击、`Ctrl + Click` 与框选并与 `Map Viewer`、`Scores` 及 `Spectra Viewer` 双向同步，同时支持 CLS 的 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 和 `Dominant Component` *(存在 `(x, y)` 坐标时)* |
+| **得分 (Scores)** | ✅ | ✅ | ✅ | 支持选择 X/Y 组分轴以及单击、`Ctrl + Click` 与框选的二维散点图，并与 `Map Viewer`、`Heatmap` 及 `Spectra Viewer` 双向同步 |
 | **残差** | ✅ | ✅ | ✅ | 逐条光谱的重构误差，用于评估模型质量 |
 
 ### **3. 使用技巧** { #3-tips }
 
 - 在 **CLS** 模式下，可在**单谱拟合**中检查各条光谱的组分分解与残差，并按需开关**组分** (Components)、**总和** (Sum)、**基线** (Baseline) 与**残差** (Residual) 曲线。
-- 点击**得分 (Scores)** 中的任意散点或**热图**中的任意像素（适用于 **CLS**、**PCA** 与 **NMF**），即可在 `Spectra Viewer` 中直接定位该光谱（在 `Maps` 中同步高亮 `Map Viewer` 对应点，并在 CLS 模式下切换至**单谱拟合**）。
+- 在**热图**或**得分 (Scores)** 上单击、按住 `Ctrl + Click` 或拖拽矩形框（适用于 **CLS**、**PCA** 与 **NMF**），即可选择一个或多个光谱/像素。选区会在 `Map Viewer`（含独立弹出窗口）、`Live Maps`、MVA **热图**、MVA **得分**及 `Spectra Viewer`（CLS 下还含**单谱拟合**）之间双向实时同步。选中像素以红色矩形框高亮，选中散点突出显示并淡化未选中点。
+- 当选中**单个光谱/像素**且勾选**在光谱查看器中叠加** (Overlay in Spectra Viewer，默认开启) 时，`Spectra Viewer` 会自动叠加 MVA 载荷/成分贡献曲线、重构谱（`Sum Fit` / `Reconstruction`）、可选基线 `Baseline`（CLS）或均值谱 `Mean`（PCA），以及带颜色编码的得分、`R²` 与 `Δ(%)` 读数框：
+  - **CLS**：叠加各缩放参考载荷（`raw_scores[i, k] * loadings_aligned[k]`，启用基线时锚定在拟合基线上）与 `Sum Fit`。
+  - **PCA**：叠加均值谱 `Mean`（启用均值中心化时）和围绕零线的有符号成分贡献（`scores[i, k] * loadings[k]`），以及完整重构曲线。
+  - **NMF**：叠加非负可加成分（`W[i, k] * H[k]`）及完整重构曲线。
+  - 选择多个光谱时会自动隐藏单谱叠加以免画面拥挤；切换图谱时会自动清除旧的 MVA 结果与叠加层，同时保留已配置的 CLS 参考光谱库。
 - 添加 CLS 参考光谱时请留意实时重叠区间与 **VIF** 角标：VIF 偏高表明参考光谱存在强重叠，此时可通过**使用缩放范围**收窄 X 拟合区间、降低基线**阶数**或移除共线参考光谱来提升稳定性（也可通过 Python API / `CLSConfig` 启用 `ridge_alpha` 岭正则化）。
 - 使用**推送至图谱查看器**（`Maps`）即可利用完整的晶圆图/线扫描工具分析 CLS 组分与误差图，或使用 *Subtract Selected Components* 在不修改原始数据的前提下扣除已知基底或背景信号。
 - 使用**碎石图**（PCA）确定最佳主成分数量（观察累计方差解释率曲线中的“拐点”）。

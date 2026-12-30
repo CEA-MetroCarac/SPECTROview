@@ -22,8 +22,9 @@ Die CLS-Engine nutzt Schur-Komplement-Legendre-Projektion und gebündelten Gram-
 - **Spektren-Fit** (nur CLS): Gestapelte Überlagerung aus Messspektrum, Rekonstruktion, Basislinie und Einzelkomponenten mit synchronisiertem Residuen-Panel, $R^2$-/$\Delta\%$-Kennzahl und `◀ / ▶`-Navigation
 - **Scree-Plot** (nur PCA): Balkendiagramm der Einzelvarianz + kumulative Kurve
 - **Ladungen**: Überlagerte spektrale Ladungsprofile mit Flächenfüllung unter der Kurve zur besseren Übersichtlichkeit
-- **Heatmap**: Räumliche 2D-Karte der Scores der ausgewählten Komponente (sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component`) mit interaktiver Click-to-Inspect-Navigation für CLS, PCA und NMF, sofern die Spektrennamen `(x, y)`-Koordinaten enthalten
-- **Scores**: 2D-Streudiagramm mit interaktiver Achsenauswahl und Click-to-Inspect-Navigation für CLS, PCA und NMF
+- **Heatmap**: Räumliche 2D-Karte der Scores (sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component`), gerendert via `pcolormesh` (reguläre Raster), `PatchCollection` (irreguläre Raster ≤ 2.000 Punkte) oder `scatter` (große irreguläre Raster); verwendet `map_selection.MapCanvasSelector` für Klick-, `Ctrl + Click`- und Rahmenauswahl mit bidirektionaler Synchronisierung mit `Map Viewer`, `Live Maps`, `Scores` und `Spectra Viewer`
+- **Scores**: 2D-Streudiagramm mit Achsenauswahl; verwendet `MapCanvasSelector` und `resolve_index_selection` für Klick-, `Ctrl + Click`- und Rahmenauswahl samt bidirektionaler Synchronisierung und gedimmten nicht ausgewählten Punkten über CLS, PCA und NMF
+- **Spectra-Viewer-Überlagerung**: Bei Auswahl eines einzelnen Spektrums und aktivem **Im Spectra Viewer überlagern** erstellt `VMMVA.build_spectrum_overlay()` ein methodentreues Beitrags-Payload (`MMVA.reconstruct_pca_spectrum`, `MMVA.reconstruct_nmf_spectrum` oder `MCLS.reconstruct_spectrum`), das in `VSpectraViewer` (`v_plot_1d.py`) samt farbcodierter `AnchoredOffsetbox` im LabSpec6-Stil dargestellt wird
 - **Residuen**: Rekonstruktionsfehler pro Spektrum zur Beurteilung der Modellqualität
 
 ## **Implementierte Methoden** { #implemented-methods }
@@ -111,8 +112,8 @@ Jeder Plot-Typ belegt einen eigenen Tab in einem `QTabWidget`:
 - **Spektren-Fit** (nur CLS): Einzelspektrum-Zerlegung mit Residuen-Panel und `◀ / ▶`-Navigation.
 - **Scree-Plot** (nur PCA): Erklärte Varianz pro Komponente.
 - **Ladungen**: Spektrale Ladungs-/Referenzprofile.
-- **Heatmap**: Räumliche 2D-Karte der Scores oder CLS-Fehler-/Dominanzmetriken mit Click-to-Inspect für CLS, PCA und NMF (erfordert `(x, y)`-Koordinaten in den Spektrennamen).
-- **Scores**: Interaktives 2D-Streudiagramm mit Achsenauswahl und Click-to-Inspect für CLS, PCA und NMF.
+- **Heatmap**: Räumliche 2D-Karte der Scores oder CLS-Fehler-/Dominanzmetriken mit synchronisierter Klick-, `Ctrl + Click`- und Rahmenauswahl für CLS, PCA und NMF (erfordert `(x, y)`-Koordinaten).
+- **Scores**: Interaktives 2D-Streudiagramm mit Achsenauswahl und synchronisierter Klick-, `Ctrl + Click`- und Rahmenauswahl für CLS, PCA und NMF.
 - **Residuen**: Rekonstruktionsqualität pro Spektrum.
 
 Jeder Tab enthält eine unten platzierte, an das Theme angepasste Steuerleiste (gestützt auf eine ausgeblendete `matplotlib`-`NavigationToolbar2QT`) zum Zurücksetzen (Home), Verschieben (Pan), Zoomen, Anzeigen der Live-Koordinaten, Öffnen des Zahnradmenüs **Weitere Ansichtsoptionen** (`MVAOptionsMenuMixin` in `lower_tabs/mva/v_mva_options.py`), Kopieren in die Zwischenablage (`Ctrl + Click` kopiert Excel-kompatible TSV-Daten) und Exportieren der Abbildung. Alle Plots verwenden standardmäßig `DEFAULT_COLORS` und Heatmaps standardmäßig die Farbskala `jet`; wählbar sind Farbpaletten (`get_colors_for_palette`), Heatmap-Farbskalen, helles/dunkles Plot-Theme, X-Achsen-Einheiten, Linienbreite, Punktgröße, Legenden-Anzeige/Außenplatzierung, Ladungsflächenfüllung, Gitternetzlinien sowie Größe und Theme kopierter Abbildungen.
@@ -122,7 +123,8 @@ Jeder Tab enthält eine unten platzierte, an das Theme angepasste Steuerleiste (
 1. **Auswahl**: Die MVA arbeitet ausschließlich mit den *aktiven* (angehakten) Spektren im Arbeitsbereich von `SPECTROview`. `CLS` läuft bereits ab 1 aktivem Spektrum (`N >= 1`) mit mindestens einer aktivierten Referenz, während `PCA` und `NMF` mindestens 2 aktive Spektren (`N >= 2`) erfordern.
 2. **Vorverarbeitung**: `VMMVA` bezieht die Daten direkt aus `SpectraStore` (`md.Y` bei vorverarbeiteten Daten, mit Rückfall auf `md.Y0` für Rohdaten) und arbeitet somit auf Daten, die bereits vom Benutzer konfigurierte Vorverarbeitungsschritte (`baseline`-Subtraktion, Zuschneiden, X-Korrektur) durchlaufen haben.
 3. **Interpolation**: Weisen die ausgewählten Spektren (oder CLS-Referenzspektren) unterschiedliche Wellenzahlachsen auf, werden sie automatisch auf den gemeinsamen Überlappungsbereich beschnitten und auf ein einheitliches Raster (das Raster des aktiven Datensatzes) interpoliert.
-4. **Export**: Die Ergebnisse (Komponentengewichte und Fit-Gütemetriken bei CLS, Scores bei PCA bzw. $W$-Matrix bei NMF) können zur weiteren Visualisierung samt räumlicher `(X, Y)`-Koordinaten (sofern vorhanden) direkt in den Arbeitsbereich **Diagramme** exportiert werden.
+4. **Synchronisierung & Überlagerung**: Arbeitsbereiche führen `selected_fnames` als einzige Quelle der Wahrheit. Externe Synchronisierungshilfen (`VMVA.set_selected_fnames`, `VMapViewer.set_selected_points`, `VLiveMaps.set_selected_points`, `VSpectraList.set_selected_fnames`) arbeiten strikt still, um rekursive Signalschleifen zu vermeiden, zusätzlich abgesichert durch `_syncing_mva_selection`. Beim Kartenwechsel löscht `clear_results()` veraltete Ergebnisse und Überlagerungen, behält aber die CLS-Referenzen bei.
+5. **Export**: Die Ergebnisse (Komponentengewichte und Fit-Gütemetriken bei CLS, Scores bei PCA bzw. $W$-Matrix bei NMF) können zur weiteren Visualisierung samt räumlicher `(X, Y)`-Koordinaten (sofern vorhanden) direkt in den Arbeitsbereich **Diagramme** exportiert werden.
 
 ## **Zitierung und Referenzen** { #citations-and-references }
 

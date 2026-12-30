@@ -615,6 +615,26 @@ class VSpectraList(QListView):
         finally:
             self.blockSignals(was_blocked)
 
+    def set_selected_fnames(self, fnames: list[str]) -> None:
+        """Silently highlight rows matching *fnames* without emitting selection_changed."""
+        if self._model.has_placeholder:
+            return
+        sel_model = self.selectionModel()
+        if sel_model is None:
+            return
+        fname_to_row = self._model.fname_to_row
+        rows = [fname_to_row[fn] for fn in dict.fromkeys(fnames or []) if fn in fname_to_row]
+        was_blocked = self.blockSignals(True)
+        sel_was_blocked = sel_model.blockSignals(True)
+        try:
+            if rows:
+                self._select_rows(rows)
+            else:
+                sel_model.clearSelection()
+        finally:
+            sel_model.blockSignals(sel_was_blocked)
+            self.blockSignals(was_blocked)
+
     def select_all(self):
         """Select all items in the list in O(1) via a single QItemSelection range."""
         if self._model.has_placeholder:

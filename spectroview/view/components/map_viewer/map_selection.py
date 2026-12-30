@@ -202,6 +202,62 @@ def resolve_xy_selection(
     return _apply_selection_update(selected_points, [pt], is_rect=False, ctrl_held=ctrl_held)
 
 
+def resolve_index_selection(
+    xs,
+    ys,
+    selected_indices: Iterable[int],
+    *,
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+    is_rect: bool,
+    ctrl_held: bool,
+    x_span: float | None = None,
+    y_span: float | None = None,
+) -> list[int]:
+    """Resolve click or drag-box selection on a general 2D scatter plot by dataset index."""
+    x_arr = np.asarray(xs, dtype=float)
+    y_arr = np.asarray(ys, dtype=float)
+    current = list(dict.fromkeys(int(i) for i in selected_indices))
+    if x_arr.size == 0 or y_arr.size != x_arr.size:
+        return current
+
+    finite = np.isfinite(x_arr) & np.isfinite(y_arr)
+    if not np.any(finite):
+        return current
+
+    if is_rect:
+        xmin, xmax = sorted((float(x0), float(x1)))
+        ymin, ymax = sorted((float(y0), float(y1)))
+        inside = finite & (x_arr >= xmin) & (x_arr <= xmax) & (y_arr >= ymin) & (y_arr <= ymax)
+        picked = [int(i) for i in np.flatnonzero(inside)]
+        result = list(current) if ctrl_held else []
+        seen = set(result)
+        for idx in picked:
+            if idx not in seen:
+                seen.add(idx)
+                result.append(idx)
+        return result
+
+    sx = max(float(x_span) if (x_span is not None and x_span > 0) else float(np.ptp(x_arr[finite])), 1e-12)
+    sy = max(float(y_span) if (y_span is not None and y_span > 0) else float(np.ptp(y_arr[finite])), 1e-12)
+    dist = ((x_arr - float(x1)) / sx) ** 2 + ((y_arr - float(y1)) / sy) ** 2
+    dist = np.where(finite, dist, np.inf)
+    best = int(np.argmin(dist))
+    if not np.isfinite(dist[best]):
+        return current
+
+    if ctrl_held:
+        result = list(current)
+        if best in result:
+            result.remove(best)
+        else:
+            result.append(best)
+        return result
+    return [best]
+
+
 def resolve_1d_profile_selection(
     site_positions,
     site_values,
@@ -489,11 +545,12 @@ class MapCanvasSelector:
         dx: float,
         dy: float,
         draw: bool = True,
+        max_rects: int | None = None,
     ) -> Optional[PatchCollection]:
         """Render red rectangular outlines around selected 2D measurement sites."""
         self.clear_overlay()
         pts = list(selected_points)
-        if pts:
+        if pts and (max_rects is None or len(pts) <= max_rects):
             safe_dx = float(dx) if (dx is not None and dx > 0) else 1.0
             safe_dy = float(dy) if (dy is not None and dy > 0) else 1.0
             rects = [

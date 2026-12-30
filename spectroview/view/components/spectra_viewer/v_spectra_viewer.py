@@ -173,6 +173,10 @@ class VSpectraViewer(
         self._autoscale_residual_y = True
         self._residual_curves_cache = []
 
+        # ── MVA loading-contribution overlay state ──
+        self._mva_overlay: dict | None = None
+        self._mva_readout_box = None
+
         # ── Spectral Range Selector state & manager ──
         self._init_range_brackets()
         on_language_changed(self, self._retranslate_viewer)
@@ -631,6 +635,13 @@ class VSpectraViewer(
         finally:
             self._force_autoscale = prev_force
 
+    def set_mva_overlay(self, overlay: dict | None, *, redraw: bool = True) -> None:
+        """Attach or clear an MVA loading-contribution overlay for the selected spectrum."""
+        prev = getattr(self, "_mva_overlay", None)
+        self._mva_overlay = overlay
+        if redraw and (prev is not None or overlay is not None) and self._tensor_data:
+            self._plot()
+
     def is_average_mode_active(self) -> bool:
         """Return True when 'Average selected spectra' mode is currently active."""
         return bool(
@@ -830,6 +841,7 @@ class VSpectraViewer(
             self._erase_highlight = None
             self._remove_heatmap_colorbar()
             self._residual_curves_cache = []
+            self._mva_readout_box = None
             if is_3d:
                 self._apply_3d_axes_style()
                 self.ax.set_navigate_mode(None)
@@ -886,6 +898,7 @@ class VSpectraViewer(
         self._remove_heatmap_colorbar()
         self._fitted_lines.clear()
         self._residual_curves_cache = []
+        self._mva_readout_box = None
         if self.ax_residual is not None:
             self.ax_residual.clear()
 

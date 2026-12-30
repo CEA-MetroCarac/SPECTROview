@@ -22,8 +22,9 @@ CLS 引擎基于 Schur 补勒让德投影与批量 Gram 矩阵 HALS/NNLS，而 `
 - **单谱拟合**（仅 CLS）：堆叠显示实测光谱、拟合总和、基线与各单组分曲线，配套同步残差子图、$R^2$/$\Delta\%$ 指标角标及 `◀ / ▶` 光谱切换按钮
 - **碎石图**（仅 PCA）：各主成分方差贡献率柱状图 + 累计方差曲线
 - **载荷 (Loadings)**：叠加显示各组分的光谱载荷轮廓，并采用曲线下填充（fill-between）增强视觉清晰度
-- **热图**：当光谱名称中带有 `(x, y)` 坐标时，绘制所选组分得分的二维空间分布图（以及 CLS 的 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 与 `Dominant Component` 图谱），并支持在 CLS、PCA 和 NMF 中点击跳转查看光谱
-- **得分 (Scores)**：在 CLS、PCA 和 NMF 中均支持交互式选择坐标轴与点击跳转查看光谱的二维散点图
+- **热图**：通过 `pcolormesh`（规则网格）、`PatchCollection`（不规则网格 ≤ 2,000 点）或 `scatter`（大型不规则网格）绘制所选组分得分的二维空间分布图（以及 CLS 的 `Fit Error (RMSE)`、`Fit Error (%)`、`1 - R²` 与 `Dominant Component`），复用 `map_selection.MapCanvasSelector` 支持单击、`Ctrl + Click` 与框选，并在 CLS、PCA 和 NMF 中与 `Map Viewer`、`Live Maps`、`Scores` 及 `Spectra Viewer` 双向同步
+- **得分 (Scores)**：复用 `MapCanvasSelector` 与 `resolve_index_selection` 的二维散点图，支持坐标轴选择、单击、`Ctrl + Click` 与框选、未选中点淡化以及与 `Map Viewer`、`Heatmap` 和 `Spectra Viewer` 的双向同步
+- **Spectra Viewer 载荷叠加**：当选中单条光谱且启用**在光谱查看器中叠加**时，`VMMVA.build_spectrum_overlay()` 生成忠实于各方法数学模型的贡献载荷数据（`MMVA.reconstruct_pca_spectrum`、`MMVA.reconstruct_nmf_spectrum` 或 `MCLS.reconstruct_spectrum`），并在 `VSpectraViewer` (`v_plot_1d.py`) 中叠加显示及绘制 LabSpec6 风格的彩色 `AnchoredOffsetbox` 读数框
 - **残差**：逐条光谱的重构误差，用于评估模型质量
 
 ## **已实现的方法** { #implemented-methods }
@@ -111,8 +112,8 @@ MVA 视图采用左右分栏布局：
 - **单谱拟合**（仅 CLS）：逐条光谱分解叠加图、残差子图与 `◀ / ▶` 导航按钮。
 - **碎石图**（仅 PCA）：各主成分解释的方差。
 - **载荷 (Loadings)**：光谱载荷/参考轮廓曲线。
-- **热图**：所选组分得分或 CLS 误差/主导组分二维空间分布图，在 CLS、PCA 和 NMF 中均支持点击定位（要求光谱名称中包含 `(x, y)` 坐标）。
-- **得分 (Scores)**：在 CLS、PCA 和 NMF 中均支持坐标轴选择与点击定位的交互式二维散点图。
+- **热图**：所选组分得分或 CLS 误差/主导组分二维空间分布图，在 CLS、PCA 和 NMF 中均支持同步单击、`Ctrl + Click` 与框选（要求具备 `(x, y)` 坐标）。
+- **得分 (Scores)**：在 CLS、PCA 和 NMF 中均支持坐标轴选择与同步单击、`Ctrl + Click` 与框选的交互式二维散点图。
 - **残差**：逐条光谱的重构质量。
 
 每个标签页底部均内置了主题化控制栏（底层由隐藏的 `matplotlib` `NavigationToolbar2QT` 驱动），支持重置视图（Home）、平移（Pan）、框选缩放（Zoom）、实时坐标显示、**更多视图选项**齿轮菜单（`lower_tabs/mva/v_mva_options.py` 中的 `MVAOptionsMenuMixin`）、复制到剪贴板（`Ctrl + Click` 可复制适用于 Excel 的 TSV 数据）和导出图像操作。所有图表默认使用 `DEFAULT_COLORS` 配色，热图默认使用 `jet` 色标，并支持切换调色板（`get_colors_for_palette`）、热图色标、浅色/深色图表主题、X 轴单位、线宽、点大小、图例显示与外置、载荷曲线下面积填充、网格线以及复制图像尺寸与主题。
@@ -122,7 +123,8 @@ MVA 视图采用左右分栏布局：
 1. **数据选择**：MVA 仅对 `SPECTROview` 工作区中处于*激活*（已勾选）状态的光谱进行计算。`CLS` 只需 1 条或更多激活光谱（`N >= 1`）并启用至少 1 条参考光谱即可运行，而 `PCA` 与 `NMF` 至少需要 2 条激活光谱（`N >= 2`）。
 2. **预处理**：`VMMVA` 直接从 `SpectraStore` 读取数据（存在预处理数据时读取 `md.Y`，否则回退至原始数据 `md.Y0`），这意味着它处理的是已经过用户配置的预处理步骤（`baseline` 扣除、裁剪、X 轴校正）后的数据。
 3. **插值对齐**：如果所选光谱（或 CLS 参考光谱）的波数轴不尽相同，系统会自动求取它们的共同重叠范围并插值到统一网格（即当前激活数据集的波数网格）上。
-4. **结果导出**：分析结果（CLS 的组分权重与拟合质量指标、PCA 的得分或 NMF 的 $W$ 矩阵）可直接导出至 `Graphs` 工作区，并在存在空间信息时自动附带 `(X, Y)` 坐标。
+4. **同步与叠加**：工作区以 `selected_fnames` 作为唯一真值来源。外部同步辅助方法（`VMVA.set_selected_fnames`、`VMapViewer.set_selected_points`、`VLiveMaps.set_selected_points`、`VSpectraList.set_selected_fnames`）严格静默执行以防止递归信号循环，并由 `_syncing_mva_selection` 防护。切换图谱时，`clear_results()` 会清理旧的 MVA 结果与叠加层，同时保留用户 CLS 参考光谱。
+5. **结果导出**：分析结果（CLS 的组分权重与拟合质量指标、PCA 的得分或 NMF 的 $W$ 矩阵）可直接导出至 `Graphs` 工作区，并在存在空间信息时自动附带 `(X, Y)` 坐标。
 
 ## **引用与参考文献** { #citations-and-references }
 

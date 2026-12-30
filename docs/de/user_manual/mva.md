@@ -79,14 +79,19 @@ Die Ergebnisse werden in mehreren Tabs dargestellt, die jeweils über eine unten
 | **Spektren-Fit** (Spectrum Fit) | ✅ | - | - | Einzelspektrum-Überlagerung (Messwert, Summe, Basislinie, Komponenten) mit Residuen-Subplot und `◀ / ▶`-Navigation |
 | **Scree-Plot** (Scree Plot) | - | ✅ | - | Balkendiagramm der erklärten Varianz pro Komponente mit kumulativer Kurve |
 | **Ladungen (Loadings)** | ✅ | ✅ | ✅ | Spektrale Ladungs- oder Referenzprofile überlagert auf der Wellenzahlachse |
-| **Heatmap** | ✅ | ✅ | ✅ | Räumliche 2D-Score-Karte mit Click-to-Inspect sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component` *(bei `(x, y)`-Koordinaten)* |
-| **Scores** | ✅ | ✅ | ✅ | 2D-Streudiagramm mit wählbaren Komponenten für die X-/Y-Achse und Click-to-Inspect |
+| **Heatmap** | ✅ | ✅ | ✅ | Räumliche 2D-Score-Karte mit Klick-, `Ctrl + Click`- und Rahmenauswahl synchronisiert mit `Map Viewer`, `Scores` und `Spectra Viewer` sowie CLS-Karten für `Fit Error (RMSE)`, `Fit Error (%)`, `1 - R²` und `Dominant Component` *(bei `(x, y)`-Koordinaten)* |
+| **Scores** | ✅ | ✅ | ✅ | 2D-Streudiagramm mit wählbaren Komponenten für die X-/Y-Achse sowie Klick-, `Ctrl + Click`- und Rahmenauswahl synchronisiert mit `Map Viewer`, `Heatmap` und `Spectra Viewer` |
 | **Residuen** | ✅ | ✅ | ✅ | Rekonstruktionsfehler pro Spektrum zur Bewertung der Modellqualität |
 
 ### **3. Tipps** { #3-tips }
 
 - Prüfen Sie in **CLS** einzelne Spektren im Tab **Spektren-Fit**, um Komponentenzerlegung und Residuen zu kontrollieren; schalten Sie **Komponenten** (Components), **Summe** (Sum), **Basislinie** (Baseline) und **Residuum** (Residual) bei Bedarf um.
-- Klicken Sie auf einen Punkt in **Scores** oder ein Pixel in **Heatmap** (bei **CLS**, **PCA** oder **NMF**), um dieses Spektrum direkt im `Spectra Viewer` (und in `Maps` im `Map Viewer` bzw. bei CLS in **Spektren-Fit**) anzuzeigen.
+- Klicken Sie, halten Sie `Ctrl + Click` oder ziehen Sie ein Auswahlrechteck auf **Heatmap** oder **Scores** (bei **CLS**, **PCA** oder **NMF**), um ein oder mehrere Spektren/Pixel auszuwählen. Die Auswahl bleibt bidirektional synchronisiert zwischen `Map Viewer` (einschließlich abgekoppelter Fenster), `Live Maps`, MVA-**Heatmap**, MVA-**Scores** und `Spectra Viewer` (sowie **Spektren-Fit** bei CLS). Ausgewählte Pixel erhalten einen roten Rahmen; ausgewählte Score-Punkte werden hervorgehoben, nicht ausgewählte gedimmt.
+- Wenn ein **einzelnes Spektrum/Pixel** ausgewählt und **Im Spectra Viewer überlagern** (Overlay in Spectra Viewer) aktiviert ist (Standard: ein), blendet `Spectra Viewer` automatisch die MVA-Loading-/Komponentenbeiträge, die Rekonstruktion (`Sum Fit` / `Reconstruction`), optional **Basislinie** (CLS) oder **Mittelwert** (PCA) sowie ein kompaktes farbcodiertes Infofeld mit Scores, `R²` und `Δ(%)` ein:
+  - **CLS**: überlagert jede skalierte Referenz (`raw_scores[i, k] * loadings_aligned[k]`, bei aktiver Basislinie darauf bezogen) plus `Sum Fit`.
+  - **PCA**: überlagert den `Mean`-Verlauf (bei aktiver Mittelwertzentrierung) und vorzeichenbehaftete Komponentenbeiträge (`scores[i, k] * loadings[k]`) um null sowie die vollständige Rekonstruktion.
+  - **NMF**: überlagert nicht-negative additive Komponenten (`W[i, k] * H[k]`) und die vollständige Rekonstruktion.
+  - Bei Mehrfachauswahl wird die Einzelspektrum-Überlagerung automatisch ausgeblendet; beim Kartenwechsel werden veraltete MVA-Ergebnisse und Überlagerungen gelöscht, während Ihre CLS-Referenzliste erhalten bleibt.
 - Beachten Sie das Live-Überlappungs- und **VIF**-Badge beim Hinzufügen von CLS-Referenzen: Hohe VIF-Werte deuten auf stark überlappende Referenzen hin, bei denen ein engerer X-Bereich über **Zoom nutzen**, ein kleinerer Basislinien-**Grad** oder das Entfernen kollinearer Referenzen die Scores stabilisiert (`ridge_alpha` steht zusätzlich über die Python-API / `CLSConfig` bereit).
 - Nutzen Sie **An Map Viewer senden** (`Maps`) für volle Wafer-/Profil-Werkzeuge auf CLS-Karten oder *Subtract Selected Components*, um einen bekannten Substrat- oder Untergrundanteil ohne Änderung der Originaldaten zu subtrahieren.
 - Nutzen Sie den **Scree-Plot** (PCA), um die optimale Anzahl an Komponenten zu bestimmen (achten Sie auf den deutlichen Knick bzw. „Ellenbogen“ in der kumulativen Varianzkurve).

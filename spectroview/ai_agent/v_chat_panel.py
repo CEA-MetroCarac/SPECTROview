@@ -45,6 +45,7 @@ from spectroview.i18n import (
 )
 from spectroview.ai_agent.vm_chat import VMChat, ChatResult
 from spectroview.ai_agent.stt.m_stt_models import SUPPORTED_STT_MODELS, get_model_spec
+from spectroview.ai_agent.stt.v_audio_waveform import VAudioWaveformWidget
 from spectroview.ai_agent.stt.vm_stt import VMSTT
 from spectroview.ai_agent.m_llm_client import (
     ANTHROPIC_AVAILABLE, API_PROVIDERS, LLMClient, OPENAI_AVAILABLE, OLLAMA_AVAILABLE,
@@ -654,6 +655,40 @@ class VChatPanel(QWidget):
         self.composer_frame.editor = self.edit_input
         composer_layout.addWidget(self.edit_input)
 
+        # Collapsible live dictation bar (waveform + state + stop button)
+        self.dictation_bar = QFrame(self.composer_frame)
+        self.dictation_bar.setObjectName("chatDictationBar")
+        self.dictation_bar.setFixedHeight(30)
+        dict_layout = QHBoxLayout(self.dictation_bar)
+        dict_layout.setContentsMargins(6, 2, 4, 2)
+        dict_layout.setSpacing(6)
+
+        self.lbl_stt_dot = QLabel("●")
+        self.lbl_stt_dot.setObjectName("lbl_stt_dot")
+        self.lbl_stt_dot.setFixedWidth(10)
+        dict_layout.addWidget(self.lbl_stt_dot, 0, Qt.AlignVCenter)
+
+        self.lbl_stt_state = QLabel()
+        self.lbl_stt_state.setObjectName("lbl_stt_state")
+        self.lbl_stt_state.setMinimumWidth(68)
+        dict_layout.addWidget(self.lbl_stt_state, 0, Qt.AlignVCenter)
+
+        self.waveform_widget = VAudioWaveformWidget(self.dictation_bar)
+        dict_layout.addWidget(self.waveform_widget, 1, Qt.AlignVCenter)
+
+        self.btn_stt_stop = QPushButton("")
+        self.btn_stt_stop.setObjectName("btn_stt_stop")
+        self.btn_stt_stop.setFixedSize(22, 22)
+        self.btn_stt_stop.setCursor(Qt.PointingHandCursor)
+        self.btn_stt_stop.setIcon(Icons.stop(size=10))
+        bind_tooltip(self.btn_stt_stop, "Stop dictation")
+        self.btn_stt_stop.clicked.connect(self._on_stt_stop_clicked)
+        dict_layout.addWidget(self.btn_stt_stop, 0, Qt.AlignVCenter)
+
+        self._apply_dictation_bar_theme()
+        self.dictation_bar.hide()
+        composer_layout.addWidget(self.dictation_bar)
+
         # Embedded bottom toolbar inside composer
         composer_toolbar = QHBoxLayout()
         composer_toolbar.setContentsMargins(0, 0, 0, 0)
@@ -757,6 +792,7 @@ class VChatPanel(QWidget):
 
         # Local TinyASR dictation signals
         self._stt.state_changed.connect(self._on_stt_state_changed)
+        self._stt.audio_level_changed.connect(self._on_stt_audio_level)
         self._stt.elapsed_changed.connect(self._on_stt_elapsed_changed)
         self._stt.text_ready.connect(self._on_voice_text)
         self._stt.error_occurred.connect(self._on_voice_error)
@@ -1558,34 +1594,47 @@ class VChatPanel(QWidget):
         self._update_mic_button_ui()
 
     def _on_mic_toggle(self, _checked: bool = False) -> None:
-        """Toggle local TinyASR recording / transcription."""
+        """Toggle live TinyASR streaming dictation."""
         self._stt.toggle_dictation()
-        # Keep button visual state strictly synchronized with VMSTT state.
         self._update_mic_button_ui()
+
+    def _on_stt_stop_clicked(self) -> None:
+        """Gracefully stop live dictation and flush pending speech."""
+        self._stt.stop_dictation()
+
+    def _on_stt_audio_level(self, level: float, speech_active: bool) -> None:
+        if hasattr(self, "waveform_widget"):
+            self.waveform_widget.push_level(level, speech_active)
 
     def _on_stt_state_changed(self, state: str) -> None:
         self._stt_state = state
         if state == "idle":
             self._stt_elapsed_sec = 0
         self._update_mic_button_ui()
-        if state == "recording":
-            self.show_transient_notice(
-                tr("Recording ({lang}) — click the microphone again to transcribe.", lang=self._stt.get_language().upper()),
-                duration_ms=4000,
-            )
-        elif state == "transcribing":
-            self.show_transient_notice(
-                tr("Transcribing locally with TinyASR…"),
-                duration_ms=10000,
-            )
-        elif hasattr(self, "lbl_notice"):
-            self._notice_timer.stop()
-            self.lbl_notice.hide()
 
     def _on_stt_elapsed_changed(self, seconds: int) -> None:
         self._stt_elapsed_sec = int(seconds)
-        if self._stt_state == "recording":
+        if self._stt_state in ("listening", "processing"):
             self._update_mic_button_ui()
+
+    def _apply_dictation_bar_theme(self) -> None:
+        if not hasattr(self, "dictation_bar"):
+            return
+        tok = current_tokens()
+        self.dictation_bar.setStyleSheet(
+            f"QFrame#chatDictationBar {{ background: {tok.surface_sunken}; "
+            f"border: 1px solid {tok.border}; border-radius: 5px; }}"
+            "QLabel#lbl_stt_dot, QLabel#lbl_stt_state { border: none; background: transparent; }"
+        )
+        if hasattr(self, "waveform_widget"):
+            self.waveform_widget.refresh_theme_styles()
+        if hasattr(self, "btn_stt_stop"):
+            self.btn_stt_stop.setIcon(Icons.stop(size=10))
+            self.btn_stt_stop.setStyleSheet(
+                f"QPushButton#btn_stt_stop {{ background: {tok.surface_elevated}; "
+                f"border: 1px solid {tok.border_strong}; border-radius: 4px; }}"
+                f"QPushButton#btn_stt_stop:hover {{ background: {tok.surface_hover}; }}"
+            )
 
     def _update_mic_button_ui(self) -> None:
         if not hasattr(self, "btn_mic"):
@@ -1596,27 +1645,66 @@ class VChatPanel(QWidget):
         except KeyError:
             lang_name = lang_code.upper()
 
+        tok = current_tokens()
         state = self._stt_state
         self.btn_mic.blockSignals(True)
-        if state == "recording":
+
+        if state == "listening":
             self.btn_mic.setChecked(True)
             self.btn_mic.setEnabled(True)
-            self.btn_mic.setIcon(Icons.stop(color="#FFFFFF", size=12))
+            self.btn_mic.setIcon(Icons.mic(color="#FFFFFF", size=14))
             self.btn_mic.setStyleSheet(
-                "QPushButton#btn_mic { background-color: #D32F2F; border: 1px solid #B71C1C; border-radius: 4px; }"
-                "QPushButton#btn_mic:hover { background-color: #E53935; }"
+                f"QPushButton#btn_mic {{ background-color: {tok.accent}; "
+                f"border: 1px solid {tok.accent}; border-radius: 4px; }}"
+                f"QPushButton#btn_mic:hover {{ background-color: {tok.accent_hover}; }}"
             )
             self.btn_mic.setToolTip(
-                tr("Recording {language} ({seconds}s) — click to stop and transcribe", language=lang_name, seconds=self._stt_elapsed_sec)
+                tr(
+                    "Listening ({language}, {seconds}s) — click to stop dictation",
+                    language=lang_name,
+                    seconds=self._stt_elapsed_sec,
+                )
             )
-        elif state == "transcribing":
+            if hasattr(self, "dictation_bar"):
+                self.lbl_stt_dot.setStyleSheet(f"color: {tok.accent}; font-size: 10px;")
+                self.lbl_stt_state.setStyleSheet(f"color: {tok.text_primary}; font-size: 11px; font-weight: 600;")
+                self.lbl_stt_state.setText(tr("Listening…"))
+                self.btn_stt_stop.setEnabled(True)
+                self.waveform_widget.set_mode("listening")
+                self.dictation_bar.show()
+        elif state == "processing":
+            self.btn_mic.setChecked(True)
+            self.btn_mic.setEnabled(True)
+            self.btn_mic.setIcon(Icons.mic(color="#FFFFFF", size=14))
+            self.btn_mic.setStyleSheet(
+                "QPushButton#btn_mic { background-color: #D97706; border: 1px solid #B45309; border-radius: 4px; }"
+                "QPushButton#btn_mic:hover { background-color: #F59E0B; }"
+            )
+            self.btn_mic.setToolTip(
+                tr("Transcribing locally with TinyASR… Click to stop dictation.")
+            )
+            if hasattr(self, "dictation_bar"):
+                self.lbl_stt_dot.setStyleSheet("color: #FFA726; font-size: 10px;")
+                self.lbl_stt_state.setStyleSheet("color: #FFA726; font-size: 11px; font-weight: 600;")
+                self.lbl_stt_state.setText(tr("Transcribing…"))
+                self.btn_stt_stop.setEnabled(True)
+                self.waveform_widget.set_mode("processing")
+                self.dictation_bar.show()
+        elif state == "stopping":
             self.btn_mic.setChecked(False)
             self.btn_mic.setEnabled(True)
             self.btn_mic.setIcon(Icons.mic(color="#FFA726", size=14))
             self.btn_mic.setStyleSheet(
                 "QPushButton#btn_mic { border: 1px solid #FFA726; border-radius: 4px; }"
             )
-            self.btn_mic.setToolTip(tr("Transcribing locally with TinyASR… Click to cancel."))
+            self.btn_mic.setToolTip(tr("Finishing remaining speech segments… Click again to cancel."))
+            if hasattr(self, "dictation_bar"):
+                self.lbl_stt_dot.setStyleSheet(f"color: {tok.text_muted}; font-size: 10px;")
+                self.lbl_stt_state.setStyleSheet(f"color: {tok.text_muted}; font-size: 11px; font-weight: 600;")
+                self.lbl_stt_state.setText(tr("Finishing…"))
+                self.btn_stt_stop.setEnabled(False)
+                self.waveform_widget.set_mode("stopping")
+                self.dictation_bar.show()
         else:
             self.btn_mic.setChecked(False)
             self.btn_mic.setEnabled(True)
@@ -1624,25 +1712,38 @@ class VChatPanel(QWidget):
             self.btn_mic.setStyleSheet("")
             if self._stt.is_model_ready(lang_code):
                 self.btn_mic.setToolTip(
-                    tr("Start local voice dictation ({language}, TinyASR)", language=lang_name)
+                    tr("Start live voice dictation ({language}, TinyASR)", language=lang_name)
                 )
             else:
                 self.btn_mic.setToolTip(
                     tr("{language} TinyASR model not installed — click to open setup instructions", language=lang_name)
                 )
+            if hasattr(self, "dictation_bar"):
+                self.waveform_widget.set_mode("idle")
+                self.dictation_bar.hide()
         self.btn_mic.blockSignals(False)
 
     def _on_voice_text(self, text: str) -> None:
-        """Append transcribed text to the input field for review before sending."""
-        current = self.edit_input.toPlainText().strip()
-        if current:
-            self.edit_input.setPlainText(current + " " + text)
+        """Progressively append transcribed text without clobbering manual edits or cursor."""
+        clean = str(text or "").strip()
+        if not clean:
+            return
+        doc = self.edit_input.document()
+        existing = doc.toPlainText()
+        insert_cursor = QTextCursor(doc)
+        insert_cursor.movePosition(QTextCursor.End)
+        insert_cursor.beginEditBlock()
+        if existing and not existing[-1].isspace():
+            insert_cursor.insertText(" " + clean)
         else:
-            self.edit_input.setPlainText(text)
-        cursor = self.edit_input.textCursor()
-        cursor.movePosition(QTextCursor.End)
-        self.edit_input.setTextCursor(cursor)
-        self.edit_input.setFocus()
+            insert_cursor.insertText(clean)
+        insert_cursor.endEditBlock()
+        # Only pull cursor to end if the user wasn't actively editing earlier text.
+        if self.edit_input.textCursor().atEnd() or not existing:
+            end_cursor = self.edit_input.textCursor()
+            end_cursor.movePosition(QTextCursor.End)
+            self.edit_input.setTextCursor(end_cursor)
+        self.edit_input.ensureCursorVisible()
 
     def _on_stt_missing_model(self, _lang_code: str, message: str) -> None:
         """Display an inline setup card with a shortcut button to Settings ▸ STT."""
@@ -2058,6 +2159,7 @@ class VChatPanel(QWidget):
     def apply_theme(self, theme: str = "") -> None:
         """Refresh AI chat panel icons, composer, and existing message cards on theme switch."""
         self._apply_composer_theme()
+        self._apply_dictation_bar_theme()
         self._apply_notice_theme()
         if hasattr(self, "btn_history"):
             self.btn_history.setIcon(Icons.history(size=16))

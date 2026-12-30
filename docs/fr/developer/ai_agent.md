@@ -421,8 +421,10 @@ L'ancienne dictée Google Speech / `SpeechRecognition` / `PyAudio` a été enti�
 | `m_stt_downloader.py` | Modèle | Téléchargeur HTTPS en flux via `urllib.request` et `m_tls.build_ssl_context()`, promotion atomique `.part`, annulation et saut si déjà valide. |
 | `m_audio_preprocess.py` | Modèle | Décodage PCM NumPy pur, rééchantillonnage 16 kHz, détection de silence, découpage 40 s et filterbank Kaldi 80 bandes conforme à TinyASR `src/fbank.rs`. |
 | `m_tinyasr_engine.py` | Modèle | Chargement paresseux d'`onnxruntime`, décodage glouton TDT/RNN-T avec masquage de langue et cache borné `TinyASREngineCache` (`max_cached_models=1`). |
-| `v_audio_recorder.py` | Vue | Capture microphone asynchrone multiplateforme via `PySide6.QtMultimedia` importé paresseusement. |
-| `vm_stt.py` | ViewModel | Gestion des états (`idle` / `recording` / `transcribing`), `_TranscribeWorker(QThread)`, alerte modèle manquant et arrêt propre. |
+| `m_vad_segmenter.py` | Modèle | VAD adaptative en NumPy pur (trames 30 ms, suivi du bruit de fond, hystérésis, pause configurable défaut `0,8 s`, découpage sans recouvrement à `15 s`). |
+| `v_audio_recorder.py` | Vue | Capture microphone en flux multiplateforme via `PySide6.QtMultimedia` (`QAudioSource` en mode pull) émettant des blocs 16 kHz mono. |
+| `v_audio_waveform.py` | Vue | Visualiseur léger de forme d'onde en barres `QPainter` (~30 FPS actif uniquement, 0 % CPU au repos, adapté aux 5 thèmes). |
+| `vm_stt.py` | ViewModel | Gestion des états (`idle` / `listening` / `processing` / `stopping`), file FIFO `_SequentialTranscribeWorker(QThread)` avec préchauffage et arrêt propre. |
 
 Widgets auxiliaires : `_MessageCard` (bulle alignée selon l'interlocuteur avec section `_AgentStepsSection` repliable au-dessus du `_MarkdownView`), `_ToolCallItem` (`v_chat_widgets.py`, tiroirs JSON Arguments/Résultat construits à la demande), et `_ChatLineEdit` (`send_requested` sur `Enter`). `_MarkdownView` rend les citations `[Graph #<id>](spectroview://graph/<id>)` (ainsi que les références texte hors blocs de code) cliquables via `Main._on_chat_graph_citation_clicked()` → `VWorkspaceGraphs.activate_graph()`. `VMChat.conversation_entries()` regroupe les messages enregistrés pour reconstruire la chronologie (compatible avec les anciens journaux JSON).
 

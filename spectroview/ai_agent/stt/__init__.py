@@ -23,6 +23,7 @@ from spectroview.ai_agent.stt.m_tinyasr_engine import (
     TinyASRRuntimeMissingError,
     is_onnxruntime_available,
 )
+from spectroview.ai_agent.stt.m_vad_segmenter import VADConfig, VADSegmenter
 
 __all__ = [
     "DEFAULT_STT_LANGUAGE",
@@ -33,6 +34,8 @@ __all__ = [
     "TinyASREngineCache",
     "TinyASRInferenceError",
     "TinyASRRuntimeMissingError",
+    "VADConfig",
+    "VADSegmenter",
     "delete_model_dir",
     "get_model_dir",
     "get_model_spec",

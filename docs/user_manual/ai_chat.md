@@ -92,9 +92,10 @@ AI Chat calls SPECTROview's native engines directly through MCP tools — no dup
 #### **Local Voice Dictation (TinyASR)**
 
 1. Open **Settings → STT** and download the **English** (`en-ru-uk`, ~46.1 MB) and/or **French** (`fr-de`, ~45.1 MB) TinyASR INT4 model.
-2. In the AI Chat composer, pick **EN** or **FR** and click **🎤** to start recording locally via Qt Multimedia.
-3. Click **■** (the active microphone button) to stop recording. TinyASR transcribes the audio asynchronously on CPU without freezing the interface and inserts the text into the composer so you can review and edit it before sending.
-4. If the selected language model is missing, AI Chat shows an inline prompt with a direct **Open STT Settings** button. If transcription fails or no speech is detected, check your system microphone permission in OS Settings and verify the model status via **Reload** in **Settings → STT**.
+2. In the AI Chat composer, pick **EN** or **FR** and click **🎤** to start live streaming dictation. A compact **live audio waveform** appears inside the composer showing active speech vs. silence.
+3. Pause naturally (default **0.8 s**, configurable in **Settings → STT**) and TinyASR automatically transcribes the completed segment in the background and appends it progressively to the input box — without blocking your UI or overwriting manual edits.
+4. Click **■** (or **🎤**) at any time to stop recording. Any remaining spoken audio is flushed and finished in order before returning to the normal composer; stopping never auto-sends your message.
+5. If the selected language model is missing, AI Chat shows an inline prompt with a direct **Open STT Settings** button. If transcription fails or no speech is detected, check your system microphone permission in OS Settings and verify the model status via **Reload** in **Settings → STT**.
 - **Conversation History**: Searchable list with **PINNED** and chronological groups, rename/duplicate/delete, and safe **Delete All** keeping pinned chats. Saved automatically inside `<Working Folder>/ai_chat_history/`.
 
 #### **Execution Modes & Key Settings**

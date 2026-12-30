@@ -451,8 +451,10 @@ class ChatResult:
 | `m_stt_downloader.py` | Model | Потоковая HTTPS-загрузка через `urllib.request` и `m_tls.build_ssl_context()`, атомарное переименование `.part`, поддержка отмены. |
 | `m_audio_preprocess.py` | Model | Чисто NumPy-декодирование PCM, ресэмплинг в 16 кГц, детектор тишины, нарезка по 40 с и 80-канальный фильтрбанк Kaldi по TinyASR `src/fbank.rs`. |
 | `m_tinyasr_engine.py` | Model | Ленивая загрузка `onnxruntime`, жадное декодирование TDT/RNN-T с языковыми масками и ограниченный кэш `TinyASREngineCache` (`max_cached_models=1`). |
-| `v_audio_recorder.py` | View | Кроссплатформенная асинхронная запись через лениво импортируемый `PySide6.QtMultimedia`. |
-| `vm_stt.py` | ViewModel | Координация состояний (`idle` / `recording` / `transcribing`), фоновый `_TranscribeWorker(QThread)` и корректное завершение. |
+| `m_vad_segmenter.py` | Model | Адаптивный энергетический VAD на NumPy (кадры 30 мс, уровень шума, гистерезис, настраиваемая пауза `0,8 с`, деление без перекрытий на `15 с`). |
+| `v_audio_recorder.py` | View | Кроссплатформенный потоковый захват с микрофона через `PySide6.QtMultimedia` (`QAudioSource` в режиме pull) фрагментами 16 кГц моно. |
+| `v_audio_waveform.py` | View | Лёгкий виджет живой аудиоволны на `QPainter` (~30 FPS только при активности, 0 % CPU в простое, поддержка тем). |
+| `vm_stt.py` | ViewModel | Координирует состояния (`idle` / `listening` / `processing` / `stopping`), FIFO-очередь `_SequentialTranscribeWorker(QThread)` и корректное завершение. |
 
 Прежний ручной выпадающий список выбора уровня промпта (`cbb_prompt_tier`: Auto / Full / Small) был удалён; определение малой модели работает автоматически на основе числа параметров модели.
 

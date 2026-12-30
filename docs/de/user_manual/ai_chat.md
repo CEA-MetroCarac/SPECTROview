@@ -92,9 +92,10 @@ Der KI-Chat ruft die nativen SPECTROview-Engines direkt über MCP-Tools auf — 
 #### **Lokales Sprachdiktat (TinyASR)** { #local-voice-dictation-tinyasr }
 
 1. Öffnen Sie **Einstellungen → STT** und laden Sie das TinyASR-INT4-Modell für **Englisch** (`en-ru-uk`, ~46,1 MB) und/oder **Französisch** (`fr-de`, ~45,1 MB) herunter.
-2. Wählen Sie im KI-Chat **EN** oder **FR** und klicken Sie auf **🎤**, um die lokale Aufnahme über Qt Multimedia zu starten.
-3. Klicken Sie auf **■**, um die Aufnahme zu beenden. TinyASR transkribiert asynchron auf der CPU, ohne die Oberfläche einzufrieren, und fügt den Text zur Prüfung vor dem Senden ein.
-4. Fehlt das gewählte Modell, erscheint eine Hinweiskarte mit **STT-Einstellungen öffnen**. Prüfen Sie bei Fehlern die Mikrofonberechtigungen Ihres Systems und aktualisieren Sie den Modellstatus in **Einstellungen → STT** mit **Neu laden** (Reload).
+2. Wählen Sie im KI-Chat **EN** oder **FR** und klicken Sie auf **🎤**, um das Live-Diktat zu starten. Eine kompakte **Live-Audiowellenform** zeigt aktive Sprache und Stille direkt im Eingabebereich an.
+3. Nach einer kurzen Pause (Standard **0,8 s**, einstellbar unter **Einstellungen → STT**) transkribiert TinyASR das abgeschlossene Segment automatisch im Hintergrund und fügt es fortlaufend ein, ohne die Oberfläche zu blockieren oder manuelle Eingaben zu überschreiben.
+4. Klicken Sie jederzeit auf **■** (oder **🎤**), um die Aufnahme zu beenden. Verbleibendes Audio wird der Reihe nach fertiggestellt, ohne die Nachricht automatisch zu senden.
+5. Fehlt das gewählte Modell, erscheint eine Hinweiskarte mit **STT-Einstellungen öffnen**. Prüfen Sie bei Fehlern die Mikrofonberechtigungen Ihres Systems und aktualisieren Sie den Modellstatus in **Einstellungen → STT** mit **Neu laden** (Reload).
 - **Gesprächsverlauf**: Durchsuchbar, mit **PINNED** und chronologischen Gruppen, gespeichert in `<Arbeitsordner>/ai_chat_history/`.
 
 #### **Ausführungsmodi & wichtige Einstellungen** { #execution-modes-key-settings }

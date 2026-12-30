@@ -144,6 +144,7 @@ class VMSettings(QObject):
         data["theme"] = self.settings.get_theme()
         data["language"] = self.settings.get_language()
         data["stt_language"] = self.settings.get_stt_language()
+        data["stt_silence_timeout"] = self.settings.get_stt_silence_timeout()
         data["disabled_skills"] = self.settings.get_disabled_skills()
         self.settings_loaded.emit(data)
 
@@ -169,6 +170,9 @@ class VMSettings(QObject):
 
         if "stt_language" in data:
             self.settings.set_stt_language(str(data.pop("stt_language")))
+
+        if "stt_silence_timeout" in data:
+            self.settings.set_stt_silence_timeout(data.pop("stt_silence_timeout"))
 
         current_mcp = self.settings.load_mcp_settings()
         mcp_enabled = bool(data.pop("mcp_enabled", current_mcp["mcp_enabled"]))
@@ -413,6 +417,12 @@ class VMSettings(QObject):
 
     def set_stt_language(self, lang_code: str) -> None:
         self.settings.set_stt_language(lang_code)
+
+    def get_stt_silence_timeout(self) -> float:
+        return self.settings.get_stt_silence_timeout()
+
+    def set_stt_silence_timeout(self, seconds: float) -> None:
+        self.settings.set_stt_silence_timeout(seconds)
 
     def list_stt_models(self, working_folder: Optional[str] = None):
         """Return ``list[STTModelStatus]`` for all supported TinyASR languages."""

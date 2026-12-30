@@ -213,7 +213,9 @@ hidden_imports = [
     "spectroview.ai_agent.stt.m_stt_downloader",
     "spectroview.ai_agent.stt.m_audio_preprocess",
     "spectroview.ai_agent.stt.m_tinyasr_engine",
+    "spectroview.ai_agent.stt.m_vad_segmenter",
     "spectroview.ai_agent.stt.v_audio_recorder",
+    "spectroview.ai_agent.stt.v_audio_waveform",
     "spectroview.ai_agent.stt.vm_stt",
 ]
 if is_windows:

@@ -104,6 +104,15 @@ class TestWorkingFolder:
         settings.set_stt_language("unsupported")
         assert MSettings().get_stt_language() == "en"
 
+    def test_stt_silence_timeout_round_trip_and_clamp(self, settings):
+        assert settings.get_stt_silence_timeout() == 0.8
+        settings.set_stt_silence_timeout(1.4)
+        assert MSettings().get_stt_silence_timeout() == 1.4
+        settings.set_stt_silence_timeout(0.05)
+        assert MSettings().get_stt_silence_timeout() == 0.3
+        settings.set_stt_silence_timeout(9.9)
+        assert MSettings().get_stt_silence_timeout() == 3.0
+
     def test_migrates_from_legacy_template_folder(self, settings, tmp_path):
         """One-time migration: an existing "template_folder" setting (from
         before this feature) seeds the new working_folder so it isn't

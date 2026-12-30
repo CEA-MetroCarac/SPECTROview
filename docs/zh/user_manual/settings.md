@@ -167,7 +167,7 @@
 **语音识别** (STT) 标签页管理完全本地、离线运行的 **AI 对话** 语音听写，仅使用 **TinyASR**（通过 `onnxruntime` 在 CPU 上运行量化 INT4 ONNX 模型）：
 
 - **STT 模型目录**：显示 `<工作目录>/stt_model/`，提供 **打开文件夹** (Open Folder，目录不存在时自动创建) 和 **重新加载** (Reload)。模型绝不随 SPECTROview 安装包捆绑。
-- **听写偏好设置**：选择默认转写语言（**英语** 或 **法语**），并与 AI 对话输入区的 **EN / FR** 切换器同步。
+- **听写偏好设置**：选择默认转写语言（**英语** 或 **法语**，与 AI 对话中的 **EN / FR** 切换器同步），并配置触发自动分段转写的 **静音停顿** 时长（`0.3–3.0 s`，默认 `0.8 s`）。
 - **可用 TinyASR 模型**：直接从 Hugging Face（`istupakov/tinyasr-onnx`，基于 `TelegramMessenger/TinyASR` 转换）下载、查看进度、取消、修复或移除官方 TinyASR INT4 ONNX 模型包：
 
   | 语言 | 模型包 | 约占空间 | 下载文件 |

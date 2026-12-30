@@ -1,9 +1,9 @@
 # spectroview/ai_agent/stt/v_audio_recorder.py
-"""Cross-platform asynchronous microphone recorder built on PySide6.QtMultimedia.
+"""Cross-platform streaming microphone recorder built on PySide6.QtMultimedia.
 
-Uses the Qt Multimedia stack already bundled with PySide6 (zero extra audio
-dependencies such as PyAudio or PortAudio). ``PySide6.QtMultimedia`` is
-imported lazily inside :meth:`VAudioRecorder.start` to keep startup fast.
+Uses ``QAudioSource.start()`` pull mode so incoming PCM frames are streamed
+incrementally via ``readyRead`` without accumulating unbounded audio buffers in
+memory. ``PySide6.QtMultimedia`` is imported lazily inside :meth:`start`.
 """
 
 from __future__ import annotations
@@ -13,40 +13,44 @@ import time
 from typing import Optional
 
 import numpy as np
-from PySide6.QtCore import QBuffer, QIODevice, QObject, QTimer, Signal
+from PySide6.QtCore import QIODevice, QObject, QTimer, Signal
 
 from spectroview.ai_agent.stt.m_audio_preprocess import (
     TARGET_SAMPLE_RATE,
     pcm_bytes_to_float32,
+    resample_to_16k,
 )
 from spectroview.i18n import tr
 
 log = logging.getLogger(__name__)
 
 
-def _qt_sample_format_to_name(sample_format) -> str:
+def _qt_sample_format_to_name(sample_format) -> tuple[str, int]:
+    """Return ``(format_name, bytes_per_sample)`` for a Qt ``SampleFormat``."""
     name = getattr(sample_format, "name", str(sample_format)).lower()
     if "int16" in name:
-        return "int16"
+        return "int16", 2
     if "int32" in name:
-        return "int32"
+        return "int32", 4
     if "uint8" in name:
-        return "uint8"
+        return "uint8", 1
     if "float" in name:
-        return "float32"
-    return "int16"
+        return "float32", 4
+    return "int16", 2
 
 
 class VAudioRecorder(QObject):
-    """Non-blocking microphone recorder emitting raw mono float32 waveforms."""
+    """Streaming microphone recorder emitting 16 kHz mono ``float32`` chunks."""
 
     recording_started = Signal()
-    recording_stopped = Signal(object, int)  # (np.ndarray float32, sample_rate)
+    audio_chunk_ready = Signal(object, float)  # (chunk_16k_float32, visual_level)
+    recording_stopped = Signal(object, int)  # (empty_or_final_array, sample_rate)
     audio_level_changed = Signal(float)
     elapsed_changed = Signal(int)
     error_occurred = Signal(str)
 
-    DEFAULT_MAX_DURATION_SEC = 120
+    # 0 = unlimited session duration (bounded segments are managed by VADSegmenter).
+    DEFAULT_MAX_DURATION_SEC = 0
 
     def __init__(
         self,
@@ -55,25 +59,27 @@ class VAudioRecorder(QObject):
         max_duration_sec: int = DEFAULT_MAX_DURATION_SEC,
     ) -> None:
         super().__init__(parent)
-        self._max_duration_sec = max(5, int(max_duration_sec))
+        self._max_duration_sec = max(0, int(max_duration_sec))
         self._audio_source = None
-        self._buffer: Optional[QBuffer] = None
+        self._io_device: Optional[QIODevice] = None
         self._sample_rate = TARGET_SAMPLE_RATE
         self._channels = 1
         self._sample_format_name = "int16"
+        self._bytes_per_sample = 2
+        self._byte_remainder = b""
         self._recording = False
         self._started_at = 0.0
         self._last_reported_sec = -1
 
-        self._poll_timer = QTimer(self)
-        self._poll_timer.setInterval(200)
-        self._poll_timer.timeout.connect(self._on_poll)
+        self._elapsed_timer = QTimer(self)
+        self._elapsed_timer.setInterval(250)
+        self._elapsed_timer.timeout.connect(self._on_elapsed_tick)
 
     def is_recording(self) -> bool:
         return self._recording
 
     def start(self) -> bool:
-        """Start capturing microphone audio asynchronously."""
+        """Start capturing microphone audio asynchronously in pull/streaming mode."""
         if self._recording:
             return True
 
@@ -106,23 +112,25 @@ class VAudioRecorder(QObject):
 
             self._sample_rate = int(fmt.sampleRate())
             self._channels = int(fmt.channelCount())
-            self._sample_format_name = _qt_sample_format_to_name(fmt.sampleFormat())
+            self._sample_format_name, self._bytes_per_sample = _qt_sample_format_to_name(
+                fmt.sampleFormat()
+            )
+            self._byte_remainder = b""
 
-            buf = QBuffer(self)
-            if not buf.open(QIODevice.OpenModeFlag.ReadWrite):
-                buf.deleteLater()
+            source = QAudioSource(device, fmt, self)
+            io_dev = source.start()
+            if io_dev is None:
+                source.deleteLater()
                 self.error_occurred.emit(tr("Could not open audio capture buffer."))
                 return False
 
-            source = QAudioSource(device, fmt, self)
-            source.start(buf)
-
-            self._buffer = buf
+            io_dev.readyRead.connect(self._on_audio_ready)
             self._audio_source = source
+            self._io_device = io_dev
             self._recording = True
             self._started_at = time.monotonic()
             self._last_reported_sec = 0
-            self._poll_timer.start()
+            self._elapsed_timer.start()
             self.elapsed_changed.emit(0)
             self.recording_started.emit()
             return True
@@ -132,88 +140,107 @@ class VAudioRecorder(QObject):
             return False
 
     def stop(self) -> np.ndarray:
-        """Stop recording, release hardware, and emit ``recording_stopped``."""
+        """Stop recording, drain any trailing chunk, and emit ``recording_stopped``."""
         if not self._recording:
             return np.empty(0, dtype=np.float32)
 
-        raw_bytes = self._stop_and_drain()
-        sample_rate = self._sample_rate
+        self._recording = False
+        self._elapsed_timer.stop()
+        # Drain final unread bytes before closing the audio source.
+        self._drain_io_device()
+        self._release_resources()
+
+        empty = np.empty(0, dtype=np.float32)
+        self.recording_stopped.emit(empty, TARGET_SAMPLE_RATE)
+        return empty
+
+    def cancel(self) -> None:
+        """Abort recording immediately and discard any unread audio."""
+        if self._recording or self._audio_source is not None or self._io_device is not None:
+            self._release_resources()
+
+    def _on_audio_ready(self) -> None:
+        if not self._recording:
+            return
+        self._drain_io_device()
+
+    def _drain_io_device(self) -> None:
+        io_dev = self._io_device
+        if io_dev is None:
+            return
         try:
-            waveform = pcm_bytes_to_float32(
-                raw_bytes,
+            raw_qbytes = io_dev.readAll()
+            raw = bytes(raw_qbytes)
+        except RuntimeError:
+            return
+        if not raw:
+            return
+
+        if self._byte_remainder:
+            raw = self._byte_remainder + raw
+            self._byte_remainder = b""
+
+        frame_bytes = max(1, self._bytes_per_sample * self._channels)
+        usable = (len(raw) // frame_bytes) * frame_bytes
+        if usable == 0:
+            self._byte_remainder = raw
+            return
+        if usable < len(raw):
+            self._byte_remainder = raw[usable:]
+            raw = raw[:usable]
+
+        try:
+            samples = pcm_bytes_to_float32(
+                raw,
                 sample_format=self._sample_format_name,
                 channels=self._channels,
             )
+            if samples.size == 0:
+                return
+            chunk_16k = resample_to_16k(samples, self._sample_rate)
+            if chunk_16k.size == 0:
+                return
+            rms = float(np.sqrt(np.mean(chunk_16k * chunk_16k, dtype=np.float64)))
+            level = float(min(1.0, (rms / 0.15) ** 0.7)) if rms > 1e-5 else 0.0
         except Exception as exc:  # noqa: BLE001
-            self.error_occurred.emit(tr("Failed to decode recorded audio: {error}", error=exc))
-            return np.empty(0, dtype=np.float32)
+            log.debug("Failed to process incoming audio chunk: %s", exc)
+            return
 
-        self.recording_stopped.emit(waveform, sample_rate)
-        return waveform
-
-    def cancel(self) -> None:
-        """Abort recording and discard buffered audio."""
-        if self._recording or self._audio_source is not None or self._buffer is not None:
-            self._stop_and_drain()
-
-    def _stop_and_drain(self) -> bytes:
-        self._poll_timer.stop()
-        self._recording = False
-        raw = b""
-        if self._audio_source is not None:
-            try:
-                self._audio_source.stop()
-            except RuntimeError:
-                pass
-        if self._buffer is not None:
-            try:
-                raw = bytes(self._buffer.data())
-            except RuntimeError:
-                raw = b""
-        self._release_resources()
-        return raw
+        self.audio_level_changed.emit(level)
+        self.audio_chunk_ready.emit(chunk_16k, level)
 
     def _release_resources(self) -> None:
-        self._poll_timer.stop()
+        self._elapsed_timer.stop()
         self._recording = False
-        if self._audio_source is not None:
-            try:
-                self._audio_source.deleteLater()
-            except RuntimeError:
-                pass
-            self._audio_source = None
-        if self._buffer is not None:
-            try:
-                if self._buffer.isOpen():
-                    self._buffer.close()
-                self._buffer.deleteLater()
-            except RuntimeError:
-                pass
-            self._buffer = None
+        self._byte_remainder = b""
 
-    def _on_poll(self) -> None:
+        io_dev = self._io_device
+        self._io_device = None
+        if io_dev is not None:
+            try:
+                io_dev.readyRead.disconnect(self._on_audio_ready)
+            except (RuntimeError, TypeError):
+                pass
+
+        source = self._audio_source
+        self._audio_source = None
+        if source is not None:
+            try:
+                source.stop()
+            except RuntimeError:
+                pass
+            try:
+                source.deleteLater()
+            except RuntimeError:
+                pass
+
+    def _on_elapsed_tick(self) -> None:
         if not self._recording:
-            self._poll_timer.stop()
+            self._elapsed_timer.stop()
             return
         elapsed = int(time.monotonic() - self._started_at)
         if elapsed != self._last_reported_sec:
             self._last_reported_sec = elapsed
             self.elapsed_changed.emit(elapsed)
-
-        # Compute rough live RMS level from the latest ~100 ms of buffer data.
-        if self._buffer is not None:
-            try:
-                size = int(self._buffer.size())
-                bytes_per_sample = 4 if self._sample_format_name in ("float32", "int32") else (1 if self._sample_format_name == "uint8" else 2)
-                tail_len = min(size, max(bytes_per_sample * self._channels * 1600, 3200))
-                if tail_len > 0:
-                    tail = bytes(self._buffer.data())[size - tail_len :]
-                    samples = pcm_bytes_to_float32(tail, self._sample_format_name, self._channels)
-                    if samples.size > 0:
-                        rms = float(np.sqrt(np.mean(samples * samples, dtype=np.float64)))
-                        self.audio_level_changed.emit(min(1.0, rms * 5.0))
-            except Exception:
-                pass
-
-        if elapsed >= self._max_duration_sec:
+        if self._max_duration_sec > 0 and elapsed >= self._max_duration_sec:
             self.stop()

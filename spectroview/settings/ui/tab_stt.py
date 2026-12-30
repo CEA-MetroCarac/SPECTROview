@@ -10,6 +10,7 @@ from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
+    QDoubleSpinBox,
     QFrame,
     QGroupBox,
     QHBoxLayout,
@@ -366,6 +367,25 @@ class STTTabPage(QWidget):
             "Select the default language used for AI Chat voice dictation",
         )
         prefs_layout.addWidget(self.cbb_stt_language)
+
+        prefs_layout.addSpacing(16)
+
+        self.lbl_silence_timeout = QLabel()
+        bind_text(self.lbl_silence_timeout, "Silence pause:")
+        prefs_layout.addWidget(self.lbl_silence_timeout)
+
+        self.spin_stt_silence = QDoubleSpinBox()
+        self.spin_stt_silence.setRange(0.3, 3.0)
+        self.spin_stt_silence.setSingleStep(0.1)
+        self.spin_stt_silence.setDecimals(1)
+        self.spin_stt_silence.setValue(0.8)
+        self.spin_stt_silence.setSuffix(" s")
+        bind_tooltip(
+            self.spin_stt_silence,
+            "Pause duration before transcribing the current speech segment automatically",
+        )
+        prefs_layout.addWidget(self.spin_stt_silence)
+
         prefs_layout.addStretch(1)
         layout.addWidget(self.grp_prefs)
 
@@ -438,11 +458,17 @@ class STTTabPage(QWidget):
             self.cbb_stt_language,
             str(data.get("stt_language", "en") or "en"),
         )
+        try:
+            silence_val = float(data.get("stt_silence_timeout", 0.8))
+        except (TypeError, ValueError):
+            silence_val = 0.8
+        self.spin_stt_silence.setValue(max(0.3, min(3.0, silence_val)))
         self.refresh_models()
 
     def get_settings(self) -> dict:
         return {
             "stt_language": combo_data_or_text(self.cbb_stt_language) or "en",
+            "stt_silence_timeout": round(float(self.spin_stt_silence.value()), 2),
         }
 
     def refresh_models(self) -> None:

@@ -176,7 +176,7 @@ class TestVMSTTAndChatWorkflow:
         # English session
         vm.set_language("en")
         vm.toggle_dictation()
-        assert vm.state == "recording"
+        assert vm.state == "listening"
         with qtbot.waitSignal(vm.text_ready, timeout=5000):
             vm.toggle_dictation()
         qtbot.waitUntil(lambda: vm.state == "idle", timeout=5000)
@@ -194,7 +194,7 @@ class TestVMSTTAndChatWorkflow:
         vm.deleteLater()
         recorder.deleteLater()
 
-    def test_silence_emits_friendly_error_without_launching_worker(self, qapp, tmp_path):
+    def test_silence_returns_cleanly_to_idle_without_transcribing(self, qapp, qtbot, tmp_path):
         settings = MSettings()
         settings.set_working_folder(str(tmp_path))
         _install_dummy_model(tmp_path / "stt_model", "en")
@@ -208,8 +208,8 @@ class TestVMSTTAndChatWorkflow:
 
         vm.toggle_dictation()
         vm.toggle_dictation()
-        assert vm.state == "idle"
-        assert errors and "no speech" in errors[0].lower()
+        qtbot.waitUntil(lambda: vm.state == "idle", timeout=5000)
+        assert errors == []
         assert cache.calls == []
         vm.shutdown()
         vm.deleteLater()

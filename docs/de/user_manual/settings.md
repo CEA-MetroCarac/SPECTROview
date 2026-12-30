@@ -169,7 +169,7 @@ Im Tab **KI-Fähigkeiten** (AI Skills) verwalten Sie modulare wissenschaftliche 
 Der Tab **STT** verwaltet das vollständig lokale Offline-Sprachdiktat für den **KI-Chat** auf Basis von **TinyASR** (quantisierte INT4-ONNX-Modelle auf der CPU über `onnxruntime`):
 
 - **STT-Modellverzeichnis**: Zeigt `<Arbeitsordner>/stt_model/` mit **Ordner öffnen** (erstellt den Ordner bei Bedarf) und **Neu laden**. Modelle sind niemals in SPECTROview-Installern enthalten.
-- **Diktateinstellungen**: Wählen Sie die Standardsprache (**Englisch** oder **Französisch**), synchronisiert mit der kompakten **EN / FR**-Auswahl im KI-Chat.
+- **Diktateinstellungen**: Wählen Sie die Standardsprache (**Englisch** oder **Französisch**, synchronisiert mit **EN / FR** im KI-Chat) und konfigurieren Sie die **Stillepause** (`0,3–3,0 s`, Standard `0,8 s`) für die automatische fortlaufende Transkription.
 - **Verfügbare TinyASR-Modelle**: Laden, Fortschritt prüfen, abbrechen, reparieren oder entfernen Sie offizielle TinyASR-INT4-ONNX-Pakete direkt von Hugging Face (`istupakov/tinyasr-onnx`, konvertiert aus `TelegramMessenger/TinyASR`):
 
   | Sprache | Modellpaket | Größe ca. | Heruntergeladene Dateien |

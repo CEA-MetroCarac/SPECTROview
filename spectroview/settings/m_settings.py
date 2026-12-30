@@ -597,6 +597,28 @@ class MSettings:
 
         self.set_ai_value("stt_language", normalize_stt_language(lang_code))
 
+    DEFAULT_STT_SILENCE_SEC = 0.8
+    MIN_STT_SILENCE_SEC = 0.3
+    MAX_STT_SILENCE_SEC = 3.0
+
+    def get_stt_silence_timeout(self) -> float:
+        """Return the silence-pause timeout (seconds) triggering segment transcription."""
+        raw = self.get_ai_value("stt_silence_timeout", self.DEFAULT_STT_SILENCE_SEC)
+        try:
+            val = float(raw)
+        except (TypeError, ValueError):
+            val = self.DEFAULT_STT_SILENCE_SEC
+        return round(max(self.MIN_STT_SILENCE_SEC, min(self.MAX_STT_SILENCE_SEC, val)), 2)
+
+    def set_stt_silence_timeout(self, seconds: float) -> None:
+        """Persist the silence-pause timeout (clamped to ``0.3–3.0 s``)."""
+        try:
+            val = float(seconds)
+        except (TypeError, ValueError):
+            val = self.DEFAULT_STT_SILENCE_SEC
+        clamped = round(max(self.MIN_STT_SILENCE_SEC, min(self.MAX_STT_SILENCE_SEC, val)), 2)
+        self.set_ai_value("stt_silence_timeout", clamped)
+
     # ---------- Portable JSON Configuration (Backup & Restore) ----------
     def get_config_dict(self) -> dict:
         """Assemble persistent application configuration into a dictionary.

@@ -499,8 +499,10 @@ Legacy Google Speech / `SpeechRecognition` / `PyAudio` dictation has been comple
 | `m_stt_downloader.py` | Model | Streaming HTTPS downloader using `urllib.request` + centralized `m_tls.build_ssl_context()`, atomic `.part` promotion, cancel support, skip-if-valid check. |
 | `m_audio_preprocess.py` | Model | Pure-NumPy PCM decoding, 16 kHz resampling, silence detection, 40 s low-energy chunking, and vectorized 80-bin Kaldi log-mel filterbank matching TinyASR `src/fbank.rs`. |
 | `m_tinyasr_engine.py` | Model | Lazy `onnxruntime` CPU session loader, greedy TDT/RNN-T transducer decoding with language masking and EOU filtering, and bounded `TinyASREngineCache` (`max_cached_models=1`). |
-| `v_audio_recorder.py` | View | Cross-platform asynchronous microphone capture using bundled `PySide6.QtMultimedia` (`QAudioSource`, `QMediaDevices`, `QBuffer`) imported lazily on first recording. |
-| `vm_stt.py` | ViewModel | Coordinates recording state (`idle` / `recording` / `transcribing`), background `_TranscribeWorker(QThread)`, missing-model setup signals, and clean shutdown. |
+| `m_vad_segmenter.py` | Model | Pure-NumPy adaptive energy VAD (30 ms frames, noise floor tracking, hysteresis, configurable silence pause default `0.8 s`, pre/post speech padding, zero-overlap `15 s` split). |
+| `v_audio_recorder.py` | View | Cross-platform streaming microphone capture using lazily imported `PySide6.QtMultimedia` (`QAudioSource` pull-mode `QIODevice`) emitting 16 kHz mono chunks. |
+| `v_audio_waveform.py` | View | Lightweight `QPainter` mirrored vertical bar waveform visualizer (~30 FPS only while active, zero CPU when idle, theme-aware across all 5 themes). |
+| `vm_stt.py` | ViewModel | Coordinates streaming capture, VAD segmentation, states (`idle` / `listening` / `processing` / `stopping`), FIFO `_SequentialTranscribeWorker(QThread)` with background warmup, and clean shutdown. |
 
 `onnxruntime` is kept off the startup import path (enforced by `tests/performance/test_startup_imports.py`) and language packs are stored outside installation packages inside `<working_folder>/stt_model/`.
 

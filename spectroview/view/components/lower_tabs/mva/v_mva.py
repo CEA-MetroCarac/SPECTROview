@@ -99,8 +99,8 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         left_scroll_area.setFrameShape(QScrollArea.NoFrame)
         left_scroll_area.setWidgetResizable(True)
         left_scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        left_scroll_area.setMinimumWidth(400)
-        left_scroll_area.setMaximumWidth(460)
+        left_scroll_area.setMinimumWidth(340)
+        left_scroll_area.setMaximumWidth(440)
         self.left_scroll_area = left_scroll_area
 
         left_panel = QWidget()
@@ -401,7 +401,7 @@ class VMVA(QWidget, MVAOptionsMenuMixin, MVAPlotMixin):
         splitter.setCollapsible(1, False)
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
-        splitter.setSizes([400, 630])
+        splitter.setSizes([340, 690])
 
         # ── Internal connections ──────────────────────────────────────
         self.rb_pca.toggled.connect(self._on_method_changed)

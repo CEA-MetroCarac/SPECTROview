@@ -179,6 +179,54 @@ class TestVFitModelBuilderCopyPasteFeedback:
             win.deleteLater()
             qapp.processEvents()
 
+    def test_action_button_colors_persist_across_themes_and_fit_toggle(self, qapp):
+        from spectroview.model.m_settings import MSettings
+        from spectroview.view.theme import ThemeManager
+
+        orig_qss = qapp.styleSheet()
+        tm = ThemeManager(MSettings())
+        orig_theme = tm.current_theme
+        builder = VFitModelBuilder()
+        try:
+            # Initial state
+            assert builder.btn_fit.property("variant") == "success"
+            assert "#2E7D32" in builder.btn_fit.styleSheet()
+            for btn in (builder.btn_extract, builder.btn_base_subtract):
+                assert btn.property("variant") == "primary"
+                assert "#1565C0" in btn.styleSheet()
+                assert not btn.icon().isNull()
+
+            # Persists across all themes
+            for theme_name in ("dark", "gray", "light", "classic_dark"):
+                tm.apply(theme_name)
+                builder.apply_theme(theme_name)
+                assert builder.btn_fit.property("variant") == "success", theme_name
+                assert "#2E7D32" in builder.btn_fit.styleSheet(), theme_name
+                for btn in (builder.btn_extract, builder.btn_base_subtract):
+                    assert btn.property("variant") == "primary", theme_name
+                    assert "#1565C0" in btn.styleSheet(), theme_name
+                    assert not btn.icon().isNull(), theme_name
+
+            # Preserves green style when toggled off -> on
+            builder.set_fit_buttons_enabled(False)
+            assert not builder.btn_fit.isEnabled()
+            assert builder.btn_fit.text() == "Fitting"
+            # Theme switch during active fit does not overwrite Fitting indicator
+            builder.apply_theme("dark")
+            assert "#2E7D32" not in builder.btn_fit.styleSheet()
+
+            builder.set_fit_buttons_enabled(True)
+            assert builder.btn_fit.isEnabled()
+            assert builder.btn_fit.text() == "Fit"
+            assert builder.btn_fit.property("variant") == "success"
+            assert "#2E7D32" in builder.btn_fit.styleSheet()
+        finally:
+            builder.close()
+            builder.deleteLater()
+            tm.apply(orig_theme)
+            qapp.setStyleSheet(orig_qss)
+            qapp.processEvents()
+
 
 class TestLowerTabsPackageExports:
     def test_package_exports_and_mva_hierarchy(self, qapp):

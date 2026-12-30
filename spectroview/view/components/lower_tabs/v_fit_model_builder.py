@@ -150,6 +150,8 @@ class VFitModelBuilder(QWidget):
         splitter.setSizes([380, 660])
 
         self._apply_initial_icons()
+        self._apply_fit_button_style()
+        self._apply_blue_action_button_styles()
 
     # ======================================================
     # GROUPS
@@ -883,6 +885,68 @@ class VFitModelBuilder(QWidget):
 
         return gb
 
+    def _apply_fit_button_style(self) -> None:
+        """Apply a consistent green action style to the Fit button (matches MVA Run Analysis)."""
+        self.btn_fit.setProperty("variant", "success")
+        self.btn_fit.setStyleSheet(
+            """
+            QPushButton {
+                background-color: #2E7D32;
+                color: #FFFFFF;
+                border: 1px solid #388E3C;
+                border-radius: 6px;
+                padding: 2px 6px;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #388E3C;
+                border-color: #4AD994;
+            }
+            QPushButton:pressed {
+                background-color: #1B5E20;
+                border-color: #2E7D32;
+            }
+            QPushButton:disabled {
+                background-color: rgba(46, 125, 50, 90);
+                color: rgba(255, 255, 255, 140);
+                border: 1px solid rgba(56, 142, 60, 90);
+            }
+            """
+        )
+
+    def _apply_blue_action_button_styles(self) -> None:
+        """Apply a consistent blue action style to the Crop and Subtract buttons."""
+        blue_qss = """
+            QPushButton {
+                background-color: #1565C0;
+                color: #FFFFFF;
+                border: 1px solid #1976D2;
+                border-radius: 6px;
+                padding: 2px 8px;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: #1976D2;
+                border-color: #64B5F6;
+            }
+            QPushButton:pressed {
+                background-color: #0D47A1;
+                border-color: #1565C0;
+            }
+            QPushButton:disabled {
+                background-color: rgba(21, 101, 192, 90);
+                color: rgba(255, 255, 255, 140);
+                border: 1px solid rgba(25, 118, 210, 90);
+            }
+            """
+        self.btn_extract.setProperty("variant", "primary")
+        self.btn_extract.setStyleSheet(blue_qss)
+        self.btn_extract.setIcon(Icons.cut(color="#FFFFFF"))
+
+        self.btn_base_subtract.setProperty("variant", "primary")
+        self.btn_base_subtract.setStyleSheet(blue_qss)
+        self.btn_base_subtract.setIcon(Icons.check(color="#FFFFFF"))
+
     def set_fit_buttons_enabled(self, enabled: bool):
         """Enable/disable fit-related buttons to prevent concurrent operations."""
         self.btn_fit.setEnabled(enabled)
@@ -895,7 +959,7 @@ class VFitModelBuilder(QWidget):
             bind_text(self.btn_apply, "Applying")
         else:
             bind_text(self.btn_fit, "Fit")
-            self.btn_fit.setStyleSheet("")
+            self._apply_fit_button_style()
             bind_text(self.btn_apply, "Apply")
 
     def _apply_initial_icons(self):
@@ -903,11 +967,11 @@ class VFitModelBuilder(QWidget):
         tok = current_tokens()
         self.btn_xcorrect.setIcon(Icons.check())
         self.btn_undo_corr.setIcon(Icons.undo())
-        self.btn_extract.setIcon(Icons.cut())
+        self.btn_extract.setIcon(Icons.cut(color="#FFFFFF"))
         self.btn_base_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_base_copy.setIcon(Icons.copy())
         self.btn_base_paste.setIcon(Icons.paste())
-        self.btn_base_subtract.setIcon(Icons.check())
+        self.btn_base_subtract.setIcon(Icons.check(color="#FFFFFF"))
         self.btn_peak_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_peak_copy.setIcon(Icons.copy())
         self.btn_peak_paste.setIcon(Icons.paste())
@@ -927,19 +991,20 @@ class VFitModelBuilder(QWidget):
         # X-correction buttons
         self.btn_xcorrect.setIcon(Icons.check(color=icon_color))
         self.btn_undo_corr.setIcon(Icons.undo(color=icon_color))
-        # Spectral range
-        self.btn_extract.setIcon(Icons.cut(color=icon_color))
+        # Spectral range & Baseline subtract (styled blue with white icons)
+        self._apply_blue_action_button_styles()
         # Baseline buttons
         self.btn_base_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_base_copy.setIcon(Icons.copy(color=icon_color))
         self.btn_base_paste.setIcon(Icons.paste(color=icon_color))
-        self.btn_base_subtract.setIcon(Icons.check(color=icon_color))
         # Peak buttons
         self.btn_peak_delete.setIcon(Icons.trash(color=tok.error))
         self.btn_peak_copy.setIcon(Icons.copy(color=icon_color))
         self.btn_peak_paste.setIcon(Icons.paste(color=icon_color))
         self.btn_peak_settings.setIcon(Icons.settings(color=icon_color))
         # Fit control buttons
+        if self.btn_fit.isEnabled():
+            self._apply_fit_button_style()
         self.btn_copy.setIcon(Icons.copy(color=icon_color))
         self.btn_paste.setIcon(Icons.paste(color=icon_color))
         self.btn_save.setIcon(Icons.save(color=icon_color))

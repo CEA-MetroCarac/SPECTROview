@@ -47,6 +47,7 @@ class VWelcomeDialog(QDialog):
         self._completed_normally = False
         self._refreshing_theme = False
         self._initializing = True
+        self._initial_style_applied = False
 
         self._initial_theme = self.vm.settings.get_theme()
         self._initial_language = self.vm.settings.get_language()
@@ -244,6 +245,12 @@ class VWelcomeDialog(QDialog):
 
     def _cleanup_workers(self, *_args) -> None:
         self.vm.cancel_workers()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if not self._initial_style_applied:
+            self._initial_style_applied = True
+            self.refresh_theme_styles()
 
     def refresh_theme_styles(self) -> None:
         self.onboarding_view.refresh_theme_styles()

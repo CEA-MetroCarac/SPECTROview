@@ -201,10 +201,22 @@ class TestWhatsNewShowcase:
             img_card._preview_frame.clicked.emit()
             assert len(lightbox_opened) == 1
 
-            # Icon-only AI/STT card renders crisp SVG fallback cleanly
+            # Icon-only AI/STT card renders crisp SVG fallback cleanly and escapes '&' for QPushButton
             svg_card = wnv._cards[-1]
             assert svg_card._image_path is None
             assert not svg_card._lbl_preview.pixmap().isNull()
+            for lbl in (
+                dlg.onboarding_view.lbl_config_restored,
+                dlg.onboarding_view._ai_badges[0],
+                wnv._lbl_version_pill,
+                svg_card._lbl_badge,
+            ):
+                assert "}}" not in lbl.styleSheet()
+            fm = svg_card._lbl_badge.fontMetrics()
+            assert svg_card._lbl_badge.sizeHint().width() >= fm.horizontalAdvance(svg_card._lbl_badge.text()) + 12
+            assert svg_card._lbl_badge.sizeHint().height() >= 16
+            assert svg_card._btn_action is not None
+            assert "&&" in svg_card._btn_action.text()
 
             # Switch to Setup Guide acknowledges What's New and changes mode
             wnv.btn_setup_guide.click()

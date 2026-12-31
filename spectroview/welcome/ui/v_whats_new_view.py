@@ -268,7 +268,8 @@ class _HighlightCard(QFrame):
             self._lbl_benefits.setVisible(False)
 
         if self._btn_action is not None and self.item.action is not None:
-            self._btn_action.setText(self.item.action.localized_label(lang) or tr("Learn more"))
+            raw_label = self.item.action.localized_label(lang) or tr("Learn more")
+            self._btn_action.setText(raw_label.replace("&", "&&"))
         if self._image_path is not None:
             self._lbl_zoom_hint.setText(tr("Click to enlarge"))
 
@@ -289,8 +290,8 @@ class _HighlightCard(QFrame):
             fg, bg = tok.accent, tok.accent_tint
 
         self._lbl_badge.setStyleSheet(
-            f"color: {fg}; background-color: {bg}; border: 1px solid {fg};"
-            " border-radius: 9px; padding: 2px 9px; font-size: 10px; font-weight: 700;"
+            f"QLabel {{ color: {fg}; background-color: {bg}; border: 1px solid {fg};"
+            " border-radius: 9px; padding: 2px 9px; font-size: 10px; font-weight: 700; }"
         )
         self._lbl_title.setStyleSheet(
             f"color: {tok.text_primary}; font-size: 14px; font-weight: 700; border: none;"
@@ -598,9 +599,9 @@ class VWhatsNewView(QWidget):
             f"color: {tok.accent}; font-size: 11px; font-weight: 700; text-transform: uppercase;"
         )
         self._lbl_version_pill.setStyleSheet(
-            f"color: {tok.accent}; background-color: {tok.accent_tint};"
+            f"QLabel {{ color: {tok.accent}; background-color: {tok.accent_tint};"
             f" border: 1px solid {tok.accent}; border-radius: 9px;"
-            " padding: 1px 9px; font-size: 11px; font-weight: 700;"
+            " padding: 2px 9px; font-size: 11px; font-weight: 700; }"
         )
         self._lbl_headline.setStyleSheet(
             f"color: {tok.text_primary}; font-size: 19px; font-weight: 700;"

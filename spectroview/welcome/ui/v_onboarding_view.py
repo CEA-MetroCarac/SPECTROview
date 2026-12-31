@@ -1297,9 +1297,9 @@ class VOnboardingView(QWidget):
             card.refresh_theme_styles()
 
         self.lbl_config_restored.setStyleSheet(
-            f"color: {tok.success}; background-color: {tok.success_tint};"
-            f" border: 1px solid {tok.success}; border-radius: 6px;"
-            " padding: 6px 10px; font-size: 11px; font-weight: 600;"
+            f"QLabel {{ color: {tok.success}; background-color: {tok.success_tint};"
+            f" border: 1px solid {tok.success}; border-radius: 7px;"
+            " padding: 7px 12px; font-size: 11px; font-weight: 600; }"
         )
         self._subfolders_card.setStyleSheet(
             f"QFrame#subfoldersCard {{"
@@ -1311,9 +1311,9 @@ class VOnboardingView(QWidget):
 
         for badge in self._ai_badges:
             badge.setStyleSheet(
-                f"color: {tok.accent}; background-color: {tok.accent_tint};"
+                f"QLabel {{ color: {tok.accent}; background-color: {tok.accent_tint};"
                 f" border: 1px solid {tok.accent}; border-radius: 9px;"
-                " padding: 2px 9px; font-size: 10px; font-weight: 700;"
+                " padding: 3px 10px; font-size: 10px; font-weight: 700; }"
             )
         self._lbl_vault_note.setStyleSheet(
             f"color: {tok.text_muted}; font-size: 11px; font-style: italic;"

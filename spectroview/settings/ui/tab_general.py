@@ -53,6 +53,7 @@ class GeneralTabPage(QWidget):
         "backup", "restore", "sauvegarde", "restaurer", "config", "json", "export", "import",
         "update", "updates", "mise à jour", "mises à jour", "check updates", "startup",
         "démarrage", "auto-update", "prerelease", "préversion", "beta", "rc",
+        "what's new", "whats new", "release highlights", "nouveautés", "neuigkeiten", "что нового", "新功能",
         "theme", "thème", "appearance", "apparence", "dark", "sombre", "gray", "grey", "gris",
         "light", "clair", "modern", "moderne", "classic", "classique",
         "modern dark", "modern gray", "modern grey", "modern light", "classic dark", "classic light",
@@ -244,6 +245,15 @@ class GeneralTabPage(QWidget):
         )
         updates_layout.addWidget(self.chk_include_prereleases)
 
+        self.chk_show_whats_new = QCheckBox()
+        bind_text(self.chk_show_whats_new, "Show What's New highlights after updates")
+        self.chk_show_whats_new.setChecked(True)
+        bind_tooltip(
+            self.chk_show_whats_new,
+            "Display release highlights once after upgrading to a newer version of SPECTROview.",
+        )
+        updates_layout.addWidget(self.chk_show_whats_new)
+
         layout.addWidget(self.grp_updates)
 
         layout.addSpacerItem(QSpacerItem(20, 10, QSizePolicy.Minimum, QSizePolicy.Expanding))
@@ -275,6 +285,7 @@ class GeneralTabPage(QWidget):
         self.le_working_folder.setText(data.get("working_folder", ""))
         self.chk_check_updates_startup.setChecked(data.get("check_updates_startup", True))
         self.chk_include_prereleases.setChecked(data.get("include_prereleases", False))
+        self.chk_show_whats_new.setChecked(data.get("show_whats_new_on_update", True))
 
         theme_key = data.get("theme", "")
         if not theme_key:
@@ -301,6 +312,7 @@ class GeneralTabPage(QWidget):
             "working_folder": self.le_working_folder.text().strip(),
             "check_updates_startup": self.chk_check_updates_startup.isChecked(),
             "include_prereleases": self.chk_include_prereleases.isChecked(),
+            "show_whats_new_on_update": self.chk_show_whats_new.isChecked(),
             "theme": self.cbb_theme.currentData() or "gray",
             "language": self.cbb_language.currentData() or "en",
         }
@@ -339,6 +351,7 @@ class GeneralTabPage(QWidget):
         update_terms = [
             "update", "updates", "mise à jour", "mises à jour", "startup", "démarrage",
             "check", "version", "prerelease", "préversion", "beta", "rc",
+            "what's new", "whats new", "highlights", "nouveautés", "neuigkeiten", "что нового", "新功能",
         ]
 
         first_match: Optional[QWidget] = None

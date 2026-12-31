@@ -63,6 +63,7 @@
 
 - **应用启动时自动检查更新** (Check for updates automatically on application startup)：勾选后（默认开启），SPECTROview 会在启动时在后台定期检查 GitHub Releases（支持 HTTP `ETag` 缓存），并根据您的安装方式（`pip`、Windows 安装程序、便携版 ZIP、macOS DMG、Linux AppImage 或 `.deb`）提供相应的更新处理。
 - **包含预览版 / 候选发布版更新** (Include pre-release / release candidate builds)：勾选后，检查更新时也会包含预发布标签（例如 `-rc.1` 或 `-beta`）。该选项默认关闭，以确保大多数用户仅接收正式稳定版本。
+- **更新后显示新功能亮点** (Show What's New highlights after updates)：勾选后（默认开启），升级到 SPECTROview 新版本后将仅显示一次 **新功能** (What's New) 亮点概览。
 
 ---
 
@@ -190,4 +191,5 @@
   - **已安装软件包（`.whl` / `pip` / 开发环境）**：动态检测当前本地 Python 环境中实际加载的实时软件包版本。
   - 列出 `PySide6`（含 Qt 运行时版本）、TLS 与安全组件（`certifi`、`truststore`）、科学计算栈（`numpy`、`scipy`、`matplotlib`、`pandas`、`pybaselines`）、导出引擎（`openpyxl`、`pyarrow`）、UI 扩展组件（`superqt`）以及 AI 对话 SDK。
 - **检查更新** (Check for Updates)：直接触发检查 GitHub Releases 上是否有新版本发布。
+- **新功能与设置向导** (What's New & Setup Guide)：随时重新打开当前版本的 **新功能** 亮点介绍或 5 步 **设置向导** (Setup Guide)。
 - **论文引用**：提供 *SoftwareX* 同行评审论文的标准引用格式及 DOI，并附带 **复制** (Copy) 按钮，方便一键将引用信息复制到剪贴板。

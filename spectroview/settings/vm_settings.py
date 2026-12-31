@@ -161,6 +161,7 @@ class VMSettings(QObject):
         data.update(self.settings.load_mcp_settings())
         data["check_updates_startup"] = self.settings.get_check_for_updates()
         data["include_prereleases"] = self.settings.get_update_include_prereleases()
+        data["show_whats_new_on_update"] = self.settings.get_show_whats_new_on_update()
         data["theme"] = self.settings.get_theme()
         data["language"] = self.settings.get_language()
         data["stt_language"] = self.settings.get_stt_language()
@@ -181,6 +182,9 @@ class VMSettings(QObject):
 
         if "include_prereleases" in data:
             self.settings.set_update_include_prereleases(bool(data.pop("include_prereleases")))
+
+        if "show_whats_new_on_update" in data:
+            self.settings.set_show_whats_new_on_update(bool(data.pop("show_whats_new_on_update")))
 
         if "theme" in data:
             self.settings.set_theme(str(data.pop("theme")))

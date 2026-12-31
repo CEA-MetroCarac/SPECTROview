@@ -18,7 +18,7 @@ Une barre d'outils horizontale située en haut de l'application offre un accès 
 | ![GitHub](../../assets/user_manual/menu_bar/github.png) | **GitHub** : Ouvre le dépôt GitHub de SPECTROview dans votre navigateur. |
 | ![About](../../assets/user_manual/menu_bar/about.png) | **About** : Affiche les informations de version, la licence et les détails relatifs à l'application **SPECTROview**. |
 
-> Une **étiquette de version** grisée (par exemple `v27.1.1`) apparaît tout à droite de la barre d'outils — cliquez dessus pour consulter les dernières notes de version.
+> Une **étiquette de version** grisée (par exemple `v27.1.1`) apparaît tout à droite de la barre d'outils — cliquez dessus pour ouvrir les **Nouveautés**, relancer le **Guide d'installation** ou consulter les **versions sur GitHub**.
 
 
 ### **2. Panneau des paramètres**

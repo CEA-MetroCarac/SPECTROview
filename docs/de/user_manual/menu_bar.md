@@ -18,7 +18,7 @@ Eine horizontale Symbolleiste am oberen Rand der Anwendung bietet schnellen Zugr
 | ![GitHub](../../assets/user_manual/menu_bar/github.png) | **GitHub**: Öffnet das GitHub-Repository von SPECTROview in Ihrem Browser. |
 | ![Über](../../assets/user_manual/menu_bar/about.png) | **Über** (About): Zeigt Versionsinformationen, Lizenzhinweise und Details zur Anwendung **SPECTROview** an. |
 
-> Rechts außen in der Symbolleiste befindet sich eine ausgegraute **Versionsanzeige** (z. B. `v27.1.1`) — klicken Sie darauf, um die neuesten Versionshinweise anzuzeigen.
+> Rechts außen in der Symbolleiste befindet sich eine ausgegraute **Versionsanzeige** (z. B. `v27.1.1`) — klicken Sie darauf, um **Neuigkeiten** (What's New), den **Einrichtungsassistenten** (Setup Guide) oder die **Releases auf GitHub** zu öffnen.
 
 
 ### **2. Einstellungsbereich** { #2-settings-panel }

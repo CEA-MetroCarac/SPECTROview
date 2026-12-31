@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "releases": [
+    {
+      "version": "27.1.1",
+      "release_date": "2026-12",
+      "headline": {
+        "en": "CLS Multivariate Analysis, RGB Overlay Maps & Local Voice Dictation",
+        "fr": "Analyse multivariée CLS, cartes RGB superposées et dictée vocale locale",
+        "zh": "CLS 多变量分析、RGB 叠加图谱与本地离线语音听写",
+        "de": "CLS-Multivariatanalyse, RGB-Overlay-Karten und lokales Sprachdiktat",
+        "ru": "Многомерный анализ CLS, наложенные RGB-карты и локальная голосовая диктовка"
+      },
+      "summary": {
+        "en": "SPECTROview 27.1.1 brings faster vectorized analysis, richer hyperspectral visualization, 5-language localization, and offline AI dictation.",
+        "fr": "SPECTROview 27.1.1 apporte une analyse vectorisée plus rapide, une visualisation hyperspectrale enrichie, une interface en 5 langues et la dictée IA hors ligne.",
+        "zh": "SPECTROview 27.1.1 带来更快的向量化分析、更丰富的高光谱可视化、五国语言本地化以及完全离线的 AI 语音听写。",
+        "de": "SPECTROview 27.1.1 bietet schnellere vektorisierte Analysen, erweiterte hyperspektrale Visualisierung, 5-sprachige Oberfläche und Offline-KI-Diktat.",
+        "ru": "SPECTROview 27.1.1 включает ускоренный векторизованный анализ, расширенную гиперспектральную визуализацию, поддержку 5 языков и офлайн-диктовку ИИ."
+      },
+      "changelog_url": "https://github.com/CEA-MetroCarac/SPECTROview/releases",
+      "highlights": [
+        {
+          "id": "mva_cls",
+          "category": "mva",
+          "title": {
+            "en": "Classical Least Squares (CLS) & Interactive MVA",
+            "fr": "Moindres carrés classiques (CLS) et MVA interactif",
+            "zh": "经典最小二乘 (CLS) 与交互式多变量分析",
+            "de": "Klassische kleinste Quadrate (CLS) & interaktive MVA",
+            "ru": "Классический метод наименьших квадратов (CLS) и интерактивный MVA"
+          },
+          "summary": {
+            "en": "Decompose hyperspectral maps directly against reference spectra with a vectorized Schur-complement CLS solver, linked heatmaps, and per-map persistence in .maps files.",
+            "fr": "Décomposez vos cartes hyperspectrales à partir de spectres de référence grâce au solveur CLS vectorisé, aux cartes thermiques synchronisées et à la persistance dans les fichiers .maps.",
+            "zh": "借助向量化 Schur 补 CLS 求解器、联动热力图以及 .maps 工作区持久化，直接依据参考光谱分解高光谱数据图谱。",
+            "de": "Zerlegen Sie hyperspektrale Karten direkt anhand von Referenzspektren mit einem vektorisierten CLS-Löser, verknüpften Heatmaps und Speicherung in .maps-Dateien.",
+            "ru": "Разлагайте гиперспектральные карты по эталонным спектрам с помощью векторизованного CLS-решателя, связанных тепловых карт и сохранения в файлах .maps."
+          },
+          "benefits": [
+            {
+              "en": "Click-to-inspect synchronization between heatmaps and PCA/NMF/CLS scores.",
+              "fr": "Synchronisation par clic entre les cartes thermiques et les scores PCA/NMF/CLS.",
+              "zh": "支持热力图与 PCA/NMF/CLS 得分图之间的点击联动查看。",
+              "de": "Klick-Synchronisierung zwischen Heatmaps und PCA/NMF/CLS-Scores.",
+              "ru": "Синхронизация по клику между тепловыми картами и графиками PCA/NMF/CLS."
+            },
+            {
+              "en": "One-click Reinit, outlier removal, and saved results preserved across map switches.",
+              "fr": "Réinitialisation en un clic, suppression des valeurs aberrantes et résultats conservés.",
+              "zh": "一键重置、异常值剔除，并在切换图谱时保留已计算的分析结果。",
+              "de": "Ein-Klick-Zurücksetzen, Ausreißerentfernung und persistente Ergebnisse beim Kartenwechsel.",
+              "ru": "Сброс в один клик, удаление выбросов и сохранение результатов при переключении карт."
+            }
+          ],
+          "image": "v27_1_mva_cls.png",
+          "icon": "stats",
+          "action": {
+            "type": "docs",
+            "target": "user_manual/mva/",
+            "label": {
+              "en": "Read MVA Guide",
+              "fr": "Guide MVA",
+              "zh": "查看 MVA 指南",
+              "de": "MVA-Anleitung",
+              "ru": "Руководство MVA"
+            }
+          }
+        },
+        {
+          "id": "live_maps_rgb",
+          "category": "new",
+          "title": {
+            "en": "Overlay RGB Live Maps & Upgraded Fitting",
+            "fr": "Cartes Live RGB superposées et ajustement amélioré",
+            "zh": "RGB 叠加实时图谱与升级版光谱拟合",
+            "de": "RGB-Overlay-Live-Karten & verbessertes Fitting",
+            "ru": "Наложенные RGB-карты и улучшенная подгонка спектров"
+          },
+          "summary": {
+            "en": "Blend up to three spectral windows into a single composite RGB Live Map while keeping baseline subtraction decoupled from peak initialization and viewing residuals in a dedicated canvas.",
+            "fr": "Fusionnez jusqu'à trois plages spectrales en une carte RGB composite tout en découplant la ligne de base des pics et en affichant les résidus dans un graphique dédié.",
+            "zh": "将最多三个光谱波段融合成一张 RGB 复合实时图谱，同时将基线扣除与峰初始化解耦，并在独立画布中查看残差。",
+            "de": "Kombinieren Sie bis zu drei Spektralbereiche in einer RGB-Live-Karte bei entkoppelter Basislinie und dediziertem Residuen-Canvas.",
+            "ru": "Объединяйте до трёх спектральных диапазонов в композитную RGB-карту при независимом вычитании базовой линии и отдельном графике невязок."
+          },
+          "benefits": [
+            {
+              "en": "Overlay RGB mode visualizes phase or peak-ratio co-localization instantly.",
+              "fr": "Le mode RGB superposé révèle instantanément la co-localisation des phases.",
+              "zh": "RGB 叠加模式可直观呈现不同物相或特征峰的共定位分布。",
+              "de": "Der RGB-Overlay-Modus zeigt Phasen- und Peak-Koverteilungen sofort.",
+              "ru": "Режим наложения RGB мгновенно показывает совместное распределение фаз."
+            },
+            {
+              "en": "Faster map palette/smoothing updates and ±1σ / min-max average spectrum contours.",
+              "fr": "Mises à jour rapides des palettes et enveloppes moyennes ±1σ / min-max.",
+              "zh": "更快的色板与平滑刷新，支持平均光谱 ±1σ / 最小-最大包络线。",
+              "de": "Schnellere Paletten-/Glättungs-Updates und ±1σ- / Min-Max-Durchschnittskonturen.",
+              "ru": "Мгновенное обновление палитры/сглаживания и огибающие среднего спектра ±1σ / min-max."
+            }
+          ],
+          "image": "v27_1_live_maps_rgb.png",
+          "icon": "map_2d",
+          "action": {
+            "type": "workspace",
+            "target": "maps",
+            "label": {
+              "en": "Open Maps Workspace",
+              "fr": "Ouvrir Cartes",
+              "zh": "打开二维图谱",
+              "de": "Karten öffnen",
+              "ru": "Открыть карты"
+            }
+          }
+        },
+        {
+          "id": "graphs_dataframe",
+          "category": "improved",
+          "title": {
+            "en": "20 Plot Styles & High-Performance DataFrame Editor",
+            "fr": "20 styles de tracé et éditeur de DataFrames haute performance",
+            "zh": "20 种绘图样式与高性能数据表编辑器",
+            "de": "20 Plot-Stile & schneller DataFrame-Editor",
+            "ru": "20 стилей графиков и высокопроизводительный редактор таблиц"
+          },
+          "summary": {
+            "en": "Create publication-grade figures with 20 pure-Matplotlib plot styles, 10 built-in style presets, live Multi-Panel preview, and smooth sorting/stats on 100k-row tables.",
+            "fr": "Créez des figures prêtes à publier grâce à 20 styles Matplotlib, 10 préréglages intégrés, l'aperçu multi-panneaux et un tri fluide sur 100k lignes.",
+            "zh": "使用 20 种纯 Matplotlib 绘图样式、10 套内置预设、实时多面板预览以及流畅的十万行级数据表排序与统计功能。",
+            "de": "Erstellen Sie publikationsreife Grafiken mit 20 Matplotlib-Stilen, 10 Vorlagen, Live-Mehrpanel-Vorschau und schneller 100k-Zeilen-Tabellenbearbeitung.",
+            "ru": "Создавайте публикации с 20 стилями Matplotlib, 10 готовыми пресетами, предпросмотром мультипанелей и быстрой сортировкой таблиц на 100 тыс. строк."
+          },
+          "benefits": [
+            {
+              "en": "Crisp vector styling with customizable Plot Background (Light, Gray, Dark).",
+              "fr": "Rendu vectoriel net avec fond de tracé personnalisable (Clair, Gris, Sombre).",
+              "zh": "清晰矢量渲染，支持独立切换绘图背景（浅色、灰色、深色）。",
+              "de": "Gestochen scharfe Vektorplots mit wählbarem Plot-Hintergrund (Hell, Grau, Dunkel).",
+              "ru": "Чёткий векторный рендеринг с выбором фона графика (Светлый, Серый, Тёмный)."
+            }
+          ],
+          "image": "v27_1_graphs_styles.png",
+          "icon": "graph_line",
+          "action": {
+            "type": "workspace",
+            "target": "graphs",
+            "label": {
+              "en": "Open Graphs Workspace",
+              "fr": "Ouvrir Graphiques",
+              "zh": "打开图表工作区",
+              "de": "Diagramme öffnen",
+              "ru": "Открыть графики"
+            }
+          }
+        },
+        {
+          "id": "ai_tinyasr_mcp",
+          "category": "ai",
+          "title": {
+            "en": "Local TinyASR Voice Dictation, AI Skills & MCP",
+            "fr": "Dictée vocale locale TinyASR, compétences IA et MCP",
+            "zh": "本地 TinyASR 语音听写、AI 技能与 MCP 服务",
+            "de": "Lokales TinyASR-Sprachdiktat, KI-Fähigkeiten & MCP",
+            "ru": "Локальная диктовка TinyASR, навыки ИИ и сервер MCP"
+          },
+          "summary": {
+            "en": "Dictate AI Chat prompts 100% offline with adaptive VAD and quantized INT4 TinyASR models, customize reusable lab AI Skills, and connect external clients via the local MCP endpoint.",
+            "fr": "Dictez vos requêtes IA hors ligne avec VAD adaptatif et modèles TinyASR INT4, créez vos compétences IA et connectez des outils via le serveur MCP local.",
+            "zh": "通过自适应 VAD 与量化 INT4 TinyASR 模型实现 100% 离线语音听写，自定义实验室 AI 技能并通过本地 MCP 接入外部客户端。",
+            "de": "Diktieren Sie KI-Eingaben komplett offline mit adaptivem VAD und TinyASR-INT4-Modellen, pflegen Sie eigene KI-Fähigkeiten und nutzen Sie den lokalen MCP-Server.",
+            "ru": "Диктуйте запросы к ИИ полностью офлайн с адаптивным VAD и моделями TinyASR INT4, настраивайте навыки ИИ и подключайтесь через локальный MCP."
+          },
+          "benefits": [
+            {
+              "en": "Live waveform preview, downloadable EN/FR packs, and zero audio leaves your PC.",
+              "fr": "Aperçu audio en direct, packs EN/FR téléchargeables et confidentialité totale.",
+              "zh": "实时波形预览，可按需下载英/法模型包，音频数据全程本地处理。",
+              "de": "Live-Wellenform, optionale EN/FR-Pakete — kein Audio verlässt Ihren Computer.",
+              "ru": "Отображение волны в реальном времени, пакеты EN/FR — аудио остаётся на ПК."
+            },
+            {
+              "en": "Copy HF Link shortcut on STT cards and hardened TLS / credential vault storage.",
+              "fr": "Raccourci Copier le lien HF sur les cartes STT et coffre-fort de clés sécurisé.",
+              "zh": "STT 卡片新增复制 HF 链接按钮，并强化 TLS 与凭据保险库安全存储。",
+              "de": "HF-Link-Kopierfunktion auf STT-Karten und gehärteter TLS-/Zugangsdatenspeicher.",
+              "ru": "Кнопка копирования ссылки HF на карточках STT и защищённое хранилище ключей."
+            }
+          ],
+          "image": "",
+          "icon": "mic",
+          "action": {
+            "type": "settings",
+            "target": "stt",
+            "label": {
+              "en": "Configure STT & Voice",
+              "fr": "Configurer STT et voix",
+              "zh": "配置语音与 STT",
+              "de": "STT & Sprache einrichten",
+              "ru": "Настроить STT и голос"
+            }
+          }
+        }
+      ],
+      "improvements": [
+        {
+          "en": "Live 5-language interface and synchronized documentation across English, French, Simplified Chinese, German, and Russian.",
+          "fr": "Interface en 5 langues en direct et documentation synchronisée (anglais, français, chinois simplifié, allemand et russe).",
+          "zh": "支持英语、法语、简体中文、德语和俄语五种语言实时切换与同步文档。",
+          "de": "Live umschaltbare 5-sprachige Oberfläche und synchronisierte Dokumentation (EN, FR, ZH, DE, RU).",
+          "ru": "Мгновенное переключение интерфейса на 5 языков и синхронизированная документация (EN, FR, ZH, DE, RU)."
+        },
+        {
+          "en": "Built-in Peak Limit Profiles (Raman, PL eV/nm, XRD) with custom profile saving and direct Fit Settings shortcut.",
+          "fr": "Profils de limites de pics intégrés (Raman, PL eV/nm, XRD), sauvegarde personnalisée et raccourci direct.",
+          "zh": "内置峰限制预设（Raman、PL eV/nm、XRD），支持自定义保存与快捷跳转。",
+          "de": "Integrierte Peak-Grenzprofile (Raman, PL eV/nm, XRD) mit benutzerdefiniertem Speichern.",
+          "ru": "Встроенные профили ограничений пиков (Raman, PL eV/nm, XRD) с пользовательским сохранением."
+        },
+        {
+          "en": "Faster Vectorized Batch Fit (VBF) normal equations, SPD solver, and improved numerical stability on large maps.",
+          "fr": "Accélération des équations normales VBF, solveur SPD et stabilité numérique renforcée sur les grandes cartes.",
+          "zh": "优化向量化批量拟合 (VBF) 法方程与 SPD 求解器，提升大图谱数值稳定性。",
+          "de": "Schnellere VBF-Normalengleichungen, SPD-Löser und verbesserte numerische Stabilität.",
+          "ru": "Ускоренные нормальные уравнения VBF, решатель SPD и повышенная численная устойчивость."
+        },
+        {
+          "en": "Redesigned monochrome SVG vector icons, animated update-check indicator, and balanced Modern Gray default theme.",
+          "fr": "Icônes vectorielles SVG redessinées, indicateur de mise à jour animé et thème par défaut Modern Gray équilibré.",
+          "zh": "重新设计的单色矢量 SVG 图标、动态更新检查指示器及更均衡的 Modern Gray 默认主题。",
+          "de": "Überarbeitete monochrome SVG-Symbole, animierte Update-Prüfung und ausgewogenes Modern-Gray-Design.",
+          "ru": "Обновлённые векторные SVG-иконки, анимированный индикатор обновлений и тема Modern Gray по умолчанию."
+        }
+      ]
+    }
+  ]
+}

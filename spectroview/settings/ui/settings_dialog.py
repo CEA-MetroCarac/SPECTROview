@@ -186,6 +186,8 @@ class SettingsDialog(QDialog):
     theme_selected = Signal(str)
     language_selected = Signal(str)
     check_updates_requested = Signal()
+    open_whats_new_requested = Signal()
+    open_onboarding_requested = Signal()
     peak_profiles_changed = Signal()
     skills_changed = Signal()
     stt_models_changed = Signal()
@@ -345,6 +347,8 @@ class SettingsDialog(QDialog):
         self._tab_general.theme_changed.connect(self.theme_selected.emit)
         self._tab_general.language_changed.connect(self.language_selected.emit)
         self._tab_about.check_updates_requested.connect(self.check_updates_requested.emit)
+        self._tab_about.open_whats_new_requested.connect(self._on_open_whats_new)
+        self._tab_about.open_onboarding_requested.connect(self._on_open_onboarding)
         self._tab_fit.save_profile_requested.connect(self._on_save_peak_profile)
         self._tab_fit.delete_profile_requested.connect(self._on_delete_peak_profile)
         self._tab_ai_skills.configure_working_folder_requested.connect(
@@ -367,6 +371,7 @@ class SettingsDialog(QDialog):
         self.lbl_working_hint = self._tab_general.lbl_working_hint
         self.chk_check_updates_startup = self._tab_general.chk_check_updates_startup
         self.chk_include_prereleases = self._tab_general.chk_include_prereleases
+        self.chk_show_whats_new = self._tab_general.chk_show_whats_new
 
         # Fit tab
         self.btn_reset_fit_defaults = self._tab_fit.btn_reset_defaults
@@ -422,6 +427,8 @@ class SettingsDialog(QDialog):
 
         # About tab
         self.btn_check_updates = self._tab_about.btn_check_updates
+        self.btn_whats_new = self._tab_about.btn_whats_new
+        self.btn_setup_guide = self._tab_about.btn_setup_guide
         self.btn_copy_citation = self._tab_about.btn_copy_citation
 
     # ──────────────────────────────────────────────
@@ -696,6 +703,14 @@ class SettingsDialog(QDialog):
         curr_page = self._stack.currentWidget()
         if hasattr(curr_page, "highlight_search"):
             curr_page.highlight_search(self._search_edit.text())
+
+    def _on_open_whats_new(self) -> None:
+        self.open_whats_new_requested.emit()
+        self.reject()
+
+    def _on_open_onboarding(self) -> None:
+        self.open_onboarding_requested.emit()
+        self.reject()
 
     def _on_export_config(self) -> None:
         filepath = self.vm.export_config_dialog(self)

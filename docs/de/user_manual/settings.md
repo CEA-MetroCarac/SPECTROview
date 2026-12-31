@@ -63,6 +63,7 @@ Legen Sie einen einzigen universellen Stammordner für sämtliche Vorlagen, Peak
 
 - **Beim Programmstart automatisch nach Updates suchen** (Check for updates automatically on application startup): Wenn diese Option aktiviert ist (Standard), prüft SPECTROview beim Start regelmäßig im Hintergrund auf GitHub Releases (mit HTTP-`ETag`-Caching) und berücksichtigt dabei Ihr Installationsformat (`pip`, Windows-Installer, portables ZIP-Archiv, macOS-DMG, Linux-AppImage oder `.deb`).
 - **Vorabversionen (Beta / Release Candidate) einbeziehen** (Include pre-release / release candidate builds): Wenn diese Option aktiviert ist, berücksichtigen Update-Prüfungen auch Vorabversions-Tags (wie `-rc.1` oder `-beta`). Standardmäßig deaktiviert, sodass die meisten Nutzer nur stabile Versionen erhalten.
+- **Neuigkeiten nach Updates anzeigen** (Show What's New highlights after updates): Wenn diese Option aktiviert ist (Standard), zeigt SPECTROview nach einem Update auf eine neuere Version einmalig die Übersicht **Neuigkeiten** (What's New) an.
 
 ---
 
@@ -192,4 +193,5 @@ Der Tab **Über** bietet umfassende Laufzeit- und Referenzinformationen:
   - **Installiertes Paket (`.whl` / `pip` / Dev)**: Ermittelt dynamisch die aktiven Paketversionen in der lokalen Python-Umgebung.
   - Listet `PySide6` (mit Qt-Laufzeitversion), TLS- und Sicherheits-Stack (`certifi`, `truststore`), wissenschaftlichen Stack (`numpy`, `scipy`, `matplotlib`, `pandas`, `pybaselines`), Export-Engines (`openpyxl`, `pyarrow`), UI-Erweiterungen (`superqt`) sowie KI-Chat-SDKs auf.
 - **Nach Updates suchen** (Check for Updates): Direkte Aktion zur Prüfung auf neue Versionen über GitHub Releases.
+- **Neuigkeiten & Einrichtungsassistent** (What's New & Setup Guide): Öffnet jederzeit die Übersicht der Versions-Highlights oder den 5-stufigen **Einrichtungsassistenten** erneut.
 - **Artikelzitation**: Die kanonische begutachtete *SoftwareX*-Zitation mit DOI sowie eine Schaltfläche **Kopieren** (Copy), um die Zitation schnell in die Zwischenablage zu kopieren.

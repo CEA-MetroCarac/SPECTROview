@@ -78,8 +78,15 @@ from spectroview.view.workspaces.v_workspace_spectra import VWorkspaceSpectra
 from spectroview.view.workspaces.v_workspace_maps import VWorkspaceMaps
 from spectroview.view.workspaces.graphs.v_workspace_graphs import VWorkspaceGraphs
 from spectroview.view.theme import ThemeManager, setup_application_font
+from spectroview.welcome.m_welcome_state import (
+    WelcomeMode,
+    apply_silent_startup_bookkeeping,
+    resolve_startup_welcome,
+)
+from spectroview.welcome.ui.v_welcome_dialog import VWelcomeDialog
+from spectroview.welcome.vm_welcome import VMWelcome
 
-from spectroview import get_app_icon
+from spectroview import VERSION, get_app_icon
 
 try:
     LLM_AVAILABLE = importlib.util.find_spec("spectroview.ai_features.chat.v_chat_panel") is not None
@@ -95,6 +102,15 @@ class Main(QMainWindow):
         self.settings = MSettings()
         # Restore configuration from working folder if config.json exists
         self.settings.import_config()
+        # Evaluate first-install vs. legacy/version upgrade BEFORE ThemeManager writes default keys
+        self._has_existing_user_settings = self.settings.has_existing_user_settings()
+        self._startup_welcome_decision = resolve_startup_welcome(
+            self.settings,
+            VERSION,
+            has_existing_footprint=self._has_existing_user_settings,
+        )
+        self._welcome_dispatched = False
+        self._pending_welcome_action: Optional[dict] = None
         self.i18n_mgr = TranslationManager.instance()
         self.i18n_mgr.bind_settings(self.settings)
         self.i18n_mgr.set_language(self.settings.get_language(), persist=False)
@@ -186,6 +202,8 @@ class Main(QMainWindow):
         self.menu_bar.manual_requested.connect(self.manual) 
         self.menu_bar.github_requested.connect(self.open_github_repo)
         self.menu_bar.version_requested.connect(self.open_releases)
+        self.menu_bar.whats_new_requested.connect(self.open_whats_new)
+        self.menu_bar.onboarding_requested.connect(self.open_onboarding)
         self.menu_bar.check_update_requested.connect(self._manual_update_check)
         self.menu_bar.theme_selected.connect(self.toggle_theme)
         self.menu_bar.ai_chat_requested.connect(self.open_ai_chat)
@@ -450,6 +468,12 @@ class Main(QMainWindow):
         if highlight == "peak_limits":
             dlg.highlight_peak_limits()
         dlg.check_updates_requested.connect(self._manual_update_check)
+        dlg.open_whats_new_requested.connect(
+            lambda: QTimer.singleShot(0, self, self.open_whats_new)
+        )
+        dlg.open_onboarding_requested.connect(
+            lambda: QTimer.singleShot(0, self, self.open_onboarding)
+        )
         dlg.theme_selected.connect(self.toggle_theme)
         dlg.language_selected.connect(self.set_language)
 
@@ -780,6 +804,140 @@ class Main(QMainWindow):
         """Open the project's releases page."""
         url = QUrl("https://github.com/CEA-MetroCarac/SPECTROview/releases")
         QDesktopServices.openUrl(url)
+
+    # ── Welcome / Onboarding & What's New ─────────────────────────────────────
+    @staticmethod
+    def _should_suppress_auto_welcome() -> bool:
+        """Avoid auto-launching modal welcome dialogs during CI/headless/smoke runs."""
+        if "--smoke-test" in sys.argv or "--no-welcome" in sys.argv:
+            return True
+        if os.environ.get("QT_QPA_PLATFORM", "").strip().lower() == "offscreen":
+            return True
+        return False
+
+    def _maybe_show_startup_welcome(self, *, allow_offscreen: bool = False) -> None:
+        """Evaluate and present first-run Onboarding or version-aware What's New once."""
+        if getattr(self, "_welcome_dispatched", False):
+            return
+        if not allow_offscreen and self._should_suppress_auto_welcome():
+            self._welcome_dispatched = True
+            return
+
+        self._welcome_dispatched = True
+        decision = getattr(self, "_startup_welcome_decision", None)
+        if decision is None:
+            decision = resolve_startup_welcome(
+                self.settings,
+                VERSION,
+                has_existing_footprint=getattr(self, "_has_existing_user_settings", False),
+            )
+            self._startup_welcome_decision = decision
+
+        if decision.mode == WelcomeMode.NONE:
+            apply_silent_startup_bookkeeping(self.settings, VERSION, decision)
+            return
+
+        self.show_welcome_dialog(
+            mode=decision.mode,
+            release=decision.release,
+            is_startup=True,
+            is_legacy_upgrade=decision.is_legacy_upgrade,
+            start_step=decision.resume_step,
+        )
+
+    def open_onboarding(self) -> None:
+        """Reopen the 5-step Setup Guide manually from the toolbar or Settings."""
+        self.show_welcome_dialog(mode=WelcomeMode.ONBOARDING, is_startup=False, start_step=0)
+
+    def open_whats_new(self) -> None:
+        """Reopen the version-aware What's New dialog manually."""
+        self.show_welcome_dialog(mode=WelcomeMode.WHATS_NEW, is_startup=False)
+
+    def show_welcome_dialog(
+        self,
+        *,
+        mode: WelcomeMode = WelcomeMode.ONBOARDING,
+        release=None,
+        is_startup: bool = False,
+        is_legacy_upgrade: bool = False,
+        start_step: int = 0,
+    ) -> int:
+        """Host the shared Welcome / Onboarding / What's New dialog and sync live state."""
+        vm = VMWelcome(settings=self.settings, parent=self)
+        dlg = VWelcomeDialog(
+            vm,
+            mode=mode,
+            current_version=VERSION,
+            release=release,
+            is_startup=is_startup,
+            is_legacy_upgrade=is_legacy_upgrade,
+            start_step=start_step,
+            parent=self,
+        )
+        self._pending_welcome_action = None
+        dlg.theme_selected.connect(self.toggle_theme)
+        dlg.language_selected.connect(self.set_language)
+        dlg.settings_applied.connect(self._apply_welcome_settings_refresh)
+        dlg.action_requested.connect(self._capture_welcome_action)
+        try:
+            result = dlg.exec()
+        finally:
+            pending_action = self._pending_welcome_action
+            self._pending_welcome_action = None
+            dlg.deleteLater()
+            vm.deleteLater()
+
+        if pending_action:
+            self._dispatch_welcome_action(pending_action)
+        return result
+
+    def _capture_welcome_action(self, action: dict) -> None:
+        self._pending_welcome_action = dict(action or {})
+
+    def _apply_welcome_settings_refresh(self) -> None:
+        """Synchronize live workspaces after onboarding choices are persisted."""
+        persisted_view_options = self.settings.load_view_options()
+        for ws in (
+            getattr(self, "v_spectra_workspace", None),
+            getattr(self, "v_maps_workspace", None),
+        ):
+            if ws is None:
+                continue
+            sv = getattr(ws, "v_spectra_viewer", None)
+            if sv is not None and hasattr(sv, "set_options_state"):
+                sv.set_options_state(persisted_view_options)
+            if hasattr(ws, "refresh_peak_profiles"):
+                ws.refresh_peak_profiles()
+        self._sync_mcp_runtime()
+        if hasattr(self, "application_api") and self.application_api is not None:
+            self.application_api.refresh_skill_registry()
+        if self._chat_panel is not None:
+            self._chat_panel.vm.refresh_skill_registry()
+            self._chat_panel.reload_settings()
+
+    def _dispatch_welcome_action(self, action: dict) -> None:
+        """Route deep-link buttons from What's New or Onboarding Quick Actions."""
+        action_type = str(action.get("type", "") or "").strip().lower()
+        target = str(action.get("target", "") or "").strip()
+        if action_type == "workspace":
+            if target == "spectra":
+                self.tabWidget.setCurrentWidget(self.v_spectra_workspace)
+            elif target == "maps":
+                self.tabWidget.setCurrentWidget(self.v_maps_workspace)
+            elif target == "graphs":
+                self.tabWidget.setCurrentWidget(self.v_graphs_workspace)
+        elif action_type == "settings":
+            self._open_settings(section=target or "general")
+        elif action_type == "ai_chat":
+            self.open_ai_chat()
+        elif action_type == "open_files":
+            self.open_files()
+        elif action_type == "docs":
+            from spectroview import docs_url
+
+            QDesktopServices.openUrl(QUrl(docs_url(target, get_language())))
+        elif action_type == "url" and target.startswith(("https://", "http://")):
+            QDesktopServices.openUrl(QUrl(target))
 
     def set_language(self, language: str):
         """Apply and persist the active GUI language across all live components."""
@@ -1187,6 +1345,7 @@ class Main(QMainWindow):
         apply_windows_taskbar_icon(int(self.winId()))
         # Use a short single-shot timer so the UI paints before the thread starts
         from PySide6.QtCore import QTimer
+        QTimer.singleShot(250, self, self._maybe_show_startup_welcome)
         QTimer.singleShot(2000, self, self._start_update_check)
         QTimer.singleShot(0, self, self._prewarm_heavy_imports)
 

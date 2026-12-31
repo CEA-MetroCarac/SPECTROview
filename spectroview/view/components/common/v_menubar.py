@@ -34,6 +34,8 @@ class VMenuBar(QToolBar):
     manual_requested = Signal()
     about_requested = Signal()
     version_requested = Signal()
+    whats_new_requested = Signal()
+    onboarding_requested = Signal()
     check_update_requested = Signal()
 
     def __init__(self):
@@ -123,12 +125,12 @@ class VMenuBar(QToolBar):
         self.addSeparator()
 
         self.version_label = QLabel(f" v{VERSION} ")
-        bind_tooltip(self.version_label, "Click to view lastest release notes")
+        bind_tooltip(self.version_label, "Click for What's New, Setup Guide, or Releases")
         self.version_label.setStyleSheet(
             f"color: {current_tokens().text_muted}; font-size: 11px; padding-right: 5px;"
         )
         self.version_label.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.version_label.mousePressEvent = lambda event: self.version_requested.emit()
+        self.version_label.mousePressEvent = self._on_version_label_clicked
         self.addWidget(self.version_label)
 
         # Store baseline icons for dynamic theme switching
@@ -247,6 +249,31 @@ class VMenuBar(QToolBar):
             pos = btn.mapToGlobal(btn.rect().bottomLeft())
         else:
             pos = self.mapToGlobal(self.rect().bottomLeft())
+        menu.exec(pos)
+
+    def _build_version_menu(self) -> QMenu:
+        """Create the popup menu attached to the toolbar version badge."""
+        menu = QMenu(self)
+        act_whats_new = menu.addAction(tr("What's New in v{version}", version=VERSION))
+        act_whats_new.setIcon(Icons.sparkles(size=15))
+        act_whats_new.triggered.connect(self.whats_new_requested.emit)
+
+        act_setup = menu.addAction(tr("Setup Guide…"))
+        act_setup.setIcon(Icons.settings(size=15))
+        act_setup.triggered.connect(self.onboarding_requested.emit)
+
+        menu.addSeparator()
+
+        act_releases = menu.addAction(tr("View Releases on GitHub"))
+        act_releases.setIcon(Icons.github(size=15))
+        act_releases.triggered.connect(self.version_requested.emit)
+        return menu
+
+    def _on_version_label_clicked(self, event) -> None:
+        if event is not None and hasattr(event, "button") and event.button() != Qt.MouseButton.LeftButton:
+            return
+        menu = self._build_version_menu()
+        pos = self.version_label.mapToGlobal(self.version_label.rect().bottomLeft())
         menu.exec(pos)
 
     def _on_theme_chosen(self, theme_key: str):

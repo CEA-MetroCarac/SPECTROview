@@ -17,7 +17,7 @@ A horizontal toolbar located at the top of the application provides quick access
 | ![GitHub](../assets/user_manual/menu_bar/github.png) | **GitHub**: Opens the SPECTROview GitHub repository in your browser. |
 | ![About](../assets/user_manual/menu_bar/about.png) | **About**: Displays version information, licensing, and details about the **SPECTROview** application. |
 
-> A greyed **version label** (e.g. `v27.1.1`) sits at the far right of the toolbar — click it to view the latest release notes.
+> A greyed **version label** (e.g. `v27.1.1`) sits at the far right of the toolbar — click it to open **What's New**, launch the **Setup Guide**, or view **Releases on GitHub**.
 
 
 ### **2. Settings Panel**

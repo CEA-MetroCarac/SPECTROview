@@ -605,4 +605,56 @@ class TestQSettingsScopeIsolation:
         assert _module_scoped_settings.get_theme() == "dark"
 
 
+class TestWelcomeState:
+    def test_defaults_and_round_trip(self, settings):
+        assert settings.get_onboarding_status() == "not_started"
+        assert settings.get_onboarding_last_step() == 0
+        assert settings.get_last_launched_version() == ""
+        assert settings.get_last_seen_whats_new_version() == ""
+        assert settings.get_show_whats_new_on_update() is True
+        assert settings.has_existing_user_settings() is False
+
+        settings.set_onboarding_status("in_progress")
+        settings.set_onboarding_last_step(3)
+        settings.set_last_launched_version("27.1.0")
+        settings.set_last_seen_whats_new_version("27.1.0")
+        settings.set_show_whats_new_on_update(False)
+
+        other = MSettings()
+        assert other.load_welcome_state() == {
+            "onboarding_status": "in_progress",
+            "onboarding_last_step": 3,
+            "last_launched_version": "27.1.0",
+            "last_seen_whats_new_version": "27.1.0",
+            "show_whats_new_on_update": False,
+        }
+        assert other.has_existing_user_settings() is False
+
+        other.set_theme("dark")
+        assert other.has_existing_user_settings() is True
+
+        other.reset_welcome_state()
+        assert other.get_onboarding_status() == "not_started"
+        assert other.get_last_launched_version() == ""
+
+    def test_welcome_keys_excluded_from_portable_config_json(self, settings, tmp_path):
+        settings.set_onboarding_status("completed")
+        settings.set_last_launched_version("27.1.1")
+        settings.set_last_seen_whats_new_version("27.1.1")
+        settings.set_show_whats_new_on_update(False)
+
+        cfg_path = tmp_path / "config.json"
+        settings.export_config(str(cfg_path))
+        payload = cfg_path.read_text(encoding="utf-8")
+        assert "welcome" not in payload
+        assert "onboarding_status" not in payload
+        assert "last_launched_version" not in payload
+        assert "last_seen_whats_new_version" not in payload
+
+    def test_invalid_status_raises_value_error(self, settings):
+        with pytest.raises(ValueError, match="Invalid onboarding status"):
+            settings.set_onboarding_status("unknown")
+
+
+
 

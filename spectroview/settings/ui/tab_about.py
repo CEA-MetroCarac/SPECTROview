@@ -48,6 +48,8 @@ class AboutTabPage(QWidget):
     """The About tab displaying logo, version, Python & package dependencies, and citation."""
 
     check_updates_requested = Signal()
+    open_whats_new_requested = Signal()
+    open_onboarding_requested = Signal()
 
     KEYWORDS = [
         "about", "à propos", "version", "build", "python", "environment", "environnement",
@@ -55,6 +57,7 @@ class AboutTabPage(QWidget):
         "numpy", "scipy", "matplotlib", "pandas", "pybaselines", "citation",
         "author", "auteur", "license", "licence", "doi", "paper", "article", "softwarex",
         "exe", "whl", "standalone", "mode", "copy", "copier", "update", "mise à jour",
+        "what's new", "setup guide", "onboarding", "welcome", "nouveautés", "guide",
     ]
 
     CITATION_TEXT = (
@@ -141,6 +144,29 @@ class AboutTabPage(QWidget):
         self._build_lbl.setStyleSheet(f"color: {tok.text_muted}; font-size: 11px;")
         self._build_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(self._build_lbl)
+
+        # Quick reopen actions for What's New & initial Setup Guide
+        welcome_row = QHBoxLayout()
+        welcome_row.setAlignment(Qt.AlignCenter)
+        welcome_row.setSpacing(10)
+
+        self.btn_whats_new = QPushButton()
+        bind_text(self.btn_whats_new, "What's New")
+        self.btn_whats_new.setIcon(Icons.sparkles(size=14))
+        self.btn_whats_new.setCursor(Qt.PointingHandCursor)
+        bind_tooltip(self.btn_whats_new, "View release highlights for the current version")
+        self.btn_whats_new.clicked.connect(self.open_whats_new_requested.emit)
+        welcome_row.addWidget(self.btn_whats_new)
+
+        self.btn_setup_guide = QPushButton()
+        bind_text(self.btn_setup_guide, "Setup Guide")
+        self.btn_setup_guide.setIcon(Icons.settings(size=14))
+        self.btn_setup_guide.setCursor(Qt.PointingHandCursor)
+        bind_tooltip(self.btn_setup_guide, "Reopen the initial setup and onboarding guide")
+        self.btn_setup_guide.clicked.connect(self.open_onboarding_requested.emit)
+        welcome_row.addWidget(self.btn_setup_guide)
+
+        layout.addLayout(welcome_row)
 
         # ───── Python Environment & Dependencies ─────
         self.grp_env = QGroupBox()

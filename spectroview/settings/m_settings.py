@@ -1065,6 +1065,130 @@ class MSettings:
             self._batch_saving = False
         self._auto_export_config()
 
+    # ---------- Welcome / Onboarding & What's New (machine-local only) ----------
+    WELCOME_GROUP = "welcome"
+    ONBOARDING_STATUS_NOT_STARTED = "not_started"
+    ONBOARDING_STATUS_IN_PROGRESS = "in_progress"
+    ONBOARDING_STATUS_COMPLETED = "completed"
+    ONBOARDING_STATUS_SKIPPED = "skipped"
+    _VALID_ONBOARDING_STATUSES = (
+        ONBOARDING_STATUS_NOT_STARTED,
+        ONBOARDING_STATUS_IN_PROGRESS,
+        ONBOARDING_STATUS_COMPLETED,
+        ONBOARDING_STATUS_SKIPPED,
+    )
+
+    def get_onboarding_status(self) -> str:
+        """Return machine-local onboarding status."""
+        raw = str(
+            self.settings.value(
+                f"{self.WELCOME_GROUP}/onboarding_status",
+                self.ONBOARDING_STATUS_NOT_STARTED,
+                str,
+            )
+            or self.ONBOARDING_STATUS_NOT_STARTED
+        ).strip().lower()
+        return raw if raw in self._VALID_ONBOARDING_STATUSES else self.ONBOARDING_STATUS_NOT_STARTED
+
+    def set_onboarding_status(self, status: str) -> None:
+        """Persist machine-local onboarding status (excluded from portable config.json)."""
+        norm = str(status or "").strip().lower()
+        if norm not in self._VALID_ONBOARDING_STATUSES:
+            raise ValueError(f"Invalid onboarding status: {status!r}")
+        self.settings.setValue(f"{self.WELCOME_GROUP}/onboarding_status", norm)
+        self.settings.sync()
+
+    def get_onboarding_last_step(self) -> int:
+        """Return the last onboarding step index reached (0-based, clamped >= 0)."""
+        raw = self.settings.value(f"{self.WELCOME_GROUP}/onboarding_last_step", 0)
+        try:
+            return max(0, int(raw))
+        except (TypeError, ValueError):
+            return 0
+
+    def set_onboarding_last_step(self, step: int) -> None:
+        """Persist the last onboarding step index reached (0-based, clamped >= 0)."""
+        try:
+            val = max(0, int(step))
+        except (TypeError, ValueError):
+            val = 0
+        self.settings.setValue(f"{self.WELCOME_GROUP}/onboarding_last_step", val)
+        self.settings.sync()
+
+    def get_last_launched_version(self) -> str:
+        """Return the last SPECTROview version launched on this machine."""
+        return str(
+            self.settings.value(f"{self.WELCOME_GROUP}/last_launched_version", "", str) or ""
+        ).strip()
+
+    def set_last_launched_version(self, version: str) -> None:
+        """Persist the last SPECTROview version launched on this machine."""
+        self.settings.setValue(
+            f"{self.WELCOME_GROUP}/last_launched_version",
+            str(version or "").strip(),
+        )
+        self.settings.sync()
+
+    def get_last_seen_whats_new_version(self) -> str:
+        """Return the highest What's New release version already shown to the user."""
+        return str(
+            self.settings.value(f"{self.WELCOME_GROUP}/last_seen_whats_new_version", "", str) or ""
+        ).strip()
+
+    def set_last_seen_whats_new_version(self, version: str) -> None:
+        """Persist the highest What's New release version already shown."""
+        self.settings.setValue(
+            f"{self.WELCOME_GROUP}/last_seen_whats_new_version",
+            str(version or "").strip(),
+        )
+        self.settings.sync()
+
+    def get_show_whats_new_on_update(self) -> bool:
+        """Whether to display What's New highlights once after an upgrade (default: True)."""
+        return self.settings.value(f"{self.WELCOME_GROUP}/show_whats_new_on_update", True, bool)
+
+    def set_show_whats_new_on_update(self, enabled: bool) -> None:
+        """Persist user preference for showing What's New highlights after updates."""
+        self.settings.setValue(f"{self.WELCOME_GROUP}/show_whats_new_on_update", bool(enabled))
+        self.settings.sync()
+
+    def load_welcome_state(self) -> dict:
+        """Return all machine-local onboarding and What's New tracking fields."""
+        return {
+            "onboarding_status": self.get_onboarding_status(),
+            "onboarding_last_step": self.get_onboarding_last_step(),
+            "last_launched_version": self.get_last_launched_version(),
+            "last_seen_whats_new_version": self.get_last_seen_whats_new_version(),
+            "show_whats_new_on_update": self.get_show_whats_new_on_update(),
+        }
+
+    def reset_welcome_state(self) -> None:
+        """Clear machine-local welcome/onboarding tracking keys."""
+        self.settings.beginGroup(self.WELCOME_GROUP)
+        self.settings.remove("")
+        self.settings.endGroup()
+        self.settings.sync()
+
+    def has_existing_user_settings(self) -> bool:
+        """Return True if QSettings already holds non-empty user preferences.
+
+        Ignores ``welcome/*`` tracking keys and the automatic one-time AI
+        migration flag so legacy installations upgrading from <= v27.1.1 can be
+        distinguished from clean first-time installations before default writes
+        like ``ThemeManager.apply()`` persist ``theme``.
+        """
+        ignored_prefix = f"{self.WELCOME_GROUP}/"
+        for key in self.settings.allKeys():
+            if key.startswith(ignored_prefix) or key == self._AI_MIGRATED_KEY:
+                continue
+            val = self.settings.value(key)
+            if val is None:
+                continue
+            if isinstance(val, str) and not val.strip():
+                continue
+            return True
+        return False
+
     # ---------- Local MCP server ----------
     def load_mcp_settings(self) -> dict:
         """Return local MCP settings (disabled and loopback-only by default)."""

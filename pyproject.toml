@@ -63,6 +63,8 @@ spectroview = [
     "resources/icons/*.ico",
     "resources/icons/*.svg",
     "resources/i18n/*.json",
+    "resources/welcome/*.json",
+    "resources/welcome/images/*.png",
     "ai_features/config/*.yaml",
     "ai_features/prompts/*.md",
     "ai_features/rules/*.md",

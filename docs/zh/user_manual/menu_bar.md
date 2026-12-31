@@ -18,7 +18,7 @@
 | ![GitHub](../../assets/user_manual/menu_bar/github.png) | **GitHub**：在浏览器中打开 SPECTROview 的 GitHub 仓库。 |
 | ![关于](../../assets/user_manual/menu_bar/about.png) | **关于** (About)：显示版本信息、开源许可协议以及 **SPECTROview** 应用程序的详细信息。 |
 
-> 工具栏最右侧有一个灰显的**版本标签**（例如 `v27.1.1`）—— 点击即可查看最新的发行说明。
+> 工具栏最右侧有一个灰显的**版本标签**（例如 `v27.1.1`）—— 点击即可打开 **新功能** (What's New)、**设置向导** (Setup Guide) 或前往 **GitHub 发布页面**。
 
 
 ### **2. 设置面板** { #2-settings-panel }

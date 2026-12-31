@@ -63,6 +63,7 @@ Specify a single universal root folder for all of SPECTROview's templates, recip
 
 - **Check for updates automatically on application startup**: When checked (default), SPECTROview checks GitHub Releases periodically in the background upon launch (with HTTP `ETag` caching) and respects your installation format (`pip`, Windows Installer, Portable ZIP, macOS DMG, Linux AppImage, or `.deb`).
 - **Include pre-release / release candidate builds**: When checked, update checks also consider pre-release tags (such as `-rc.1` or `-beta`). Disabled by default so most users receive stable releases only.
+- **Show What's New highlights after updates**: When checked (default), SPECTROview displays a concise version-aware **What's New** showcase once after upgrading to a newer version.
 
 ---
 
@@ -197,4 +198,5 @@ The **About** tab provides comprehensive runtime and reference information:
   - **Installed Package (`.whl` / `pip` / Dev)**: Dynamically inspect live package versions active in the local Python environment.
   - Lists `PySide6` (with Qt runtime version), TLS & security stack (`certifi`, `truststore`), scientific stack (`numpy`, `scipy`, `matplotlib`, `pandas`, `pybaselines`), export engines (`openpyxl`, `pyarrow`), UI extensions (`superqt`), and AI chat SDKs.
 - **Check for Updates**: Direct action to check GitHub releases for new versions.
+- **What's New & Setup Guide**: Reopen the version-aware **What's New** highlights or the 5-step **Setup Guide** onboarding wizard anytime.
 - **Paper Citation**: The canonical SoftwareX peer-reviewed citation with DOI, along with a **Copy** button to quickly copy the citation into your clipboard.

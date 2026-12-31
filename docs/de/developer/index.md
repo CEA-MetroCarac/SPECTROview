@@ -93,6 +93,15 @@ spectroview/
 │       ├── skill_editor_dialog.py # User SKILL.md editor dialog
 │       └── tab_about.py       # Application details, Python env, & runtime package dependencies
 │
+├── welcome/                # Unified Welcome / Onboarding wizard & version-aware What's New dialog
+│   ├── m_welcome_state.py     # Pure startup mode resolver (first install vs. legacy/version upgrade)
+│   ├── m_whats_new.py         # ReleaseNotes schema & localized releases.json repository
+│   ├── vm_welcome.py          # ViewModel delegating persistence & connection tests to MSettings/VMSettings
+│   └── ui/                    # Shared themed host dialog & modular views
+│       ├── v_welcome_dialog.py  # Modal host switching between Onboarding and What's New
+│       ├── v_onboarding_view.py # 5-step left-rail setup wizard with live language/theme preview
+│       └── v_whats_new_view.py  # Release highlights showcase with clickable thumbnail lightbox
+│
 ├── model/                  # Data models organized by domain (no Qt widgets)
 │   ├── m_settings.py       # Persistent app settings compatibility facade (wraps spectroview.settings)
 │   ├── io/                 # File loaders & workspace serialization

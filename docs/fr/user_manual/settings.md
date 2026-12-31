@@ -63,6 +63,7 @@ Définissez un dossier racine unique pour l'ensemble des modèles, profils de pi
 
 - **Check for updates automatically on application startup** : Lorsqu'elle est cochée (par défaut), SPECTROview interroge périodiquement GitHub Releases en arrière-plan au démarrage (avec mise en cache HTTP `ETag`) en tenant compte de votre type d'installation (`pip`, installateur Windows, ZIP portable, DMG macOS, AppImage Linux ou `.deb`).
 - **Include pre-release / release candidate builds** : Lorsqu'elle est cochée, les vérifications incluent également les préversions (telles que `-rc.1` ou `-beta`). Désactivée par défaut afin que la majorité des utilisateurs ne reçoivent que les versions stables.
+- **Show What's New highlights after updates** : Lorsqu'elle est cochée (par défaut), SPECTROview affiche une seule fois la fenêtre des **Nouveautés** (*What's New*) après une mise à jour vers une version plus récente.
 
 ---
 
@@ -191,4 +192,5 @@ L'onglet **About** fournit des informations complètes d'exécution et de réfé
   - **Paquet installé (`.whl` / `pip` / Dev)** : Inspecte dynamiquement les versions actives dans l'environnement Python local.
   - Répertorie `PySide6` (avec la version du runtime Qt), la pile TLS et sécurité (`certifi`, `truststore`), la pile scientifique (`numpy`, `scipy`, `matplotlib`, `pandas`, `pybaselines`), les moteurs d'export (`openpyxl`, `pyarrow`), les extensions UI (`superqt`) et les SDK IA.
 - **Check for Updates** : Action directe pour vérifier la disponibilité de nouvelles versions sur GitHub Releases.
+- **What's New & Setup Guide** : Permet de rouvrir à tout moment les **Nouveautés** de la version actuelle ou le **Guide d'installation** en 5 étapes.
 - **Citation de l'article** : La référence officielle de l'article évalué par les pairs dans *SoftwareX* avec son DOI, accompagnée d'un bouton **Copy** pour la copier instantanément dans le presse-papiers.

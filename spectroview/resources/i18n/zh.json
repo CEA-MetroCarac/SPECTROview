@@ -307,6 +307,7 @@
     "Connection successful ({model})": "连接成功 ({model})",
     "Constrain component scores to be non-negative during fitting.": "在拟合过程中约束组分得分非负。",
     "Continue": "继续",
+    "Continue to Setup Guide": "继续进入设置向导",
     "Contour Settings:": "等高线设置：",
     "Contour labels": "等高线标签",
     "Contour plot requires at least 3 distinct (X, Y) points.": "等高线图至少需要 3 个不同的 (X, Y) 点。",

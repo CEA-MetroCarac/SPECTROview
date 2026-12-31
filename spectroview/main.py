@@ -843,6 +843,7 @@ class Main(QMainWindow):
             is_startup=True,
             is_legacy_upgrade=decision.is_legacy_upgrade,
             start_step=decision.resume_step,
+            follow_up_mode=decision.follow_up_mode,
         )
 
     def open_onboarding(self) -> None:
@@ -861,6 +862,7 @@ class Main(QMainWindow):
         is_startup: bool = False,
         is_legacy_upgrade: bool = False,
         start_step: int = 0,
+        follow_up_mode: WelcomeMode = WelcomeMode.NONE,
     ) -> int:
         """Host the shared Welcome / Onboarding / What's New dialog and sync live state."""
         vm = VMWelcome(settings=self.settings, parent=self)
@@ -872,6 +874,7 @@ class Main(QMainWindow):
             is_startup=is_startup,
             is_legacy_upgrade=is_legacy_upgrade,
             start_step=start_step,
+            follow_up_mode=follow_up_mode,
             parent=self,
         )
         self._pending_welcome_action = None

@@ -365,6 +365,17 @@ class VWhatsNewView(QWidget):
                 self.cbb_release.blockSignals(False)
         self._populate_release()
 
+    def set_chain_to_onboarding(self, enabled: bool) -> None:
+        """Configure footer actions when What's New chains directly into Onboarding."""
+        if enabled:
+            bind_text(self.btn_continue, "Continue to Setup Guide")
+            self.btn_continue.setIcon(Icons.get("chevron_right", size=15))
+            self.btn_setup_guide.setVisible(False)
+        else:
+            bind_text(self.btn_continue, "Continue")
+            self.btn_continue.setIcon(Icons.check(size=15))
+            self.btn_setup_guide.setVisible(True)
+
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)

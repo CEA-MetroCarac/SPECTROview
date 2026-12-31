@@ -36,6 +36,7 @@ class VWelcomeDialog(QDialog):
         is_startup: bool = False,
         is_legacy_upgrade: bool = False,
         start_step: int = 0,
+        follow_up_mode: WelcomeMode = WelcomeMode.NONE,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -44,6 +45,7 @@ class VWelcomeDialog(QDialog):
         self._is_startup = bool(is_startup)
         self._is_legacy_upgrade = bool(is_legacy_upgrade)
         self._mode = mode if mode != WelcomeMode.NONE else WelcomeMode.WHATS_NEW
+        self._follow_up_mode = follow_up_mode
         self._completed_normally = False
         self._refreshing_theme = False
         self._initializing = True
@@ -76,6 +78,10 @@ class VWelcomeDialog(QDialog):
 
         initial_data = self.vm.load_initial_data()
         self.onboarding_view.apply_initial_data(initial_data, start_step=start_step)
+        self.whats_new_view.set_chain_to_onboarding(
+            self._mode == WelcomeMode.WHATS_NEW
+            and self._follow_up_mode == WelcomeMode.ONBOARDING
+        )
         self.set_mode(self._mode, is_startup=self._is_startup)
         self._initializing = False
 
@@ -196,27 +202,61 @@ class VWelcomeDialog(QDialog):
         self.accept()
 
     # ── What's New handlers ───────────────────────────────────────────────
-    def _acknowledge_current_release(self) -> None:
+    def _acknowledge_current_release(
+        self,
+        *,
+        set_last_launched: bool = True,
+        mark_onboarding_skipped: bool = False,
+    ) -> None:
         rel = self.whats_new_view.current_release
         rel_ver = rel.version if rel is not None else self._current_version
         self.vm.acknowledge_whats_new(
             self._current_version,
             release_version=rel_ver,
             is_legacy_upgrade=self._is_legacy_upgrade,
+            set_last_launched=set_last_launched,
+            mark_onboarding_skipped=mark_onboarding_skipped,
         )
 
     def _on_whats_new_continued(self) -> None:
+        if self._follow_up_mode == WelcomeMode.ONBOARDING:
+            self._follow_up_mode = WelcomeMode.NONE
+            self.whats_new_view.set_chain_to_onboarding(False)
+            self._acknowledge_current_release(
+                set_last_launched=False,
+                mark_onboarding_skipped=False,
+            )
+            self._is_legacy_upgrade = False
+            self._initial_theme = self.vm.settings.get_theme()
+            self._initial_language = self.vm.settings.get_language()
+            self._initializing = True
+            try:
+                self.onboarding_view.apply_initial_data(
+                    self.vm.load_initial_data(), start_step=0
+                )
+            finally:
+                self._initializing = False
+            self.vm.record_progress_step(0, is_startup=self._is_startup)
+            self.set_mode(WelcomeMode.ONBOARDING, is_startup=self._is_startup)
+            return
         self._completed_normally = True
-        self._acknowledge_current_release()
+        self._acknowledge_current_release(
+            set_last_launched=True,
+            mark_onboarding_skipped=False,
+        )
         self.accept()
 
     def _on_whats_new_action(self, action: dict) -> None:
         self._completed_normally = True
-        self._acknowledge_current_release()
+        self._acknowledge_current_release(
+            mark_onboarding_skipped=(self._follow_up_mode == WelcomeMode.ONBOARDING),
+        )
         self.action_requested.emit(dict(action))
         self.accept()
 
     def _on_switch_to_onboarding(self) -> None:
+        self._follow_up_mode = WelcomeMode.NONE
+        self.whats_new_view.set_chain_to_onboarding(False)
         self._acknowledge_current_release()
         self._is_legacy_upgrade = False
         self._initial_theme = self.vm.settings.get_theme()
@@ -231,7 +271,11 @@ class VWelcomeDialog(QDialog):
                 self._handle_onboarding_dismiss()
             else:
                 self._completed_normally = True
-                self._acknowledge_current_release()
+                self._acknowledge_current_release(
+                    mark_onboarding_skipped=(
+                        self._follow_up_mode == WelcomeMode.ONBOARDING
+                    ),
+                )
         super().reject()
 
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -240,7 +284,11 @@ class VWelcomeDialog(QDialog):
                 self._handle_onboarding_dismiss()
             else:
                 self._completed_normally = True
-                self._acknowledge_current_release()
+                self._acknowledge_current_release(
+                    mark_onboarding_skipped=(
+                        self._follow_up_mode == WelcomeMode.ONBOARDING
+                    ),
+                )
         super().closeEvent(event)
 
     def _cleanup_workers(self, *_args) -> None:

@@ -236,18 +236,21 @@ class VMWelcome(QObject):
         release_version: str = "",
         *,
         is_legacy_upgrade: bool = False,
+        set_last_launched: bool = True,
+        mark_onboarding_skipped: bool = False,
     ) -> None:
         """Mark the current release and What's New entry as seen."""
+        del is_legacy_upgrade  # retained for signature compatibility
         clean_curr = _norm_ver(current_version)
         clean_rel = _norm_ver(release_version) or clean_curr
 
         if (
-            is_legacy_upgrade
+            mark_onboarding_skipped
             and self.settings.get_onboarding_status() == self.settings.ONBOARDING_STATUS_NOT_STARTED
         ):
-            self.settings.set_onboarding_status(self.settings.ONBOARDING_STATUS_COMPLETED)
+            self.settings.set_onboarding_status(self.settings.ONBOARDING_STATUS_SKIPPED)
 
-        if clean_curr:
+        if set_last_launched and clean_curr:
             self.settings.set_last_launched_version(clean_curr)
         if clean_rel:
             _advance_seen_version(self.settings, clean_rel)

@@ -28,6 +28,7 @@ class WelcomeDecision:
     release: Optional[ReleaseNotes] = None
     is_legacy_upgrade: bool = False
     resume_step: int = 0
+    follow_up_mode: WelcomeMode = WelcomeMode.NONE
 
 
 def _norm_ver(version: str) -> str:
@@ -73,42 +74,41 @@ def resolve_startup_welcome(
     repo = repository if repository is not None else WhatsNewRepository()
 
     if not last_launched:
-        if status == "in_progress" and not existing:
+        if status == "in_progress":
             return WelcomeDecision(
                 mode=WelcomeMode.ONBOARDING,
                 reason="resume_onboarding",
+                is_legacy_upgrade=existing,
                 resume_step=last_step,
             )
-        if status == "not_started" and not existing:
+        if status in ("completed", "skipped"):
+            return WelcomeDecision(
+                mode=WelcomeMode.NONE,
+                reason="onboarding_already_finished",
+            )
+        if not existing:
             return WelcomeDecision(
                 mode=WelcomeMode.ONBOARDING,
                 reason="first_install",
                 resume_step=0,
             )
-        if status in ("completed", "skipped") and not existing:
-            return WelcomeDecision(
-                mode=WelcomeMode.NONE,
-                reason="onboarding_already_finished",
-            )
-        # Legacy installation (existing user keys, no welcome/last_launched_version yet)
-        if not show_whats_new:
-            return WelcomeDecision(
-                mode=WelcomeMode.NONE,
-                reason="disabled_by_user",
-                is_legacy_upgrade=True,
-            )
+        # Legacy installation (existing user keys, no welcome/last_launched_version yet):
+        # chain What's New (when enabled and unseen highlights exist) into Onboarding.
         rel = repo.resolve_release_for_version(curr_ver)
-        if _has_unseen_release(rel, last_seen):
+        if show_whats_new and _has_unseen_release(rel, last_seen):
             return WelcomeDecision(
                 mode=WelcomeMode.WHATS_NEW,
+                follow_up_mode=WelcomeMode.ONBOARDING,
                 reason="legacy_upgrade",
                 release=rel,
                 is_legacy_upgrade=True,
             )
         return WelcomeDecision(
-            mode=WelcomeMode.NONE,
-            reason="legacy_upgrade_no_highlights",
+            mode=WelcomeMode.ONBOARDING,
+            follow_up_mode=WelcomeMode.NONE,
+            reason="legacy_upgrade_onboarding",
             is_legacy_upgrade=True,
+            resume_step=0,
         )
 
     curr_key = parse_semver(curr_ver)
@@ -149,14 +149,11 @@ def apply_silent_startup_bookkeeping(
     current_version: str,
     decision: WelcomeDecision,
 ) -> None:
-    """Persist startup bookkeeping when no dialog is shown or for legacy upgrades.
+    """Persist startup bookkeeping when no dialog is shown.
 
     Never lowers ``last_seen_whats_new_version`` so downgrades cannot replay
     older release highlights on a subsequent upgrade back to the same release.
     """
     curr_ver = _norm_ver(current_version)
-    if decision.is_legacy_upgrade and settings.get_onboarding_status() == "not_started":
-        settings.set_onboarding_status("completed")
-
     if decision.mode == WelcomeMode.NONE and curr_ver:
         settings.set_last_launched_version(curr_ver)

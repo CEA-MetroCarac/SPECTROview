@@ -55,7 +55,7 @@ class TestStartupWelcomeDecisionMatrix:
             assert decision.mode == WelcomeMode.NONE
             assert decision.reason == "already_current"
 
-    def test_legacy_upgrade_skips_onboarding_and_shows_whats_new(self, settings, tmp_path):
+    def test_legacy_upgrade_chains_whats_new_into_onboarding(self, settings, tmp_path):
         repo = _write_manifest(
             tmp_path,
             [{"version": "27.1.1", "headline": {"en": "What's New"}}],
@@ -66,23 +66,58 @@ class TestStartupWelcomeDecisionMatrix:
 
         decision = resolve_startup_welcome(settings, "27.1.1", repo)
         assert decision.mode == WelcomeMode.WHATS_NEW
+        assert decision.follow_up_mode == WelcomeMode.ONBOARDING
         assert decision.reason == "legacy_upgrade"
         assert decision.is_legacy_upgrade is True
         assert decision.release is not None and decision.release.version == "27.1.1"
 
-    def test_legacy_upgrade_without_highlights_marks_onboarding_completed_silently(
+    def test_legacy_upgrade_without_highlights_or_opted_out_shows_onboarding_only(
         self, settings, tmp_path
     ):
-        repo = _write_manifest(tmp_path, [])
+        empty_repo = _write_manifest(tmp_path, [])
         settings.set_theme("light")
 
-        decision = resolve_startup_welcome(settings, "27.1.1", repo)
-        assert decision.mode == WelcomeMode.NONE
+        decision = resolve_startup_welcome(settings, "27.1.1", empty_repo)
+        assert decision.mode == WelcomeMode.ONBOARDING
+        assert decision.follow_up_mode == WelcomeMode.NONE
+        assert decision.reason == "legacy_upgrade_onboarding"
         assert decision.is_legacy_upgrade is True
+        assert decision.resume_step == 0
 
         apply_silent_startup_bookkeeping(settings, "27.1.1", decision)
-        assert settings.get_onboarding_status() == "completed"
-        assert settings.get_last_launched_version() == "27.1.1"
+        assert settings.get_onboarding_status() == "not_started"
+        assert settings.get_last_launched_version() == ""
+
+        # Opting out of What's New still runs first-run onboarding once on legacy upgrade
+        repo_with_notes = _write_manifest(
+            tmp_path,
+            [{"version": "27.1.1", "headline": {"en": "What's New"}}],
+        )
+        settings.set_show_whats_new_on_update(False)
+        opted_out = resolve_startup_welcome(settings, "27.1.1", repo_with_notes)
+        assert opted_out.mode == WelcomeMode.ONBOARDING
+        assert opted_out.follow_up_mode == WelcomeMode.NONE
+        assert opted_out.reason == "legacy_upgrade_onboarding"
+        assert opted_out.is_legacy_upgrade is True
+
+    def test_legacy_upgrade_in_progress_resumes_onboarding_without_replaying_whats_new(
+        self, settings, tmp_path
+    ):
+        repo = _write_manifest(
+            tmp_path,
+            [{"version": "27.1.1", "headline": {"en": "What's New"}}],
+        )
+        settings.set_theme("dark")
+        settings.set_onboarding_status("in_progress")
+        settings.set_onboarding_last_step(2)
+        settings.set_last_seen_whats_new_version("27.1.1")
+
+        decision = resolve_startup_welcome(settings, "27.1.1", repo)
+        assert decision.mode == WelcomeMode.ONBOARDING
+        assert decision.follow_up_mode == WelcomeMode.NONE
+        assert decision.reason == "resume_onboarding"
+        assert decision.is_legacy_upgrade is True
+        assert decision.resume_step == 2
 
     def test_version_upgrade_shows_whats_new_once(self, settings, tmp_path):
         repo = _write_manifest(
@@ -98,6 +133,7 @@ class TestStartupWelcomeDecisionMatrix:
 
         decision = resolve_startup_welcome(settings, "28.0.0", repo)
         assert decision.mode == WelcomeMode.WHATS_NEW
+        assert decision.follow_up_mode == WelcomeMode.NONE
         assert decision.reason == "version_upgrade"
         assert decision.release is not None and decision.release.version == "28.0.0"
 

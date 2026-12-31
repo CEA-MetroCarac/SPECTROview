@@ -17,7 +17,7 @@ from spectroview.settings.ui.settings_dialog import SettingsDialog
 from spectroview.settings.vm_settings import VMSettings
 from spectroview.view.components.common.v_menubar import VMenuBar
 from spectroview.view.theme import ThemeManager
-from spectroview.welcome.m_welcome_state import WelcomeMode
+from spectroview.welcome.m_welcome_state import WelcomeMode, resolve_startup_welcome
 from spectroview.welcome.ui.v_welcome_dialog import VWelcomeDialog
 from spectroview.welcome.ui.v_whats_new_view import _ImagePreviewDialog
 from spectroview.welcome.vm_welcome import VMWelcome
@@ -218,11 +218,11 @@ class TestWhatsNewShowcase:
             assert svg_card._btn_action is not None
             assert "&&" in svg_card._btn_action.text()
 
-            # Switch to Setup Guide acknowledges What's New and changes mode
+            # Switch to Setup Guide acknowledges What's New and changes mode without auto-completing onboarding
             wnv.btn_setup_guide.click()
             assert dlg.mode == WelcomeMode.ONBOARDING
             assert settings.get_last_seen_whats_new_version() == VERSION
-            assert settings.get_onboarding_status() == "completed"
+            assert settings.get_onboarding_status() == "not_started"
 
             # Re-open in What's New mode and trigger a deep-link action
             dlg2 = VWelcomeDialog(
@@ -240,6 +240,89 @@ class TestWhatsNewShowcase:
             finally:
                 dlg2.close()
                 dlg2.deleteLater()
+        finally:
+            dlg.close()
+            dlg.deleteLater()
+            qapp.processEvents()
+
+    def test_legacy_upgrade_chains_whats_new_into_onboarding_and_finishes(
+        self, qapp, tmp_path
+    ):
+        wf = tmp_path / "existing_lab"
+        wf.mkdir()
+        settings = MSettings()
+        settings.set_theme("dark")
+        settings.set_working_folder(str(wf))
+        decision = resolve_startup_welcome(settings, VERSION)
+        assert decision.mode == WelcomeMode.WHATS_NEW
+        assert decision.follow_up_mode == WelcomeMode.ONBOARDING
+        assert decision.is_legacy_upgrade is True
+
+        vm = VMWelcome(settings=settings)
+        dlg = VWelcomeDialog(
+            vm,
+            mode=decision.mode,
+            current_version=VERSION,
+            release=decision.release,
+            is_startup=True,
+            is_legacy_upgrade=decision.is_legacy_upgrade,
+            follow_up_mode=decision.follow_up_mode,
+        )
+        try:
+            wnv = dlg.whats_new_view
+            ov = dlg.onboarding_view
+            assert dlg.mode == WelcomeMode.WHATS_NEW
+            assert wnv.btn_continue.text() == "Continue to Setup Guide"
+            assert wnv.btn_setup_guide.isHidden() is True
+
+            # Continue transitions into Onboarding pre-populated with existing settings
+            wnv.btn_continue.click()
+            assert dlg.mode == WelcomeMode.ONBOARDING
+            assert settings.get_last_seen_whats_new_version() == VERSION
+            assert settings.get_last_launched_version() == ""
+            assert settings.get_onboarding_status() == "in_progress"
+            assert ov.collect_choices()["theme"] == "dark"
+            assert ov.le_working_folder.text() == str(wf)
+            assert wnv.btn_continue.text() == "Continue"
+            assert wnv.btn_setup_guide.isHidden() is False
+
+            # Step through and finish onboarding
+            while ov.current_step < 4:
+                ov.btn_next.click()
+            ov.btn_next.click()
+
+            assert dlg.result() == VWelcomeDialog.DialogCode.Accepted
+            assert settings.get_onboarding_status() == "completed"
+            assert settings.get_last_launched_version() == VERSION
+            assert settings.get_last_seen_whats_new_version() == VERSION
+            assert resolve_startup_welcome(settings, VERSION).mode == WelcomeMode.NONE
+        finally:
+            dlg.close()
+            dlg.deleteLater()
+            qapp.processEvents()
+
+    def test_legacy_upgrade_rejecting_whats_new_skips_onboarding(self, qapp):
+        settings = MSettings()
+        settings.set_theme("dark")
+        decision = resolve_startup_welcome(settings, VERSION)
+        assert decision.follow_up_mode == WelcomeMode.ONBOARDING
+
+        vm = VMWelcome(settings=settings)
+        dlg = VWelcomeDialog(
+            vm,
+            mode=decision.mode,
+            current_version=VERSION,
+            release=decision.release,
+            is_startup=True,
+            is_legacy_upgrade=True,
+            follow_up_mode=decision.follow_up_mode,
+        )
+        try:
+            dlg.reject()
+            assert settings.get_onboarding_status() == "skipped"
+            assert settings.get_last_launched_version() == VERSION
+            assert settings.get_last_seen_whats_new_version() == VERSION
+            assert resolve_startup_welcome(settings, VERSION).mode == WelcomeMode.NONE
         finally:
             dlg.close()
             dlg.deleteLater()
@@ -336,6 +419,38 @@ class TestMenuBarSettingsAndMainIntegration:
             win._maybe_show_startup_welcome(allow_offscreen=True)
             assert len(shown) == 1
             assert shown[0]["mode"] == WelcomeMode.ONBOARDING
+            assert shown[0]["follow_up_mode"] == WelcomeMode.NONE
+            assert shown[0]["is_startup"] is True
+        finally:
+            win.close()
+            win.deleteLater()
+            qapp.sendPostedEvents(None, QEvent.DeferredDelete)
+            qapp.processEvents()
+            gc.collect()
+
+    def test_main_startup_legacy_upgrade_forwards_follow_up_mode(
+        self, qapp, monkeypatch
+    ):
+        MSettings().set_theme("dark")
+        monkeypatch.setattr(main_mod.Main, "_prewarm_ai_chat", lambda self: None)
+        shown = []
+        monkeypatch.setattr(
+            main_mod.Main,
+            "show_welcome_dialog",
+            lambda self, **kwargs: shown.append(kwargs) or 1,
+        )
+        win = main_mod.Main()
+        try:
+            assert win._has_existing_user_settings is True
+            assert win._startup_welcome_decision.mode == WelcomeMode.WHATS_NEW
+            assert win._startup_welcome_decision.follow_up_mode == WelcomeMode.ONBOARDING
+
+            win._welcome_dispatched = False
+            win._maybe_show_startup_welcome(allow_offscreen=True)
+            assert len(shown) == 1
+            assert shown[0]["mode"] == WelcomeMode.WHATS_NEW
+            assert shown[0]["follow_up_mode"] == WelcomeMode.ONBOARDING
+            assert shown[0]["is_legacy_upgrade"] is True
             assert shown[0]["is_startup"] is True
         finally:
             win.close()

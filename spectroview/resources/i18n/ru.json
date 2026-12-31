@@ -307,6 +307,7 @@
     "Connection successful ({model})": "Подключение успешно ({model})",
     "Constrain component scores to be non-negative during fitting.": "Ограничить коэффициенты компонент неотрицательными значениями при подгонке.",
     "Continue": "Продолжить",
+    "Continue to Setup Guide": "Перейти к мастеру настройки",
     "Contour Settings:": "Настройки контуров:",
     "Contour labels": "Подписи контуров",
     "Contour plot requires at least 3 distinct (X, Y) points.": "Для контурного графика требуется не менее 3 различных точек (X, Y).",

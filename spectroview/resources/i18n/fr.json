@@ -307,6 +307,7 @@
     "Connection successful ({model})": "Connexion réussie ({model})",
     "Constrain component scores to be non-negative during fitting.": "Contraindre les scores de composantes à rester positifs ou nuls pendant l'ajustement.",
     "Continue": "Continuer",
+    "Continue to Setup Guide": "Continuer vers le guide d'installation",
     "Contour Settings:": "Paramètres des contours :",
     "Contour labels": "Étiquettes de contour",
     "Contour plot requires at least 3 distinct (X, Y) points.": "Le graphique de contour nécessite au moins 3 points (X, Y) distincts.",

@@ -311,7 +311,7 @@ Le panneau `Fitting` vous guide pour bâtir un modèle robuste en quatre étapes
 - Ajoutez des pics directement dans `SpectraViewer` par clic gauche (assurez-vous que le bouton **Peak** est activé). Vous pouvez ajuster interactivement leurs paramètres initiaux en les faisant glisser à la souris. Lorsqu'une ligne de base est définie sans être soustraite, les nouveaux pics sont initialisés par rapport à son niveau et tracés directement au-dessus d'elle.
 - Chaque pic ajouté au graphique est immédiatement répertorié dans **`PeakTable`**.
 - Les profils de pics pris en charge comprennent : `Lorentzian`, `Gaussian`, `PseudoVoigt`, `LorentzianAsym`, `GaussianAsym`, `Fano`, `DecaySingleExp` et `DecayBiExp`.
-- Utilisez la liste déroulante **Peak profile** dans le groupe `Peaks` pour basculer directement entre les préréglages de limites globales des pics (Raman, PL (eV), PL (nm), XRD, etc.), ou cliquez sur le bouton engrenage juste à côté pour ouvrir la section **Global Peak Limits** dans **Fit Settings**.
+- Utilisez la liste déroulante **Peak profile** dans le groupe `Peaks` pour basculer directement entre les préréglages de limites globales des pics (Raman, PL (eV), PL (nm), XRD, etc.) — ce qui met également à jour automatiquement le libellé d'unité de l'axe X dans `SpectraViewer` — ou cliquez sur le bouton engrenage juste à côté pour ouvrir la section **Global Peak Limits** dans **Fit Settings**.
 
 #### **4.2. Profils de pics pris en charge**
 

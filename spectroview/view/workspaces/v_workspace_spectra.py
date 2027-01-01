@@ -18,7 +18,7 @@ from spectroview.i18n import (
     bind_tooltip,
     tr,
 )
-from spectroview.model.m_settings import MSettings
+from spectroview.model.m_settings import MSettings, resolve_peak_profile_xaxis
 
 from spectroview.view.components.common.v_notification import show_notification
 from spectroview.view.theme import Icons, current_tokens
@@ -446,6 +446,9 @@ class VWorkspaceSpectra(QWidget):
     def _on_peak_profile_selected(self, name: str) -> None:
         """Apply the chosen peak profile globally and notify sibling workspaces."""
         if self.m_settings.apply_peak_profile(name) is not None:
+            xaxis = resolve_peak_profile_xaxis(name)
+            if xaxis and hasattr(self, "v_spectra_viewer"):
+                self.v_spectra_viewer.set_xaxis_label(xaxis, emit_sync=True)
             self.peak_profile_changed.emit(name)
 
     def apply_theme(self, theme: str):

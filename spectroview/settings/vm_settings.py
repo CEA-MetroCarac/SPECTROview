@@ -11,7 +11,7 @@ from PySide6.QtCore import QObject, QThread, Signal
 from PySide6.QtWidgets import QFileDialog
 
 from spectroview.i18n import tr
-from spectroview.settings.m_settings import MSettings
+from spectroview.settings.m_settings import MSettings, resolve_peak_profile_xaxis
 
 # Retains parentless QThreads until Qt emits finished() so closing Settings
 # while a download/probe is in flight never triggers QThread destruction aborts.
@@ -208,7 +208,13 @@ class VMSettings(QObject):
                    "max_agent_turns"]
         ai_data = {k: data.pop(k, "") for k in ai_keys if k in data}
 
+        prev_profile = self.settings.get_active_peak_profile_name()
         self.settings.save_fit_settings(data)
+        new_profile = str(data.get("peak_profile", "") or "").strip()
+        if new_profile and new_profile != prev_profile:
+            mapped_xaxis = resolve_peak_profile_xaxis(new_profile)
+            if mapped_xaxis:
+                self.settings.save_view_options({"xaxis": mapped_xaxis})
         self.settings.save_ai_settings(ai_data)
         self.settings.save_mcp_settings(mcp_enabled, mcp_port)
 

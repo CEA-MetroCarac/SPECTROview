@@ -93,7 +93,7 @@ Diese Parameter steuern das Verhalten der **Vektorisierten Batch-Fit-Engine (`VB
 
 Diese Parameter legen **absolute Randbedingungen** fest, die anwendungsweit für alle Peaks gelten. Wenn Sie einem Fit-Modell einen neuen Peak hinzufügen, werden diese Grenzwerte automatisch zur Initialisierung der Parameterbereiche verwendet. Über das Zahnrad-Symbol in der Gruppe `Peaks` von `Fit Model Builder` können Sie direkt in diesen Bereich springen.
 
-- **Peak-Profil** (Peak profile:): Wechseln Sie zwischen integrierten Technik-Voreinstellungen (**Raman (cm⁻¹)**, **PL (eV)**, **PL (nm)**, **XRD (°)**) oder Ihren eigenen gespeicherten Profilen.
+- **Peak-Profil** (Peak profile:): Wechseln Sie zwischen integrierten Technik-Voreinstellungen (**Raman (cm⁻¹)**, **PL (eV)**, **PL (nm)**, **XRD (°)**) oder Ihren eigenen gespeicherten Profilen. Beim Wechseln des Profils wird zudem die X-Achsen-Beschriftung im `SpectraViewer` automatisch an die Einheit des Profils angepasst (mit Live-Vorschau in den Einstellungen und Zurücksetzen beim Abbrechen).
 - **Profil speichern / löschen**: Klicken Sie auf das Speichern-Symbol neben **Peak-Profil**, um die aktuellen Werte für `Max peak shift`, `Min peak FWHM`, `Max peak FWHM` und `Default peak FWHM` unter einem eigenen Namen in `<Arbeitsordner>/peak_profile/` zu speichern. Wählen Sie ein benutzerdefiniertes Profil aus und klicken Sie auf das Papierkorb-Symbol, um es zu löschen. Eine manuelle Änderung der Grenzwerte schaltet die Auswahl auf **Benutzerdefiniert** (Custom).
 
 > **Hinweis**: Sie können das Kontrollkästchen **Grenzen** (Limits) unterhalb von `PeakTable` aktivieren, um die tatsächlichen Grenzen jedes Peaks anzuzeigen.

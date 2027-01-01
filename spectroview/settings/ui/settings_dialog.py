@@ -185,6 +185,7 @@ class SettingsDialog(QDialog):
 
     theme_selected = Signal(str)
     language_selected = Signal(str)
+    peak_profile_selected = Signal(str)
     check_updates_requested = Signal()
     open_whats_new_requested = Signal()
     open_onboarding_requested = Signal()
@@ -351,6 +352,7 @@ class SettingsDialog(QDialog):
         self._tab_about.open_onboarding_requested.connect(self._on_open_onboarding)
         self._tab_fit.save_profile_requested.connect(self._on_save_peak_profile)
         self._tab_fit.delete_profile_requested.connect(self._on_delete_peak_profile)
+        self._tab_fit.peak_profile_changed.connect(self.peak_profile_selected.emit)
         self._tab_ai_skills.configure_working_folder_requested.connect(
             lambda: self.select_section("general")
         )

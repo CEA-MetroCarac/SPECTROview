@@ -565,6 +565,41 @@ def test_x_axis_unit_options_include_energy_kev(viewer):
     assert "Energy (keV)" in items
 
 
+def test_set_xaxis_label_sync_redraw_and_residual(viewer):
+    """set_xaxis_label updates combobox, xlabel (and residual), respects emit_sync, and rejects unknown."""
+    emitted = []
+    viewer.allOptionsSyncChanged.connect(emitted.append)
+
+    data = _fitted_tensor_data()
+    viewer.set_plot_data(data)
+    viewer.canvas.draw()
+
+    assert viewer.set_xaxis_label("Emission energy (eV)", emit_sync=True) is True
+    assert viewer.cbb_xaxis.currentData() == "Emission energy (eV)"
+    assert viewer.ax.get_xlabel() == viewer.cbb_xaxis.currentText()
+    assert len(emitted) == 1
+    assert emitted[-1]["xaxis"] == "Emission energy (eV)"
+
+    # emit_sync=False updates UI and plot without emitting sync signal
+    assert viewer.set_xaxis_label("Wavelength (nm)", emit_sync=False) is True
+    assert viewer.cbb_xaxis.currentData() == "Wavelength (nm)"
+    assert viewer.ax.get_xlabel() == viewer.cbb_xaxis.currentText()
+    assert len(emitted) == 1
+
+    # Residual subplot also receives updated X-axis label
+    viewer.act_residual.setChecked(True)
+    emitted_before = len(emitted)
+    assert viewer.set_xaxis_label(r"$2\theta$ (°)", emit_sync=False) is True
+    assert viewer.ax_residual is not None
+    assert viewer.ax_residual.get_xlabel() == viewer.cbb_xaxis.currentText()
+    assert len(emitted) == emitted_before
+
+    # Unknown label returns False and preserves current selection
+    assert viewer.set_xaxis_label("Not A Unit", emit_sync=True) is False
+    assert viewer.cbb_xaxis.currentData() == r"$2\theta$ (°)"
+    assert len(emitted) == emitted_before
+
+
 def test_spectra_viewer_copy_feedback(viewer):
     """Verify that clicking copy triggers visual checkmark feedback."""
     assert not viewer.btn_copy.icon().isNull()

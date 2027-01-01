@@ -750,6 +750,29 @@ class SpectraOptionsMenuMixin:
             cbb.blockSignals(False)
         self._emit_view_options()
 
+    def set_xaxis_label(self, xaxis_label: str, *, emit_sync: bool = True) -> bool:
+        """Select *xaxis_label* in ``cbb_xaxis`` and redraw the active plot.
+
+        Uses canonical ``itemData`` matching so localized UI labels stay synced.
+        When *emit_sync* is True, emits ``allOptionsSyncChanged`` to sync sibling
+        workspaces and persist view options. Returns True if matched.
+        """
+        cbb = getattr(self, "cbb_xaxis", None)
+        if cbb is None or not xaxis_label:
+            return False
+        prev_val = combo_data_or_text(cbb)
+        cbb.blockSignals(True)
+        matched = set_combo_by_data_or_text(cbb, xaxis_label)
+        cbb.blockSignals(False)
+        if not matched:
+            return False
+        if combo_data_or_text(cbb) != prev_val:
+            if emit_sync and not getattr(self, "_is_setting_options", False):
+                self._emit_view_options()
+            else:
+                self._plot()
+        return True
+
     def _emit_view_options(self):
         if getattr(self, "_is_setting_options", False):
             return

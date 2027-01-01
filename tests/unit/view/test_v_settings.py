@@ -632,6 +632,108 @@ class TestPeakProfilesUI:
             win.deleteLater()
             qapp.processEvents()
 
+    def test_peak_profile_signals_on_switch_reset_and_manual_edit(self, qapp):
+        dialog = _dialog(qapp)
+        fit_page = dialog._tab_fit
+        emitted_page = []
+        emitted_dlg = []
+        fit_page.peak_profile_changed.connect(emitted_page.append)
+        dialog.peak_profile_selected.connect(emitted_dlg.append)
+
+        idx_pl = fit_page.cbb_peak_profile.findData("PL (eV)")
+        fit_page.cbb_peak_profile.setCurrentIndex(idx_pl)
+        assert emitted_page == ["PL (eV)"]
+        assert emitted_dlg == ["PL (eV)"]
+
+        # Manual spinbox edit moves combobox to Custom without emitting
+        fit_page.spin_maxshift.setValue(0.42)
+        assert fit_page.cbb_peak_profile.currentData() == "__custom__"
+        assert emitted_page == ["PL (eV)"]
+
+        # Reset to defaults emits factory Raman profile
+        fit_page.reset_to_defaults()
+        assert emitted_page == ["PL (eV)", "Raman (cm⁻¹)"]
+        assert emitted_dlg == ["PL (eV)", "Raman (cm⁻¹)"]
+
+    def test_vm_save_updates_xaxis_only_when_peak_profile_changes(self, qapp):
+        from spectroview.settings.m_settings import MSettings
+
+        vm = VMSettings()
+        vm.settings.apply_peak_profile("Raman (cm⁻¹)")
+        # User manually overrides X-axis
+        vm.settings.save_view_options({"xaxis": "Binding energy (eV)"})
+
+        # Saving unrelated settings with unchanged peak_profile preserves manual override
+        data = vm.settings.load_fit_settings()
+        data["max_ite"] = 350
+        data["peak_profile"] = "Raman (cm⁻¹)"
+        vm.save(data)
+        assert MSettings().load_view_options()["xaxis"] == "Binding energy (eV)"
+
+        # Saving with a newly selected peak_profile updates X-axis
+        data2 = vm.settings.load_fit_settings()
+        data2["peak_profile"] = "PL (eV)"
+        vm.save(data2)
+        assert MSettings().load_view_options()["xaxis"] == "Emission energy (eV)"
+
+    def test_open_settings_live_previews_reverts_on_cancel_and_persists_on_save(
+        self, qapp, monkeypatch
+    ):
+        import numpy as np
+        import spectroview.main as main_mod
+        from spectroview.settings.m_settings import MSettings
+        from spectroview.settings.ui.settings_dialog import SettingsDialog
+
+        monkeypatch.setattr(main_mod.Main, "_prewarm_ai_chat", lambda self: None)
+        win = main_mod.Main()
+        try:
+            win.settings.apply_peak_profile("Raman (cm⁻¹)")
+            spec_sv = win.v_spectra_workspace.v_spectra_viewer
+            maps_sv = win.v_maps_workspace.v_spectra_viewer
+            spec_sv.set_xaxis_label("Wavenumber (cm$^{-1}$)", emit_sync=True)
+
+            # Populate minimal plotted spectrum so ax.get_xlabel() is rendered
+            x = np.linspace(100.0, 500.0, 21)
+            y = np.sin(x / 50.0) + 2.0
+            spec_sv.set_plot_data(
+                {"type": "tensor", "x": x, "y": y[None, :], "x0": x, "y0": y[None, :], "fnames": ["s1"]}
+            )
+
+            # 1) Preview PL (eV) then Cancel -> reverts both viewers & leaves QSettings untouched
+            def _preview_then_cancel(dlg):
+                idx = dlg._tab_fit.cbb_peak_profile.findData("PL (eV)")
+                dlg._tab_fit.cbb_peak_profile.setCurrentIndex(idx)
+                assert spec_sv.cbb_xaxis.currentData() == "Emission energy (eV)"
+                assert maps_sv.cbb_xaxis.currentData() == "Emission energy (eV)"
+                assert spec_sv.ax.get_xlabel() == spec_sv.cbb_xaxis.currentText()
+                return 0
+
+            monkeypatch.setattr(SettingsDialog, "exec", _preview_then_cancel)
+            win._open_settings(section="fit", highlight="peak_limits")
+
+            assert spec_sv.cbb_xaxis.currentData() == "Wavenumber (cm$^{-1}$)"
+            assert maps_sv.cbb_xaxis.currentData() == "Wavenumber (cm$^{-1}$)"
+            assert MSettings().load_view_options()["xaxis"] == "Wavenumber (cm$^{-1}$)"
+
+            # 2) Preview PL (nm) then Save -> persists and keeps both viewers updated
+            def _preview_then_save(dlg):
+                idx = dlg._tab_fit.cbb_peak_profile.findData("PL (nm)")
+                dlg._tab_fit.cbb_peak_profile.setCurrentIndex(idx)
+                dlg._on_accept()
+                return 1
+
+            monkeypatch.setattr(SettingsDialog, "exec", _preview_then_save)
+            win._open_settings(section="fit", highlight="peak_limits")
+
+            assert spec_sv.cbb_xaxis.currentData() == "Wavelength (nm)"
+            assert maps_sv.cbb_xaxis.currentData() == "Wavelength (nm)"
+            assert spec_sv.ax.get_xlabel() == spec_sv.cbb_xaxis.currentText()
+            assert MSettings().load_view_options()["xaxis"] == "Wavelength (nm)"
+        finally:
+            win.close()
+            win.deleteLater()
+            qapp.processEvents()
+
 
 class TestAISkillsTab:
     def test_lists_builtin_and_user_skills_and_protects_builtins(self, qapp, tmp_path):

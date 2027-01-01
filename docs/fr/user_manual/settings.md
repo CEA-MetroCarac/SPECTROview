@@ -93,7 +93,7 @@ Ces paramètres contrôlent le comportement du **moteur Vectorized Batch Fit (`V
 
 Ces paramètres définissent des **conditions aux limites absolues** appliquées globalement à tous les pics dans l'application. Lorsque vous ajoutez un pic à un modèle d'ajustement, ces limites initialisent automatiquement ses bornes de paramètres. Vous pouvez ouvrir directement cette section depuis le groupe `Peaks` de `Fit Model Builder` via le bouton engrenage.
 
-- **Peak Profile** : Basculez entre les préréglages intégrés (**Raman (cm⁻¹)**, **PL (eV)**, **PL (nm)**, **XRD (°)**) ou vos propres profils personnalisés.
+- **Peak Profile** : Basculez entre les préréglages intégrés (**Raman (cm⁻¹)**, **PL (eV)**, **PL (nm)**, **XRD (°)**) ou vos propres profils personnalisés. Changer de profil met également à jour automatiquement le libellé de l'axe X de `SpectraViewer` pour correspondre à l'unité du profil (avec aperçu en direct dans les paramètres et restauration automatique en cas d'annulation).
 - **Enregistrer / Supprimer un profil** : Cliquez sur l'icône d'enregistrement à côté du sélecteur **Peak profile** pour sauvegarder les valeurs actuelles (`Max peak shift`, `Min peak FWHM`, `Max peak FWHM`, `Default peak FWHM`) sous un nom personnalisé dans `<Dossier de travail>/peak_profile/`. Sélectionnez un profil personnalisé et cliquez sur la corbeille pour le supprimer. Modifier manuellement une limite bascule le sélecteur sur **Custom**.
 
 > **Remarque** : Vous pouvez cocher l'option « Limits » sous `PeakTable` pour afficher les bornes effectives de chaque pic.

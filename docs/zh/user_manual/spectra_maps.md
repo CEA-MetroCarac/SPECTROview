@@ -306,7 +306,7 @@ _______
 - 在确保**峰**切换按钮开启的前提下，直接在 `SpectraViewer` 中左键点击添加峰，并可通过鼠标拖动交互式调整峰的初始猜测参数。当基线已定义但未扣除时，新添加的峰会相对于基线高度初始化并直接绘制在基线之上。
 - 添加到图中的每个峰都会立即显示在 **`PeakTable`** 中。
 - 支持的峰型轮廓包括：`Lorentzian`、`Gaussian`、`PseudoVoigt`、`LorentzianAsym`、`GaussianAsym`、`Fano`、`DecaySingleExp` 和 `DecayBiExp`。
-- 使用 `Peaks` 分组中的**峰位配置方案** (Peak profile:) 下拉框可直接切换全局峰限制预设（如 Raman、PL (eV)、PL (nm)、XRD），或点击其旁的齿轮按钮直接跳转到**拟合设置** (Fit Settings) 中的**全局峰限制** (Global Peak Limits) 区域。
+- 使用 `Peaks` 分组中的**峰位配置方案** (Peak profile:) 下拉框可直接切换全局峰限制预设（如 Raman、PL (eV)、PL (nm)、XRD），同时会自动更新 `SpectraViewer` 的 X 轴单位标签，或点击其旁的齿轮按钮直接跳转到**拟合设置** (Fit Settings) 中的**全局峰限制** (Global Peak Limits) 区域。
 
 #### **4.2. 支持的峰型轮廓** { #42-supported-peak-profiles }
 

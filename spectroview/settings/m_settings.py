@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from typing import Optional
 
 from PySide6.QtCore import QSettings
@@ -19,6 +20,99 @@ BUILTIN_PEAK_PROFILES: dict[str, dict[str, float]] = {
     "PL (nm)": {"maxshift": 20.0, "minfwhm": 0.5, "maxfwhm": 150.0, "default_fwhm": 15.0},
     "XRD (°)": {"maxshift": 0.5, "minfwhm": 0.01, "maxfwhm": 5.0, "default_fwhm": 0.2},
 }
+
+_DEFAULT_VIEW_XAXIS = "Wavenumber (cm$^{-1}$)"
+
+BUILTIN_PEAK_PROFILE_XAXIS: dict[str, str] = {
+    "Raman (cm⁻¹)": "Wavenumber (cm$^{-1}$)",
+    "PL (eV)": "Emission energy (eV)",
+    "PL (nm)": "Wavelength (nm)",
+    "XRD (°)": r"$2\theta$ (°)",
+}
+
+_PEAK_PROFILE_XAXIS_PATTERNS: tuple[tuple[tuple[str, ...], str], ...] = (
+    (
+        (
+            r"cm⁻¹",
+            r"cm-1",
+            r"cm\^-1",
+            r"cm\^\{-1\}",
+            r"cm\$-1\$",
+            r"wavenumber",
+            r"raman",
+        ),
+        "Wavenumber (cm$^{-1}$)",
+    ),
+    (
+        (
+            r"(?<![a-z0-9])kev(?![a-z0-9])",
+            r"(?<![a-z0-9])(?:edx|eds)(?![a-z0-9])",
+        ),
+        "Energy (keV)",
+    ),
+    (
+        (r"(?<![a-z0-9])(?:binding|xps)(?![a-z0-9])",),
+        "Binding energy (eV)",
+    ),
+    (
+        (
+            r"(?<![a-z0-9])ev(?![a-z0-9])",
+            r"(?<![a-z0-9])emission(?![a-z0-9])",
+        ),
+        "Emission energy (eV)",
+    ),
+    (
+        (
+            r"(?<![a-z0-9])nm(?![a-z0-9])",
+            r"(?<![a-z0-9])wavelength(?![a-z0-9])",
+        ),
+        "Wavelength (nm)",
+    ),
+    (
+        (
+            r"(?<![a-z0-9])ghz(?![a-z0-9])",
+            r"(?<![a-z0-9])(?:frequency|brillouin)(?![a-z0-9])",
+        ),
+        "Frequency (GHz)",
+    ),
+    (
+        (
+            r"°",
+            r"2\s*(?:θ|theta)",
+            r"(?<![a-z0-9])(?:xrd|deg|degrees?)(?![a-z0-9])",
+        ),
+        r"$2\theta$ (°)",
+    ),
+    (
+        (
+            r"(?<![a-z0-9])ns(?![a-z0-9])",
+            r"(?<![a-z0-9])(?:trpl|lifetime)(?![a-z0-9])",
+        ),
+        "Time (ns)",
+    ),
+)
+
+
+def _normalize_view_xaxis(xaxis: Optional[str]) -> str:
+    """Normalize saved/legacy SpectraViewer X-axis labels to canonical itemData."""
+    raw = str(xaxis or "").strip()
+    if not raw or raw == "Wavenumber (cm⁻¹)":
+        return _DEFAULT_VIEW_XAXIS
+    return raw
+
+
+def resolve_peak_profile_xaxis(profile_name: Optional[str]) -> Optional[str]:
+    """Map a peak profile name to its matching canonical SpectraViewer X-axis unit."""
+    clean = str(profile_name or "").strip()
+    if not clean or clean == "__custom__":
+        return None
+    if clean in BUILTIN_PEAK_PROFILE_XAXIS:
+        return BUILTIN_PEAK_PROFILE_XAXIS[clean]
+    lower = clean.lower()
+    for patterns, xaxis in _PEAK_PROFILE_XAXIS_PATTERNS:
+        if any(re.search(pat, lower) for pat in patterns):
+            return xaxis
+    return None
 
 
 def _fallback_default_fwhm(minfwhm: float, maxfwhm: float) -> float:
@@ -144,7 +238,9 @@ class MSettings:
             copy_theme = _normalize_view_plot_theme(raw_copy)
         return {
             "theme": theme,
-            "xaxis": self.settings.value("view_options/xaxis", "Wavenumber (cm⁻¹)", str),
+            "xaxis": _normalize_view_xaxis(
+                self.settings.value("view_options/xaxis", _DEFAULT_VIEW_XAXIS, str)
+            ),
             "yaxis": self.settings.value("view_options/yaxis", "Intensity (a.u.)", str),
             "yscale": self.settings.value("view_options/yscale", "Linear", str),
             "plotstyle": self.settings.value("view_options/plotstyle", "line", str),
@@ -522,20 +618,29 @@ class MSettings:
     def apply_peak_profile(
         self, name: str, working_folder: Optional[str] = None
     ) -> Optional[dict[str, float]]:
-        """Persist the named peak profile's limits as active fit settings."""
+        """Persist the named peak profile's limits (and matching X-axis unit) as active settings."""
         profiles = self.get_all_peak_profiles(working_folder)
         if name not in profiles:
             return None
         vals = dict(profiles[name])
-        self.save_fit_settings(
-            {
-                "maxshift": float(vals["maxshift"]),
-                "minfwhm": float(vals["minfwhm"]),
-                "maxfwhm": float(vals["maxfwhm"]),
-                "default_fwhm": float(vals["default_fwhm"]),
-                "peak_profile": name,
-            }
-        )
+        xaxis = resolve_peak_profile_xaxis(name)
+        prev_batch = self._batch_saving
+        self._batch_saving = True
+        try:
+            self.save_fit_settings(
+                {
+                    "maxshift": float(vals["maxshift"]),
+                    "minfwhm": float(vals["minfwhm"]),
+                    "maxfwhm": float(vals["maxfwhm"]),
+                    "default_fwhm": float(vals["default_fwhm"]),
+                    "peak_profile": name,
+                }
+            )
+            if xaxis:
+                self.save_view_options({"xaxis": xaxis})
+        finally:
+            self._batch_saving = prev_batch
+        self._auto_export_config()
         return vals
 
     def get_plot_recipe_folder(self) -> str:
@@ -755,7 +860,7 @@ class MSettings:
 
     def _auto_export_config(self) -> None:
         """Silently sync settings to config.json if a working folder exists."""
-        if getattr(self, "_is_importing", False):
+        if getattr(self, "_is_importing", False) or getattr(self, "_batch_saving", False):
             return
         working = self.get_working_folder()
         if working and os.path.isdir(working):

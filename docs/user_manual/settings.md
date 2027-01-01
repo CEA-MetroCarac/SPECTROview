@@ -93,7 +93,7 @@ These parameters control the behavior of the **Vectorized Batch Fit (`VBF`) engi
 
 These parameters define **absolute boundary conditions** that are applied globally to all peaks across the application. When you add a new peak to a fit model, these limits are used to set the initial parameter bounds automatically. You can quickly jump to this section from the `Peaks` panel in `Fit Model Builder` by clicking its gear button.
 
-- **Peak Profile**: Switch between built-in technique presets (**Raman (cm⁻¹)**, **PL (eV)**, **PL (nm)**, **XRD (°)**) or your own saved custom profiles.
+- **Peak Profile**: Switch between built-in technique presets (**Raman (cm⁻¹)**, **PL (eV)**, **PL (nm)**, **XRD (°)**) or your own saved custom profiles. Switching profiles also automatically updates the `SpectraViewer` X-axis label to match the profile's unit (with live preview inside Settings and automatic revert on Cancel).
 - **Save / Delete Profile**: Click the save icon next to the **Peak profile** selector to store the current `Max peak shift`, `Min peak FWHM`, `Max peak FWHM`, and `Default peak FWHM` values under a custom name inside `<Working Folder>/peak_profile/`. Select a custom profile and click the trash icon to remove it. Editing any limit manually switches the selector to **Custom**.
 
 > **Note**: You can check the "Limits" checkbox under the `PeakTable` to display the actual bounds of each peak.

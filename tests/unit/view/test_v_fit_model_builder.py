@@ -169,10 +169,23 @@ class TestVFitModelBuilderCopyPasteFeedback:
         try:
             spec_cbb = win.v_spectra_workspace.v_fit_model_builder.cbb_peak_profile
             maps_cbb = win.v_maps_workspace.v_fit_model_builder.cbb_peak_profile
+            spec_xaxis = win.v_spectra_workspace.v_spectra_viewer.cbb_xaxis
+            maps_xaxis = win.v_maps_workspace.v_spectra_viewer.cbb_xaxis
+            for profile_name, expected_xaxis in (
+                ("PL (eV)", "Emission energy (eV)"),
+                ("PL (nm)", "Wavelength (nm)"),
+                ("XRD (°)", r"$2\theta$ (°)"),
+                ("Raman (cm⁻¹)", "Wavenumber (cm$^{-1}$)"),
+            ):
+                idx = spec_cbb.findData(profile_name)
+                assert idx >= 0
+                spec_cbb.setCurrentIndex(idx)
+                assert maps_cbb.currentData() == profile_name
+                assert spec_xaxis.currentData() == expected_xaxis
+                assert maps_xaxis.currentData() == expected_xaxis
+                assert MSettings().load_view_options()["xaxis"] == expected_xaxis
             idx = spec_cbb.findData("PL (eV)")
-            assert idx >= 0
             spec_cbb.setCurrentIndex(idx)
-            assert maps_cbb.currentData() == "PL (eV)"
             assert MSettings().load_fit_settings()["default_fwhm"] == 0.05
         finally:
             win.close()

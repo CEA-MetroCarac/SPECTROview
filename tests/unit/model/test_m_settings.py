@@ -6,7 +6,12 @@ so these round-trips never touch the real user registry/plist.
 import pytest
 from PySide6.QtCore import QSettings
 
-from spectroview.model.m_settings import BUILTIN_PEAK_PROFILES, MSettings
+from spectroview.model.m_settings import (
+    BUILTIN_PEAK_PROFILES,
+    BUILTIN_PEAK_PROFILE_XAXIS,
+    MSettings,
+    resolve_peak_profile_xaxis,
+)
 
 
 class TestFitSettings:
@@ -195,6 +200,7 @@ class TestViewOptions:
     def test_defaults(self, settings):
         data = settings.load_view_options()
         assert data["theme"] == "Light Mode"
+        assert data["xaxis"] == "Wavenumber (cm$^{-1}$)"
         assert data["legend"] is False
         assert data["legend_outside"] is False
         assert data["legend_colorbar"] is False
@@ -562,6 +568,45 @@ class TestPeakProfiles:
         reloaded = MSettings().load_fit_settings()
         assert reloaded["peak_profile"] == "PL (eV)"
         assert reloaded["maxshift"] == 0.1
+
+    def test_builtin_peak_profile_xaxis_mapping_and_resolution(self):
+        assert set(BUILTIN_PEAK_PROFILE_XAXIS.keys()) == set(BUILTIN_PEAK_PROFILES.keys())
+        assert resolve_peak_profile_xaxis("Raman (cm⁻¹)") == "Wavenumber (cm$^{-1}$)"
+        assert resolve_peak_profile_xaxis("PL (eV)") == "Emission energy (eV)"
+        assert resolve_peak_profile_xaxis("PL (nm)") == "Wavelength (nm)"
+        assert resolve_peak_profile_xaxis("XRD (°)") == r"$2\theta$ (°)"
+
+        # User-saved profile name heuristics (priority order: keV & XPS before generic eV)
+        assert resolve_peak_profile_xaxis("My_PL_eV") == "Emission energy (eV)"
+        assert resolve_peak_profile_xaxis("XPS (eV)") == "Binding energy (eV)"
+        assert resolve_peak_profile_xaxis("EDX (keV)") == "Energy (keV)"
+        assert resolve_peak_profile_xaxis("Brillouin (GHz)") == "Frequency (GHz)"
+        assert resolve_peak_profile_xaxis("TRPL (ns)") == "Time (ns)"
+        assert resolve_peak_profile_xaxis("Si Raman (cm-1)") == "Wavenumber (cm$^{-1}$)"
+        assert resolve_peak_profile_xaxis("Custom_nm") == "Wavelength (nm)"
+        assert resolve_peak_profile_xaxis("XRD 2theta") == r"$2\theta$ (°)"
+
+        # Unitless / empty / custom sentinel return None
+        assert resolve_peak_profile_xaxis("") is None
+        assert resolve_peak_profile_xaxis("__custom__") is None
+        assert resolve_peak_profile_xaxis("MyLabPreset") is None
+
+    def test_load_view_options_normalizes_legacy_wavenumber_xaxis(self, settings):
+        settings.save_view_options({"xaxis": "Wavenumber (cm⁻¹)"})
+        assert MSettings().load_view_options()["xaxis"] == "Wavenumber (cm$^{-1}$)"
+
+    def test_apply_peak_profile_updates_view_xaxis_and_preserves_on_unitless(self, settings, tmp_path):
+        settings.set_working_folder(str(tmp_path))
+        settings.save_view_options({"xaxis": "Wavenumber (cm$^{-1}$)"})
+
+        applied = settings.apply_peak_profile("PL (eV)")
+        assert applied is not None
+        assert settings.load_view_options()["xaxis"] == "Emission energy (eV)"
+
+        # Unitless custom profile leaves current X-axis untouched
+        settings.save_peak_profile("MyLabPreset", 1.0, 0.1, 10.0, default_fwhm=2.0)
+        assert settings.apply_peak_profile("MyLabPreset") is not None
+        assert settings.load_view_options()["xaxis"] == "Emission energy (eV)"
 
     def test_disabled_skills_round_trip_and_config_export(self, settings, tmp_path):
         assert settings.get_disabled_skills() == []

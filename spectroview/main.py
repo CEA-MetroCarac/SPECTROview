@@ -61,6 +61,7 @@ from spectroview.i18n import (
 )
 from spectroview.model.io.m_io import detect_file_type
 from spectroview.settings import MSettings, VMSettings, VSettingsDialog
+from spectroview.settings.m_settings import resolve_peak_profile_xaxis
 from spectroview.model.system.m_update_manager import (
     UnifiedUpdateCheckWorker,
     UnifiedUpdateDownloadWorker,
@@ -504,7 +505,38 @@ class Main(QMainWindow):
         dlg.stt_models_changed.connect(_refresh_stt)
         initial_theme = self.settings.get_theme()
         initial_language = self.settings.get_language()
+        initial_xaxis = ""
+        spec_ws = getattr(self, "v_spectra_workspace", None)
+        spec_sv = getattr(spec_ws, "v_spectra_viewer", None) if spec_ws is not None else None
+        if spec_sv is not None and hasattr(spec_sv, "get_options_state"):
+            initial_xaxis = str(spec_sv.get_options_state().get("xaxis", "") or "")
+        if not initial_xaxis:
+            initial_xaxis = str(self.settings.load_view_options().get("xaxis", "") or "")
+        pending_xaxis: list[Optional[str]] = [None]
+
+        def _apply_viewer_xaxis(xaxis_value: str) -> None:
+            if not xaxis_value:
+                return
+            for ws in (
+                getattr(self, "v_spectra_workspace", None),
+                getattr(self, "v_maps_workspace", None),
+            ):
+                sv = getattr(ws, "v_spectra_viewer", None) if ws is not None else None
+                if sv is not None and hasattr(sv, "set_xaxis_label"):
+                    sv.set_xaxis_label(xaxis_value, emit_sync=False)
+
+        def _on_peak_profile_selected(profile_name: str) -> None:
+            mapped = resolve_peak_profile_xaxis(profile_name)
+            if mapped:
+                pending_xaxis[0] = mapped
+                _apply_viewer_xaxis(mapped)
+
+        dlg.peak_profile_selected.connect(_on_peak_profile_selected)
         if dlg.exec():
+            if pending_xaxis[0]:
+                self.settings.save_view_options({"xaxis": pending_xaxis[0]})
+            persisted_xaxis = str(self.settings.load_view_options().get("xaxis", "") or "")
+            _apply_viewer_xaxis(persisted_xaxis)
             # Refresh viewers to reflect settings changes (e.g. coef_noise)
             if hasattr(self, 'v_spectra_workspace') and hasattr(self.v_spectra_workspace, 'v_spectra_viewer'):
                 self.v_spectra_workspace.v_spectra_viewer._plot()
@@ -515,6 +547,8 @@ class Main(QMainWindow):
             if self._chat_panel is not None:
                 self._chat_panel.reload_settings()
         else:
+            if pending_xaxis[0] is not None:
+                _apply_viewer_xaxis(initial_xaxis)
             if self.settings.get_theme() != initial_theme:
                 self.toggle_theme(initial_theme)
             if self.settings.get_language() != initial_language:

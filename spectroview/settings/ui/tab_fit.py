@@ -68,6 +68,7 @@ class FitSettingsTabPage(QWidget):
 
     save_profile_requested = Signal(float, float, float, float, str)
     delete_profile_requested = Signal(str)
+    peak_profile_changed = Signal(str)
 
     KEYWORDS = [
         "fit", "fitting", "ajustement", "solver", "solveur", "convergence", "negative", "négatif",
@@ -375,6 +376,7 @@ class FitSettingsTabPage(QWidget):
                 spin.blockSignals(True)
                 spin.setValue(val)
                 spin.blockSignals(False)
+            self.peak_profile_changed.emit(key)
         self._update_delete_profile_button()
 
     def _on_bounds_spin_changed(self, _value: float) -> None:
@@ -461,6 +463,7 @@ class FitSettingsTabPage(QWidget):
         defaults = dict(DEFAULT_FIT_SETTINGS)
         defaults["peak_profile"] = "Raman (cm⁻¹)"
         self.apply_settings(defaults)
+        self.peak_profile_changed.emit("Raman (cm⁻¹)")
 
     def get_settings(self) -> dict:
         profile_key = combo_data_or_text(self.cbb_peak_profile)

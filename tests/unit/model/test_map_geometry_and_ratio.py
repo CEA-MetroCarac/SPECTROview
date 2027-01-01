@@ -98,3 +98,111 @@ class TestComputeIntensityRatio:
         assert n_masked == 1
         assert np.isnan(ratio[1])
 
+
+class TestMatchSelectedSiteIndices:
+    def test_exact_match_reordered_rows_preserves_selection_order(self):
+        from spectroview.model.spectra.heatmap import match_selected_site_indices
+
+        sel = np.array([[2.0, 1.0], [0.0, 3.0]])
+        new = np.array([[0.0, 0.0], [0.0, 3.0], [1.0, 1.0], [2.0, 1.0]])
+        # Order [P2, P1] must stay [3, 1]
+        assert match_selected_site_indices(sel, new, selected_indices=[0, 1], old_n_rows=4) == [3, 1]
+
+    def test_minor_wafer_stage_jitter_matches_but_shifted_fine_grid_does_not(self):
+        from spectroview.model.spectra.heatmap import match_selected_site_indices
+
+        # ~22 mm spacing with 0.001 mm jitter matches exact wafer site
+        new_wafer = np.array([
+            [0.0, 0.0],
+            [29.7, 0.0],
+            [-21.0, -20.978],
+            [21.0, -20.978],
+        ])
+        sel_wafer = np.array([[-21.0, -20.977]])
+        assert match_selected_site_indices(
+            sel_wafer,
+            new_wafer,
+            selected_indices=[2],
+            old_n_rows=4,
+            allow_index_fallback=False,
+        ) == [2]
+
+        # Reordered rows with jitter still match the right coordinate
+        new_wafer_reordered = new_wafer[[3, 0, 2, 1]]
+        assert match_selected_site_indices(
+            sel_wafer,
+            new_wafer_reordered,
+            selected_indices=[0],
+            old_n_rows=4,
+            allow_index_fallback=False,
+        ) == [2]
+
+        # 0.045 shift on 0.1 spacing exceeds 0.05 * nn_spacing (0.005) -> must NOT false-match
+        xs = np.arange(5, dtype=float) * 0.1
+        gx, gy = np.meshgrid(xs, xs)
+        new_fine = np.column_stack([gx.ravel(), gy.ravel()])
+        sel_shifted = np.array([[0.145, 0.1]])
+        assert match_selected_site_indices(
+            sel_shifted,
+            new_fine,
+            selected_indices=[99],
+            old_n_rows=25,
+            allow_index_fallback=False,
+        ) == [0]
+
+    def test_duplicate_time_resolved_coordinates_return_all_rows(self):
+        from spectroview.model.spectra.heatmap import match_selected_site_indices
+
+        new = np.array([[0.0, 0.0], [1.0, 2.0], [1.0, 2.0], [3.0, 4.0]])
+        sel = np.array([[1.0, 2.0]])
+        assert match_selected_site_indices(
+            sel,
+            new,
+            selected_indices=[99],
+            old_n_rows=100,
+            allow_index_fallback=False,
+        ) == [1, 2]
+
+    def test_disjoint_coordinates_fallback_policy(self):
+        from spectroview.model.spectra.heatmap import match_selected_site_indices
+
+        new = np.array([[10.0, 20.0], [11.0, 20.0], [12.0, 20.0]])
+        sel = np.array([[0.0, 0.0], [1.0, 0.0]])
+
+        # Valid indices carried over when allowed
+        assert match_selected_site_indices(
+            sel, new, selected_indices=[2, 0], old_n_rows=3, allow_index_fallback=True
+        ) == [2, 0]
+
+        # No fallback when disallowed -> [0]
+        assert match_selected_site_indices(
+            sel, new, selected_indices=[2, 0], old_n_rows=3, allow_index_fallback=False
+        ) == [0]
+
+        # All indices out of bounds on smaller map -> [0]
+        assert match_selected_site_indices(
+            sel, new, selected_indices=[10, 11], old_n_rows=20, allow_index_fallback=True
+        ) == [0]
+
+    def test_empty_target_returns_empty_list(self):
+        from spectroview.model.spectra.heatmap import match_selected_site_indices
+
+        sel = np.array([[0.0, 0.0]])
+        assert match_selected_site_indices(sel, np.empty((0, 2))) == []
+        assert match_selected_site_indices(sel, None, n_new=0) == []
+
+    def test_large_map_jitter_uses_kdtree_path(self):
+        from spectroview.model.spectra.heatmap import match_selected_site_indices
+
+        gx, gy = np.meshgrid(np.arange(25, dtype=float) * 2.0, np.arange(25, dtype=float) * 2.0)
+        new_coords = np.column_stack([gx.ravel(), gy.ravel()])  # 625 sites > 500
+        sel_coords = np.array([[20.0, 10.001]])
+        expected = int(np.flatnonzero((new_coords[:, 0] == 20.0) & (new_coords[:, 1] == 10.0))[0])
+        assert match_selected_site_indices(
+            sel_coords,
+            new_coords,
+            selected_indices=[0],
+            old_n_rows=625,
+            allow_index_fallback=False,
+        ) == [expected]
+

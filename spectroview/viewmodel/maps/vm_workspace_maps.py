@@ -22,6 +22,7 @@ from spectroview.model.m_settings import MSettings
 from spectroview.model.spectra.heatmap import (
     MAP_TYPE_LINE_PROFILE,
     METADATA_KEY_MAP_TYPE,
+    match_selected_site_indices,
 )
 from spectroview.model.spectra.spectral_parameters import analyze_map_geometry
 from spectroview.model.spectra.spectra_store import SpectrumProxy
@@ -165,6 +166,41 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             return self._last_2d_map_type
         return self.map_type
 
+    def _resolve_selected_fnames_for_map_switch(
+        self,
+        old_map_name: str | None,
+        old_selected_fnames: list[str],
+        new_md,
+    ) -> list[str]:
+        """Preserve selected data points when switching to *new_md*, else select first."""
+        if new_md is None or len(new_md.fnames) == 0:
+            return []
+        if not old_map_name or not old_selected_fnames:
+            return [new_md.fnames[0]]
+        old_md = self.store.get_map_data(old_map_name)
+        if old_md is None:
+            return [new_md.fnames[0]]
+        old_idx_map = old_md.fname_to_index_map()
+        old_indices = [
+            old_idx_map[fn] for fn in old_selected_fnames if fn in old_idx_map
+        ]
+        if not old_indices:
+            return [new_md.fnames[0]]
+        sel_coords = (
+            old_md.coords[old_indices]
+            if (old_md.coords is not None and len(old_md.coords) == old_md.n_spectra)
+            else None
+        )
+        matched_indices = match_selected_site_indices(
+            sel_coords,
+            new_md.coords,
+            selected_indices=old_indices,
+            old_n_rows=old_md.n_spectra,
+            n_new=new_md.n_spectra,
+            allow_index_fallback=True,
+        )
+        return [new_md.fnames[i] for i in matched_indices]
+
     def select_map(self, map_name: str):
         """Select a single map as Primary and synchronize spectra/map viewers."""
         if map_name not in self.maps:
@@ -207,6 +243,8 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
             return
 
         if resolved_primary != self.current_map_name:
+            old_map_name = self.current_map_name
+            old_selected_fnames = list(self.selected_fnames)
             if getattr(self, "_pending_cosmic_ray_backup", None):
                 self.cancel_cosmic_ray_erase()
             self.current_map_name = resolved_primary
@@ -223,7 +261,9 @@ class VMWorkspaceMaps(MapsFittingMixin, MapsPersistenceMixin, VMWorkspaceSpectra
 
             md = self.store.get_map_data(resolved_primary)
             if md is not None and len(md.fnames) > 0:
-                self.selected_fnames = [md.fnames[0]]
+                self.selected_fnames = self._resolve_selected_fnames_for_map_switch(
+                    old_map_name, old_selected_fnames, md
+                )
                 self._emit_selected_spectra()
             else:
                 self.selected_fnames = []

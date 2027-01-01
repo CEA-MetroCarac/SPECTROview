@@ -107,6 +107,56 @@ class TestMapViewerAutoSelection:
         viewer.set_map_data(df, "m1", selected_points=[(1.0, 0.0)])
         assert viewer.selected_points == [(1.0, 0.0)]
 
+    def test_preserves_matching_and_jittered_points_across_map_switch(self, qapp):
+        viewer = VMapViewer()
+        df1 = pd.DataFrame({
+            "X": [0.0, 29.7, -21.0, 21.0],
+            "Y": [0.0, 0.0, -20.977, -20.977],
+            100.0: [1.0, 2.0, 3.0, 4.0],
+        })
+        df2 = pd.DataFrame({
+            "X": [21.0, 0.0, -21.0, 29.7],
+            "Y": [-20.978, 0.0, -20.978, 0.0],
+            100.0: [5.0, 6.0, 7.0, 8.0],
+        })
+        viewer.set_map_data(df1, "w1")
+        viewer.set_selected_points([(21.0, -20.977), (-21.0, -20.977)])
+        viewer.set_map_data(df2, "w2")
+        assert viewer.selected_points == [(21.0, -20.978), (-21.0, -20.978)]
+
+    def test_disjoint_map_switch_keeps_valid_index_or_falls_back_to_first(self, qapp):
+        viewer = VMapViewer()
+        df1 = _simple_2dmap_df()  # 4 pts: (0,0), (1,0), (0,1), (1,1)
+        viewer.set_map_data(df1, "m1")
+        viewer.set_selected_points([(0.0, 1.0)])  # index 2
+
+        df2 = pd.DataFrame({
+            "X": [10.0, 20.0, 30.0, 40.0],
+            "Y": [50.0, 60.0, 70.0, 80.0],
+            100.0: [1.0, 2.0, 3.0, 4.0],
+        })
+        viewer.set_map_data(df2, "m2")
+        assert viewer.selected_points == [(30.0, 70.0)]  # index 2 carried over
+
+        df_small = pd.DataFrame({
+            "X": [100.0, 200.0],
+            "Y": [300.0, 400.0],
+            100.0: [1.0, 2.0],
+        })
+        viewer.set_map_data(df_small, "m_small")
+        assert viewer.selected_points == [(100.0, 300.0)]  # index 2 OOB -> first point
+
+    def test_same_map_refresh_does_not_remap_filtered_point_by_stale_index(self, qapp):
+        viewer = VMapViewer()
+        df_full = _simple_2dmap_df()  # (0,0), (1,0), (0,1), (1,1)
+        viewer.set_map_data(df_full, "m1")
+        viewer.set_selected_points([(0.0, 1.0)])  # index 2
+
+        # Filter out (0,1); row index 2 is now (1,1), must NOT silently select (1,1)
+        df_filtered = df_full[df_full["X"].ne(0.0) | df_full["Y"].ne(1.0)].reset_index(drop=True)
+        viewer.set_map_data(df_filtered, "m1")
+        assert viewer.selected_points == [(0.0, 0.0)]
+
 
 class TestMapViewerInterpolation:
     def test_wafer_map_default_interpolation_is_nearest_neighbor(self, qapp):

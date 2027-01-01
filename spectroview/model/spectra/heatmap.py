@@ -487,3 +487,191 @@ def build_heatmap_grid(
         zi = griddata((x[valid], y[valid]), z[valid], (grid_x, grid_y), method=method)
 
     return xi, yi, zi
+
+
+def _local_nn_spacing(
+    unique_coords: np.ndarray,
+    target_idx: int,
+    tree=None,
+) -> float:
+    """Return Euclidean distance from unique_coords[target_idx] to its nearest distinct site."""
+    n = len(unique_coords)
+    if n < 2:
+        return float("inf")
+    pt = unique_coords[target_idx]
+    if tree is not None:
+        dists, _ = tree.query(pt, k=min(2, n))
+        for d in np.atleast_1d(dists):
+            if float(d) > 1e-9:
+                return float(d)
+        return float("inf")
+    d = np.hypot(unique_coords[:, 0] - pt[0], unique_coords[:, 1] - pt[1])
+    d[target_idx] = np.inf
+    valid = d[d > 1e-9]
+    return float(valid.min()) if valid.size > 0 else float("inf")
+
+
+def match_selected_site_indices(
+    selected_coords: Optional[np.ndarray],
+    new_coords: Optional[np.ndarray],
+    *,
+    selected_indices: Optional[Sequence[int]] = None,
+    old_n_rows: Optional[int] = None,
+    n_new: Optional[int] = None,
+    allow_index_fallback: bool = True,
+    max_jitter_tol: float = 1e-2,
+) -> list[int]:
+    """Match previously selected sites onto a target map's row indices.
+
+    Tries an O(K) same-layout fast path first, then exact (4-decimal) and
+    spacing-aware jitter-tolerant spatial coordinate matching preserving
+    selection order (including duplicate time-resolved rows per site). When
+    no coordinates match, optionally falls back to valid row indices and
+    finally to ``[0]``.
+    """
+    new_arr: Optional[np.ndarray] = None
+    if new_coords is not None:
+        cand = np.asarray(new_coords, dtype=np.float64)
+        n_rows = int(len(cand)) if cand.ndim >= 1 else 0
+        if cand.ndim == 2 and cand.shape[1] >= 2 and n_rows > 0:
+            new_arr = cand[:, :2]
+    else:
+        n_rows = int(n_new or 0)
+
+    if n_rows <= 0:
+        return []
+
+    sel_arr: Optional[np.ndarray] = None
+    if selected_coords is not None:
+        cand_sel = np.asarray(selected_coords, dtype=np.float64)
+        if cand_sel.ndim == 2 and cand_sel.shape[1] >= 2 and len(cand_sel) > 0:
+            sel_arr = cand_sel[:, :2]
+
+    # Fast path (O(K)) when row count and selected coordinates match in place
+    if (
+        new_arr is not None
+        and selected_indices is not None
+        and old_n_rows is not None
+        and old_n_rows == n_rows
+        and sel_arr is not None
+        and len(sel_arr) == len(selected_indices) > 0
+    ):
+        idx_arr = np.asarray(selected_indices, dtype=np.int64)
+        if np.all((idx_arr >= 0) & (idx_arr < n_rows)):
+            diffs = np.hypot(
+                sel_arr[:, 0] - new_arr[idx_arr, 0],
+                sel_arr[:, 1] - new_arr[idx_arr, 1],
+            )
+            if np.all(np.isfinite(diffs)) and np.all(diffs <= 1e-4):
+                return list(dict.fromkeys(int(i) for i in selected_indices))
+
+    # Spatial coordinate matching (order-preserving, duplicate-site aware, jitter-tolerant)
+    tol = max(float(max_jitter_tol), 0.0)
+    if sel_arr is not None and new_arr is not None:
+        dedup_sel: list[tuple[float, float]] = []
+        seen_sel: set[tuple[float, float]] = set()
+        for row in sel_arr:
+            px, py = float(row[0]), float(row[1])
+            if not (np.isfinite(px) and np.isfinite(py)):
+                continue
+            key = (round(px, 4), round(py, 4))
+            if key not in seen_sel:
+                seen_sel.add(key)
+                dedup_sel.append((px, py))
+
+        finite_new = np.isfinite(new_arr[:, 0]) & np.isfinite(new_arr[:, 1])
+        if dedup_sel and np.any(finite_new):
+            new_valid = new_arr[finite_new]
+            nx_min = float(np.min(new_valid[:, 0])) - tol
+            nx_max = float(np.max(new_valid[:, 0])) + tol
+            ny_min = float(np.min(new_valid[:, 1])) - tol
+            ny_max = float(np.max(new_valid[:, 1])) + tol
+
+            if any(
+                nx_min <= px <= nx_max and ny_min <= py <= ny_max
+                for px, py in dedup_sel
+            ):
+                coord_to_indices: dict[tuple[float, float], list[int]] = {}
+                key_to_coord: dict[tuple[float, float], tuple[float, float]] = {}
+                for i in np.flatnonzero(finite_new):
+                    idx_int = int(i)
+                    vx, vy = float(new_arr[idx_int, 0]), float(new_arr[idx_int, 1])
+                    key = (round(vx, 4), round(vy, 4))
+                    coord_to_indices.setdefault(key, []).append(idx_int)
+                    if key not in key_to_coord:
+                        key_to_coord[key] = (vx, vy)
+
+                slot_matches: list[list[int]] = [[] for _ in range(len(dedup_sel))]
+                unmatched_in_bbox: list[tuple[int, float, float]] = []
+                for k, (px, py) in enumerate(dedup_sel):
+                    key = (round(px, 4), round(py, 4))
+                    if key in coord_to_indices:
+                        slot_matches[k] = coord_to_indices[key]
+                    elif nx_min <= px <= nx_max and ny_min <= py <= ny_max:
+                        unmatched_in_bbox.append((k, px, py))
+
+                if unmatched_in_bbox and tol > 0.0 and coord_to_indices:
+                    unique_keys = list(key_to_coord.keys())
+                    unique_coords = np.asarray(
+                        [key_to_coord[uk] for uk in unique_keys], dtype=np.float64
+                    )
+                    if len(unique_coords) > 500 or len(unmatched_in_bbox) > 32:
+                        from scipy.spatial import cKDTree  # deferred off startup import graph
+
+                        tree = cKDTree(unique_coords)
+                        query_pts = np.asarray(
+                            [[px, py] for _, px, py in unmatched_in_bbox],
+                            dtype=np.float64,
+                        )
+                        dists, idxs = tree.query(query_pts, k=1)
+                        candidates = [
+                            (unmatched_in_bbox[pos][0], int(best), float(dist))
+                            for pos, (best, dist) in enumerate(
+                                zip(np.atleast_1d(idxs), np.atleast_1d(dists))
+                            )
+                        ]
+                    else:
+                        tree = None
+                        candidates = []
+                        for k, px, py in unmatched_in_bbox:
+                            d = np.hypot(
+                                unique_coords[:, 0] - px,
+                                unique_coords[:, 1] - py,
+                            )
+                            best = int(np.argmin(d))
+                            candidates.append((k, best, float(d[best])))
+
+                    for k, best, dist in candidates:
+                        if best < len(unique_coords) and dist <= tol:
+                            nn_spacing = _local_nn_spacing(
+                                unique_coords, best, tree=tree
+                            )
+                            effective_tol = (
+                                min(tol, 0.05 * nn_spacing)
+                                if np.isfinite(nn_spacing)
+                                else tol
+                            )
+                            if dist <= effective_tol:
+                                slot_matches[k] = coord_to_indices[unique_keys[best]]
+
+                matched: list[int] = []
+                seen_idx: set[int] = set()
+                for group in slot_matches:
+                    for idx_int in group:
+                        if idx_int not in seen_idx:
+                            seen_idx.add(idx_int)
+                            matched.append(idx_int)
+                if matched:
+                    return matched
+
+    # Index carry-over fallback (e.g., same-sized maps with shifted stage origin)
+    if allow_index_fallback and selected_indices:
+        fallback = list(
+            dict.fromkeys(
+                int(i) for i in selected_indices if 0 <= int(i) < n_rows
+            )
+        )
+        if fallback:
+            return fallback
+
+    return [0]

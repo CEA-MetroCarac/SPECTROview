@@ -574,3 +574,136 @@ class TestVWorkspaceMapsSaveSelectedMapsIntegration:
         finally:
             ws.close()
             ws.deleteLater()
+
+    def test_switching_maps_in_list_maintains_selected_points_across_viewers(self, qapp):
+        import matplotlib.pyplot as plt
+        import numpy as np
+        import pandas as pd
+        from spectroview.view.workspaces import VWorkspaceMaps
+
+        ws = VWorkspaceMaps()
+        ws.show()
+        try:
+            x = np.linspace(300.0, 500.0, 20)
+            y_a = np.tile(np.linspace(1.0, 5.0, 20), (4, 1))
+            y_b = y_a + 10.0
+
+            df_a = pd.DataFrame(y_a, columns=[str(w) for w in x])
+            df_a.insert(0, "Y", [0.0, 0.0, 10.0, 10.0])
+            df_a.insert(0, "X", [0.0, 10.0, 0.0, 10.0])
+
+            df_b = pd.DataFrame(y_b, columns=[str(w) for w in x])
+            df_b.insert(0, "Y", [0.0, 0.0, 10.0, 10.0])
+            df_b.insert(0, "X", [0.0, 10.0, 0.0, 10.0])
+
+            # Jittered wafer map pair (0.001 mm jitter on ~22 mm spacing)
+            df_w1 = pd.DataFrame(y_a, columns=[str(w) for w in x])
+            df_w1.insert(0, "Y", [0.0, 0.0, -20.977, -20.977])
+            df_w1.insert(0, "X", [0.0, 29.7, -21.0, 21.0])
+
+            df_w2 = pd.DataFrame(y_b, columns=[str(w) for w in x])
+            df_w2.insert(0, "Y", [0.0, 0.0, -20.978, -20.978])
+            df_w2.insert(0, "X", [0.0, 29.7, -21.0, 21.0])
+
+            for name, df in (("map_A", df_a), ("map_B", df_b), ("wafer_1", df_w1), ("wafer_2", df_w2)):
+                ws.vm.maps[name] = df
+                ws.vm.maps_metadata[name] = {}
+                ws.vm._extract_spectra_from_map(name, df)
+
+            ws.vm._emit_maps_list_update()
+            ws.vm.select_map("map_A")
+            ws._on_add_viewer_requested(1)
+            dlg = ws.viewer_dialogs[0]
+            qapp.processEvents()
+
+            # Select two non-first points in order [3, 1]
+            pts_a = [(10.0, 10.0), (10.0, 0.0)]
+            ws.v_map_viewer.set_selected_points(pts_a)
+            ws.v_map_viewer.spectra_selected.emit(pts_a)
+            qapp.processEvents()
+
+            # Switch via VMapsList to map_B
+            ws.v_maps_list.maps_list.setCurrentRow(1)
+            ws.v_maps_list.maps_list.item(1).setSelected(True)
+            qapp.processEvents()
+
+            assert ws.vm.current_map_name == "map_B"
+            assert ws.vm.selected_fnames == ["map_B_(10.0, 10.0)", "map_B_(10.0, 0.0)"]
+            assert ws.v_map_viewer.selected_points == pts_a
+            assert dlg.map_viewer.selected_points == pts_a
+            assert ws.v_live_maps._selected_points == pts_a
+            assert ws.v_spectra_viewer._tensor_data["map_name"] == "map_B"
+            assert ws.v_spectra_viewer._tensor_data["fnames"] == ["map_B_(10.0, 10.0)", "map_B_(10.0, 0.0)"]
+
+            # Switch to wafer_1, select jittered points, switch via VMapsList to wafer_2
+            ws.v_maps_list.maps_list.setCurrentRow(2)
+            ws.v_maps_list.maps_list.item(2).setSelected(True)
+            qapp.processEvents()
+            pts_w1 = [(21.0, -20.977), (-21.0, -20.977)]
+            ws.v_map_viewer.set_selected_points(pts_w1)
+            ws.v_map_viewer.spectra_selected.emit(pts_w1)
+            qapp.processEvents()
+
+            ws.v_maps_list.maps_list.setCurrentRow(3)
+            ws.v_maps_list.maps_list.item(3).setSelected(True)
+            qapp.processEvents()
+
+            expected_w2 = [(21.0, -20.978), (-21.0, -20.978)]
+            assert ws.vm.current_map_name == "wafer_2"
+            assert ws.vm.selected_fnames == ["wafer_2_(21.0, -20.978)", "wafer_2_(-21.0, -20.978)"]
+            assert ws.v_map_viewer.selected_points == expected_w2
+            assert dlg.map_viewer.selected_points == expected_w2
+            assert ws.v_live_maps._selected_points == expected_w2
+            assert ws.v_spectra_viewer._tensor_data["map_name"] == "wafer_2"
+            assert ws.v_spectra_viewer._tensor_data["fnames"] == [
+                "wafer_2_(21.0, -20.978)",
+                "wafer_2_(-21.0, -20.978)",
+            ]
+        finally:
+            for d in list(ws.viewer_dialogs):
+                d.close()
+                plt.close(d.map_viewer.figure)
+                d.deleteLater()
+            ws.clear_workspace()
+            ws.close()
+            ws.deleteLater()
+
+    def test_switching_large_maps_after_select_all_skips_heavy_overlay(self, qapp):
+        import numpy as np
+        import pandas as pd
+        from spectroview.view.workspaces import VWorkspaceMaps
+
+        ws = VWorkspaceMaps()
+        ws.show()
+        try:
+            n_pts = 510
+            xs = np.arange(n_pts, dtype=float) % 30.0
+            ys = np.arange(n_pts, dtype=float) // 30.0
+            wavenumbers = np.array([100.0, 200.0, 300.0])
+            y_mat = np.ones((n_pts, 3), dtype=np.float32)
+
+            for name in ("big_A", "big_B"):
+                df = pd.DataFrame(y_mat, columns=[str(w) for w in wavenumbers])
+                df.insert(0, "Y", ys)
+                df.insert(0, "X", xs)
+                ws.vm.maps[name] = df
+                ws.vm.maps_metadata[name] = {}
+                ws.vm._extract_spectra_from_map(name, df)
+
+            ws.vm._emit_maps_list_update()
+            ws.vm.select_map("big_A")
+            ws.v_maps_list.btn_select_all.click()
+            qapp.processEvents()
+            assert len(ws.vm.selected_fnames) == n_pts
+
+            ws.v_maps_list.maps_list.setCurrentRow(1)
+            ws.v_maps_list.maps_list.item(1).setSelected(True)
+            qapp.processEvents()
+
+            assert ws.vm.current_map_name == "big_B"
+            assert len(ws.vm.selected_fnames) == n_pts
+            assert ws.v_map_viewer.selected_points == []
+        finally:
+            ws.clear_workspace()
+            ws.close()
+            ws.deleteLater()

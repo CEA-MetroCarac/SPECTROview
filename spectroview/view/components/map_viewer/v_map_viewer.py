@@ -39,6 +39,7 @@ from spectroview.i18n import (
     set_combo_by_data_or_text,
     tr,
 )
+from spectroview.model.spectra.heatmap import match_selected_site_indices
 from spectroview.view.components.map_viewer.map_selection import MapCanvasSelector
 from spectroview.view.components.map_viewer.v_map_data import MapDataProcessingMixin
 from spectroview.view.components.map_viewer.v_map_interactions import (
@@ -615,30 +616,58 @@ class VMapViewer(
             if not is_map_change and map_name:
                 self.clear_cache_for_map(map_name)
 
-        # Auto-select the first coordinate on map open or switch
+        # Preserve selected points across map switches and refreshes; auto-select first on initial open
         if selected_points is not None:
             self.selected_points = list(dict.fromkeys(selected_points))
-        elif is_map_change or not self.selected_points:
-            if self.number_of_points > 0:
-                first_x = float(self._sites_x[0])
-                first_y = float(self._sites_y[0])
-                self.selected_points = [(first_x, first_y)]
-            else:
-                self.selected_points = []
+        elif self.number_of_points == 0:
+            self.selected_points = []
+        elif self.selected_points:
+            new_coords = np.column_stack([self._sites_x, self._sites_y])
+            sel_coords = np.asarray(self.selected_points, dtype=np.float64)
+            sel_indices: list[int] | None = None
+            old_n_rows: int | None = None
+            if (
+                is_map_change
+                and len(old_sites_x) > 0
+                and len(old_sites_x) == len(old_sites_y)
+            ):
+                old_coord_map: dict[tuple[float, float], int] = {}
+                for i, (ox, oy) in enumerate(zip(old_sites_x, old_sites_y)):
+                    ox_f, oy_f = float(ox), float(oy)
+                    if np.isfinite(ox_f) and np.isfinite(oy_f):
+                        old_coord_map.setdefault((round(ox_f, 4), round(oy_f, 4)), i)
+                resolved_old: list[int] = []
+                for px, py in self.selected_points:
+                    px_f, py_f = float(px), float(py)
+                    if np.isfinite(px_f) and np.isfinite(py_f):
+                        key = (round(px_f, 4), round(py_f, 4))
+                        if key in old_coord_map:
+                            resolved_old.append(old_coord_map[key])
+                if resolved_old:
+                    sel_indices = resolved_old
+                    old_n_rows = len(old_sites_x)
+
+            matched_indices = match_selected_site_indices(
+                sel_coords,
+                new_coords,
+                selected_indices=sel_indices,
+                old_n_rows=old_n_rows,
+                n_new=self.number_of_points,
+                allow_index_fallback=is_map_change,
+            )
+            pts: list[tuple[float, float]] = []
+            seen: set[tuple[float, float]] = set()
+            for idx in matched_indices:
+                x_v, y_v = float(self._sites_x[idx]), float(self._sites_y[idx])
+                key = (round(x_v, 4), round(y_v, 4))
+                if key not in seen:
+                    seen.add(key)
+                    pts.append((x_v, y_v))
+            self.selected_points = pts
         else:
-            # Same map: retain valid selected points
-            if self.number_of_points > 0:
-                valid_coords = set(zip(np.round(self._sites_x, 4), np.round(self._sites_y, 4)))
-                self.selected_points = [
-                    pt for pt in self.selected_points
-                    if (round(float(pt[0]), 4), round(float(pt[1]), 4)) in valid_coords
-                ]
-                if not self.selected_points:
-                    first_x = float(self._sites_x[0])
-                    first_y = float(self._sites_y[0])
-                    self.selected_points = [(first_x, first_y)]
-            else:
-                self.selected_points = []
+            first_x = float(self._sites_x[0])
+            first_y = float(self._sites_y[0])
+            self.selected_points = [(first_x, first_y)]
 
         # Note: griddata cache is NOT cleared here - it persists across map switches
         # for faster map switching. Cache is only cleared when data changes (after fitting).

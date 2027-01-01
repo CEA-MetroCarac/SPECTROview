@@ -565,6 +565,36 @@ class VWorkspaceMaps(VWorkspaceSpectra):
             self.vm.map_type = map_type
         self._sync_map_type_ui(map_type)
     
+    def _get_selected_points_from_vm(self) -> list[tuple[float, float]]:
+        """Derive deduplicated active (X, Y) coordinates from ViewModel selection."""
+        if not self.vm or not self.vm.current_map_name:
+            return []
+        selected_fnames = getattr(self.vm, "selected_fnames", None) or []
+        if not selected_fnames:
+            return []
+        md = self.vm.store.get_map_data(self.vm.current_map_name)
+        if md is None or md.coords is None:
+            return []
+        idx_map = md.fname_to_index_map()
+        is_active = getattr(md, "is_active", None)
+        check_active = is_active is not None and len(is_active) == md.n_spectra
+        pts: list[tuple[float, float]] = []
+        seen: set[tuple[float, float]] = set()
+        for fn in selected_fnames:
+            idx = idx_map.get(fn)
+            if idx is None or idx >= len(md.coords):
+                continue
+            if check_active and not bool(is_active[idx]):
+                continue
+            x, y = float(md.coords[idx, 0]), float(md.coords[idx, 1])
+            key = (round(x, 4), round(y, 4))
+            if key not in seen:
+                seen.add(key)
+                pts.append((x, y))
+                if len(pts) > 500:
+                    return []
+        return pts
+
     def _on_map_data_changed(self):
         """Update map viewer when map data changes."""
         # Get current map data and fit results ONCE (shared references)
@@ -575,7 +605,13 @@ class VWorkspaceMaps(VWorkspaceSpectra):
         old_state = self.v_map_viewer.blockSignals(True)
         try:
             if self._current_map_df is not None and not self._current_map_df.empty and self.vm.current_map_name:
-                self.v_map_viewer.set_map_data(self._current_map_df, self.vm.current_map_name, self._current_fit_results)
+                selected_pts = self._get_selected_points_from_vm()
+                self.v_map_viewer.set_map_data(
+                    self._current_map_df,
+                    self.vm.current_map_name,
+                    self._current_fit_results,
+                    selected_points=selected_pts,
+                )
             else:
                 # Clear map plot when no map data (all maps deleted or map removed)
                 self.v_map_viewer.set_map_data(None, None, None)

@@ -921,4 +921,87 @@ class TestMapsCosmicRayEraser:
         assert md1.y_matrix[1, 40] == pytest.approx(5000.0)
 
 
+class TestMapSwitchSelectionPreservation:
+    def test_initial_load_from_none_still_selects_first_spectrum(self, vm):
+        md = _load_map(vm, "m1", n_rows_side=3, seed=1)
+        assert vm.current_map_name == "m1" or vm.current_map_name is None
+        vm.current_map_name = None
+        vm.selected_fnames = []
+        vm.select_map("m1")
+        assert vm.selected_fnames == [md.fnames[0]]
+
+    def test_switch_identical_coords_preserves_multi_selection_and_order(self, vm):
+        md1 = _load_map(vm, "m1", n_rows_side=3, seed=1)
+        md2 = _load_map(vm, "m2", n_rows_side=3, seed=2)
+        vm.select_map("m1")
+        vm.set_selected_fnames([md1.fnames[7], md1.fnames[2]])
+
+        vm.select_map("m2")
+        assert vm.selected_fnames == [md2.fnames[7], md2.fnames[2]]
+
+    def test_switch_minor_wafer_jitter_preserves_matching_sites(self, vm):
+        x = np.linspace(300.0, 500.0, 50)
+        y = np.ones((4, 50), dtype=np.float64)
+        df1 = pd.DataFrame(y, columns=[str(w) for w in x])
+        df1.insert(0, "Y", [0.0, 0.0, -20.977, -20.977])
+        df1.insert(0, "X", [0.0, 29.7, -21.0, 21.0])
+        df2 = pd.DataFrame(y, columns=[str(w) for w in x])
+        df2.insert(0, "Y", [0.0, 0.0, -20.978, -20.978])
+        df2.insert(0, "X", [0.0, 29.7, -21.0, 21.0])
+        for name, df in (("w1", df1), ("w2", df2)):
+            vm.maps[name] = df
+            vm.maps_metadata[name] = {}
+            vm._extract_spectra_from_map(name, df)
+        md1 = vm.store.get_map_data("w1")
+        md2 = vm.store.get_map_data("w2")
+
+        vm.select_map("w1")
+        vm.set_selected_fnames([md1.fnames[3], md1.fnames[2]])
+        vm.select_map("w2")
+        assert vm.selected_fnames == [md2.fnames[3], md2.fnames[2]]
+
+    def test_switch_reordered_rows_preserves_exact_coordinates(self, vm):
+        df1 = _make_map_df("m1", n_rows_side=3, seed=1)
+        df2 = df1.iloc[[8, 5, 2, 7, 4, 1, 6, 3, 0]].reset_index(drop=True)
+        for name, df in (("m1", df1), ("m2", df2)):
+            vm.maps[name] = df
+            vm.maps_metadata[name] = {}
+            vm._extract_spectra_from_map(name, df)
+        md1 = vm.store.get_map_data("m1")
+        md2 = vm.store.get_map_data("m2")
+
+        vm.select_map("m1")
+        vm.set_selected_fnames([md1.fnames[2], md1.fnames[5]])
+        target_coords = [tuple(md1.coords[2]), tuple(md1.coords[5])]
+
+        vm.select_map("m2")
+        selected_indices = [md2.fnames.index(fn) for fn in vm.selected_fnames]
+        assert [tuple(md2.coords[i]) for i in selected_indices] == target_coords
+
+    def test_switch_disjoint_coords_keeps_valid_indices_and_falls_back_when_oob(self, vm):
+        df1 = _make_map_df("m1", n_rows_side=3, seed=1)  # 9 points, X/Y in 0..2
+        df2 = df1.copy()
+        df2["X"] = df2["X"] + 100.0
+        df2["Y"] = df2["Y"] + 200.0
+        df_small = _make_map_df("small", n_rows_side=2, seed=3)  # 4 points
+        df_small["X"] = df_small["X"] + 500.0
+        for name, df in (("m1", df1), ("m2", df2), ("small", df_small)):
+            vm.maps[name] = df
+            vm.maps_metadata[name] = {}
+            vm._extract_spectra_from_map(name, df)
+        md1 = vm.store.get_map_data("m1")
+        md2 = vm.store.get_map_data("m2")
+        md_small = vm.store.get_map_data("small")
+
+        vm.select_map("m1")
+        vm.set_selected_fnames([md1.fnames[6], md1.fnames[2]])
+        vm.select_map("m2")
+        assert vm.selected_fnames == [md2.fnames[6], md2.fnames[2]]
+
+        # Only index 6 and 7 selected -> both OOB on 4-point map -> fallback to [0]
+        vm.set_selected_fnames([md2.fnames[6], md2.fnames[7]])
+        vm.select_map("small")
+        assert vm.selected_fnames == [md_small.fnames[0]]
+
+
 

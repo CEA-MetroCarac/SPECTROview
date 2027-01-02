@@ -70,6 +70,17 @@ _INT4_REQUIRED_FILES: tuple[STTFileSpec, ...] = (
     STTFileSpec("joiner.int4.onnx", expected_min_bytes=50 * 1024),
 )
 
+# Licensing / provenance audit note (2027-01-02):
+# - TinyASR INT4 ONNX model packs are downloaded on demand by the user and are
+#   never bundled into SPECTROview Python wheels or desktop installers.
+# - ``istupakov/tinyasr-onnx`` currently declares ``GPL-3.0`` on its Hugging
+#   Face model card (compatible with SPECTROview's ``GPL-3.0-or-later``),
+#   whereas upstream ``TelegramMessenger/TinyASR`` (``dkaraush/tinyasr``) was
+#   relicensed to ``Apache-2.0``.
+# - If SPECTROview ever transitions away from GPL-3.0 or ships a commercial
+#   edition, switch ``repo_id`` / download URLs to an explicitly Apache-2.0
+#   ONNX export and verify clean-room provenance of ``m_tinyasr_engine.py`` and
+#   ``m_audio_preprocess.py`` against upstream Apache-2.0 releases.
 SUPPORTED_STT_MODELS: tuple[STTModelSpec, ...] = (
     STTModelSpec(
         lang_code="en",

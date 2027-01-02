@@ -79,6 +79,8 @@ def verify_app_bundle(app_path: Path) -> None:
     resource_roots = [contents / "Resources", contents / "Frameworks"]
     for rel in (
         "spectroview/resources/build_info.json",
+        "spectroview/resources/LICENSE",
+        "spectroview/resources/THIRD_PARTY_LICENSES.txt",
         "spectroview/resources/i18n/fr.json",
         "spectroview/resources/i18n/zh.json",
         "spectroview/resources/i18n/de.json",
@@ -176,6 +178,18 @@ def stage_dmg_contents(
 
     target_app = staging_dir / "SPECTROview.app"
     shutil.copytree(app_path, target_app, symlinks=True)
+
+    # Expose license and third-party notices directly inside the DMG root as well.
+    contents = app_path / "Contents"
+    for filename in ("LICENSE", "THIRD_PARTY_LICENSES.txt"):
+        candidates = (
+            contents / "Frameworks" / "spectroview" / "resources" / filename,
+            contents / "Resources" / "spectroview" / "resources" / filename,
+            PROJECT_ROOT / filename,
+        )
+        src = next((c for c in candidates if c.is_file()), None)
+        if src is not None:
+            shutil.copy2(src, staging_dir / filename)
 
     apps_link = staging_dir / "Applications"
     try:

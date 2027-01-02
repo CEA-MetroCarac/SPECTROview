@@ -195,3 +195,13 @@ Der Tab **Über** bietet umfassende Laufzeit- und Referenzinformationen:
 - **Nach Updates suchen** (Check for Updates): Direkte Aktion zur Prüfung auf neue Versionen über GitHub Releases.
 - **Neuigkeiten & Einrichtungsassistent** (What's New & Setup Guide): Öffnet jederzeit die Übersicht der Versions-Highlights oder den 5-stufigen **Einrichtungsassistenten** erneut.
 - **Artikelzitation**: Die kanonische begutachtete *SoftwareX*-Zitation mit DOI sowie eine Schaltfläche **Kopieren** (Copy), um die Zitation schnell in die Zwischenablage zu kopieren.
+- **Lizenz** (License): Zeigt den Copyright-Hinweis mit direkten Inline-Links zur `GPL-3.0-or-later`-Lizenz und zu **Drittanbieterhinweise** (Third-Party Notices, `THIRD_PARTY_LICENSES.txt` auf GitHub und in den Installern enthalten).
+
+#### **Lizenz & Industrie-/Akademie-FAQ** { #license-industrial-academic-faq }
+
+SPECTROview steht unter der Lizenz **`GPL-3.0-or-later`**. Der vollständige Lizenztext und die Drittanbieterhinweise werden mit jedem Python-Paket und Desktop-Installer ausgeliefert (`LICENSE` und `THIRD_PARTY_LICENSES.txt`):
+
+- **Interne industrielle Nutzung**: Die interne Nutzung von SPECTROview in Unternehmen, Fabs oder Laboren – einschließlich privater Änderungen, die nicht nach außen weitergegeben werden – ist gemäß GPL-3.0 Abschnitt 2 vollständig uneingeschränkt und erfordert **keine** Offenlegung von Quellcode.
+- **Vertrauliche Daten & Ergebnisse**: Ihre Spektren, Wafer-Maps, Fit-Tabellen, CSV-/Excel-Exporte und Publikationsgrafiken sind Programmausgaben und unterliegen **niemals** der GPL-3.0.
+- **Akademische Forschung & Lehre**: Frei nutzbar für wissenschaftliche Forschung, Veröffentlichungen und Lehre. Die Zitation des *SoftwareX*-Artikels ist als wissenschaftliche Gepflogenheit erwünscht, aber keine Lizenzbedingung.
+- **Weitergabe & proprietäre Einbettung**: Die Weitergabe modifizierter Versionen oder die Einbettung in geschlossene kommerzielle Produkte erfordert die Einhaltung der GPL-3.0 (oder eine gesonderte kommerzielle Lizenzierung über CEA-MetroCarac).

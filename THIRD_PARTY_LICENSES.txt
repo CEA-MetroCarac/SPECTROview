@@ -1,0 +1,187 @@
+SPECTROview — License & Third-Party Notices
+===========================================
+
+SPECTROview
+-----------
+Copyright (C) 2024-2027 Van Hoan Le / CEA-MetroCarac
+Homepage: https://github.com/CEA-MetroCarac/SPECTROview
+
+SPECTROview is licensed under the GNU General Public License v3.0 or later
+(SPDX: GPL-3.0-or-later). The full text of the license is provided in the
+accompanying LICENSE file and at:
+  https://www.gnu.org/licenses/gpl-3.0.html
+
+Warranty Disclaimer (GNU GPL v3.0):
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+  General Public License for more details.
+
+Note on Outputs & Internal Use:
+  Under GPL-3.0 Section 2, internal use and internal modification within an
+  organization do not require source disclosure, and analysis outputs
+  (spectra, fit results, tables, exported plots) are not covered by GPL-3.0.
+
+==============================================================================
+1. Qt for Python (PySide6 / shiboken6 / Qt 6)
+==============================================================================
+Components: PySide6, PySide6_Essentials, PySide6_Addons, shiboken6
+Copyright (C) The Qt Company Ltd. and contributors.
+License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+Used modules: QtCore, QtGui, QtWidgets, QtSvg, QtMultimedia
+  (QtMultimedia may include FFmpeg backend libraries under LGPL-2.1-or-later.)
+Source code:
+  https://download.qt.io/official_releases/qt/
+  https://code.qt.io/cgit/pyside/pyside-setup.git/
+License text:
+  https://www.gnu.org/licenses/lgpl-3.0.html
+  https://www.gnu.org/licenses/gpl-3.0.html
+
+Note: In SPECTROview's GPL-3.0-or-later distribution, PySide6/Qt is combined
+under GPL-3.0-only compatibility terms. Corresponding source for Qt and PySide6
+is available from the official repositories listed above.
+
+==============================================================================
+2. Mozilla Public License 2.0 (MPL-2.0) Components
+==============================================================================
+The following unmodified packages are distributed under MPL-2.0 (compatible
+with GPL-3.0-or-later under MPL-2.0 Section 3.3). Full license text:
+  https://www.mozilla.org/en-US/MPL/2.0/
+
+- certifi (Mozilla CA root certificate bundle, unmodified)
+  Source: https://github.com/certifi/python-certifi
+- tqdm (transitive dependency; dual-licensed MPL-2.0 AND MIT)
+  Source: https://github.com/tqdm/tqdm
+
+==============================================================================
+3. Apache License 2.0 Components & NOTICE Preservation
+==============================================================================
+The following packages are licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). Compatible with GPL-3.0.
+
+- pyarrow (Apache Arrow)
+  Copyright The Apache Software Foundation
+  NOTICE: This product includes software developed at
+  The Apache Software Foundation (https://www.apache.org/).
+- openai (https://github.com/openai/openai-python)
+- anthropic (https://github.com/anthropics/anthropic-sdk-python)
+- flatbuffers (https://github.com/google/flatbuffers)
+- python-multipart (https://github.com/Kludex/python-multipart)
+- distro (https://github.com/python-distro/distro)
+- opentelemetry-api (https://github.com/open-telemetry/opentelemetry-python)
+- cryptography (dual-licensed: Apache-2.0 OR BSD-3-Clause)
+- packaging (dual-licensed: Apache-2.0 OR BSD-2-Clause)
+- python-dateutil (dual-licensed: Apache-2.0 OR BSD-3-Clause)
+
+==============================================================================
+4. BSD-3-Clause / BSD-2-Clause Components
+==============================================================================
+Packages:
+- numpy (BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0)
+- scipy (BSD-3-Clause)
+- pandas (BSD-3-Clause)
+- pybaselines (BSD-3-Clause)
+- superqt (BSD-3-Clause)
+- Markdown (BSD-3-Clause)
+- httpx, httpcore, httpcore2, httpx2 (BSD-3-Clause)
+- starlette, sse-starlette, uvicorn (BSD-3-Clause)
+- click (BSD-3-Clause)
+- protobuf (BSD-3-Clause)
+- contourpy, cycler, kiwisolver (BSD-3-Clause)
+- idna, colorama (BSD-3-Clause)
+- Pygments (BSD-2-Clause)
+- xlsxwriter (optional dependency; BSD-2-Clause)
+
+Standard BSD-3-Clause Terms:
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+  1. Redistributions of source code must retain the copyright notice, this list
+     of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the copyright notice, this
+     list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+  3. Neither the name of the copyright holder nor the names of its contributors
+     may be used to endorse or promote products derived from this software
+     without specific prior written permission.
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED.
+
+==============================================================================
+5. MIT / PSF / Custom Permissive Components
+==============================================================================
+Packages:
+- matplotlib (Matplotlib License, PSF-based: https://matplotlib.org/)
+- openpyxl (MIT)
+- ollama (MIT)
+- mcp, mcp-types (MIT)
+- onnxruntime (MIT)
+- PyYAML (MIT)
+- truststore (MIT)
+- pydantic, pydantic_core, typing-inspection (MIT)
+- anyio, attrs, jiter, jsonschema, referencing, rpds-py (MIT)
+- h11, PyJWT, pyparsing, fonttools, et_xmlfile, six, QtPy (MIT)
+- pillow (MIT-CMU)
+- velopack (MIT)
+- pywin32 (PSF-2.0; Windows only)
+- typing_extensions (PSF-2.0)
+
+Standard MIT Terms:
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+==============================================================================
+6. Vector UI Icons (Lucide / Feather — ISC License)
+==============================================================================
+Geometric SVG stroke icon paths in spectroview/view/theme/icons_svg.py include
+icons adapted from Lucide / Feather (https://lucide.dev/):
+
+  Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part
+  of Feather (MIT). All other copyright (c) for Lucide are held by Lucide
+  Contributors 2022.
+
+ISC License:
+  Permission to use, copy, modify, and/or distribute this software for any
+  purpose with or without fee is hereby granted, provided that the above
+  copyright notice and this permission notice appear in all copies.
+  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+  ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
+  IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+==============================================================================
+7. Build & Packaging Tooling
+==============================================================================
+- PyInstaller (GPL-2.0-or-later with Bootloader Exception):
+  The Bootloader Exception permits bundling and distributing frozen executables
+  under any license without imposing GPL-2.0 on the packaged application.
+- appimagetool (MIT License, used on Linux AppImage builds).
+
+==============================================================================
+8. Optional Runtime-Downloaded Speech-to-Text Models (Not Bundled)
+==============================================================================
+Local TinyASR INT4 ONNX speech-to-text models (en-ru-uk, fr-de) are NEVER
+bundled inside SPECTROview Python wheels or desktop installers. They are only
+downloaded on demand if explicitly requested by the user in Settings -> STT.
+
+- Download source: https://huggingface.co/istupakov/tinyasr-onnx
+  (Hugging Face model card currently lists: GPL-3.0)
+- Upstream project: TelegramMessenger/TinyASR (dkaraush/tinyasr)
+  (Upstream repository relicensed to: Apache-2.0)
+
+If SPECTROview is ever relicensed away from GPL-3.0 or distributed as a
+commercial edition, verify the model download source and STT engine provenance
+accordingly.

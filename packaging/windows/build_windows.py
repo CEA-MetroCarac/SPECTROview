@@ -59,7 +59,7 @@ VSVersionInfo(
         StringStruct('FileDescription', 'SPECTROview — Spectroscopic Data Processing & Visualization'),
         StringStruct('FileVersion', '{version}'),
         StringStruct('InternalName', 'SPECTROview'),
-        StringStruct('LegalCopyright', 'GPL-3.0-or-later'),
+        StringStruct('LegalCopyright', 'Copyright (C) 2024-2027 Van Hoan Le / CEA-MetroCarac (GPL-3.0-or-later)'),
         StringStruct('OriginalFilename', 'SPECTROview.exe'),
         StringStruct('ProductName', 'SPECTROview'),
         StringStruct('ProductVersion', '{version}')])
@@ -77,6 +77,8 @@ def verify_onedir_bundle(dist_dir: Path) -> None:
     required_paths = [
         dist_dir / "SPECTROview.exe",
         dist_dir / "_internal" / "spectroview" / "resources" / "build_info.json",
+        dist_dir / "_internal" / "spectroview" / "resources" / "LICENSE",
+        dist_dir / "_internal" / "spectroview" / "resources" / "THIRD_PARTY_LICENSES.txt",
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "fr.json",
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "zh.json",
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "de.json",
@@ -118,14 +120,40 @@ def run_smoke_test(dist_dir: Path) -> None:
         raise RuntimeError(f"Smoke launch exited with code {proc.returncode}:\n{err_msg}")
 
 
+def _resolve_legal_file(dist_dir: Path, filename: str) -> Path:
+    """Resolve LICENSE / THIRD_PARTY_LICENSES.txt from the bundle or repo root."""
+    bundled = dist_dir / "_internal" / "spectroview" / "resources" / filename
+    if bundled.is_file():
+        return bundled
+    return PROJECT_ROOT / filename
+
+
+def _copy_legal_files(dist_dir: Path, target_dir: Path) -> None:
+    """Copy LICENSE and THIRD_PARTY_LICENSES.txt alongside SPECTROview.exe."""
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for filename in ("LICENSE", "THIRD_PARTY_LICENSES.txt"):
+        src = _resolve_legal_file(dist_dir, filename)
+        dst = target_dir / filename
+        if src.is_file() and src.resolve() != dst.resolve():
+            shutil.copy2(src, dst)
+
+
 def create_portable_zip(dist_dir: Path, out_zip: Path) -> Path:
     """Package the PyInstaller --onedir folder cleanly into a Portable ZIP."""
     out_zip.parent.mkdir(parents=True, exist_ok=True)
+    written: set[str] = set()
     with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for file_path in sorted(dist_dir.rglob("*")):
             if file_path.is_file():
-                arcname = Path("SPECTROview") / file_path.relative_to(dist_dir)
-                zf.write(file_path, arcname=arcname.as_posix())
+                arcname = (Path("SPECTROview") / file_path.relative_to(dist_dir)).as_posix()
+                zf.write(file_path, arcname=arcname)
+                written.add(arcname)
+        for filename in ("LICENSE", "THIRD_PARTY_LICENSES.txt"):
+            arcname = f"SPECTROview/{filename}"
+            if arcname not in written:
+                src = _resolve_legal_file(dist_dir, filename)
+                if src.is_file():
+                    zf.write(src, arcname=arcname)
     return out_zip
 
 
@@ -233,6 +261,7 @@ def main() -> int:
 
     dist_dir = PROJECT_ROOT / "dist" / "SPECTROview"
     verify_onedir_bundle(dist_dir)
+    _copy_legal_files(dist_dir, dist_dir)
 
     if args.smoke_test:
         print("[build_windows] Running offscreen executable smoke test...")

@@ -81,6 +81,8 @@ def verify_linux_bundle(dist_dir: Path) -> None:
     required = [
         dist_dir / "SPECTROview",
         dist_dir / "_internal" / "spectroview" / "resources" / "build_info.json",
+        dist_dir / "_internal" / "spectroview" / "resources" / "LICENSE",
+        dist_dir / "_internal" / "spectroview" / "resources" / "THIRD_PARTY_LICENSES.txt",
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "fr.json",
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "zh.json",
         dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / "de.json",
@@ -158,6 +160,16 @@ def _dir_size_kb(root: Path) -> int:
     return max(1, (total + 1023) // 1024)
 
 
+def _copy_legal_docs(dist_dir: Path, doc_dir: Path) -> None:
+    """Copy LICENSE and THIRD_PARTY_LICENSES.txt into usr/share/doc/spectroview."""
+    doc_dir.mkdir(parents=True, exist_ok=True)
+    for filename in ("LICENSE", "THIRD_PARTY_LICENSES.txt"):
+        bundled = dist_dir / "_internal" / "spectroview" / "resources" / filename
+        src = bundled if bundled.is_file() else PROJECT_ROOT / filename
+        if src.is_file():
+            shutil.copy2(src, doc_dir / filename)
+
+
 def stage_appdir(
     dist_dir: Path,
     appdir: Path,
@@ -182,6 +194,7 @@ def stage_appdir(
     # Copy full --onedir contents into AppDir/usr/bin/ so _internal resolves cleanly beside SPECTROview
     shutil.copytree(dist_dir, usr_bin, symlinks=True, dirs_exist_ok=True)
     _set_exec_bit(usr_bin / "SPECTROview")
+    _copy_legal_docs(dist_dir, appdir / "usr" / "share" / "doc" / "spectroview")
 
     desktop_text = desktop_src.read_text(encoding="utf-8").replace("Exec=spectroview %F", "Exec=SPECTROview %F")
     (appdir / "spectroview.desktop").write_text(desktop_text, encoding="utf-8")
@@ -233,6 +246,7 @@ def stage_deb_root(
 
     shutil.copytree(dist_dir, opt_dir, symlinks=True, dirs_exist_ok=True)
     _set_exec_bit(opt_dir / "SPECTROview")
+    _copy_legal_docs(dist_dir, deb_root / "usr" / "share" / "doc" / "spectroview")
 
     # Explicit marker inspected by InstallationManager on Linux
     (opt_dir / ".spectroview-deb").write_text(f"version={version}\n", encoding="utf-8")

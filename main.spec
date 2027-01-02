@@ -254,6 +254,8 @@ a = Analysis(
     binaries=[],
     datas=[
         ("spectroview/resources", "spectroview/resources"),
+        ("LICENSE", "spectroview/resources"),
+        ("THIRD_PARTY_LICENSES.txt", "spectroview/resources"),
     ]
     + extra_datas,
     hiddenimports=hidden_imports,

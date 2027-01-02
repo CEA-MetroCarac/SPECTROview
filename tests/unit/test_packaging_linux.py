@@ -52,6 +52,8 @@ def test_verify_linux_bundle_and_stage_appdir_and_deb(tmp_path):
 
     (dist_dir / "SPECTROview").write_bytes(b"\x7fELF")
     (dist_dir / "_internal" / "spectroview" / "resources" / "build_info.json").write_text("{}", encoding="utf-8")
+    (dist_dir / "_internal" / "spectroview" / "resources" / "LICENSE").write_text("GPL-3.0", encoding="utf-8")
+    (dist_dir / "_internal" / "spectroview" / "resources" / "THIRD_PARTY_LICENSES.txt").write_text("notices", encoding="utf-8")
     for _lang in ("fr", "zh", "de", "ru"):
         (dist_dir / "_internal" / "spectroview" / "resources" / "i18n" / f"{_lang}.json").write_text("{}", encoding="utf-8")
     (dist_dir / "_internal" / "spectroview" / "ai_features" / "config" / "model.yaml").write_text("m: 1", encoding="utf-8")
@@ -67,6 +69,8 @@ def test_verify_linux_bundle_and_stage_appdir_and_deb(tmp_path):
     assert (appdir / "spectroview.png").is_file()
     assert (appdir / ".DirIcon").is_file()
     assert (appdir / "usr" / "bin" / "SPECTROview").is_file()
+    assert (appdir / "usr" / "share" / "doc" / "spectroview" / "LICENSE").is_file()
+    assert (appdir / "usr" / "share" / "doc" / "spectroview" / "THIRD_PARTY_LICENSES.txt").is_file()
 
     deb_root = tmp_path / "deb_root"
     bl.stage_deb_root(dist_dir, deb_root, version="26.47.0")
@@ -74,6 +78,8 @@ def test_verify_linux_bundle_and_stage_appdir_and_deb(tmp_path):
     assert (deb_root / "opt" / "spectroview" / ".spectroview-deb").is_file()
     assert (deb_root / "usr" / "share" / "applications" / "spectroview.desktop").is_file()
     assert (deb_root / "usr" / "share" / "icons" / "hicolor" / "256x256" / "apps" / "spectroview.png").is_file()
+    assert (deb_root / "usr" / "share" / "doc" / "spectroview" / "LICENSE").is_file()
+    assert (deb_root / "usr" / "share" / "doc" / "spectroview" / "THIRD_PARTY_LICENSES.txt").is_file()
 
     control = (deb_root / "DEBIAN" / "control").read_text(encoding="utf-8")
     assert "Package: spectroview" in control

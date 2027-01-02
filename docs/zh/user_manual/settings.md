@@ -193,3 +193,13 @@
 - **检查更新** (Check for Updates)：直接触发检查 GitHub Releases 上是否有新版本发布。
 - **新功能与设置向导** (What's New & Setup Guide)：随时重新打开当前版本的 **新功能** 亮点介绍或 5 步 **设置向导** (Setup Guide)。
 - **论文引用**：提供 *SoftwareX* 同行评审论文的标准引用格式及 DOI，并附带 **复制** (Copy) 按钮，方便一键将引用信息复制到剪贴板。
+- **许可证** (License)：显示版权声明，并在同一行提供 `GPL-3.0-or-later` 许可证与 **第三方声明** (Third-Party Notices) 链接（指向 GitHub 上的 `THIRD_PARTY_LICENSES.txt`，且随安装包一同附带）。
+
+#### **许可证与工业/学术常见问答** { #license-industrial-academic-faq }
+
+SPECTROview 采用 **`GPL-3.0-or-later`** 许可证分发。完整许可证文本及第三方归属声明均随每个 Python 软件包和桌面安装包一同提供（`LICENSE` 与 `THIRD_PARTY_LICENSES.txt`）：
+
+- **企业内部使用**：根据 GPL-3.0 第 2 条，在企业、晶圆厂或实验室内部运行 SPECTROview（包括不对外分发的内部修改）完全不受限制，且**无需**公开任何源代码。
+- **机密数据与分析输出**：您的光谱数据、晶圆映射、拟合结果表、CSV/Excel 导出文件和出版图表均属于程序输出，**绝不受** GPL-3.0 约束。
+- **学术研究与教学**：可免费用于科研、发表论文与教学。引用 *SoftwareX* 论文属于学术规范建议，而非许可证强制条件。
+- **再分发与闭源商业集成**：分发修改版本或将 SPECTROview 集成到闭源商业产品中必须遵守 GPL-3.0（或向 CEA-MetroCarac 申请独立的商业许可）。

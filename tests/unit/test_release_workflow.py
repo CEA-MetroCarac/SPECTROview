@@ -226,3 +226,20 @@ def test_main_spec_bundles_matplotlib_export_backends():
         assert backend in hooksconfig_backends, (
             f"Missing {backend!r} in main.spec hooksconfig['matplotlib']['backends']"
         )
+
+
+def test_license_and_third_party_notices_are_bundled():
+    import tomllib
+
+    repo_root = Path(__file__).resolve().parents[2]
+    assert (repo_root / "LICENSE").is_file()
+    assert (repo_root / "THIRD_PARTY_LICENSES.txt").is_file()
+
+    pyproject = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
+    license_files = pyproject["project"]["license-files"]
+    assert "LICENSE" in license_files
+    assert "THIRD_PARTY_LICENSES.txt" in license_files
+
+    spec_text = (repo_root / "main.spec").read_text(encoding="utf-8")
+    assert '("LICENSE", "spectroview/resources")' in spec_text
+    assert '("THIRD_PARTY_LICENSES.txt", "spectroview/resources")' in spec_text

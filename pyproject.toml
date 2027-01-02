@@ -14,7 +14,7 @@ keywords = [
     "data-analysis", "MVVM", "PySide6", "Qt", "hyperspectral-imaging"
 ]
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.txt"]
 authors = [
     {name = "Van Hoan Le", email = "van-hoan.le@cea.fr"}
 ]

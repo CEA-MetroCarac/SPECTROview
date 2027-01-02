@@ -30,6 +30,12 @@ from spectroview.settings.build_info import (
     get_environment_summary,
     get_runtime_package_versions as get_runtime_package_versions,
 )
+from spectroview.settings.license_info import (
+    COPYRIGHT_NOTICE,
+    LICENSE_SPDX,
+    LICENSE_URL,
+    REPO_THIRD_PARTY_URL,
+)
 from spectroview.view.theme import Icons, current_tokens
 
 
@@ -56,6 +62,8 @@ class AboutTabPage(QWidget):
         "dependency", "dependencies", "dépendances", "packages", "paquets", "pyside6", "qt",
         "numpy", "scipy", "matplotlib", "pandas", "pybaselines", "citation",
         "author", "auteur", "license", "licence", "doi", "paper", "article", "softwarex",
+        "copyright", "gpl", "lgpl", "mpl", "apache", "lucide", "third-party", "notices",
+        "warranty", "certifi", "tiers", "mentions", "lizenz", "лицензия", "许可证", "第三方",
         "exe", "whl", "standalone", "mode", "copy", "copier", "update", "mise à jour",
         "what's new", "setup guide", "onboarding", "welcome", "nouveautés", "guide",
     ]
@@ -262,6 +270,26 @@ class AboutTabPage(QWidget):
 
         layout.addWidget(self.grp_citation)
 
+        # ───── License ─────
+        self.grp_license = QGroupBox()
+        bind_title(self.grp_license, "License")
+        license_layout = QVBoxLayout(self.grp_license)
+        license_layout.setContentsMargins(8, 6, 8, 6)
+        license_layout.setSpacing(4)
+
+        self._lbl_license_info = QLabel()
+        self._lbl_license_info.setStyleSheet("font-size: 11px; line-height: 1.35;")
+        self._lbl_license_info.setWordWrap(True)
+        self._lbl_license_info.setOpenExternalLinks(True)
+        self._lbl_license_info.setTextInteractionFlags(
+            Qt.TextSelectableByMouse | Qt.LinksAccessibleByMouse
+        )
+        self._refresh_license_info()
+        on_language_changed(self, self._refresh_license_info, slot_key="license_info")
+        license_layout.addWidget(self._lbl_license_info)
+
+        layout.addWidget(self.grp_license)
+
         layout.addSpacerItem(QSpacerItem(20, 6, QSizePolicy.Minimum, QSizePolicy.Expanding))
 
         self._scroll.setWidget(container)
@@ -304,6 +332,16 @@ class AboutTabPage(QWidget):
 
         self._env_info_lbl.setText(env_info_text)
 
+    def _refresh_license_info(self) -> None:
+        tok = current_tokens()
+        self._lbl_license_info.setText(
+            f"{COPYRIGHT_NOTICE}<br>"
+            f"<b>{tr('License:')}</b> "
+            f'<a href="{LICENSE_URL}" style="color: {tok.accent};">{LICENSE_SPDX}</a>'
+            f" &nbsp;·&nbsp; "
+            f'<a href="{REPO_THIRD_PARTY_URL}" style="color: {tok.accent};">{tr("Third-Party Notices")}</a>'
+        )
+
     def _on_copy_citation_clicked(self) -> None:
         """Copy formatted citation to system clipboard with temporary visual feedback."""
         clipboard = QApplication.clipboard()
@@ -336,6 +374,7 @@ class AboutTabPage(QWidget):
         # Clear existing styles
         self.grp_env.setStyleSheet("")
         self.grp_citation.setStyleSheet("")
+        self.grp_license.setStyleSheet("")
         self.btn_check_updates.setStyleSheet("")
         self.btn_copy_citation.setStyleSheet("")
         for _pkg, lbl in self._pkg_labels:
@@ -355,6 +394,16 @@ class AboutTabPage(QWidget):
             self.grp_citation.setStyleSheet(_highlight_group_style())
             if first_match is None:
                 first_match = self.grp_citation
+
+        license_terms = (
+            "license", "licence", "copyright", "gpl", "lgpl", "mpl", "apache",
+            "lucide", "third-party", "third party", "notice", "warranty",
+            "certifi", "tiers", "mentions", "lizenz", "лицензия", "许可证", "第三方",
+        )
+        if any(term in q for term in license_terms):
+            self.grp_license.setStyleSheet(_highlight_group_style())
+            if first_match is None:
+                first_match = self.grp_license
 
         for pkg, lbl in self._pkg_labels:
             if q in pkg or pkg in q:
@@ -386,3 +435,4 @@ class AboutTabPage(QWidget):
                 lbl_val.setStyleSheet(f"font-size: 11px; color: {tok.success};" if not ver.startswith("Unk") else "font-size: 11px;")
         self._lbl_prompt.setStyleSheet(f"color: {tok.text_muted}; font-style: italic; font-size: 11px;")
         self._lbl_cite.setText(self._citation_html(tok.accent))
+        self._refresh_license_info()

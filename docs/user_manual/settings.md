@@ -200,3 +200,13 @@ The **About** tab provides comprehensive runtime and reference information:
 - **Check for Updates**: Direct action to check GitHub releases for new versions.
 - **What's New & Setup Guide**: Reopen the version-aware **What's New** highlights or the 5-step **Setup Guide** onboarding wizard anytime.
 - **Paper Citation**: The canonical SoftwareX peer-reviewed citation with DOI, along with a **Copy** button to quickly copy the citation into your clipboard.
+- **License**: Displays the copyright notice with inline links to the `GPL-3.0-or-later` license and **Third-Party Notices** (`THIRD_PARTY_LICENSES.txt` on GitHub and bundled in installers).
+
+#### **License & Industrial / Academic FAQ**
+
+SPECTROview is distributed under **`GPL-3.0-or-later`**. The full license and third-party attributions are bundled with every Python wheel and desktop installer (`LICENSE` and `THIRD_PARTY_LICENSES.txt`):
+
+- **Internal industrial use**: Running SPECTROview internally inside a company, fab, or lab — including private modifications that are not distributed externally — is 100% unrestricted under GPL-3.0 Section 2 and requires **zero** source code disclosure.
+- **Confidential data & outputs**: Your spectra, wafer maps, fit tables, CSV/Excel exports, and publication figures are program outputs and are **never** governed by GPL-3.0.
+- **Academic research & teaching**: Free to use for scientific research, publications, and education. Citing the *SoftwareX* article is encouraged as a scientific norm, not a license requirement.
+- **Redistribution & proprietary embedding**: Redistributing modified versions or combining SPECTROview into a closed-source commercial product requires compliance with GPL-3.0 (or separate commercial licensing terms from CEA-MetroCarac).

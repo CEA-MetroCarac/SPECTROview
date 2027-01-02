@@ -109,6 +109,21 @@ This work was carried out at the CEA — Platform for Nanocharacterisation (PFNC
 
 ---
 
+## ⚖️ License & Industrial / Academic FAQ
+
+**SPECTROview** is licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — see [LICENSE](LICENSE) and [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) (including notices for PySide6/Qt, `certifi`/MPL-2.0, Apache-2.0 libraries, BSD/MIT packages, and Lucide icons).
+
+- **Can companies use SPECTROview internally without disclosing source code?**
+  Yes. Under GPL-3.0 Section 2, running SPECTROview internally (in R&D labs, characterization teams, or semiconductor fabs) — including making internal modifications that are not distributed outside your organization — is 100% unrestricted and requires **zero** source code disclosure.
+- **Are our confidential spectra, wafer maps, fit results, or exported figures covered by GPL-3.0?**
+  No. Under GPL-3.0 Section 2, program outputs (fitted parameter tables, CSV/Excel exports, workspace files, and publication figures) are strictly yours and are **never** subject to GPL-3.0.
+- **Can academic researchers use SPECTROview freely for research and teaching?**
+  Yes. It is completely free for academic research, publications, and teaching. Citing the *SoftwareX* paper below is appreciated as a scientific norm, not a license requirement.
+- **What if a third party redistributes modified versions or embeds SPECTROview into a proprietary commercial product?**
+  Any redistributed fork or combined work containing SPECTROview must comply with GPL-3.0 (including sharing Corresponding Source). For commercial licensing or partnership inquiries, please contact the maintainers via CEA-MetroCarac.
+
+---
+
 ## 📄 Citation
 
 If you use **SPECTROview** in your work, please cite:

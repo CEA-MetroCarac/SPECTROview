@@ -72,6 +72,8 @@ def test_verify_app_bundle_and_stage_dmg_contents(tmp_path):
     (contents / "Info.plist").write_text("<plist/>", encoding="utf-8")
     (contents / "MacOS" / "SPECTROview").write_bytes(b"mach-o")
     (contents / "Frameworks" / "spectroview" / "resources" / "build_info.json").write_text("{}", encoding="utf-8")
+    (contents / "Frameworks" / "spectroview" / "resources" / "LICENSE").write_text("GPL-3.0", encoding="utf-8")
+    (contents / "Frameworks" / "spectroview" / "resources" / "THIRD_PARTY_LICENSES.txt").write_text("notices", encoding="utf-8")
     for _lang in ("fr", "zh", "de", "ru"):
         (contents / "Frameworks" / "spectroview" / "resources" / "i18n" / f"{_lang}.json").write_text("{}", encoding="utf-8")
     (contents / "Frameworks" / "spectroview" / "ai_features" / "config" / "model.yaml").write_text("m: 1", encoding="utf-8")
@@ -83,6 +85,8 @@ def test_verify_app_bundle_and_stage_dmg_contents(tmp_path):
     staging = tmp_path / "staging"
     bm.stage_dmg_contents(app_dir, staging, version="26.47.0", arch="arm64", signed=False)
     assert (staging / "SPECTROview.app" / "Contents" / "Info.plist").is_file()
+    assert (staging / "LICENSE").is_file()
+    assert (staging / "THIRD_PARTY_LICENSES.txt").is_file()
     note = staging / "First Launch (Unsigned Build).txt"
     assert note.is_file()
     assert "Control-click" in note.read_text(encoding="utf-8")

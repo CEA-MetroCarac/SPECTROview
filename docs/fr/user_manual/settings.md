@@ -194,3 +194,13 @@ L'onglet **About** fournit des informations complètes d'exécution et de réfé
 - **Check for Updates** : Action directe pour vérifier la disponibilité de nouvelles versions sur GitHub Releases.
 - **What's New & Setup Guide** : Permet de rouvrir à tout moment les **Nouveautés** de la version actuelle ou le **Guide d'installation** en 5 étapes.
 - **Citation de l'article** : La référence officielle de l'article évalué par les pairs dans *SoftwareX* avec son DOI, accompagnée d'un bouton **Copy** pour la copier instantanément dans le presse-papiers.
+- **Licence** : Affiche la mention de droits d'auteur avec des liens en ligne vers la licence `GPL-3.0-or-later` et **Third-Party Notices** (`THIRD_PARTY_LICENSES.txt` sur GitHub et inclus dans les installateurs).
+
+#### **Licence et FAQ industrielle / académique**
+
+SPECTROview est distribué sous licence **`GPL-3.0-or-later`**. Le texte intégral de la licence et les attributions de tiers sont inclus dans chaque paquet Python et installateur bureautique (`LICENSE` et `THIRD_PARTY_LICENSES.txt`) :
+
+- **Usage industriel interne** : L'utilisation interne de SPECTROview au sein d'une entreprise, d'une salle blanche ou d'un laboratoire — y compris les modifications privées non distribuées à l'extérieur — est totalement libre selon la section 2 de la GPL-3.0 et n'impose **aucune** divulgation de code source.
+- **Données confidentielles et résultats** : Vos spectres, cartographies wafer, tableaux d'ajustement, exports CSV/Excel et figures sont des sorties du programme et ne sont **jamais** soumis à la GPL-3.0.
+- **Recherche académique et enseignement** : Libre d'utilisation pour la recherche, les publications et la formation. La citation de l'article *SoftwareX* est encouragée en tant qu'usage scientifique, sans être une condition de licence.
+- **Redistribution et intégration propriétaire** : La redistribution de versions modifiées ou l'intégration dans un produit commercial fermé doit respecter la GPL-3.0 (ou faire l'objet d'un accord commercial distinct auprès de CEA-MetroCarac).

@@ -356,6 +356,47 @@ class TestAboutTabPageRefinements:
         assert "matplotlib" in versions
         assert "pandas" in versions
 
+    def test_about_tab_displays_license_and_third_party_notices(self, qapp):
+        from spectroview.settings.license_info import (
+            COPYRIGHT_NOTICE,
+            LICENSE_SPDX,
+            LICENSE_URL,
+            REPO_THIRD_PARTY_URL,
+            load_third_party_notices,
+        )
+
+        notices = load_third_party_notices()
+        for token in ("PySide6", "certifi", "MPL-2.0", "Apache-2.0", "Lucide", "TinyASR"):
+            assert token in notices
+
+        dialog = _dialog(qapp)
+        about_page = dialog._tab_about
+        assert about_page.grp_license.title() == "License"
+        assert not hasattr(about_page, "btn_third_party_notices")
+
+        lic_text = about_page._lbl_license_info.text()
+        assert COPYRIGHT_NOTICE in lic_text
+        assert LICENSE_URL in lic_text
+        assert LICENSE_SPDX in lic_text
+        assert REPO_THIRD_PARTY_URL in lic_text
+        assert "Third-Party Notices" in lic_text
+        assert "NO WARRANTY" not in lic_text
+        assert "Includes notices" not in lic_text
+
+        # Both hyperlinks appear on the same line after <br>
+        lines = lic_text.split("<br>")
+        assert len(lines) == 2
+        assert LICENSE_URL in lines[1]
+        assert REPO_THIRD_PARTY_URL in lines[1]
+
+        dialog.select_section("about")
+        dialog._search_edit.setText("third-party")
+        assert "border" in about_page.grp_license.styleSheet()
+        dialog._search_edit.setText("license")
+        assert "border" in about_page.grp_license.styleSheet()
+        dialog._search_edit.setText("")
+        assert about_page.grp_license.styleSheet() == ""
+
 
 class TestUXFeaturesSelectableTextAndSearchHighlighting:
     def test_labels_are_selectable_by_mouse(self, qapp):
